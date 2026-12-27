@@ -259,21 +259,21 @@ export default function FillBlankQuestionCard({ question, reveal, result, onChan
 
           if (locked) {
             pillClass = ok
-              ? 'dew-animate-pop border-2 border-slate-200 bg-slate-100/90 ring-4 ring-emerald-200/70 text-slate-700 font-extrabold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.28)]'
+              ? 'dew-animate-pop border-2 border-slate-200 bg-slate-100 ring-4 ring-emerald-200/70 text-slate-700 font-extrabold'
               : 'dew-animate-shake border-2 border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-800 font-extrabold';
           } else if (isRevealLocked) {
             pillClass =
-              'border-2 border-amber-300 bg-gradient-to-b from-white to-[#FEF3C7]/75 text-amber-900 font-extrabold shadow-[0_6px_14px_-6px_rgba(245,158,11,0.25)]';
+              'border-2 border-amber-300 bg-amber-50 text-amber-900 font-extrabold';
           } else if (isHoveredDrop) {
             pillClass =
-              'border-2 border-solid border-slate-200 bg-slate-100/90 text-slate-700 ring-4 ring-emerald-200/80 scale-[1.04] shadow-[0_10px_22px_-6px_rgba(16,185,129,0.32)]';
+              'border-2 border-solid border-slate-200 bg-slate-100 text-slate-700 ring-4 ring-emerald-200/80';
           } else if (isDraggingSource) {
             pillClass =
               'border-2 border-dashed border-slate-300 bg-slate-100/70 text-slate-400 opacity-55';
           } else if (chipIndex !== null) {
             pillClass = isSelectedInSlot
-              ? 'border-2 border-slate-200 bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5] text-emerald-950 font-extrabold ring-2 ring-emerald-300/80 shadow-[0_10px_20px_-6px_rgba(16,185,129,0.34),inset_0_2px_0_#fff]'
-              : 'border-2 border-slate-200 bg-gradient-to-b from-white to-[#ECFDF5] text-[15px] font-extrabold text-emerald-950 shadow-[0_8px_18px_-6px_rgba(16,185,129,0.28),inset_0_2px_0_#fff] hover:border-slate-200';
+              ? 'border-2 border-slate-200 bg-emerald-50 text-emerald-950 font-extrabold ring-2 ring-emerald-300/80'
+              : 'border-2 border-slate-200 bg-white text-[15px] font-extrabold text-emerald-950 hover:border-slate-200';
           } else if (isDragging) {
             pillClass =
               'border-2 border-dashed border-slate-200 bg-slate-100/70 text-slate-700/80';

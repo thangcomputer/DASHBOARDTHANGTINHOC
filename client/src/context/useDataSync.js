@@ -54,6 +54,7 @@ export function useDataSync({
     inFlightSyncRef.current = (async () => {
       try {
         const isStudent = currentUser.role === 'student';
+        const isDewskillOnlyStudent = isStudent && (currentUser.freePortal === true || currentUser.accountType === 'dewskill');
         const freePortalApiLocked = isStudent && isFreePortalLocked(currentUser);
         const isAdmin = currentUser.role === 'admin' || currentUser.role === 'staff';  // ⭐ Staff cũng cần fetch teachers/transactions
 
@@ -72,8 +73,12 @@ export function useDataSync({
           promises.push(hasPerm('view_evaluations') ? api.evaluations.getPrivate().catch(() => ({ success: false })) : Promise.resolve(dummyRes));
         }
         if (isStudent) {
-          promises.push(api.students.getById(currentUser.id || currentUser._id).catch(() => ({ success: false })));
-          promises.push(isStudentSchedulesApiBlocked(currentUser)
+          // StudentsProvider and ScheduleProvider (SWR) already fetch these on mount.
+          // Only re-pull inside useDataSync on explicit forced syncs.
+          promises.push(force
+            ? api.students.getById(currentUser.id || currentUser._id).catch(() => ({ success: false }))
+            : Promise.resolve({ success: false }));
+          promises.push((!force || isStudentSchedulesApiBlocked(currentUser))
             ? Promise.resolve({ success: false })
             : api.schedules.getByStudent(currentUser.id || currentUser._id).catch(() => ({ success: false })));
         }
@@ -92,9 +97,9 @@ export function useDataSync({
           ? Promise.resolve({ success: false })
           : api.settings.getTrainingData().catch(() => ({ success: false })));
 
-        // Student training data is not needed by teachers.
+        // Student training data is not needed by teachers or DewSkill-only students.
         const isAdminStudentTrainingPerm = isAdmin ? (currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN' || (currentUser.permissions || []).includes('manage_student_training')) : false;
-        const needsStudentTraining = isAdmin || isStudent;
+        const needsStudentTraining = isAdmin || (isStudent && !isDewskillOnlyStudent);
         promises.push((!needsStudentTraining || (isAdmin && !isAdminStudentTrainingPerm))
           ? Promise.resolve({ success: true, data: {} })
           : api.settings.getStudentTrainingData().catch(() => ({ success: false })));
@@ -139,7 +144,7 @@ export function useDataSync({
           setStudentTrainingData(studentTrainingRes.data);
         }
 
-        if (isStudent || (isAdmin && (currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN' || (currentUser.permissions || []).includes('system_settings')))) {
+        if ((isStudent && !isDewskillOnlyStudent) || (isAdmin && (currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN' || (currentUser.permissions || []).includes('system_settings')))) {
           const examCfg = await api.settings.getStudentExamConfig().catch(() => null);
           if (examCfg?.success && examCfg.data) {
             applyStudentExamConfigFromServer(examCfg.data);

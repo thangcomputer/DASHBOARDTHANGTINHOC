@@ -929,11 +929,11 @@ export default function DewdropStageStepper({
               data-path-current={isCurrent ? '1' : undefined}
               onClick={() => stage?.onClick?.(stage)}
               className={`min-w-0 flex-1 text-left transition ${isLocked
-                ? 'flex h-[52px] items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-[#FFFFFF] px-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] cursor-pointer'
+                ? 'flex h-[52px] items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-[#FFFFFF] px-3.5 cursor-pointer'
                 : isIncomplete
-                  ? 'flex items-center justify-between gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-3 shadow-[0_4px_14px_-6px_rgba(239,68,68,0.22)] hover:border-[#F87171] hover:bg-[#FEE2E2]/70 cursor-pointer'
+                  ? 'flex items-center justify-between gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-3 hover:border-[#F87171] hover:bg-[#FEE2E2]/70 cursor-pointer'
                   : isCurrent
-                    ? 'flex items-center justify-between gap-2.5 rounded-2xl border-[1.5px] border-[var(--dew-blue-400)] bg-[var(--dew-surface-sky)] px-3.5 py-3 shadow-[0_8px_22px_-8px_rgba(14,165,233,0.22)] cursor-pointer'
+                    ? 'flex items-center justify-between gap-2.5 rounded-2xl border-[1.5px] border-[var(--dew-blue-400)] bg-[var(--dew-surface-sky)] px-3.5 py-3 cursor-pointer'
                     : isDone
                       ? 'flex items-center justify-between gap-2 rounded-2xl border border-[var(--dew-border)] bg-[var(--dew-primary-soft)] px-3.5 py-3 cursor-pointer'
                       : isMilestone

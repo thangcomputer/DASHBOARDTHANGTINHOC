@@ -77,6 +77,7 @@ interface DewButtonProps {
   textStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
   glossyHighlight?: boolean;
+  flat?: boolean;
   /** Khi true, chỉ render pill đồ họa không bắt sự kiện để tránh lồng <button> trên Web. */
   decorative?: boolean;
 }
@@ -174,14 +175,14 @@ const SIZE_SPEC: Record<
   DewButtonSize,
   { minHeight: number; paddingHorizontal: number; paddingVertical: number; fontSize: number }
 > = {
-  xs: { minHeight: 28, paddingHorizontal: 10, paddingVertical: 4, fontSize: 11.5 },
-  sm: { minHeight: 34, paddingHorizontal: 13, paddingVertical: 6, fontSize: 12.5 },
-  md: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 8, fontSize: 14 },
-  lg: { minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, fontSize: 15 },
+  xs: { minHeight: 32, paddingHorizontal: 9, paddingVertical: 5, fontSize: 11.5 },
+  sm: { minHeight: 35, paddingHorizontal: 11, paddingVertical: 6, fontSize: 12.5 },
+  md: { minHeight: 38, paddingHorizontal: 14, paddingVertical: 7, fontSize: 13 },
+  lg: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 8, fontSize: 14 },
 };
 
 /**
- * Nút Giọt Nước 3D (Dewdrop Glossy Pill) khớp chuẩn pixel với .dew-btn-* trên Web DewSkill.
+ * Button dùng chung phẳng, đồng bộ kiểu nút trên Web.
  */
 export function DewButton({
   children,
@@ -199,6 +200,7 @@ export function DewButton({
   textStyle,
   accessibilityLabel,
   glossyHighlight = true,
+  flat = true,
   decorative = false,
 }: DewButtonProps) {
   const [pressed, setPressed] = useState(false);
@@ -269,16 +271,16 @@ export function DewButton({
       },
       !isDisabled && !isGhost
         ? ({
-          boxShadow: spec.webBoxShadow,
+          boxShadow: flat ? 'none' : spec.webBoxShadow,
         } as ViewStyle)
         : null,
       stretchInner && styles.fullWidth,
       isDisabled && styles.disabled,
-      pressed && !isDisabled && styles.pressed,
+      pressed && !isDisabled && !flat && styles.pressed,
       innerStyle,
       styles.pillRadius,
     ];
-    const webGloss = !isDisabled && glossyHighlight && spec.hasGloss ? (
+    const webGloss = !flat && !isDisabled && glossyHighlight && spec.hasGloss ? (
       <View
         pointerEvents="none"
         style={[
@@ -289,7 +291,7 @@ export function DewButton({
         ]}
       />
     ) : null;
-    const webRim = !isDisabled && !isGhost && spec.bottomRimColor !== 'transparent' ? (
+    const webRim = !flat && !isDisabled && !isGhost && spec.bottomRimColor !== 'transparent' ? (
       <View pointerEvents="none" style={[styles.bottomRim, { backgroundColor: spec.bottomRimColor }]} />
     ) : null;
 
@@ -304,7 +306,7 @@ export function DewButton({
     }
 
     return (
-      <Animated.View style={[fullWidth && styles.fullWidth, outerLayout, !isDisabled && pressTransformStyle]}>
+      <Animated.View style={[fullWidth && styles.fullWidth, outerLayout, !isDisabled && !flat && pressTransformStyle]}>
         <Pressable
           onPress={isDisabled ? undefined : onPress}
           onPressIn={() => {
@@ -334,11 +336,11 @@ export function DewButton({
 
   const nativeOuterStyle = [
     styles.nativeOuter,
-    !isDisabled && !isGhost && spec.shadowStyle,
+    !flat && !isDisabled && !isGhost && spec.shadowStyle,
     !isGhost && { backgroundColor: isDisabled ? '#E2E8F0' : spec.solidBg },
     stretchInner && styles.fullWidth,
     isDisabled && styles.disabled,
-    pressed && !isDisabled && styles.pressed,
+    pressed && !isDisabled && !flat && styles.pressed,
     innerStyle,
     styles.pillRadius,
   ];
@@ -356,13 +358,13 @@ export function DewButton({
         },
       ]}
     >
-      {!isDisabled && !isGhost && glossyHighlight && spec.hasGloss ? (
+      {!flat && !isDisabled && !isGhost && glossyHighlight && spec.hasGloss ? (
         <View
           pointerEvents="none"
           style={[styles.nativeGlossOverlay, { backgroundColor: 'rgba(255, 255, 255, 0.28)' }]}
         />
       ) : null}
-      {!isDisabled && !isGhost && spec.bottomRimColor !== 'transparent' ? (
+      {!flat && !isDisabled && !isGhost && spec.bottomRimColor !== 'transparent' ? (
         <View pointerEvents="none" style={[styles.bottomRim, { backgroundColor: spec.bottomRimColor }]} />
       ) : null}
       {contentInner}
@@ -378,7 +380,7 @@ export function DewButton({
   }
 
   return (
-    <Animated.View style={[fullWidth && styles.fullWidth, outerLayout, !isDisabled && pressTransformStyle]}>
+    <Animated.View style={[fullWidth && styles.fullWidth, outerLayout, !isDisabled && !flat && pressTransformStyle]}>
       <Pressable
         onPress={isDisabled ? undefined : onPress}
         onPressIn={() => {
@@ -406,24 +408,24 @@ export function DewButton({
 
 const styles = StyleSheet.create({
   pillRadius: {
-    borderRadius: 12,
+    borderRadius: 10,
   },
   webBase: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     cursor: 'pointer' as never,
   },
   nativeOuter: {
-    borderRadius: 12,
+    borderRadius: 10,
   },
   nativeInner: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',

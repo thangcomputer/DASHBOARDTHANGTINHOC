@@ -736,8 +736,8 @@ const styles = StyleSheet.create({
 
   lockedCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 24,
+    borderRadius: 16,
+    padding: 16,
     alignItems: 'center',
     shadowColor: '#0F172A',
     shadowOpacity: 0.08,
@@ -751,42 +751,42 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.2)',
   },
   lockedIconWrap: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: '#FEF3C7',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   lockedTitle: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '800',
     color: '#0F172A',
     textAlign: 'center',
   },
   lockedBody: {
-    fontSize: 14,
+    fontSize: 13,
     color: '#64748B',
     textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 8,
-    marginBottom: 20,
+    lineHeight: 19,
+    marginTop: 6,
+    marginBottom: 16,
   },
 
   heroCardContent: {
-    padding: 18,
+    padding: 14,
   },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 14,
+    gap: 11,
   },
   heroAvatarWrap: {
     position: 'relative',
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 13,
     overflow: 'hidden',
     backgroundColor: '#DC2626',
     alignItems: 'center',
@@ -826,15 +826,15 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   heroTitle: {
-    fontSize: 19,
+    fontSize: 16.5,
     fontWeight: '900',
     color: '#0F172A',
     letterSpacing: -0.3,
   },
   heroSubtitle: {
-    marginTop: 5,
-    fontSize: 13.5,
-    lineHeight: 20,
+    marginTop: 4,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: '#475569',
   },
 
@@ -858,20 +858,20 @@ const styles = StyleSheet.create({
   },
 
   channelCardContent: {
-    padding: 18,
-    gap: 14,
+    padding: 14,
+    gap: 10,
   },
   channelHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
   channelTitleCol: {
     flex: 1,
     minWidth: 0,
   },
   channelTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: '#0F172A',
   },
@@ -1141,8 +1141,8 @@ const styles = StyleSheet.create({
   },
 
   staffCtaBtn: {
-    minHeight: 46,
-    borderRadius: 12,
+    minHeight: 40,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: '#CBD5E1',
     backgroundColor: '#FFFFFF',
@@ -1150,8 +1150,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
   },
   staffCtaBtnDark: {
     backgroundColor: '#1E293B',
@@ -1169,7 +1169,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   staffCtaText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
     color: '#0F172A',
     flexShrink: 1,
@@ -1245,14 +1245,14 @@ const styles = StyleSheet.create({
   },
 
   faqCardContent: {
-    padding: 18,
-    gap: 12,
+    padding: 14,
+    gap: 10,
   },
   faqHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-    paddingBottom: 12,
+    gap: 8,
+    paddingBottom: 9,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
@@ -1260,15 +1260,15 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(148, 163, 184, 0.18)',
   },
   faqTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: '#0F172A',
   },
   faqList: {
-    gap: 10,
+    gap: 8,
   },
   faqItem: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     overflow: 'hidden',
@@ -1280,8 +1280,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    padding: 13,
+    gap: 9,
+    padding: 10,
   },
   faqQuestionBtnPressed: {
     backgroundColor: '#F8FAFC',

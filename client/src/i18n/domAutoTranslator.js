@@ -276,10 +276,52 @@ export function startDomAutoTranslation(getLanguage) {
     return { applyNow() {}, destroy() {} };
   }
 
-  const applyAll = () => {
+  const pendingTargets = new Set();
+  let flushScheduled = false;
+  let observing = false;
+  let hasAppliedEnglish = false;
+  let destroyed = false;
+
+  const hasAncestorInSet = (node, set) => {
+    let p = node?.parentElement || node?.parentNode || null;
+    while (p) {
+      if (set.has(p)) return true;
+      p = p.parentElement || p.parentNode || null;
+    }
+    return false;
+  };
+
+  const flushPendingTargets = () => {
+    flushScheduled = false;
+    if (destroyed) {
+      pendingTargets.clear();
+      return;
+    }
     const lang = getLanguage();
-    syncDocumentTitle(lang);
-    translateSubtree(document.body, lang);
+    if (lang !== 'en' || pendingTargets.size === 0) {
+      pendingTargets.clear();
+      return;
+    }
+    const batch = Array.from(pendingTargets);
+    const batchSet = new Set(batch);
+    pendingTargets.clear();
+    for (const node of batch) {
+      if (!node || hasAncestorInSet(node, batchSet)) continue;
+      translateSubtree(node, lang);
+    }
+  };
+
+  const scheduleTarget = (node) => {
+    if (!node) return;
+    pendingTargets.add(node);
+    if (!flushScheduled) {
+      flushScheduled = true;
+      if (typeof queueMicrotask === 'function') {
+        queueMicrotask(flushPendingTargets);
+      } else {
+        Promise.resolve().then(flushPendingTargets);
+      }
+    }
   };
 
   const observer = new MutationObserver((mutations) => {
@@ -288,7 +330,6 @@ export function startDomAutoTranslation(getLanguage) {
       return;
     }
 
-    const targets = new Set();
     for (const m of mutations) {
       if (m.type === 'characterData') {
         const node = m.target;
@@ -317,32 +358,20 @@ export function startDomAutoTranslation(getLanguage) {
             restoreElementIfCollapsed(parent, lang);
           }
           if (getContiguousTextRuns(parent).length > 0) {
-            targets.add(parent);
+            scheduleTarget(parent);
             continue;
           }
         }
         m.addedNodes.forEach((added) => {
           if (added && added.nodeType === 1) {
-            targets.add(added);
+            scheduleTarget(added);
           } else if (added && added.nodeType === 3) {
             const p = getElementForTextNode(added);
-            targets.add(p && getContiguousTextRuns(p).length > 0 ? p : added);
+            scheduleTarget(p && getContiguousTextRuns(p).length > 0 ? p : added);
           }
         });
       }
     }
-
-    if (targets.size > 0) {
-      targets.forEach((node) => translateSubtree(node, lang));
-    }
-  });
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: [...TRANSLATABLE_ATTRS, 'label'],
   });
 
   // Also observe <title> changes in <head>
@@ -352,12 +381,52 @@ export function startDomAutoTranslation(getLanguage) {
     titleObserver = new MutationObserver(() => {
       if (document.documentElement?.dataset?.tabTitleBlinking === '1') return;
       const lang = getLanguage();
+      if (lang !== 'en') return;
       if (document.title !== lastWrittenDocTitle) {
         syncDocumentTitle(lang);
       }
     });
-    titleObserver.observe(titleEl, { childList: true, characterData: true, subtree: true });
   }
+
+  const connectObservers = () => {
+    if (observing || destroyed) return;
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [...TRANSLATABLE_ATTRS, 'label'],
+    });
+    if (titleObserver && titleEl) {
+      titleObserver.observe(titleEl, { childList: true, characterData: true, subtree: true });
+    }
+    observing = true;
+  };
+
+  const disconnectObservers = () => {
+    if (!observing) return;
+    observer.disconnect();
+    if (titleObserver) titleObserver.disconnect();
+    pendingTargets.clear();
+    observing = false;
+  };
+
+  const applyAll = () => {
+    if (destroyed) return;
+    const lang = getLanguage();
+    if (lang !== 'en') {
+      disconnectObservers();
+      if (!hasAppliedEnglish) return;
+      syncDocumentTitle('vi');
+      translateSubtree(document.body, 'vi');
+      hasAppliedEnglish = false;
+      return;
+    }
+    hasAppliedEnglish = true;
+    syncDocumentTitle('en');
+    translateSubtree(document.body, 'en');
+    connectObservers();
+  };
 
   // Wrap native browser alert/confirm/prompt dialogs when translating to English
   const origAlert = typeof window !== 'undefined' ? window.alert : null;
@@ -394,8 +463,8 @@ export function startDomAutoTranslation(getLanguage) {
       applyAll();
     },
     destroy() {
-      observer.disconnect();
-      if (titleObserver) titleObserver.disconnect();
+      destroyed = true;
+      disconnectObservers();
       if (typeof window !== 'undefined') {
         if (origAlert) window.alert = origAlert;
         if (origConfirm) window.confirm = origConfirm;

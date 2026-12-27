@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlarmClock, CalendarX2, LogOut } from 'lucide-react';
 import api, { clearTokens } from '../../../services/api';
@@ -11,9 +11,10 @@ import {
 import { MEET_MODAL_SHELL_CLASS } from './meetPlanConstants';
 import { MeetModalHeader } from './MeetPlanShared';
 import SubscriptionRenewPanel from './SubscriptionRenewPanel';
-import BuyXpModal from '../dailyPractice/BuyXpModal';
-import AIPackagesView from '../../ai/AIPackagesView';
 import { SubscriptionContext, useStudentSubscription } from './subscriptionContext';
+
+const BuyXpModal = lazy(() => import('../dailyPractice/BuyXpModal'));
+const AIPackagesView = lazy(() => import('../../ai/AIPackagesView'));
 
 async function logoutToLogin() {
   try { await api.auth.logout(); } catch { /* ignore */ }
@@ -285,10 +286,12 @@ export default function SubscriptionGate({ session, children }) {
         />
       )}
       {buyXpOpen && (
-        <BuyXpModal
-          onClose={() => setBuyXpOpen(false)}
-          onPaid={() => refresh()}
-        />
+        <Suspense fallback={null}>
+          <BuyXpModal
+            onClose={() => setBuyXpOpen(false)}
+            onPaid={() => refresh()}
+          />
+        </Suspense>
       )}
       {aiPackagesOpen && createPortal(
         <div
@@ -299,12 +302,14 @@ export default function SubscriptionGate({ session, children }) {
           }}
         >
           <div className="my-auto w-full max-w-[94vw] sm:max-w-xl md:max-w-3xl lg:max-w-[880px] xl:max-w-[920px]">
-            <AIPackagesView
-              inModal
-              initialGroup={aiPackagesInitialGroup}
-              onClose={() => setAiPackagesOpen(false)}
-              user={session}
-            />
+            <Suspense fallback={null}>
+              <AIPackagesView
+                inModal
+                initialGroup={aiPackagesInitialGroup}
+                onClose={() => setAiPackagesOpen(false)}
+                user={session}
+              />
+            </Suspense>
           </div>
         </div>,
         document.body,

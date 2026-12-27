@@ -28,11 +28,22 @@ export function dispatchOpenAiPackagesModal(group = null) {
  * Hook quản lý Dung lượng Hỏi AI theo % (0–100%, reset 00:00 mỗi ngày)
  * và trạng thái Gói Hỏi AI Không Giới Hạn (dùng chung DewSkill & Trung tâm).
  */
+const QUOTA_TTL_MS = 5000;
+let sharedQuotaCache = null;
+let sharedQuotaAt = 0;
+let sharedQuotaInflight = null;
+let sharedQuotaUserId = '';
+
 export default function useAIQuota({ autoFetch = true } = {}) {
   const { socket } = useSocket() || {};
   const { currentUser } = useData() || {};
-  const [dailyQuota, setDailyQuota] = useState(null);
-  const [aiPlanState, setAiPlanState] = useState(() => currentUser?.aiPlan || null);
+  const userId = String(currentUser?.id || currentUser?._id || '');
+  const [dailyQuota, setDailyQuota] = useState(() => (
+    sharedQuotaUserId === userId && sharedQuotaCache?.dailyQuota ? sharedQuotaCache.dailyQuota : null
+  ));
+  const [aiPlanState, setAiPlanState] = useState(() => (
+    sharedQuotaUserId === userId && sharedQuotaCache?.aiPlan ? sharedQuotaCache.aiPlan : (currentUser?.aiPlan || null)
+  ));
   const [loading, setLoading] = useState(false);
 
   const applyQuotaUpdate = useCallback((payload) => {
@@ -41,39 +52,66 @@ export default function useAIQuota({ autoFetch = true } = {}) {
     const nextImageQuota = payload.imageQuota || (payload.dailyQuota?.imageQuota);
     const nextAiPlan = payload.aiPlan || payload.dailyQuota?.aiPlan || nextQuestionQuota?.aiPlan;
     if (nextQuestionQuota || nextImageQuota) {
-      setDailyQuota((prev) => ({
-        ...(prev || {}),
-        ...(nextQuestionQuota ? { questionQuota: nextQuestionQuota } : {}),
-        ...(nextImageQuota ? { imageQuota: nextImageQuota } : {}),
-        ...(nextAiPlan ? { aiPlan: nextAiPlan } : {}),
-      }));
+      setDailyQuota((prev) => {
+        const merged = {
+          ...(prev || {}),
+          ...(nextQuestionQuota ? { questionQuota: nextQuestionQuota } : {}),
+          ...(nextImageQuota ? { imageQuota: nextImageQuota } : {}),
+          ...(nextAiPlan ? { aiPlan: nextAiPlan } : {}),
+        };
+        if (sharedQuotaUserId === userId) {
+          sharedQuotaCache = { ...(sharedQuotaCache || {}), dailyQuota: merged, ...(nextAiPlan ? { aiPlan: nextAiPlan } : {}) };
+          sharedQuotaAt = Date.now();
+        }
+        return merged;
+      });
     }
     if (nextAiPlan) {
       setAiPlanState(nextAiPlan);
     }
-  }, []);
+  }, [userId]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = false) => {
+    if (sharedQuotaUserId !== userId) {
+      sharedQuotaUserId = userId;
+      sharedQuotaCache = null;
+      sharedQuotaAt = 0;
+      sharedQuotaInflight = null;
+    }
+    if (!force && sharedQuotaCache && (Date.now() - sharedQuotaAt) < QUOTA_TTL_MS) {
+      if (sharedQuotaCache.dailyQuota) setDailyQuota(sharedQuotaCache.dailyQuota);
+      if (sharedQuotaCache.aiPlan) setAiPlanState(sharedQuotaCache.aiPlan);
+      return;
+    }
     setLoading(true);
     try {
-      const res = await aiSupportAPI.status();
-      if (res?.success && res?.data) {
-        if (res.data.dailyQuota) {
-          setDailyQuota(res.data.dailyQuota);
-        }
-        const plan = res.data.aiPlan || res.data.dailyQuota?.aiPlan || res.data.dailyQuota?.questionQuota?.aiPlan;
-        if (plan) setAiPlanState(plan);
+      if (!sharedQuotaInflight || force) {
+        sharedQuotaInflight = aiSupportAPI.status()
+          .then((res) => {
+            if (res?.success && res?.data) {
+              const plan = res.data.aiPlan || res.data.dailyQuota?.aiPlan || res.data.dailyQuota?.questionQuota?.aiPlan || null;
+              sharedQuotaCache = { dailyQuota: res.data.dailyQuota || null, aiPlan: plan };
+              sharedQuotaAt = Date.now();
+            }
+            return sharedQuotaCache;
+          })
+          .finally(() => {
+            sharedQuotaInflight = null;
+          });
       }
+      const data = await sharedQuotaInflight;
+      if (data?.dailyQuota) setDailyQuota(data.dailyQuota);
+      if (data?.aiPlan) setAiPlanState(data.aiPlan);
     } catch {
       /* ignore optional quota fetch errors */
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (!autoFetch) return undefined;
-    refresh();
+    refresh(false);
     return undefined;
   }, [autoFetch, refresh]);
 
@@ -84,7 +122,7 @@ export default function useAIQuota({ autoFetch = true } = {}) {
       if (event?.detail?.aiPlan) {
         setAiPlanState(event.detail.aiPlan);
       }
-      refresh();
+      refresh(true);
     };
     window.addEventListener(AI_QUOTA_UPDATED_EVENT, onQuotaUpdated);
     window.addEventListener('cms:ai-plan-updated', onPlanUpdated);

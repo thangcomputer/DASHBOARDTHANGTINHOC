@@ -465,8 +465,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 1020,
     maxHeight: '90%',
-    borderRadius: 28,
-    borderWidth: 1.5,
+    borderRadius: 18,
+    borderWidth: 1,
     borderColor: '#FFFFFF',
   },
   orbTopLeft: {
@@ -494,14 +494,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scrollContent: {
-    padding: 18,
-    paddingTop: 20,
-    gap: 18,
+    padding: 14,
+    paddingTop: 16,
+    gap: 14,
   },
   header: {
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
+    gap: 6,
+    paddingHorizontal: 14,
   },
   audiencePill: {
     flexDirection: 'row',
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   title: {
-    fontSize: 21,
+    fontSize: 18,
     fontWeight: '900',
     color: '#0F172A',
     textAlign: 'center',
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   priceText: {
-    fontSize: 22,
+    fontSize: 19,
     fontWeight: '900',
     color: '#0F172A',
   },

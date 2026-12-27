@@ -1,8 +1,7 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { Search } from 'lucide-react-native';
+import { Search, Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
-import { dewGradients } from '../../theme/dewskillTokens';
 import { DewGradientFill } from '../dewskill/DewGradientFill';
 
 type Props = {
@@ -14,8 +13,8 @@ type Props = {
 };
 
 /**
- * Viên thuốc gọn 1 khối ([🔍 | AI]) trên Header Mobile App —
- * Đồng bộ nút AI Giọt Nước 3D (DewDrop Leaf-Green) cho mọi tài khoản.
+ * Cụm Tìm kiếm + Trợ lý AI trên header mobile: một viên thuốc liền khối,
+ * bên trái là nút tìm kiếm, bên phải là nút AI nền đỏ có biểu tượng lấp lánh.
  */
 export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props) {
   const { isDark } = useAppTheme();
@@ -26,10 +25,10 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
     : undefined;
 
   return (
-    <View style={[styles.pill, styles.pillDew, isDark && styles.pillDark]}>
+    <View style={[styles.controlGroup, isDark && styles.controlGroupDark]}>
       <Pressable
         onPress={handleSearch}
-        hitSlop={{ top: 4, bottom: 4, left: 4, right: 2 }}
+        hitSlop={{ top: 6, bottom: 6, left: 6, right: 2 }}
         accessibilityRole="button"
         accessibilityLabel="Tìm kiếm"
         style={({ pressed }) => [
@@ -38,23 +37,22 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
           pressed && (isDark ? styles.searchBtnPressedDark : styles.searchBtnPressed),
         ]}
       >
-        <Search size={17} strokeWidth={2.2} color={isDark ? '#E2E8F0' : '#475569'} />
+        <Search size={16} strokeWidth={2.3} color={isDark ? '#E2E8F0' : '#475569'} />
       </Pressable>
-
-      <View style={[styles.divider, isDark && styles.dividerDark]} pointerEvents="none" />
 
       <Pressable
         onPress={handleAI}
-        hitSlop={{ top: 4, bottom: 4, left: 2, right: 4 }}
+        hitSlop={{ top: 6, bottom: 6, left: 2, right: 6 }}
         accessibilityRole="button"
         accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h"
         style={({ pressed }) => [
           styles.aiBtn,
           webNoOutline,
-          pressed && styles.aiBtnDewPressed,
+          pressed && styles.aiBtnPressed,
         ]}
       >
-        <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={14} />
+        <DewGradientFill colors={['#EF4444', '#DC2626', '#B91C1C']} direction="diagonal" borderRadius={999} />
+        <Sparkles size={13} strokeWidth={2.4} color="#FFFFFF" />
         <Text style={styles.aiBtnText}>AI</Text>
       </Pressable>
     </View>
@@ -62,80 +60,59 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
 }
 
 const styles = StyleSheet.create({
-  pill: {
-    height: 36,
-    padding: 4,
-    borderRadius: 9999,
+  controlGroup: {
+    height: 38,
+    padding: 3,
+    gap: 2,
+    borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     flexDirection: 'row',
     alignItems: 'center',
     shadowColor: '#0F172A',
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.06,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  pillDew: {
-    backgroundColor: 'rgba(255, 255, 255, 0.62)',
-    borderColor: 'rgba(255, 255, 255, 0.90)',
-    boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)',
-  },
-  pillDark: {
+  controlGroupDark: {
     backgroundColor: '#1E293B',
     borderColor: 'rgba(148, 163, 184, 0.28)',
   },
   searchBtn: {
-    width: 32,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchBtnPressed: {
     backgroundColor: '#F1F5F9',
-    transform: [{ scale: 0.95 }],
   },
   searchBtnPressedDark: {
-    backgroundColor: '#334155',
-    transform: [{ scale: 0.95 }],
-  },
-  divider: {
-    width: 1,
-    height: 16,
-    backgroundColor: '#E2E8F0',
-    marginHorizontal: 4,
-  },
-  dividerDark: {
     backgroundColor: '#334155',
   },
   aiBtn: {
     position: 'relative',
     overflow: 'hidden',
-    height: 28,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: '#DC2626',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    borderBottomColor: 'rgba(153, 27, 27, 0.45)',
+    height: 30,
+    minWidth: 52,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
+    backgroundColor: '#DC2626',
   },
-  aiBtnDewPressed: {
-    transform: [{ scale: 0.96 }],
-    opacity: 0.94,
+  aiBtnPressed: {
+    opacity: 0.85,
   },
   aiBtnText: {
-    position: 'relative',
-    zIndex: 1,
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    textShadowColor: 'transparent',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 0,
+    fontSize: 12.5,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
 });

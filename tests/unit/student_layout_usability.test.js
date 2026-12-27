@@ -118,6 +118,15 @@ test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, gr
   assert.ok(sidebar.includes('inert={!footerShown}'));
   assert.ok(!sidebar.includes('aria-hidden={!footerShown}'));
   assert.ok(!sidebar.includes('aria-hidden={!mobileOpen}'));
+  const studentDockStart = sidebar.indexOf("role === 'student' && !isTabletOrLarger ? (");
+  const studentDockEnd = sidebar.indexOf(') : (', studentDockStart);
+  const studentDock = sidebar.slice(studentDockStart, studentDockEnd);
+  const studentTabOrder = ['key: \'schedule\'', 'key: \'daily-practice\'', 'key: \'dashboard\'', 'key: \'inbox\'', 'key: \'profile\'']
+    .map((key) => studentDock.indexOf(key));
+  assert.ok(studentTabOrder.every((index) => index >= 0));
+  assert.deepEqual(studentTabOrder, [...studentTabOrder].sort((a, b) => a - b));
+  assert.ok(studentDock.includes("const isHome = tab.key === 'dashboard';"));
+  assert.ok(studentDock.includes('w-11 h-11 rounded-full border-2 border-white bg-[#DC2626]'));
 
   const indexCss = read('client/src/index.css');
   assert.match(indexCss, /html\.cms-sidebar-pinned \.cms-overview-grid/);
@@ -140,6 +149,9 @@ test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, gr
   assert.ok(hero.includes('useSeasonalBannerTheme') || hero.includes('getSeasonalBannerTheme'));
   assert.ok(hero.includes('seasonalTheme.mascotImage'));
   assert.ok(hero.includes('seasonalTheme.holidayPillText'));
+  assert.ok(!hero.includes('trả lời đúng +5 XP · sai −5 XP'));
+  assert.ok(hero.includes("style={{ boxShadow: 'none' }}"));
+  assert.ok(hero.includes('<Play size={14} fill="currentColor" aria-hidden="true" />'));
 
   const inbox = read('client/src/components/Inbox.jsx');
   assert.ok(inbox.includes('md:w-[clamp(260px,36%,310px)]'));

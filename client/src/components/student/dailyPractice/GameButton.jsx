@@ -7,18 +7,12 @@ import { DEWSKILL_ANIMATION } from './animationConstants';
 const VARIANT_STYLES = {
   primary: {
     bg: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
-    shadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
-    activeShadow: 'none',
   },
   completed: {
     bg: 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600',
-    shadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
-    activeShadow: 'none',
   },
   active: {
     bg: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
-    shadow: '0 1px 3px rgba(185, 28, 28, 0.22)',
-    activeShadow: 'none',
   },
   locked: {
     bg: 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed',
@@ -27,24 +21,17 @@ const VARIANT_STYLES = {
   },
   amber: {
     bg: 'bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-400',
-    shadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
-    activeShadow: 'none',
   },
   danger: {
     bg: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
-    shadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
-    activeShadow: 'none',
   },
   outline: {
     bg: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:border-slate-400',
-    shadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-    activeShadow: 'none',
   },
 };
 
 /**
- * GameButton - Nút bấm phẳng hiện đại đồng bộ hệ thống thiết kế:
- * - Không viền dày 3D / không bóng giọt nước
+ * GameButton - Nút phẳng dùng màu trạng thái theo ngữ nghĩa:
  * - Trạng thái active/primary dùng đỏ thương hiệu #DC2626
  * - Trạng thái completed dùng xanh lá ngữ nghĩa #16A34A
  */
@@ -90,12 +77,10 @@ export default function GameButton({
       onClick={handleClick}
       data-game-btn-state={state}
       className={`dp-game-btn relative inline-flex select-none items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-black tracking-wide ${preset.bg} ${
-        !isLocked ? 'hover:scale-[1.02] active:translate-y-px' : 'opacity-85'
+        !isLocked ? '' : 'opacity-85'
       } ${className}`}
       style={{
-        '--dp-btn-shadow': preset.shadow,
-        '--dp-btn-active-shadow': preset.activeShadow,
-        transition: `transform ${DEWSKILL_ANIMATION.BUTTON_MS}ms ${DEWSKILL_ANIMATION.EASE_SPRING}, box-shadow ${DEWSKILL_ANIMATION.BUTTON_MS}ms ease, filter ${DEWSKILL_ANIMATION.BUTTON_MS}ms ease`,
+        transition: `background-color ${DEWSKILL_ANIMATION.BUTTON_MS}ms ease, border-color ${DEWSKILL_ANIMATION.BUTTON_MS}ms ease`,
         ...style,
       }}
       {...rest}

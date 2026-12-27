@@ -43,4 +43,22 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform);
 };
 
+const prevGetTransformOptions = config.transformer?.getTransformOptions;
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async (entryPoints, options, getDependenciesOf) => {
+    const base = typeof prevGetTransformOptions === 'function'
+      ? await prevGetTransformOptions(entryPoints, options, getDependenciesOf)
+      : {};
+    return {
+      ...base,
+      transform: {
+        experimentalImportSupport: false,
+        inlineRequires: true,
+        ...(base?.transform || {}),
+      },
+    };
+  },
+};
+
 module.exports = config;

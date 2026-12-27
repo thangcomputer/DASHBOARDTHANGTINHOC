@@ -423,7 +423,7 @@ test('hệ thống Game Hóa DewSkill: đủ 10 nhóm hiệu ứng, mascot giọ
 
   const gameBtn = read('client/src/components/student/dailyPractice/GameButton.jsx');
   assert.ok(gameBtn.includes('SoundToggleButton'), 'nút bật/tắt âm thanh');
-  assert.ok(gameBtn.includes('dp-game-btn'), 'nút 3D GameButton');
+  assert.ok(gameBtn.includes('dp-game-btn'), 'nút GameButton phẳng dùng chung');
 
   const answerFeedback = read('client/src/components/student/dailyPractice/AnswerFeedback.jsx');
   const answerFeedbackBanner = read('client/src/components/student/dailyPractice/AnswerFeedbackBanner.jsx');
@@ -611,13 +611,13 @@ test('bài học theo mốc: 3 mức Dễ/Vừa/Khó độc lập, thứ tự 4 
 
   const webModal = read('client/src/components/student/dailyPractice/MilestoneHubModal.jsx');
   assert.ok(webModal.includes('visibleSections') && webModal.includes('completeSection'), 'Web hiện theo thứ tự và lưu tiến độ');
-  assert.ok(webModal.includes('isDiffUnlocked') && webModal.includes('#10B981'), 'Web mở khóa tuần tự Dễ → Vừa → Khó và nút 3D xanh');
+  assert.ok(webModal.includes('isDiffUnlocked') && webModal.includes('#10B981'), 'Web mở khóa tuần tự Dễ → Vừa → Khó với màu trạng thái xanh');
 
   const mobileModal = read('thang-tin-hoc-mobile/src/components/dailyPractice/MilestoneHubModal.tsx');
   assert.ok(mobileModal.includes('visibleSections') && mobileModal.includes('completeSection'), 'Mobile hiện theo thứ tự và lưu tiến độ');
   assert.ok(
     mobileModal.includes('isDiffUnlocked') && (mobileModal.includes('#22C55E') || mobileModal.includes('#16A34A') || mobileModal.includes('#10B981')),
-    'Mobile mở khóa tuần tự Dễ → Vừa → Khó và nút 3D xanh',
+    'Mobile mở khóa tuần tự Dễ → Vừa → Khó với màu trạng thái xanh',
   );
 
   // Chưa hoàn thành cả 3 mức (Dễ + Vừa + Khó) thì mốc vẫn ở trạng thái active

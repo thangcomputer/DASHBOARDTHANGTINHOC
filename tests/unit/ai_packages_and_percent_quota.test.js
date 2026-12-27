@@ -294,7 +294,7 @@ test('Hồ sơ & Luyện tập: chuyển Gói học Meet/Ví XP sang Gói hỗ t
   }
 });
 
-test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùng nút Giọt Nước 3D cô lập [data-theme="dewskill"]', () => {
+test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùng nút phẳng cô lập [data-theme="dewskill"]', () => {
   const layoutCode = read('client/src/components/DashboardLayout.jsx');
   const pinCode = read('client/src/components/pinLock/PinLockSettingsModal.jsx');
   const profileCode = read('client/src/components/student/StudentProfileTab.jsx');

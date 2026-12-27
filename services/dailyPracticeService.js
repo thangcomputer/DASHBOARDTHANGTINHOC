@@ -309,6 +309,7 @@ async function lessonLinkInput(body = {}) {
 
 async function createTopic(body) {
   const topic = await DailyPracticeTopic.create({ ...topicInput(body), ...(await lessonLinkInput(body)) });
+  pathService.invalidateCurriculumPathCache?.();
   return topicView(topic.toObject());
 }
 
@@ -316,6 +317,7 @@ async function updateTopic(id, body) {
   const update = { ...topicInput(body), ...(await lessonLinkInput(body)) };
   const topic = await DailyPracticeTopic.findByIdAndUpdate(requireId(id, 'Chủ đề'), { $set: update }, { new: true }).lean();
   if (!topic) throw httpError(404, 'Không tìm thấy chủ đề');
+  pathService.invalidateCurriculumPathCache?.();
   const counts = await questionCounts([topic._id]);
   return topicView(topic, counts.get(String(topic._id)));
 }
@@ -327,6 +329,7 @@ async function deleteTopic(id) {
   const { deletedCount } = await DailyPracticeQuestion.deleteMany({ topicId });
   await DailyPracticeUnit.deleteMany({ topicId });
   await DailyPracticePathProgress.deleteMany({ topicId });
+  pathService.invalidateCurriculumPathCache?.();
   return { deletedQuestions: deletedCount || 0 };
 }
 
@@ -365,6 +368,7 @@ async function createQuestion(body, userId) {
     source: 'manual',
     createdBy: mongoose.Types.ObjectId.isValid(String(userId || '')) ? userId : null,
   });
+  pathService.invalidateCurriculumPathCache?.();
   return questionAdminView(question.toObject());
 }
 
@@ -415,12 +419,14 @@ async function updateQuestion(id, body) {
     { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
     { new: true },
   ).lean();
+  pathService.invalidateCurriculumPathCache?.();
   return questionAdminView(question);
 }
 
 async function deleteQuestion(id) {
   const result = await DailyPracticeQuestion.deleteOne({ _id: requireId(id, 'Câu hỏi') });
   if (!result.deletedCount) throw httpError(404, 'Không tìm thấy câu hỏi');
+  pathService.invalidateCurriculumPathCache?.();
   return { deleted: true };
 }
 
@@ -443,6 +449,7 @@ async function publishDrafts(topicId) {
     { topicId: tid, status: 'draft' },
     { $set: { status: 'published' } },
   );
+  pathService.invalidateCurriculumPathCache?.();
   return { published: modifiedCount || 0 };
 }
 

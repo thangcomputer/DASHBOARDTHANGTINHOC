@@ -19,7 +19,10 @@ function emitLearningGoalChanged() {
   } catch { /* ignore */ }
 }
 
-async function parse(res, emitStats = false) {
+const FULL_PATH_CACHE_MS = 4000;
+let _lastFullPathCache = null;
+
+async function parse(res, emitStats = false, extraStatsMeta = null) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.success === false) {
     if (emitStats && typeof data?.currentXp === 'number') {
@@ -83,7 +86,7 @@ async function parse(res, emitStats = false) {
       });
     }
     if (Object.keys(statsPatch).length > 0) {
-      emitDailyPracticeStats(statsPatch);
+      emitDailyPracticeStats(extraStatsMeta ? { ...statsPatch, ...extraStatsMeta } : statsPatch);
     }
   }
   return payload;
@@ -93,10 +96,22 @@ const json = (method, body) => ({ method, body: JSON.stringify(body || {}) });
 
 const dailyPracticeApi = {
   student: {
-    overview: async () => parse(await apiFetch('/daily-practice/my/overview', { cache: 'no-store' }), true),
+    overview: async () => parse(await apiFetch('/daily-practice/my/overview', { cache: 'no-store' }), true, { _fromOverviewRead: true }),
     updatePreferences: async (body) => parse(await apiFetch('/daily-practice/my/preferences', json('PUT', body)), true),
     start: async (topicId, difficulty) => parse(await apiFetch('/daily-practice/my/sessions', json('POST', { topicId, difficulty })), true),
-    path: async () => parse(await apiFetch('/daily-practice/my/path', { cache: 'no-store' })),
+    path: async () => {
+      const data = await parse(await apiFetch('/daily-practice/my/path', { cache: 'no-store' }));
+      if (data && typeof data === 'object') {
+        _lastFullPathCache = { data, expiresAt: Date.now() + FULL_PATH_CACHE_MS };
+      }
+      return data;
+    },
+    pathSummary: async () => {
+      if (_lastFullPathCache && _lastFullPathCache.expiresAt > Date.now()) {
+        return _lastFullPathCache.data;
+      }
+      return parse(await apiFetch('/daily-practice/my/path?summary=1', { cache: 'no-store' }));
+    },
     setActivePathTopic: async (topicId) => parse(await apiFetch('/daily-practice/my/path/active-topic', {
       method: 'PUT',
       body: JSON.stringify({ topicId }),

@@ -3,6 +3,7 @@ import { DeviceEventEmitter, Platform } from 'react-native';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { getMobileApiBaseUrl } from '../services/apiClient';
 import { buildStageCoachLine, buildStreakCoachLine } from '../../../shared/dailyPractice/mascotCoachLines.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 
 export const DEW_VOICE_ENABLED_KEY = 'dew_voice_enabled';
 export const DEW_VOICE_GENDER_KEY = 'dew_voice_gender';
@@ -1049,6 +1050,8 @@ export function prefetchMascotLine(
   }
 }
 
+let pendingMobileVoicePrefetchTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function prefetchMascotVoices(
   user: UserLike,
   lang: DewVoiceLang = 'vi',
@@ -1094,7 +1097,8 @@ export function prefetchMascotVoices(
     const signal = getPrefetchSignal();
     const alreadyWarmed = WARMED_SIGNATURES.has(sig);
 
-    void (async () => {
+    const runWarmup = async () => {
+      if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
       await hydrateCacheStorageLines(orderedLines, normalizedLang, resolvedGender, resolvedRegion);
       if (alreadyWarmed || prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) {
         return;
@@ -1132,7 +1136,16 @@ export function prefetchMascotVoices(
       if (prefVer === voicePrefVersion && isDewVoiceEnabled() && !signal?.aborted) {
         WARMED_SIGNATURES.add(sig);
       }
-    })();
+    };
+
+    if (pendingMobileVoicePrefetchTimer) {
+      clearTimeout(pendingMobileVoicePrefetchTimer);
+      pendingMobileVoicePrefetchTimer = null;
+    }
+    pendingMobileVoicePrefetchTimer = setTimeout(() => {
+      pendingMobileVoicePrefetchTimer = null;
+      void runWarmup();
+    }, 2200);
   } catch {
     // ignore
   }
@@ -1269,5 +1282,5 @@ export function getStageCoachLine({
   lang?: DewVoiceLang;
 } = {}): string {
   const callName = getLearnerCallName(user, lang);
-  return buildStageCoachLine({ callName, stageTitle, progressPct, done, lang });
+  return buildStageCoachLine({ callName, stageTitle, progressPct, done, lang, translateFn: translateText });
 }

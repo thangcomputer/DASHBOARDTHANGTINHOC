@@ -2186,8 +2186,8 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                                 uploadingAssignId === assignKey
                                   ? 'bg-sky-400 cursor-not-allowed'
                                   : submission
-                                    ? 'bg-gradient-to-b from-red-600 to-red-600 shadow-xs'
-                                    : 'bg-gradient-to-b from-sky-400 via-sky-500 to-blue-600 shadow-[0_10px_20px_-6px_rgba(2,132,199,0.45),inset_0_2px_0_rgba(255,255,255,0.65)] hover:brightness-105'
+                                    ? 'bg-red-600'
+                                    : 'bg-sky-600 hover:bg-sky-700'
                               }`}
                             >
                               {uploadingAssignId === assignKey ? (

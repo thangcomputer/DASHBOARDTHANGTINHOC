@@ -38,7 +38,6 @@ import { dewGradients, dewShadows } from '../../theme/dewskillTokens';
 import { DewButton } from '../dewskill/DewButton';
 import { DewGradientFill } from '../dewskill/DewGradientFill';
 import { DewWaterOrb } from '../dewskill/DewWaterOrb';
-import { DuoButton } from '../duo/DuoButton';
 import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
 import { Mascot, type MascotMood } from './Mascot';
 import type { GameSound } from './useGameSounds';
@@ -343,6 +342,7 @@ export function DailyPracticeHero({
           <DewButton
             variant="primary"
             size="sm"
+            flat
             disabled={primaryDisabled}
             loading={starting}
             label={ctaLabel}
@@ -559,12 +559,12 @@ export function DailyPracticeHero({
               </Text>
             ) : mode === 'free' && freeSummary?.activeSubjectName ? (
               <Text style={styles.progressSub} numberOfLines={2}>
-                {`Đang học: ${formatFriendlySubjectName(freeSummary.activeSubjectName)} · ${chapterCompleted}/${chapterTotal} bài (đúng +5 XP · sai −5 XP)`}
+                {`Đang học: ${formatFriendlySubjectName(freeSummary.activeSubjectName)} · ${chapterCompleted}/${chapterTotal} bài`}
               </Text>
             ) : (
               <Text style={styles.progressSub} numberOfLines={2}>
                 {mode === 'free'
-                  ? 'Chọn môn học bên dưới để xem video, làm trắc nghiệm theo mốc và tích lũy XP (đúng +5 XP · sai −5 XP).'
+                  ? 'Chọn môn học bên dưới để xem video, làm trắc nghiệm theo mốc và tích lũy XP.'
                   : 'Chọn chủ đề bên dưới để bắt đầu hành trình học theo lộ trình.'}
               </Text>
             )}
@@ -576,6 +576,7 @@ export function DailyPracticeHero({
                 variant="primary"
                 size="md"
                 fullWidth
+                flat
                 disabled={primaryDisabled}
                 loading={starting}
                 label={ctaLabel}
@@ -583,14 +584,15 @@ export function DailyPracticeHero({
                 onPress={onPrimaryAction}
               />
             ) : (
-              <DuoButton
+              <DewButton
                 variant="primary"
                 size="md"
                 fullWidth
+                flat
                 disabled={primaryDisabled}
                 loading={starting}
-                text={ctaLabel}
-                icon={<Sparkles size={16} color="#FFFFFF" />}
+                label={ctaLabel}
+                icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
                 onPress={onPrimaryAction}
               />
             )}
@@ -632,16 +634,16 @@ export function DailyPracticeHero({
 const styles = StyleSheet.create({
   heroCard: {
     position: 'relative',
-    borderRadius: 24,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: '#FFFFFF',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
   },
   orbTopLeft: {
     position: 'absolute',
@@ -654,8 +656,8 @@ const styles = StyleSheet.create({
     right: -12,
   },
   topSection: {
-    padding: 14,
-    gap: 12,
+    padding: 12,
+    gap: 9,
   },
   topSectionWide: {
     flexDirection: 'row',
@@ -672,11 +674,11 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   mascotBox: {
-    width: 78,
-    height: 78,
-    borderRadius: 22,
+    width: 58,
+    height: 58,
+    borderRadius: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.72)',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -685,12 +687,12 @@ const styles = StyleSheet.create({
   greetingCopy: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    gap: 2,
   },
   taglineText: {
-    fontSize: 15.5,
+    fontSize: 14,
     fontWeight: '900',
-    lineHeight: 21,
+    lineHeight: 19,
     color: '#022C22',
   },
   seasonalBadgePill: {
@@ -748,22 +750,22 @@ const styles = StyleSheet.create({
   },
   dewStatCapsule: {
     flex: 1,
-    minWidth: 96,
+    minWidth: 92,
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 13,
+    borderWidth: 1,
     borderColor: '#FFFFFF',
-    paddingHorizontal: 8,
-    paddingVertical: 9,
+    paddingHorizontal: 7,
+    paddingVertical: 7,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 1,
   },
   dewStatHalf: {
     flexBasis: '47%',
@@ -906,7 +908,7 @@ const styles = StyleSheet.create({
   },
   soundBtn: {
     width: 34,
-    height: 30,
+    height: 34,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -942,25 +944,25 @@ const styles = StyleSheet.create({
   },
   compactCard: {
     position: 'relative',
-    borderRadius: 22,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
-    padding: 12,
-    gap: 10,
+    padding: 11,
+    gap: 8,
   },
   compactTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 9,
   },
   compactMascotBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.78)',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -972,16 +974,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   compactTitle: {
-    fontSize: 15.5,
+    fontSize: 14.5,
     fontWeight: '900',
     color: '#0F172A',
-    lineHeight: 20,
+    lineHeight: 19,
   },
   compactSub: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
     color: '#475569',
-    lineHeight: 16,
+    lineHeight: 15,
   },
   compactMilestonePill: {
     flexDirection: 'row',
@@ -1008,9 +1010,9 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   compactIconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: 'rgba(255, 255, 255, 0.9)',

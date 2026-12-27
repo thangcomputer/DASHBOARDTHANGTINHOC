@@ -102,6 +102,49 @@ function isAllowedWhenExpired(req, student = null) {
   return EXPIRED_ALLOWED_PREFIXES.some((prefix) => url === prefix.replace(/\/$/, '') || url.startsWith(prefix));
 }
 
+const AUTH_CACHE_TTL_MS = 3000;
+const AUTH_CACHE_MAX = 2000;
+const authUserCache = new Map();
+const mobileSessionCache = new Map();
+
+function setBoundedCache(map, key, value) {
+  if (map.size >= AUTH_CACHE_MAX) {
+    let dropped = 0;
+    for (const k of map.keys()) {
+      map.delete(k);
+      dropped += 1;
+      if (dropped >= 250) break;
+    }
+  }
+  map.set(key, { value, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+}
+
+function getBoundedCache(map, key) {
+  const entry = map.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    map.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
+function invalidateAuthUserCache(userId = null) {
+  if (!userId) {
+    authUserCache.clear();
+    mobileSessionCache.clear();
+    return;
+  }
+  const needle = `:${String(userId)}:`;
+  const suffix = `:${String(userId)}`;
+  for (const k of authUserCache.keys()) {
+    if (k.includes(needle)) authUserCache.delete(k);
+  }
+  for (const k of mobileSessionCache.keys()) {
+    if (k.endsWith(suffix)) mobileSessionCache.delete(k);
+  }
+}
+
 // ── authMiddleware: Xác thực JWT + Token Blacklist + Token Version ─────────────
 const authMiddleware = async (req, res, next) => {
   const token = req.header('Authorization')?.replace('Bearer ', '');
@@ -136,11 +179,19 @@ const authMiddleware = async (req, res, next) => {
           message: 'Phiên mobile không được bật.',
         });
       }
-      const session = await require('../services/mobileAuthSessionService').validateSession({
-        sessionId: decoded.sid,
-        userId: decoded.id,
-        role: decoded.role,
-      });
+      const useAuthCache = process.env.NODE_ENV !== 'test';
+      const sidCacheKey = `${decoded.sid}:${decoded.id}`;
+      let session = useAuthCache ? getBoundedCache(mobileSessionCache, sidCacheKey) : undefined;
+      if (session === undefined) {
+        session = await require('../services/mobileAuthSessionService').validateSession({
+          sessionId: decoded.sid,
+          userId: decoded.id,
+          role: decoded.role,
+        });
+        if (useAuthCache && session) {
+          setBoundedCache(mobileSessionCache, sidCacheKey, session);
+        }
+      }
       if (!session) {
         return res.status(401).json({
           success: false,
@@ -180,28 +231,17 @@ const authMiddleware = async (req, res, next) => {
     // ⭐ Fix 1: Kiểm tra tokenVersion + trạng thái tài khoản (khóa/vô hiệu)
     // Chỉ áp dụng cho user có ID thực (không phải hardcoded admin)
     if (decoded.id && decoded.id !== 'admin') {
-      let dbUser = null;
-      if (decoded.role === 'student') {
-        dbUser = await Student.findById(decoded.id).select('tokenVersion status branchId branchCode accountLocked subscription aiPlan phone zalo studentCode accountType freePortal freeUnlocked enrollments.courseName enrollments.status enrollments.learningAccess enrollments.completedSessions enrollments.totalSessions avatar gender').lean();
-      } else {
-        dbUser = await Teacher.findById(decoded.id).select('tokenVersion status role permissions adminRole createdAt branchId branchCode avatar gender').lean();
-      }
-
-      if (dbUser) {
-        req._authUserHydrated = true;
-        req.user.permissions = dbUser.permissions || decoded.permissions || [];
-        if (decoded.role !== 'student') {
-          req.user.adminRole = dbUser.adminRole ?? null;
-          if (dbUser.role) req.user.role = dbUser.role;
-        } else {
-          req.user.adminRole = dbUser.adminRole || decoded.adminRole;
-        }
-        if (dbUser.createdAt) req.user.createdAt = dbUser.createdAt;
-        req.user.branchId = dbUser.branchId ?? null;
-        req.user.branchCode = dbUser.branchCode ?? '';
-        if (dbUser.avatar !== undefined) req.user.avatar = dbUser.avatar || '';
-        if (dbUser.gender !== undefined) req.user.gender = dbUser.gender || '';
+      const useAuthCache = process.env.NODE_ENV !== 'test';
+      const userCacheKey = `${decoded.role}:${decoded.id}:${decoded.tokenVersion ?? ''}`;
+      let dbUser = useAuthCache ? getBoundedCache(authUserCache, userCacheKey) : undefined;
+      const fromCache = dbUser !== undefined;
+      if (!fromCache) {
         if (decoded.role === 'student') {
+          dbUser = await Student.findById(decoded.id).select('tokenVersion status branchId branchCode accountLocked subscription aiPlan phone zalo studentCode accountType freePortal freeUnlocked enrollments.courseName enrollments.status enrollments.learningAccess enrollments.completedSessions enrollments.totalSessions avatar gender').lean();
+        } else {
+          dbUser = await Teacher.findById(decoded.id).select('tokenVersion status role permissions adminRole createdAt branchId branchCode avatar gender').lean();
+        }
+        if (dbUser && decoded.role === 'student') {
           if (
             isDewskillStudent(dbUser)
             && (dbUser.freeUnlocked !== true || isSubscriptionExpired(dbUser))
@@ -222,6 +262,27 @@ const authMiddleware = async (req, res, next) => {
               unlockFreePortal(dbUser._id).catch(() => {});
             }
           }
+        }
+        if (useAuthCache && dbUser) {
+          setBoundedCache(authUserCache, userCacheKey, dbUser);
+        }
+      }
+
+      if (dbUser) {
+        req._authUserHydrated = true;
+        req.user.permissions = Array.isArray(dbUser.permissions) ? [...dbUser.permissions] : (decoded.permissions || []);
+        if (decoded.role !== 'student') {
+          req.user.adminRole = dbUser.adminRole ?? null;
+          if (dbUser.role) req.user.role = dbUser.role;
+        } else {
+          req.user.adminRole = dbUser.adminRole || decoded.adminRole;
+        }
+        if (dbUser.createdAt) req.user.createdAt = dbUser.createdAt;
+        req.user.branchId = dbUser.branchId ?? null;
+        req.user.branchCode = dbUser.branchCode ?? '';
+        if (dbUser.avatar !== undefined) req.user.avatar = dbUser.avatar || '';
+        if (dbUser.gender !== undefined) req.user.gender = dbUser.gender || '';
+        if (decoded.role === 'student') {
           req.user.accountType = dbUser.accountType || (dbUser.freePortal ? 'dewskill' : 'center');
           req.user.freePortal = dbUser.freePortal === true;
           req.user.freeUnlocked = dbUser.freeUnlocked === true;
@@ -708,6 +769,7 @@ const isHighAdminOrAbove = async (req, res, next) => {
 
 module.exports = {
   authMiddleware,
+  invalidateAuthUserCache,
   isAdmin,
   isTeacher,
   isSuperAdmin,

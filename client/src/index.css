@@ -854,15 +854,12 @@
     justify-content: center;
     gap: 0.4rem;
     color: #475569;
-    background: linear-gradient(145deg, #eef2f7, #ffffff);
-    border: 1px solid rgba(255, 255, 255, 0.96);
-    box-shadow:
-      inset 2px 2px 5px rgba(71, 85, 105, 0.16),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.98),
-      0 1px 2px rgba(15, 23, 42, 0.06);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    box-shadow: none;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
   }
 
   .cms-topbar__menu-label {
@@ -872,20 +869,12 @@
   }
 
   .cms-topbar__menu:hover {
-    background: linear-gradient(145deg, #e8edf4, #fbfdff);
-    box-shadow:
-      inset 3px 3px 7px rgba(71, 85, 105, 0.2),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.98),
-      0 1px 2px rgba(15, 23, 42, 0.04);
+    background: #f1f5f9;
   }
 
   .cms-topbar__menu:active,
   .cms-topbar__menu[aria-expanded="true"] {
-    background: linear-gradient(145deg, #e5eaf1, #f3f6fa);
-    box-shadow:
-      inset 3px 3px 8px rgba(71, 85, 105, 0.24),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.86);
-    transform: translateY(1px);
+    background: #e2e8f0;
   }
 
   .cms-topbar__menu:focus-visible {
@@ -895,31 +884,21 @@
 
   .cms-topbar__action {
     color: #64748b;
-    background: linear-gradient(145deg, #eef2f7, #ffffff);
-    border: 1px solid rgba(255, 255, 255, 0.96);
-    box-shadow:
-      inset 2px 2px 5px rgba(71, 85, 105, 0.16),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.98),
-      0 1px 2px rgba(15, 23, 42, 0.06);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    box-shadow: none;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease, color 180ms ease;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
   }
 
   .cms-topbar__action:hover {
     color: #334155;
-    background: linear-gradient(145deg, #e8edf4, #fbfdff);
-    box-shadow:
-      inset 3px 3px 7px rgba(71, 85, 105, 0.2),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.98),
-      0 1px 2px rgba(15, 23, 42, 0.04);
+    background: #f1f5f9;
   }
 
   .cms-topbar__action:active {
-    box-shadow:
-      inset 3px 3px 8px rgba(71, 85, 105, 0.24),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.86);
-    transform: translateY(1px);
+    background: #e2e8f0;
   }
 
   .cms-topbar__action:focus-visible {
@@ -929,12 +908,9 @@
 
   .cms-topbar__action.is-open {
     color: #fff;
-    background: linear-gradient(145deg, #dc2626, #991b1b);
+    background: #dc2626;
     border-color: rgba(255, 255, 255, 0.8);
-    box-shadow:
-      inset 2px 2px 5px rgba(127, 29, 29, 0.28),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.22),
-      0 2px 6px rgba(127, 29, 29, 0.2);
+    box-shadow: none;
   }
 
   .cms-topbar__title {
@@ -983,31 +959,24 @@
   }
 
   .cms-fm-support-button {
-    background: linear-gradient(145deg, #fff8eb, #ffffff);
-    box-shadow:
-      inset 2px 2px 5px rgba(120, 53, 15, 0.16),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.98),
-      0 2px 5px rgba(15, 23, 42, 0.08);
+    background: #fff8eb;
+    box-shadow: none;
   }
 
   .cms-fm-support-button:hover {
     transform: none;
-    box-shadow:
-      inset 3px 3px 7px rgba(120, 53, 15, 0.2),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.98);
+    background: #fef3c7;
+    box-shadow: none;
   }
 
   .cms-fm-support-button:active {
-    transform: translateY(1px);
-    box-shadow:
-      inset 3px 3px 8px rgba(120, 53, 15, 0.24),
-      inset -2px -2px 5px rgba(255, 255, 255, 0.88);
+    transform: none;
+    background: #fde68a;
+    box-shadow: none;
   }
 
   .cms-fm-support-button__icon {
-    box-shadow:
-      inset 2px 2px 4px rgba(127, 29, 29, 0.24),
-      inset -1px -1px 3px rgba(255, 255, 255, 0.2);
+    box-shadow: none;
   }
 
   .cms-topbar__brand:focus-visible {
@@ -1816,15 +1785,15 @@
     border-radius: 9999px 0 0 9999px;
     background: #fff;
     color: #172033;
-    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
+    box-shadow: none;
     opacity: 0.58;
-    transition: opacity 180ms ease, transform 160ms ease, box-shadow 160ms ease;
+    transition: opacity 180ms ease;
   }
 
   .cms-fm-support-button:hover {
     opacity: 1;
-    transform: translateY(-1px);
-    box-shadow: 0 5px 12px rgba(15, 23, 42, 0.2);
+    transform: none;
+    box-shadow: none;
   }
 
   .cms-fm-support-button:focus-visible,
@@ -1839,7 +1808,7 @@
   }
 
   .cms-fm-support-button:active {
-    transform: scale(0.97);
+    transform: none;
   }
 
   .cms-fm-support-button:focus-visible {
@@ -1872,7 +1841,7 @@
 
   .cms-fm-support-button--emerald .cms-fm-support-button__icon {
     background: #dc2626;
-    box-shadow: inset 2px 2px 4px rgba(127, 29, 29, 0.24), inset -1px -1px 3px rgba(255, 255, 255, 0.2);
+    box-shadow: none;
   }
 
   .cms-fm-support-button--emerald:focus-visible {
@@ -2429,7 +2398,7 @@
   .cms-sidebar-glass__profile {
     background: #F8FAFC !important;
     border-color: #E2E8F0 !important;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: none;
   }
 
   .cms-sidebar-glass__nav-item {
@@ -2540,7 +2509,7 @@
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 bg-red-600 text-white font-semibold rounded-xl border border-red-600 hover:bg-red-700 hover:border-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 focus-visible:ring-offset-2 disabled:opacity-55 disabled:cursor-not-allowed;
     transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    box-shadow: none;
   }
 
   .btn-primary:not(:disabled):active {
@@ -3398,7 +3367,7 @@ html[data-free-portal-student] .cms-fm-support-button:not(.is-expanded) .cms-fm-
 body:has([data-role-teacher]) .cms-fm-support-button:not(.is-expanded) .cms-fm-support-button__icon,
 .cms-fm-support-button--emerald:not(.is-expanded) .cms-fm-support-button__icon {
   background: #DC2626 !important;
-  box-shadow: 0 1px 3px rgba(127, 29, 29, 0.16) !important;
+  box-shadow: none !important;
 }
 
 html[data-free-portal-student] .cms-fm-support-button,
@@ -3415,7 +3384,7 @@ html[data-free-portal-student] .cms-chat-composer-send,
 [data-role-teacher] .cms-chat-composer-send,
 body:has([data-role-teacher]) .cms-chat-composer-send {
   background: #DC2626 !important;
-  box-shadow: 0 1px 4px rgba(127, 29, 29, 0.16) !important;
+  box-shadow: none !important;
 }
 
 html[data-free-portal-student] .cms-chat-composer-send:hover:not(:disabled),
@@ -3429,8 +3398,8 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
   background: #DC2626 !important;
   color: #ffffff !important;
   border-color: #DC2626;
-  box-shadow: 0 1px 4px rgba(127, 29, 29, 0.14);
-  transition: background-color 0.12s ease, transform 0.12s ease;
+  box-shadow: none;
+  transition: background-color 0.12s ease;
 }
 
 [data-student-shell] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-green-600, .bg-green-500, .bg-teal-600, .bg-teal-500, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700):not(:disabled):not([aria-disabled='true']):not(.cms-btn):not(.cms-btn-success):not(.duo-btn):not(.dp-3d-btn):not(.cms-feed-post-btn):not(.select-none):not(.dp-node):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):hover {
@@ -4856,7 +4825,7 @@ button.cms-profile-logout:active,
   border: 0;
   border-radius: 50%;
   background: #dc2626;
-  box-shadow: 0 2px 4px rgba(185, 28, 28, 0.24);
+  box-shadow: none;
 }
 
 .cms-chat-composer-send:hover:not(:disabled) {
@@ -6958,7 +6927,7 @@ body.dew-dragging-active * {
 [data-button-droplet] body input[type='submit']:not(:disabled):not([aria-disabled='true']),
 [data-button-droplet] body input[type='reset']:not(:disabled):not([aria-disabled='true']),
 [data-button-droplet] body [role='button']:not([aria-disabled='true']):not(.cms-sidebar-glass__nav-item) {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  box-shadow: none;
 }
 
 .btn-droplet:active,
@@ -7134,13 +7103,13 @@ body [role='button'][class*='bg-transparent'] {
   border: 3px solid #ffffff;
   border-radius: 999px;
   background: #DC2626;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
+  box-shadow: none !important;
 }
 
 .cms-mobile-bottom-nav--brand .cms-mobile-bottom-nav__tile--home {
   border: 3px solid #ffffff;
   background: #DC2626;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
+  box-shadow: none !important;
 }
 
 .cms-mobile-bottom-nav__label {
@@ -8032,50 +8001,23 @@ body .cms-login-icon-btn:active {
   animation: dp-star-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
 
-/* Lộ trình kiểu Duo: nút 3D có "đế", hover phóng nhẹ + bóng đổ, nhấn lún xuống rồi bật lại (180ms) */
+/* Nút chặng phẳng; màu và viền biểu thị trạng thái mở khóa. */
 body button.dp-node,
 body button.dp-node:not(:disabled):not([aria-disabled='true']) {
   pointer-events: auto;
   cursor: pointer;
-  box-shadow: 0 7px 0 var(--dp-node-base, #991b1b);
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.18s ease;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-body button.dp-node:not(:disabled):hover {
-  filter: brightness(1.06);
-  transform: translate(-50%, -50%) scale(1.045);
-  box-shadow: 0 8px 0 var(--dp-node-base, #991b1b), 0 12px 22px -6px rgba(15, 23, 42, 0.22);
-}
-
-body button.dp-node:not(:disabled):not([aria-disabled='true']):active {
-  transform: translate(-50%, calc(-50% + 5px)) scale(0.98);
-  box-shadow: 0 2px 0 var(--dp-node-base, #991b1b);
-}
-
-/* Nút bài học đang mở phát sáng nhẹ */
-@keyframes dp-node-glow-pulse {
-
-  0%,
-  100% {
-    box-shadow: 0 7px 0 var(--dp-node-base, #991b1b), 0 0 0 0 rgba(220, 38, 38, 0.32);
-  }
-
-  50% {
-    box-shadow: 0 7px 0 var(--dp-node-base, #991b1b), 0 0 0 10px rgba(220, 38, 38, 0);
-  }
-}
-
-body button.dp-node.dp-node-active-glow:not(:disabled) {
-  animation: dp-node-glow-pulse 2.2s ease-in-out infinite;
-}
-
-/* GameButton 3D chung */
+/* GameButton phẳng dùng chung */
 body button.dp-game-btn {
-  box-shadow: var(--dp-btn-shadow, 0 4px 0 #991b1b);
+  box-shadow: none !important;
 }
 
 body button.dp-game-btn:not(:disabled):active {
-  box-shadow: var(--dp-btn-active-shadow, 0 1px 0 #991b1b);
+  box-shadow: none !important;
+  transform: none !important;
 }
 
 /* XP Reward Animation: hạt sao vàng bay về thanh XP & huy hiệu +XP bay lên */
@@ -8233,20 +8175,38 @@ body [data-path-popover] [role='button'] {
 }
 
 body button.dp-3d-btn:not(:disabled):not([aria-disabled='true']) {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 body button.dp-3d-btn:not(:disabled):not([aria-disabled='true']):active {
-  transform: scale(0.985);
+  transform: none !important;
 }
 
 body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']) {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none !important;
 }
 
 body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']):active {
-  transform: scale(0.985);
+  transform: none !important;
+}
+
+body button.dew-btn-droplet-primary,
+body button.dew-btn-droplet-danger,
+body button[class*='border-b-4'] {
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
+}
+
+body button.dew-btn-droplet-primary::before,
+body button.dew-btn-droplet-danger::before {
+  content: none !important;
+  display: none !important;
+}
+
+body button[class*='border-b-4']:active {
+  transform: none !important;
 }
 
 /* Nền popup video lộ trình: kính mờ trắng - vẫn thấy nội dung phía sau */

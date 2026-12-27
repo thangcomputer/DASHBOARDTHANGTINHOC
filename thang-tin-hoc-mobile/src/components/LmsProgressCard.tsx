@@ -466,12 +466,12 @@ export function LmsProgressCard() {
 
 const styles = createThemedStyles((colors) => StyleSheet.create({
   card: {
-    borderRadius: 22,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
-    padding: 16,
-    gap: 12,
+    padding: 13,
+    gap: 10,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -511,10 +511,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     textTransform: 'uppercase',
   },
   levelText: {
-    fontSize: 18,
+    fontSize: 16.5,
     fontWeight: '900',
     color: '#0F172A',
-    marginTop: 2,
+    marginTop: 1,
   },
   titleText: {
     fontSize: 12,

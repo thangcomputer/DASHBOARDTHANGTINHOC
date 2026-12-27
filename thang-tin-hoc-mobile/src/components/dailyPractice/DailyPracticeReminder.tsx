@@ -155,9 +155,9 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
 
 const styles = createThemedStyles((colors) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.55)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  card: { width: '100%', maxWidth: 380, borderRadius: 28, backgroundColor: colors.surface, overflow: 'hidden', boxShadow: '0px 24px 48px rgba(15, 23, 42, 0.25)' },
+  card: { width: '100%', maxWidth: 360, borderRadius: 18, backgroundColor: colors.surface, overflow: 'hidden', boxShadow: '0px 24px 48px rgba(15, 23, 42, 0.25)' },
   hero: {
-    alignItems: 'center', paddingHorizontal: spacing.xl, paddingTop: 26, paddingBottom: spacing.lg, backgroundColor: '#F8FAFC',
+    alignItems: 'center', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 14, backgroundColor: '#F8FAFC',
     borderBottomWidth: 1, borderBottomColor: '#E2E8F0',
   } as never,
   close: {
@@ -176,7 +176,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   socialText: { flexShrink: 1, color: '#475569', fontSize: 12, fontWeight: '700' },
   pillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
-  title: { marginTop: 8, color: colors.ink, fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  title: { marginTop: 6, color: colors.ink, fontSize: 18, fontWeight: '900', textAlign: 'center' },
   subtitle: { marginTop: 6, color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   stats: { flexDirection: 'row', gap: 8, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   stat: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16 },
@@ -184,12 +184,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   statLabel: { color: colors.muted, fontSize: 10, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: spacing.sm, padding: spacing.lg },
   secondary: {
-    flex: 1, minHeight: 46, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line,
+    flex: 1, minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: colors.line,
     alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface,
   },
-  secondaryText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  secondaryText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   primary: {
-    flex: 1.4, minHeight: 46, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
+    flex: 1.4, minHeight: 40, borderRadius: 10, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#DC2626',
     boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
   } as never,

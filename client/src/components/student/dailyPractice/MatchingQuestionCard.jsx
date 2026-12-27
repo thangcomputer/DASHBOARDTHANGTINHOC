@@ -325,25 +325,13 @@ export default function MatchingQuestionCard({
               data-slot-locked={isRevealLocked ? 'true' : 'false'}
               className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] sm:gap-0"
             >
-              {/* Pill trái màu xanh dương → chàm giọt nước 3D + hạt sương lấp lánh */}
+              {/* Pill trái màu xanh dương cho thẻ kéo */}
               <div
-                className={`relative overflow-hidden rounded-full bg-gradient-to-b from-[#38BDF8] via-[#2563EB] to-[#4338CA] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_20px_-6px_rgba(37,99,235,0.4),inset_0_2px_0_rgba(255,255,255,0.48)] transition-all sm:text-[15px] ${
-                  isHoveredDrop ? 'ring-4 ring-sky-200/90 scale-[1.01]' : ''
+                className={`relative rounded-full border border-blue-700 bg-blue-600 px-5 py-3.5 text-sm font-bold text-white transition-colors sm:text-[15px] ${
+                  isHoveredDrop ? 'ring-4 ring-sky-200/90' : ''
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-[3px] left-4 right-4 h-[38%] rounded-full bg-gradient-to-b from-white/35 to-transparent"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-10 bottom-2.5 h-2.5 w-2.5 rounded-full border border-white/75 bg-white/30 shadow-[0_2px_4px_rgba(15,23,42,0.2)]"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-5 top-3 h-1.5 w-1.5 rounded-full border border-white/70 bg-white/40"
-                />
-                <span className="relative z-10">{left}</span>
+                <span>{left}</span>
               </div>
 
               {/* Đường nối ngang giữa pill trái và ô thả phải */}
@@ -484,12 +472,12 @@ export default function MatchingQuestionCard({
                   style={{ touchAction: 'none' }}
                   className={`${dewClass(
                     'dew-btn-white',
-                    'rounded-full border border-slate-200 bg-white shadow-sm hover:bg-slate-50',
+                    'rounded-full border border-slate-200 bg-white hover:bg-slate-50',
                   )} inline-flex items-center gap-1.5 select-none px-5 py-2.5 text-sm font-semibold text-slate-800 cursor-grab active:cursor-grabbing transition ${
                     isBeingDragged
                       ? 'opacity-35 !border-2 !border-dashed !border-slate-300 !bg-slate-100/60 !text-slate-400 !shadow-none pointer-events-none'
                       : selected === right
-                        ? '!border-slate-200 ring-2 ring-emerald-400 !text-slate-700 -translate-y-0.5'
+                        ? '!border-slate-200 ring-2 ring-emerald-400 !text-slate-700'
                         : ''
                   }`}
                 >

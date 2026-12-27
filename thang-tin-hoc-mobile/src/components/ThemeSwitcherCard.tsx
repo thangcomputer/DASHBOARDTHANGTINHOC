@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   pillWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 32,
+    height: 40,
     borderRadius: 9,
     borderWidth: 1,
     padding: 2,
@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.16)',
   },
   pillBtn: {
-    width: 30,
-    height: 26,
+    width: 36,
+    height: 36,
     borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',

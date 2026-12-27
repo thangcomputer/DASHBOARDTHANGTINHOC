@@ -376,7 +376,7 @@ export default function PracticeReadyModal({
                   type="button"
                   onClick={handleStartNow}
                   disabled={starting}
-                  className="dew-btn-droplet-primary before:!opacity-20 mt-4 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border-b-4 border-[#991B1B] text-[15px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(153,27,27,0.32)] transition hover:brightness-[1.03] active:translate-y-[2px] active:border-b-2 disabled:opacity-60"
+                  className="dew-btn-droplet-primary mt-4 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-[15px] font-extrabold text-white transition hover:brightness-[1.03] disabled:opacity-60"
                 >
                   {starting ? (
                     <>
@@ -411,7 +411,7 @@ export default function PracticeReadyModal({
                       dispatchOpenAiPackagesModal();
                     }
                   }}
-                  className="dew-btn-droplet-primary before:!opacity-20 mt-4 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-b-4 border-[#991B1B] text-[15px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(153,27,27,0.32)] transition hover:brightness-[1.03] active:translate-y-[2px] active:border-b-2"
+                  className="dew-btn-droplet-primary mt-4 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[15px] font-extrabold text-white transition hover:brightness-[1.03]"
                 >
                   {isBlockedFreeTestOut ? (
                     <>

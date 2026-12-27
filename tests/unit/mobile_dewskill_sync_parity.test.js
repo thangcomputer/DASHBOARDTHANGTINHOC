@@ -153,6 +153,9 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   const heroSrc = readMobile('components/dailyPractice/DailyPracticeHero.tsx');
   assert.match(heroSrc, /Hỗ trợ AI/, 'DailyPracticeHero must include Hỗ trợ AI tile in DewSkill path mode');
   assert.match(heroSrc, /XP Học tập/, 'DailyPracticeHero must include XP Học tập tile in DewSkill path mode');
+  assert.doesNotMatch(heroSrc, /đúng \+5 XP · sai −5 XP/);
+  assert.match(heroSrc, /flat\s+disabled=\{primaryDisabled\}/, 'DailyPracticeHero CTAs must use flat buttons');
+  assert.match(heroSrc, /icon=\{<Play size=\{16\} color="#FFFFFF" fill="#FFFFFF" \/>\}/, 'Study CTA must use a play icon');
 
   const questionsSrc = readMobile('components/dailyPractice/Questions.tsx');
   assert.match(questionsSrc, /dewShadows/, 'Questions.tsx must style DewSkill frosted option pills via dewShadows');
@@ -243,7 +246,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
     'utf8',
   );
   assert.match(webModal, /getDewSkillThemeAttr/, 'Web Modal.jsx must isolate DewSkill modal theme');
-  assert.match(webModal, /dew-btn-primary/, 'Web Modal.jsx must render 3D dewdrop buttons for DewSkill accounts');
+  assert.match(webModal, /dew-btn-primary/, 'Web Modal.jsx must render flat branded buttons for DewSkill accounts');
 
   const webInbox = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/components/Inbox.jsx'),

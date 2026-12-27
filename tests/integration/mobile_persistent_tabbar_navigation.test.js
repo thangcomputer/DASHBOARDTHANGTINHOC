@@ -23,7 +23,7 @@ test('persistent footer preserves the selected tab while navigating to secondary
   assert.ok(navigator.includes('<PersistentTabBar'));
   assert.ok(navigator.includes('role={user.role}'));
   assert.ok(navigator.includes('activeTab={activeTab}'));
-  const teacherFooter = navigator.match(/function getTeacherFiveTabItems\(\)[\s\S]*?return \[([\s\S]*?)\];/);
+  const teacherFooter = navigator.match(/function getTeacherFiveTabItems\(\)[\s\S]*?return centerHomeTab\(\[([\s\S]*?)\]\);/);
   assert.ok(teacherFooter, 'teacher footer items should be defined');
   assert.ok(teacherFooter[1].includes("name: 'Finance'"));
   assert.ok(teacherFooter[1].includes("label: 'Tài chính'"));

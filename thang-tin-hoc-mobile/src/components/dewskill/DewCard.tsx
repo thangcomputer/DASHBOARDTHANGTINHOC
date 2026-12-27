@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   card: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 16,
+    borderRadius: 15,
     backgroundColor: dewColors.surfaceCard,
     borderWidth: 1,
     borderColor: dewColors.border,
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   inner: {
-    padding: 16,
-    gap: 12,
+    padding: 13,
+    gap: 10,
   },
 });

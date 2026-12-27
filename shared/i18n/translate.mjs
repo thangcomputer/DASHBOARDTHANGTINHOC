@@ -2191,24 +2191,52 @@ function preserveCase(source, target) {
   return target;
 }
 
+const CORE_MEMO_LIMIT = 6000;
+const coreMemo = new Map();
+
+function coreMemoSet(key, val) {
+  if (coreMemo.size >= CORE_MEMO_LIMIT) {
+    let dropped = 0;
+    for (const k of coreMemo.keys()) {
+      coreMemo.delete(k);
+      dropped += 1;
+      if (dropped >= 500) break;
+    }
+  }
+  coreMemo.set(key, val);
+}
+
+const ASCII_PATTERN_RULES = PATTERN_RULES.filter(([re]) => !VI_DIACRITIC_RE.test(re.source) || re.source.includes('|'));
+
 function translateCore(core, depth = 0) {
   if (!core || typeof core !== 'string') return core;
   const trimmed = core.trim();
   if (!trimmed) return core;
   if (depth > 4) return trimmed;
 
+  const coreCached = coreMemo.get(trimmed);
+  if (coreCached !== undefined) return coreCached;
+
   if (Object.prototype.hasOwnProperty.call(ALL_EXACT, trimmed)) {
-    return ALL_EXACT[trimmed];
+    const out = ALL_EXACT[trimmed];
+    coreMemoSet(trimmed, out);
+    return out;
   }
   const low = trimmed.toLowerCase();
   if (Object.prototype.hasOwnProperty.call(ALL_EXACT_LOWER, low)) {
-    return preserveCase(trimmed, ALL_EXACT_LOWER[low]);
+    const out = preserveCase(trimmed, ALL_EXACT_LOWER[low]);
+    coreMemoSet(trimmed, out);
+    return out;
   }
   if (!trimmed.endsWith('.') && Object.prototype.hasOwnProperty.call(ALL_EXACT, `${trimmed}.`)) {
-    return ALL_EXACT[`${trimmed}.`].replace(/\.$/, '');
+    const out = ALL_EXACT[`${trimmed}.`].replace(/\.$/, '');
+    coreMemoSet(trimmed, out);
+    return out;
   }
   if (!trimmed.endsWith('.') && Object.prototype.hasOwnProperty.call(ALL_EXACT_LOWER, `${low}.`)) {
-    return preserveCase(trimmed, ALL_EXACT_LOWER[`${low}.`]).replace(/\.$/, '');
+    const out = preserveCase(trimmed, ALL_EXACT_LOWER[`${low}.`]).replace(/\.$/, '');
+    coreMemoSet(trimmed, out);
+    return out;
   }
 
   // Multi-step arrow sequences ("Bước 1 → Bước 2 → Bước 3"): split before greedy single-verb regexes (e.g. /^Mở /)
@@ -2216,13 +2244,17 @@ function translateCore(core, depth = 0) {
     const arrowParts = trimmed.split(' → ');
     const trArrowParts = arrowParts.map((p) => translateCore(p, depth + 1));
     if (trArrowParts.some((tp, i) => tp !== arrowParts[i].trim())) {
-      return trArrowParts.join(' → ');
+      const out = trArrowParts.join(' → ');
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
   for (const [re, rep] of PATTERN_RULES) {
     if (re.test(trimmed)) {
-      return typeof rep === 'function' ? trimmed.replace(re, rep) : trimmed.replace(re, rep);
+      const out = typeof rep === 'function' ? trimmed.replace(re, rep) : trimmed.replace(re, rep);
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2231,7 +2263,9 @@ function translateCore(core, depth = 0) {
     const lines = trimmed.split('\n');
     const trLines = lines.map((ln) => translateCore(ln, depth + 1));
     if (trLines.some((tl, idx) => tl !== lines[idx].trim())) {
-      return trLines.join('\n');
+      const out = trLines.join('\n');
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2242,7 +2276,9 @@ function translateCore(core, depth = 0) {
   if (leadSym) {
     const restTr = translateCore(leadSym[2], depth + 1);
     if (restTr !== leadSym[2].trim()) {
-      return `${leadSym[1]}${restTr}`;
+      const out = `${leadSym[1]}${restTr}`;
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2253,7 +2289,9 @@ function translateCore(core, depth = 0) {
     const sepTail = trailSepMatch[2];
     const baseTr = translateCore(base, depth + 1);
     if (baseTr !== base) {
-      return `${baseTr}${sepTail}`;
+      const out = `${baseTr}${sepTail}`;
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2264,7 +2302,9 @@ function translateCore(core, depth = 0) {
     const tail = punctMatch[2];
     const baseTr = translateCore(base, depth + 1);
     if (baseTr !== base) {
-      return `${baseTr}${tail}`;
+      const out = `${baseTr}${tail}`;
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2273,7 +2313,9 @@ function translateCore(core, depth = 0) {
     const inner = trimmed.slice(1, -1).trim();
     const innerTr = translateCore(inner, depth + 1);
     if (innerTr !== inner) {
-      return `(${innerTr})`;
+      const out = `(${innerTr})`;
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2286,7 +2328,9 @@ function translateCore(core, depth = 0) {
     const leftTr = translateCore(left, depth + 1);
     const rightTr = translateCore(right, depth + 1);
     if (leftTr !== left || rightTr !== right) {
-      return `${leftTr}${sp}(${rightTr})`;
+      const out = `${leftTr}${sp}(${rightTr})`;
+      coreMemoSet(trimmed, out);
+      return out;
     }
   }
 
@@ -2296,7 +2340,9 @@ function translateCore(core, depth = 0) {
       const parts = trimmed.split(sep);
       const translatedParts = parts.map((p) => translateCore(p, depth + 1));
       if (translatedParts.some((tp, i) => tp !== parts[i].trim())) {
-        return translatedParts.join(sep);
+        const out = translatedParts.join(sep);
+        coreMemoSet(trimmed, out);
+        return out;
       }
     }
   }
@@ -2308,15 +2354,20 @@ function translateCore(core, depth = 0) {
       const restLow = rest.toLowerCase().replace(/[.!?…]+$/, '');
       const trailPunct = rest.match(/([.!?…]+)$/)?.[1] || '';
       if (Object.prototype.hasOwnProperty.call(NOUN_MAP, restLow)) {
-        return `${enPrefix}${NOUN_MAP[restLow]}${trailPunct}`;
+        const out = `${enPrefix}${NOUN_MAP[restLow]}${trailPunct}`;
+        coreMemoSet(trimmed, out);
+        return out;
       }
       const mappedRest = ALL_EXACT[rest] || ALL_EXACT_LOWER[restLow];
       if (mappedRest) {
-        return `${enPrefix}${mappedRest}${trailPunct}`;
+        const out = `${enPrefix}${mappedRest}${trailPunct}`;
+        coreMemoSet(trimmed, out);
+        return out;
       }
     }
   }
 
+  coreMemoSet(trimmed, trimmed);
   return trimmed;
 }
 
@@ -2362,12 +2413,12 @@ export function translateText(raw, lang = DEFAULT_LANGUAGE) {
     return raw;
   }
 
-  // Chỉ dịch nếu có dấu tiếng Việt, nằm trong từ điển ASCII (VD: SĐT, SHARE), hoặc khớp PATTERN_RULES (VD: 3/3 xong)
+  // Chỉ dịch nếu có dấu tiếng Việt, nằm trong từ điển ASCII (VD: SĐT, SHARE), hoặc khớp ASCII_PATTERN_RULES (VD: 3/3 xong)
   const inDict = Object.prototype.hasOwnProperty.call(ALL_EXACT, core)
     || Object.prototype.hasOwnProperty.call(ALL_EXACT_LOWER, core.toLowerCase());
   const hasViDiacritic = VI_DIACRITIC_RE.test(core);
   if (!inDict && !hasViDiacritic) {
-    const hasPatternMatch = PATTERN_RULES.some(([re]) => re.test(core));
+    const hasPatternMatch = ASCII_PATTERN_RULES.some(([re]) => re.test(core));
     if (!hasPatternMatch) {
       memoSet(raw, raw);
       return raw;

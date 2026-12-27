@@ -58,18 +58,18 @@ export function TrueFalseQuestion({ result, chosen, xpDelta = 0, wrongPenaltyXp 
         const isChosenCorrect = isCorrect && chosen === value;
 
         let cardClass =
-          'border-white bg-white/90 text-slate-800 shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12),inset_0_2px_0_#fff] hover:-translate-y-0.5 hover:border-emerald-300 hover:ring-4 hover:ring-emerald-100/70';
+          'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 hover:ring-4 hover:ring-emerald-100/70';
         if (isCorrect) {
           cardClass =
-            'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.28),inset_0_2px_0_#fff]';
+            'dew-animate-pop border-emerald-400 bg-emerald-50 ring-4 ring-emerald-200/70 text-emerald-900';
         } else if (isWrongPick) {
           cardClass =
-            'dew-animate-shake border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-900 shadow-[0_10px_22px_-8px_rgba(244,63,94,0.22),inset_0_2px_0_#fff]';
+            'dew-animate-shake border-rose-400 bg-rose-50 ring-4 ring-rose-100 text-rose-900';
         }
 
         const badgeClass = tone === 'emerald'
-          ? 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#059669] shadow-[0_8px_18px_-4px_rgba(16,185,129,0.45),inset_0_2px_0_rgba(255,255,255,0.5)]'
-          : 'bg-gradient-to-b from-[#FB7185] via-[#F43F5E] to-[#E11D48] shadow-[0_8px_18px_-4px_rgba(244,63,94,0.45),inset_0_2px_0_rgba(255,255,255,0.5)]';
+          ? 'bg-emerald-500'
+          : 'bg-rose-500';
 
         return (
           <button
@@ -266,7 +266,7 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
         const isDropHovered = Boolean(draggingRow && hoveredIndex === index && !isBeingDragged && !isLocked);
 
         let cardClass =
-          'border-white bg-gradient-to-b from-white to-[#F8FAFC] text-slate-800 shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12),inset_0_2px_0_#fff] hover:border-emerald-300';
+          'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-slate-50';
         if (locked) {
           cardClass = ok
             ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900'
@@ -275,15 +275,15 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
           cardClass = 'border-amber-300 bg-amber-50/95 text-amber-900';
         } else if (isDropHovered) {
           cardClass =
-            'border-emerald-400 bg-emerald-50/85 ring-4 ring-emerald-200/70 scale-[1.01] text-emerald-950';
+            'border-emerald-400 bg-emerald-50 ring-4 ring-emerald-200/70 text-emerald-950';
         } else if (selected === item) {
           cardClass =
-            'border-emerald-400 bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5] text-emerald-950 ring-2 ring-emerald-300/80';
+            'border-emerald-400 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-300/80';
         }
 
         return (
           <li key={item} data-drop-order={index} className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#38BDF8] via-[#2563EB] to-[#4338CA] text-xs font-black text-white shadow-[0_6px_14px_-4px_rgba(37,99,235,0.45),inset_0_2px_0_rgba(255,255,255,0.45)]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-black text-white">
               {index + 1}
             </span>
 

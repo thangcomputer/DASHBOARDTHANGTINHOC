@@ -572,6 +572,8 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                   <View style={styles.dragControls}>
                     <Pressable
                       disabled={idx === 0 || busy || isWaiting}
+                      hitSlop={4}
+                      style={styles.dragMoveBtn}
                       onPress={() => {
                         setDirtySinceWrong(true);
                         setDragOrder((cur) => {
@@ -585,6 +587,8 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                     </Pressable>
                     <Pressable
                       disabled={idx === dragOrder.length - 1 || busy || isWaiting}
+                      hitSlop={4}
+                      style={styles.dragMoveBtn}
                       onPress={() => {
                         setDirtySinceWrong(true);
                         setDragOrder((cur) => {
@@ -1987,12 +1991,8 @@ export function CenterFreePracticePanel({
                                 {!locked ? <UnitStatusPill status={u.status} /> : null}
                               </View>
                             </View>
-                            <Pressable
-                              disabled={locked}
-                              onPress={() => { if (!locked) void openUnitDetail(u); }}
+                            <View
                               style={locked ? styles.unitActionBtnLocked : (done ? styles.unitActionBtnOutline : styles.unitActionBtnPrimary)}
-                              accessibilityRole="button"
-                              accessibilityState={{ disabled: locked }}
                             >
                               {locked ? (
                                 <>
@@ -2010,7 +2010,7 @@ export function CenterFreePracticePanel({
                                   <Text style={styles.unitActionBtnPrimaryText}>{inProgress ? 'Học tiếp' : 'Học ngay'}</Text>
                                 </>
                               )}
-                            </Pressable>
+                            </View>
                           </Pressable>
                         );
                       })}
@@ -2615,19 +2615,14 @@ const styles = createThemedStyles(() => StyleSheet.create({
   subjectStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
   subjectArrowBtn: {
     position: 'absolute',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.96)',
     borderWidth: 1,
     borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
     zIndex: 10,
   },
   subjectArrowBtnHover: {
@@ -2752,20 +2747,15 @@ const styles = createThemedStyles(() => StyleSheet.create({
   lessonHeaderCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   lessonHeaderTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lessonBackBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
   lessonSubjectEyebrow: { color: '#475569', fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
   lessonUnitTitle: { color: '#0F172A', fontSize: 14, fontWeight: '800' },
@@ -2870,6 +2860,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   dragNumCircleText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
   dragText: { flex: 1, color: '#1E293B', fontSize: 13, fontWeight: '700' },
   dragControls: { flexDirection: 'row', gap: 8 },
+  dragMoveBtn: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   sortCardRow: { gap: 8, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   sortCardLabel: { color: '#0F172A', fontSize: 13.5, fontWeight: '800' },
   sortGroupBox: { gap: 8, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
@@ -2997,7 +2988,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   offlineRowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   offlineRowTitle: { color: '#0F172A', fontSize: typography.small, fontWeight: '700' },
   offlineRowSub: { color: '#64748B', fontSize: typography.micro, fontWeight: '600' },
-  offlineTrashButton: { width: 34, height: 34, borderRadius: 999, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
+  offlineTrashButton: { width: 40, height: 40, borderRadius: 999, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
   offlineLessonCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   offlineLessonText: { flex: 1, color: '#334155', fontSize: 12, fontWeight: '700' },
   offlineActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },

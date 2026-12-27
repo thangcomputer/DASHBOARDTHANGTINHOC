@@ -161,12 +161,12 @@ export function DailyPracticeOverviewCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: '#E2E8F0',
-    padding: 16,
-    gap: 14,
+    padding: 13,
+    gap: 10,
     shadowColor: '#0F172A',
     shadowOpacity: 0.06,
     shadowOffset: { width: 0, height: 4 },
@@ -177,12 +177,12 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 11,
   },
   mascotStage: {
-    width: 80,
-    height: 80,
-    borderRadius: 22,
+    width: 62,
+    height: 62,
+    borderRadius: 16,
     backgroundColor: '#F8FAFC',
     borderWidth: 1.5,
     borderColor: '#E2E8F0',

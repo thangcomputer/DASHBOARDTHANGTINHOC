@@ -138,9 +138,11 @@ export type LearningLeaderboard = {
 
 /** Bảng xếp hạng tuần (toàn trung tâm) - cùng API với web. */
 export async function getLearningLeaderboard() {
-  const payload = await mobileApiRequest<{ data?: LearningLeaderboard }>('/lesson-practice/my/learning-leaderboard');
-  if (!payload.data) throw new Error('Không tải được bảng xếp hạng');
-  return payload.data;
+  return coalesceCached('learning-leaderboard:my', 15 * 1000, async () => {
+    const payload = await mobileApiRequest<{ data?: LearningLeaderboard }>('/lesson-practice/my/learning-leaderboard');
+    if (!payload.data) throw new Error('Không tải được bảng xếp hạng');
+    return payload.data;
+  });
 }
 
 export async function sendStudyHeartbeat() {

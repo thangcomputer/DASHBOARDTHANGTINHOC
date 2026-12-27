@@ -13,14 +13,12 @@
   cursor: pointer;
   flex-shrink: 0;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, #ffffff 0%, #f4fffb 65%, #e9fff5 100%) padding-box,
-    linear-gradient(115deg, #00ddb3 0%, #00bfa6 40%, #00a98d 70%, #42d80a 100%) border-box;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.12);
+  background: #ffffff;
+  border-color: #00bfa6;
+  box-shadow: none;
   transition:
-    box-shadow 200ms ease,
-    background 200ms ease,
-    transform 120ms ease;
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
 .ai-search-pill-btn:focus-visible {
@@ -34,14 +32,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .ai-search-pill-btn:hover {
-    background:
-      linear-gradient(180deg, #ffffff 0%, #f7fffd 55%, #f0fff8 100%) padding-box,
-      linear-gradient(115deg, #2aefc8 0%, #14d0b6 35%, #12b399 65%, #5be61a 100%) border-box;
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.18);
-  }
-
-  .ai-search-pill-btn:hover .ai-search-pill-btn__icon {
-    transform: scale(1.04);
+    background: #f0fdfa;
+    border-color: #0f9f8c;
   }
 
   .ai-search-pill-btn:hover .ai-search-pill-btn__sparkles {
@@ -50,7 +42,7 @@
 }
 
 .ai-search-pill-btn:active {
-  transform: scale(0.98);
+  background: #ccfbf1;
 }
 
 .ai-search-pill-btn__icon {
@@ -58,7 +50,7 @@
   height: 30px;
   flex-shrink: 0;
   border-radius: 10px;
-  transition: transform 200ms ease;
+  transition: none;
 }
 
 .ai-search-pill-btn__divider {
@@ -99,13 +91,13 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #00ddaa 0%, #078f69 100%);
+  background: #078f69;
   color: #ffffff;
   font-family: var(--font-family-sans);
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
-  box-shadow: 0 2px 6px rgba(0, 145, 110, 0.2);
+  box-shadow: none;
 }
 
 .ai-search-pill-btn__sparkles {

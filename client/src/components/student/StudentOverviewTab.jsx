@@ -303,6 +303,7 @@ export default function StudentOverviewTab({
       .catch(() => setMeetClasses([]));
   };
 
+  const meetSubInitRef = React.useRef(false);
   useEffect(() => {
     reloadMeetClasses();
     const onVisible = () => {
@@ -320,6 +321,10 @@ export default function StudentOverviewTab({
   }, []);
 
   useEffect(() => {
+    if (!meetSubInitRef.current) {
+      meetSubInitRef.current = true;
+      return;
+    }
     reloadMeetClasses();
   }, [portalSub?.state, portalSub?.expiresAt, portalSub?.meetLifetime]);
 
@@ -354,7 +359,7 @@ export default function StudentOverviewTab({
   useEffect(() => {
     const load = () => {
       dailyPracticeApi.student.overview().then(setPractice).catch(() => { });
-      dailyPracticeApi.student.path()
+      dailyPracticeApi.student.pathSummary()
         .then((data) => {
           setPathData(data);
           syncLastPathTopicFromServer(data?.activeTopicId);

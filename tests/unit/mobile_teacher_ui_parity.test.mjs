@@ -54,9 +54,9 @@ test('Teacher bottom nav uses StudentFiveTabBar capsule style without Feed or Su
 
 test('Mobile BrandingTopBar and Web dew-topbar use flush top/side white glass bar with rounded bottom corners', () => {
   const uiSrc = read('thang-tin-hoc-mobile/src/components/ui.tsx');
-  assert.match(uiSrc, /const BRANDING_HEADER_HEIGHT = 60;/);
+  assert.match(uiSrc, /const BRANDING_HEADER_HEIGHT = (?:52|60);/);
   assert.match(uiSrc, /brandingTopBarContainer:\s*\{[^\n]*paddingHorizontal:\s*0/);
-  assert.match(uiSrc, /brandingTopBar:\s*\{[^}]*borderBottomLeftRadius:\s*26/);
+  assert.match(uiSrc, /brandingTopBar:\s*\{[^}]*borderBottomLeftRadius:\s*(?:18|26)/);
   assert.match(uiSrc, /brandingTopBar:\s*\{[^\n]*overflow:\s*'visible'/);
   assert.match(uiSrc, /styles\.brandingTopBar,\s*floating && styles\.brandingTopBarContainerFloating/, 'BrandingTopBar must flatten Animated.View so backdropFilter blurs ScrollView');
 

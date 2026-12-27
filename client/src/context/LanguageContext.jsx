@@ -1,12 +1,44 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  DEFAULT_LANGUAGE,
-  LANG_STORAGE_KEY,
-  normalizeLanguage,
-  translateText,
-  viOrEn,
-} from '../../../shared/i18n/translate.mjs';
-import { startDomAutoTranslation } from '../i18n/domAutoTranslator';
+
+export const DEFAULT_LANGUAGE = 'vi';
+export const LANG_STORAGE_KEY = 'dewskill_lang';
+
+export function normalizeLanguage(raw) {
+  const code = String(raw || '').trim().toLowerCase();
+  return code === 'en' || code.startsWith('en-') || code.startsWith('en_') ? 'en' : DEFAULT_LANGUAGE;
+}
+
+export function viOrEn(lang, vi, en) {
+  return lang === 'en' ? (en || vi) : vi;
+}
+
+let cachedTranslateMod = null;
+let cachedDomMod = null;
+let loadingI18nPromise = null;
+
+export function translateIfLoaded(text, lang = 'vi') {
+  if (lang !== 'en' || !text) return text;
+  return cachedTranslateMod ? cachedTranslateMod.translateText(text, 'en') : text;
+}
+
+function ensureEnglishRuntime() {
+  if (cachedTranslateMod && cachedDomMod) {
+    return Promise.resolve({ translateMod: cachedTranslateMod, domMod: cachedDomMod });
+  }
+  if (!loadingI18nPromise) {
+    loadingI18nPromise = Promise.all([
+      import('../../../shared/i18n/translate.mjs'),
+      import('../i18n/domAutoTranslator'),
+    ]).then(([translateMod, domMod]) => {
+      cachedTranslateMod = translateMod;
+      cachedDomMod = domMod;
+      return { translateMod, domMod };
+    }).finally(() => {
+      loadingI18nPromise = null;
+    });
+  }
+  return loadingI18nPromise;
+}
 
 const LanguageContext = createContext({
   language: DEFAULT_LANGUAGE,
@@ -28,6 +60,7 @@ function readStoredLanguage() {
 
 export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(readStoredLanguage);
+  const [i18nReadyTick, setI18nReadyTick] = useState(() => (cachedTranslateMod ? 1 : 0));
   const langRef = useRef(language);
   const translatorRef = useRef(null);
 
@@ -59,12 +92,25 @@ export function LanguageProvider({ children }) {
   }, [language]);
 
   useEffect(() => {
-    const controller = startDomAutoTranslation(() => langRef.current);
-    translatorRef.current = controller;
+    if (language !== 'en') return undefined;
+    let cancelled = false;
+    ensureEnglishRuntime().then(({ domMod }) => {
+      if (cancelled) return;
+      if (!translatorRef.current) {
+        translatorRef.current = domMod.startDomAutoTranslation(() => langRef.current);
+      } else {
+        translatorRef.current.applyNow?.();
+      }
+      setI18nReadyTick((v) => v + 1);
+    }).catch(() => {});
     return () => {
-      controller.destroy?.();
-      translatorRef.current = null;
+      cancelled = true;
     };
+  }, [language]);
+
+  useEffect(() => () => {
+    translatorRef.current?.destroy?.();
+    translatorRef.current = null;
   }, []);
 
   useLayoutEffect(() => {
@@ -83,11 +129,22 @@ export function LanguageProvider({ children }) {
   }, []);
 
   const t = useCallback(
-    (vi, en) => (en !== undefined ? viOrEn(language, vi, en) : translateText(vi, language)),
-    [language]
+    (vi, en) => {
+      if (en !== undefined) return viOrEn(language, vi, en);
+      if (language !== 'en') return vi;
+      return cachedTranslateMod ? cachedTranslateMod.translateText(vi, 'en') : vi;
+    },
+    // i18nReadyTick triggers re-memoization once lazy translate module resolves
+    [language, i18nReadyTick]
   );
 
-  const tr = useCallback((text) => translateText(text, language), [language]);
+  const tr = useCallback(
+    (text) => {
+      if (language !== 'en') return text;
+      return cachedTranslateMod ? cachedTranslateMod.translateText(text, 'en') : text;
+    },
+    [language, i18nReadyTick]
+  );
 
   const value = useMemo(
     () => ({

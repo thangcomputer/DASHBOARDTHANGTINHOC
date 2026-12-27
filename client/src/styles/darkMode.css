@@ -93,21 +93,22 @@
   html[data-theme="dark"] .cms-topbar__menu,
   html[data-theme="dark"] .cms-topbar__action {
     color: #e2e8f0 !important;
-    background: linear-gradient(145deg, #1e293b, #0f172a) !important;
+    background: #1e293b !important;
     border-color: rgba(148, 163, 184, 0.25) !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: none !important;
   }
 
   html[data-theme="dark"] .cms-topbar__menu:hover,
   html[data-theme="dark"] .cms-topbar__action:hover {
     color: #ffffff !important;
-    background: linear-gradient(145deg, #273549, #182234) !important;
+    background: #273549 !important;
   }
 
   html[data-theme="dark"] .cms-topbar__action.is-open {
     color: #ffffff !important;
-    background: linear-gradient(145deg, #dc2626, #991b1b) !important;
+    background: #dc2626 !important;
     border-color: rgba(248, 113, 113, 0.45) !important;
+    box-shadow: none !important;
   }
 
   html[data-theme="dark"] .cms-topbar__brand {
@@ -833,7 +834,7 @@
     .cms-mobile-bottom-nav__tile--active,
     .cms-mobile-bottom-nav__tile--home
   ):not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+    box-shadow: none !important;
   }
 
   :is([data-theme="center"], [data-theme="dewskill"]) :is(

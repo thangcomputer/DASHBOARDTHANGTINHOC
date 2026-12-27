@@ -3,7 +3,37 @@
  * và Trang Luyện tập hằng ngày (theo tiến độ chặng đang học).
  * Dùng chung 100% giữa Web App và Mobile App.
  */
-import { translateText } from '../i18n/translate.mjs';
+let registeredTranslator = null;
+
+export function setMascotCoachTranslator(fn) {
+  if (typeof fn === 'function') {
+    registeredTranslator = fn;
+  }
+}
+
+function resolveStageTitleTranslator(translateFn) {
+  if (typeof translateFn === 'function') return translateFn;
+  if (typeof registeredTranslator === 'function') return registeredTranslator;
+  if (
+    typeof process !== 'undefined'
+    && process.versions?.node
+    && typeof process.getBuiltinModule === 'function'
+  ) {
+    try {
+      const nodeModule = process.getBuiltinModule('node:module');
+      const req = nodeModule?.createRequire?.(import.meta.url);
+      const relPath = ['..', 'i18n', 'translate.mjs'].join('/');
+      const mod = req ? req(relPath) : null;
+      if (typeof mod?.translateText === 'function') {
+        registeredTranslator = mod.translateText;
+        return registeredTranslator;
+      }
+    } catch {
+      // Bỏ qua trên môi trường trình duyệt / bundler
+    }
+  }
+  return null;
+}
 
 function capitalizeFirst(text, lang = 'vi') {
   const s = String(text || '').trim();
@@ -75,6 +105,14 @@ export function buildStreakCoachLine({
  * - >= 70%
  * - < 30%
  * - 30% - 69%
+ *
+ * @param {object} [options]
+ * @param {string} [options.callName]
+ * @param {string} [options.stageTitle]
+ * @param {number} [options.progressPct]
+ * @param {boolean} [options.done]
+ * @param {string} [options.lang]
+ * @param {((text: string, lang?: 'vi' | 'en') => string) | null} [options.translateFn]
  */
 export function buildStageCoachLine({
   callName = 'bạn',
@@ -82,11 +120,13 @@ export function buildStageCoachLine({
   progressPct = 0,
   done = false,
   lang = 'vi',
+  translateFn = null,
 } = {}) {
   const { raw, cap, lang: normalizedLang } = normalizeCallNames(callName, lang);
   const pct = Math.min(100, Math.max(0, Math.round(Number(progressPct) || 0)));
   const rawTitle = String(stageTitle || '').trim();
-  const cleanTitle = (normalizedLang === 'en' && rawTitle ? translateText(rawTitle, 'en') : rawTitle)
+  const translator = normalizedLang === 'en' && rawTitle ? resolveStageTitleTranslator(translateFn) : null;
+  const cleanTitle = (translator ? translator(rawTitle, 'en') : rawTitle)
     || (normalizedLang === 'en' ? 'this stage' : 'chặng này');
 
   if (done || pct >= 100) {

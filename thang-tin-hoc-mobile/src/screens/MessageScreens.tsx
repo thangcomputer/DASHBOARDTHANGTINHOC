@@ -454,121 +454,123 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
         !isLast && styles.contactRowDivider,
       ]}
     >
-      <Pressable
-        onPress={() => onOpenConversation(conversation, isOnline)}
-        style={({ pressed }) => [styles.contactRowMain, pressed && styles.contactRowPressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
-      >
-        <View style={styles.avatarContainer}>
-          {conversation.category === 'group' && !avatarSource ? (
-            <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
-              <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
-            </View>
-          ) : avatarSource ? (
-            <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
-              <Image source={avatarSource} style={styles.avatarImg} />
-            </View>
-          ) : (
-            <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
-              <View
-                style={[
-                  styles.avatarImg,
-                  styles.avatarInitialsCircle,
-                  { backgroundColor: isDark ? `${badge.bg}30` : `${badge.bg}1A` },
-                ]}
-              >
-                <Text style={[styles.avatarInitialsText, { color: isDark ? '#F8FAFC' : badge.bg }]}>
-                  {getAvatarInitials(conversation.name)}
-                </Text>
+      <View style={styles.contactRowContent}>
+        <Pressable
+          onPress={() => onOpenConversation(conversation, isOnline)}
+          style={({ pressed }) => [styles.contactRowMain, pressed && styles.contactRowPressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
+        >
+          <View style={styles.avatarContainer}>
+            {conversation.category === 'group' && !avatarSource ? (
+              <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
+                <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
               </View>
-            </View>
-          )}
-          <View style={[styles.roleBadgePill, { backgroundColor: badge.bg }]}>
-            <Text style={styles.roleBadgePillText}>
-              {conversation.roleBadge || badge.label}
-            </Text>
-          </View>
-          {isOnline ? <View style={styles.onlineDot} /> : null}
-        </View>
-
-        <View style={styles.contactInfoCol}>
-          <View style={styles.contactHeaderRow}>
-            <View style={styles.contactNameStatusRow}>
-              <Text numberOfLines={1} style={styles.contactNameText}>
-                {conversation.name}
-              </Text>
-              {conversation.category === 'group' && (conversation.groupType === 'dewskill_class' || conversation.dewskillClassId) ? (
-                <View style={styles.dewClassGroupTag}>
-                  <Text style={styles.dewClassGroupTagText}>Nhóm lớp</Text>
-                </View>
-              ) : null}
-              {conversation.isPinned ? <Pin size={12} color="#2563EB" /> : null}
-              {isDewStudent ? (
+            ) : avatarSource ? (
+              <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
+                <Image source={avatarSource} style={styles.avatarImg} />
+              </View>
+            ) : (
+              <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
                 <View
                   style={[
-                    styles.dewContactDot,
-                    isOnline ? styles.dewContactDotOnline : styles.dewContactDotOffline,
+                    styles.avatarImg,
+                    styles.avatarInitialsCircle,
+                    { backgroundColor: isDark ? `${badge.bg}30` : `${badge.bg}1A` },
                   ]}
-                />
-              ) : isOnline ? (
-                <View style={styles.statusPillOnline}>
-                  <Text style={styles.statusPillOnlineText}>online</Text>
+                >
+                  <Text style={[styles.avatarInitialsText, { color: isDark ? '#F8FAFC' : badge.bg }]}>
+                    {getAvatarInitials(conversation.name)}
+                  </Text>
                 </View>
-              ) : (
-                <View style={styles.statusPillOffline}>
-                  <Text style={styles.statusPillOfflineText}>offline</Text>
-                </View>
-              )}
+              </View>
+            )}
+            <View style={[styles.roleBadgePill, { backgroundColor: badge.bg }]}>
+              <Text style={styles.roleBadgePillText}>
+                {conversation.roleBadge || badge.label}
+              </Text>
             </View>
-            {conversation.time ? (
-              <Text style={styles.contactTimeText}>{conversation.time}</Text>
-            ) : null}
+            {isOnline ? <View style={styles.onlineDot} /> : null}
           </View>
 
-          <View style={styles.contactMessageRow}>
-            {(conversation.lastActivityType === 'call' || Number(conversation.unseenMissedCount) > 0) ? (
-              conversation.lastActivityIsMissed || Number(conversation.unseenMissedCount) > 0
-                ? <PhoneMissed size={13} color="#DC2626" />
-                : conversation.lastActivityIsRedCall
-                  ? <PhoneOff size={13} color="#DC2626" />
-                  : <Phone size={13} color="#16A34A" />
-            ) : null}
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.contactMessageText,
-                conversation.unread > 0 && styles.contactMessageTextUnread,
-                (conversation.lastActivityIsRedCall || Number(conversation.unseenMissedCount) > 0) && styles.contactMessageTextMissed,
-              ]}
-            >
-              {Number(conversation.unseenMissedCount) > 0 && conversation.lastActivityType !== 'call'
-                ? `Cuộc gọi nhỡ · ${conversation.lastMessage || 'Bắt đầu cuộc trò chuyện'}`
-                : (conversation.lastMessage || 'Bắt đầu cuộc trò chuyện')}
-            </Text>
-            {canCallback && (Number(conversation.unseenMissedCount) > 0 || conversation.lastActivityIsMissed) ? (
-              <Pressable
-                onPress={() => onCallback?.(conversation)}
-                style={({ pressed }) => [styles.rowCallbackBtn, pressed && styles.rowCallbackBtnPressed]}
-                accessibilityRole="button"
-                accessibilityLabel={`Gọi lại cho ${conversation.name}`}
-              >
-                <Phone size={10} color="#DC2626" />
-                <Text style={styles.rowCallbackBtnText}>Gọi lại</Text>
-              </Pressable>
-            ) : null}
-            {conversation.unread > 0 ? (
-              <View style={styles.unreadCountBadge}>
-                <Text style={styles.unreadCountText}>
-                  {Number(conversation.unseenMissedCount) > 0
-                    ? (conversation.unread > 1 ? `Nhỡ · ${conversation.unread}` : 'Nhỡ')
-                    : (conversation.unread > 99 ? '99+' : conversation.unread)}
+          <View style={styles.contactInfoCol}>
+            <View style={styles.contactHeaderRow}>
+              <View style={styles.contactNameStatusRow}>
+                <Text numberOfLines={1} style={styles.contactNameText}>
+                  {conversation.name}
                 </Text>
+                {conversation.category === 'group' && (conversation.groupType === 'dewskill_class' || conversation.dewskillClassId) ? (
+                  <View style={styles.dewClassGroupTag}>
+                    <Text style={styles.dewClassGroupTagText}>Nhóm lớp</Text>
+                  </View>
+                ) : null}
+                {conversation.isPinned ? <Pin size={12} color="#2563EB" /> : null}
+                {isDewStudent ? (
+                  <View
+                    style={[
+                      styles.dewContactDot,
+                      isOnline ? styles.dewContactDotOnline : styles.dewContactDotOffline,
+                    ]}
+                  />
+                ) : isOnline ? (
+                  <View style={styles.statusPillOnline}>
+                    <Text style={styles.statusPillOnlineText}>online</Text>
+                  </View>
+                ) : (
+                  <View style={styles.statusPillOffline}>
+                    <Text style={styles.statusPillOfflineText}>offline</Text>
+                  </View>
+                )}
               </View>
-            ) : null}
+              {conversation.time ? (
+                <Text style={styles.contactTimeText}>{conversation.time}</Text>
+              ) : null}
+            </View>
+
+            <View style={styles.contactMessageRow}>
+              {(conversation.lastActivityType === 'call' || Number(conversation.unseenMissedCount) > 0) ? (
+                conversation.lastActivityIsMissed || Number(conversation.unseenMissedCount) > 0
+                  ? <PhoneMissed size={13} color="#DC2626" />
+                  : conversation.lastActivityIsRedCall
+                    ? <PhoneOff size={13} color="#DC2626" />
+                    : <Phone size={13} color="#16A34A" />
+              ) : null}
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.contactMessageText,
+                  conversation.unread > 0 && styles.contactMessageTextUnread,
+                  (conversation.lastActivityIsRedCall || Number(conversation.unseenMissedCount) > 0) && styles.contactMessageTextMissed,
+                ]}
+              >
+                {Number(conversation.unseenMissedCount) > 0 && conversation.lastActivityType !== 'call'
+                  ? `Cuộc gọi nhỡ · ${conversation.lastMessage || 'Bắt đầu cuộc trò chuyện'}`
+                  : (conversation.lastMessage || 'Bắt đầu cuộc trò chuyện')}
+              </Text>
+              {conversation.unread > 0 ? (
+                <View style={styles.unreadCountBadge}>
+                  <Text style={styles.unreadCountText}>
+                    {Number(conversation.unseenMissedCount) > 0
+                      ? (conversation.unread > 1 ? `Nhỡ · ${conversation.unread}` : 'Nhỡ')
+                      : (conversation.unread > 99 ? '99+' : conversation.unread)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </View>
-        </View>
-      </Pressable>
+        </Pressable>
+        {canCallback && (Number(conversation.unseenMissedCount) > 0 || conversation.lastActivityIsMissed) ? (
+          <Pressable
+            onPress={() => onCallback?.(conversation)}
+            style={({ pressed }) => [styles.rowCallbackBtn, pressed && styles.rowCallbackBtnPressed]}
+            accessibilityRole="button"
+            accessibilityLabel={`Gọi lại cho ${conversation.name}`}
+          >
+            <Phone size={10} color="#DC2626" />
+            <Text style={styles.rowCallbackBtnText}>Gọi lại</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <View
         collapsable={false}
         ref={(node) => { onSetOptionBtnRef(conversation.id, node); }}
@@ -6204,7 +6206,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   chatScreen: { flex: 1, paddingBottom: spacing.xs, gap: spacing.xs, backgroundColor: '#FFFFFF' },
   conversation: { flexDirection: 'row', alignItems: 'center' },
   inboxScreen: { paddingBottom: spacing.xl },
-  chatHeader: { position: 'relative', zIndex: 30, elevation: 6, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 6, paddingRight: 8, paddingVertical: 8, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0' },
+  chatHeader: { position: 'relative', zIndex: 30, elevation: 6, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 5, paddingRight: 7, paddingVertical: 6, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0' },
   chatHeaderBack: { width: 40, height: 40, borderRadius: 20, flexShrink: 0, zIndex: 20, alignItems: 'center', justifyContent: 'center' },
   chatHeaderBackPressed: { backgroundColor: '#F1F5F9' },
   chatHeaderBackPressedDark: { backgroundColor: '#1E293B' },
@@ -6233,8 +6235,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   meetHeaderActionUpcoming: { backgroundColor: '#F1F5F9', opacity: 0.55 },
   meetHeaderLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FFFFFF' },
   attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  teacherAttendanceModal: { width: '100%', maxWidth: 440, maxHeight: '90%', overflow: 'hidden', borderRadius: 28, backgroundColor: '#FFFFFF' },
-  teacherAttendanceModalHeader: { minHeight: 92, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: '#0DA76B' },
+  teacherAttendanceModal: { width: '100%', maxWidth: 420, maxHeight: '90%', overflow: 'hidden', borderRadius: 18, backgroundColor: '#FFFFFF' },
+  teacherAttendanceModalHeader: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#0DA76B' },
   teacherAttendanceModalIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)' },
   teacherAttendanceModalHeading: { flex: 1, minWidth: 0, gap: 3 },
   teacherAttendanceModalTitle: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '900' },
@@ -6255,7 +6257,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   teacherAttendanceNoteInput: { minHeight: 82, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1, borderColor: '#E5EDF5', borderRadius: 18, backgroundColor: '#F8FAFC', color: colors.ink, fontSize: typography.caption, fontWeight: '600' },
   teacherAttendanceModalActions: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
   teacherAttendanceCancelButton: {
-    minHeight: 48,
+    minHeight: 40,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -6275,7 +6277,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   teacherAttendanceCancelText: { color: '#64748B', fontSize: typography.caption, fontWeight: '900' },
   teacherAttendanceConfirmButton: {
-    minHeight: 48,
+    minHeight: 40,
     flex: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -6295,11 +6297,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     opacity: 0.92,
   },
   teacherAttendanceConfirmText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '900', textAlign: 'center' },
-  attendancePromptCard: { width: '100%', maxWidth: 400, overflow: 'hidden', borderRadius: 24, backgroundColor: colors.surface },
-  attendancePromptHeader: { minHeight: 184, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: spacing.lg, backgroundColor: '#D7192D' },
+  attendancePromptCard: { width: '100%', maxWidth: 380, overflow: 'hidden', borderRadius: 18, backgroundColor: colors.surface },
+  attendancePromptHeader: { minHeight: 148, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 16, backgroundColor: '#D7192D' },
   attendancePromptEyebrow: { color: '#F1F5F9', fontSize: typography.micro, fontWeight: '900', letterSpacing: 2 },
   attendancePromptSessionLabel: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800' },
-  attendancePromptSessionNumber: { color: '#FFFFFF', fontSize: 48, lineHeight: 54, fontWeight: '900' },
+  attendancePromptSessionNumber: { color: '#FFFFFF', fontSize: 36, lineHeight: 42, fontWeight: '900' },
   attendancePromptSessionTotal: { color: '#E2E8F0', fontSize: typography.title, fontWeight: '800' },
   attendancePromptCourse: { color: '#FFFFFF', fontSize: typography.caption, lineHeight: 18, fontWeight: '800', textAlign: 'center' },
   attendancePromptDetails: { marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md, gap: 5, borderWidth: 1, borderColor: '#E8EEF5', borderRadius: 16, backgroundColor: '#F8FAFC' },
@@ -6311,7 +6313,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   attendancePromptActions: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.md },
   attendancePromptButton: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -6538,10 +6540,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10, gap: 6, backgroundColor: '#FFFFFF' },
+  contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 9, gap: 6, backgroundColor: '#FFFFFF' },
   contactRowFirst: { borderTopLeftRadius: 15, borderTopRightRadius: 15 },
   contactRowLast: { borderBottomLeftRadius: 15, borderBottomRightRadius: 15 },
   contactRowMenuOpen: { zIndex: 30, elevation: 30 },
+  contactRowContent: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   contactRowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 4, gap: 10, borderRadius: radius.md },
   contactRowPressed: { backgroundColor: '#F8FAFC' },
   contactRowDivider: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
@@ -6609,10 +6612,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     fontWeight: '700',
     color: '#DC2626',
   },
-  avatarContainer: { width: 48, height: 48, position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  avatarRing: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  avatarContainer: { width: 42, height: 42, position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  avatarRing: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   groupAvatarCircle: { backgroundColor: '#F1F5F9' },
-  avatarImg: { width: 44, height: 44, borderRadius: 22 },
+  avatarImg: { width: 38, height: 38, borderRadius: 19 },
   avatarInitialsCircle: { alignItems: 'center', justifyContent: 'center' },
   avatarInitialsText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
   chatHeaderAvatarInitialsText: { fontSize: 13.5, fontWeight: '800', letterSpacing: 0.3 },

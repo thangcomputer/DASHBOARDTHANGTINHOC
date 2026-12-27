@@ -104,7 +104,7 @@ test('Web app wires LanguageProvider, DOM auto-translator, logout persistence, a
 
   const webShare = read('client/src/components/student/ShareAchievementModal.jsx');
   assert.match(webShare, /useLanguage/);
-  assert.match(webShare, /translateText/);
+  assert.match(webShare, /translateText|\btr\(/);
 });
 
 test('Mobile app wires LanguageProvider, Metro react-native wrapper, switchers, and native share translation', () => {

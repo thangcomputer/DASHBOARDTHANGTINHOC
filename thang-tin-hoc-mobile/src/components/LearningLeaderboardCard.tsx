@@ -247,7 +247,7 @@ export function LearningLeaderboardCard({
                         isCurrent && styles.dewTierSlotActive,
                       ]}
                     >
-                      <RankBadgeIcon tier={tier.key} size={40} active={isCurrent} />
+                      <RankBadgeIcon tier={tier.key} size={32} active={isCurrent} />
                     </View>
                   </View>
                   <Text
@@ -487,22 +487,22 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   dewTierSlotWrap: {
-    height: 50,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dewTierSlot: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dewTierSlotActive: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    padding: 3,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    padding: 2,
     borderWidth: 2,
     borderColor: 'rgba(251, 191, 36, 0.85)',
     backgroundColor: 'rgba(255, 251, 235, 0.65)',

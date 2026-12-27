@@ -212,7 +212,7 @@ export function ActiveCourseProvider({ session, children }) {
       try {
         const [clsRes, pathRes] = await Promise.allSettled([
           dewskillClassApi.myVisible(),
-          dailyPracticeApi.student.path(),
+          dailyPracticeApi.student.pathSummary(),
         ]);
         if (clsRes.status === 'fulfilled' && Array.isArray(clsRes.value?.data)) {
           setAllVisibleClasses(clsRes.value.data);
@@ -233,15 +233,19 @@ export function ActiveCourseProvider({ session, children }) {
     refreshCourses();
     if (!isDewskillStudent) return undefined;
     const onRefresh = () => refreshCourses();
+    const onStatsRefresh = (event) => {
+      if (event?.detail?._fromOverviewRead) return;
+      refreshCourses();
+    };
     window.addEventListener('cms:subscription-updated', onRefresh);
     window.addEventListener('free-portal-unlocked', onRefresh);
     window.addEventListener('cms:part-completed', onRefresh);
-    window.addEventListener(DAILY_PRACTICE_STATS_EVENT, onRefresh);
+    window.addEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsRefresh);
     return () => {
       window.removeEventListener('cms:subscription-updated', onRefresh);
       window.removeEventListener('free-portal-unlocked', onRefresh);
       window.removeEventListener('cms:part-completed', onRefresh);
-      window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, onRefresh);
+      window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsRefresh);
     };
   }, [isDewskillStudent, refreshCourses]);
 

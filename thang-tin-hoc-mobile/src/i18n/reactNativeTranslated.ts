@@ -125,8 +125,10 @@ function pickDewFontStyle(
   return table.inherit;
 }
 
-function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
-  if (!style) return IS_WEB ? META_FONT_STYLES.inherit : style;
+const styleObjectMemo = new WeakMap<object, TextProps['style']>();
+const styleNumberMemo = new Map<number, TextProps['style']>();
+
+function computeDewNativeFont(style: TextProps['style']): TextProps['style'] {
   const flat = (!Array.isArray(style) && typeof style === 'object')
     ? (style as RN.TextStyle)
     : (RN.StyleSheet.flatten(style) as RN.TextStyle | undefined);
@@ -140,6 +142,27 @@ function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
     return style;
   }
   return [style, pickDewFontStyle(flat?.fontWeight, flat?.fontSize, resetTightTracking)];
+}
+
+function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
+  if (!style) return IS_WEB ? META_FONT_STYLES.inherit : style;
+  if (typeof style === 'object') {
+    const cached = styleObjectMemo.get(style as object);
+    if (cached !== undefined) return cached;
+    const computed = computeDewNativeFont(style);
+    styleObjectMemo.set(style as object, computed);
+    return computed;
+  }
+  if (typeof style === 'number') {
+    const cached = styleNumberMemo.get(style);
+    if (cached !== undefined) return cached;
+    const computed = computeDewNativeFont(style);
+    if (styleNumberMemo.size < 2000) {
+      styleNumberMemo.set(style, computed);
+    }
+    return computed;
+  }
+  return computeDewNativeFont(style);
 }
 
 type TextInstance = React.ComponentRef<typeof RN.Text>;

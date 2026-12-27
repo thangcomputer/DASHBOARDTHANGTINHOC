@@ -1,13 +1,13 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
-/** Type scale giasutinhoc24h - 12 / 14 / 16 / 20 / 24 / 32 */
+/** Type scale giasutinhoc24h (Mobile) - 11 / 12.5 / 14 / 17 / 20 / 24 */
 export const dewType = {
-  micro: 12,
-  caption: 14,
-  body: 16,
-  title: 20,
-  display: 24,
-  hero: 32,
+  micro: 11,
+  caption: 12.5,
+  body: 14,
+  title: 17,
+  display: 20,
+  hero: 24,
 } as const;
 
 export const dewFontFamily = {

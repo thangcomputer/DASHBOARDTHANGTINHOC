@@ -118,11 +118,11 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    maxWidth: 380,
-    borderRadius: 28,
-    paddingHorizontal: 22,
-    paddingTop: 24,
-    paddingBottom: 24,
+    maxWidth: 360,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 18,
     alignItems: 'center',
     backgroundColor: '#FFFBEB',
     ...(Platform.OS === 'web'
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   title: {
-    marginTop: 10,
-    fontSize: 22,
+    marginTop: 8,
+    fontSize: 19,
     fontWeight: '900',
     color: '#0F172A',
     textAlign: 'center',

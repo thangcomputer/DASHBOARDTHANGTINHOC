@@ -70,7 +70,6 @@ import AiAutoReplyComposerControl, {
 } from './AiAutoReplyComposerControl';
 import { isFreePortalLocked } from './student/dailyPractice/FreeFeatureLock';
 import { useLanguage } from '../context/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
 
 const ROLE_LABEL = {
   admin: 'Quản trị viên',
@@ -469,7 +468,7 @@ function ChatWindow({
   readOnlyReason = '',
 }) {
   const toast = useToast();
-  const { language } = useLanguage();
+  const { language, tr } = useLanguage();
   const [text, setText] = useState(() => readChatDraft(draftStorageKey));
   const [uploading, setUploading] = useState(false);
   const [pendingImage, setPendingImage] = useState(null);
@@ -1224,7 +1223,7 @@ function ChatWindow({
                         ? welcomeChips
                         : null
                     }
-                    onChip={(chip) => onSend(tab, translateText(chip.label, language))}
+                    onChip={(chip) => onSend(tab, tr(chip.label))}
                     onSchedulePreview={setSchedulePreview}
                   />
                   {!isAiPeer && !m.isRecalled && m.messageType !== 'system' ? (
@@ -1745,7 +1744,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
   }, [onAiAutoReplyStatus]);
 
   const meId = String(session?.id || session?._id || '');
-  const { language } = useLanguage();
+  const { tr } = useLanguage();
   const meName = session?.name || 'Tôi';
   const meRole = normalizeChatRole(getMessagingRole(session) || role || session?.role || 'student');
   const canUseAiSupport = meRole === 'student' || meRole === 'teacher';
@@ -2411,9 +2410,9 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
       too_short: 'Câu trả lời còn quá ngắn, bạn hãy giải thích đầy đủ và chi tiết hơn.',
     }[reason] || 'Bạn có thể giải thích thêm không?';
     try {
-      await sendAiMessage(tab, translateText(reasonText, language));
+      await sendAiMessage(tab, tr(reasonText));
     } catch { /* ignore */ }
-  }, [sendAiMessage, language]);
+  }, [sendAiMessage, tr]);
 
   /** Người dùng nhấn Không lần 2 → hiện lựa chọn cuối */
   const handleDisagree2 = useCallback((tab) => {
@@ -2426,9 +2425,9 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     if (!tab?.id) return;
     setAiFeedback((prev) => ({ ...prev, [tab.id]: { ...(prev[tab.id] || {}), phase: 're_explain' } }));
     try {
-      await sendAiMessage(tab, translateText('Bạn có thể giải thích thêm một lần nữa với nhiều ví dụ và chi tiết hơn không?', language));
+      await sendAiMessage(tab, tr('Bạn có thể giải thích thêm một lần nữa với nhiều ví dụ và chi tiết hơn không?'));
     } catch { /* ignore */ }
-  }, [sendAiMessage, language]);
+  }, [sendAiMessage, tr]);
 
   /** Gặp nhân viên trực tiếp → chuyển ngay sang cuộc trò chuyện với chuyên viên hỗ trợ được phân công */
   const handleFinalStaff = useCallback(async (tab) => {

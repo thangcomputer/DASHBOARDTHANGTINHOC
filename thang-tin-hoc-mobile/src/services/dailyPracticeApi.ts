@@ -12,6 +12,7 @@ import type { RibbonTab } from '../constants/ribbonPresets';
 
 const DP_OVERVIEW_CACHE_KEY = 'daily-practice:overview';
 const DP_PATH_CACHE_KEY = 'daily-practice:path';
+const DP_PATH_SUMMARY_CACHE_KEY = 'daily-practice:path-summary';
 const DP_CACHE_TTL_MS = 15 * 1000;
 
 export type DpOverviewPayload = {
@@ -713,8 +714,18 @@ export const dailyPracticeApi = {
     DP_CACHE_TTL_MS,
     () => call<{ topics: DpTopicPath[] }>('/path') as Promise<{ topics: DpTopicPath[]; activeTopicId?: string; canTestOut?: boolean }>,
   ),
+  pathSummary: () => {
+    const fullCached = peekCached<{ topics: DpTopicPath[]; activeTopicId?: string; canTestOut?: boolean }>(DP_PATH_CACHE_KEY);
+    if (fullCached) return Promise.resolve(fullCached);
+    return coalesceCached(
+      DP_PATH_SUMMARY_CACHE_KEY,
+      DP_CACHE_TTL_MS,
+      () => call<{ topics: DpTopicPath[] }>('/path?summary=1') as Promise<{ topics: DpTopicPath[]; activeTopicId?: string; canTestOut?: boolean }>,
+    );
+  },
   setActivePathTopic: (topicId: string) => call<{ topicId: string }>('/path/active-topic', { topicId }, 'PUT').then((data) => {
     invalidateCache(DP_PATH_CACHE_KEY);
+    invalidateCache(DP_PATH_SUMMARY_CACHE_KEY);
     return data;
   }),
   claimUnitChest: (unitId: string) => call<{ xp: number; chestClaimed: boolean; profileXp?: number; already?: boolean }>(

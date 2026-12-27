@@ -124,37 +124,37 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 10,
-  md: 16,
-  lg: 22,
+  sm: 9,
+  md: 14,
+  lg: 18,
   pill: 999,
 } as const;
 
-/** Bóng phẳng hiện đại — không còn gloss / giọt nước 3D. */
+/** Kiểu nút phẳng — không còn gloss / giọt nước 3D. */
 export const droplet = {
-  button: '0px 1px 2px rgba(15, 23, 42, 0.06)',
-  buttonPressed: '0px 1px 1px rgba(15, 23, 42, 0.05)',
+  button: 'none',
+  buttonPressed: 'none',
   navBar: '0px -2px 12px rgba(15, 23, 42, 0.06)',
-  navItemActive: '0px 1px 3px rgba(220, 38, 38, 0.14)',
-  navTile: '0px 1px 3px rgba(15, 23, 42, 0.05)',
-  navTileActive: '0px 2px 6px rgba(220, 38, 38, 0.18)',
+  navItemActive: 'none',
+  navTile: 'none',
+  navTileActive: 'none',
   logo: '0px 1px 3px rgba(15, 23, 42, 0.06)',
-  navHome: '0px 2px 8px rgba(220, 38, 38, 0.22)',
-  navHomeBrand: '0px 2px 8px rgba(220, 38, 38, 0.22)',
+  navHome: 'none',
+  navHomeBrand: 'none',
 } as const;
 
-/** Cùng thang với web: tên 24, tiêu đề 20, thẻ 17, nội dung 15, phụ 13, chú thích 12. */
+/** Thang chữ gọn chuẩn Mobile App: hero 20, tiêu đề 18, thẻ 15.5, nội dung 13.5, phụ 12.5, chú thích 11.5. */
 export const typography = {
-  hero: 24,
-  display: 20,
-  title: 17,
-  heading: 17,
-  subheading: 15,
-  body: 15,
-  small: 13,
-  secondary: 13,
-  caption: 12,
-  micro: 12,
+  hero: 20,
+  display: 18,
+  title: 15.5,
+  heading: 15,
+  subheading: 14,
+  body: 13.5,
+  small: 12.5,
+  secondary: 12.5,
+  caption: 11.5,
+  micro: 11,
 } as const;
 
 export const fontWeights = {
@@ -177,7 +177,7 @@ export const surfaces = {
     elevation: 2,
   },
   modal: {
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
@@ -188,8 +188,8 @@ export const surfaces = {
     elevation: 10,
   },
   input: {
-    minHeight: 48,
-    borderRadius: 18,
+    minHeight: 42,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#CBD5E1',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',

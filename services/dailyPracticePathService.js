@@ -772,6 +772,34 @@ function unitLockedErrorMessage(view) {
   return 'Chặng này chưa mở';
 }
 
+const CURRICULUM_CACHE_TTL_MS = 30_000;
+let curriculumCache = null;
+
+function invalidateCurriculumPathCache() {
+  curriculumCache = null;
+}
+
+function unitBaseForPath(unit, counts) {
+  const { byNode = {}, ...plainCounts } = counts || { easy: 0, medium: 0, hard: 0, testOut: 0, draft: 0, total: 0 };
+  return {
+    id: String(unit._id),
+    topicId: String(unit.topicId),
+    title: unit.title,
+    description: unit.description || '',
+    imageUrl: unit.imageUrl || '',
+    bannerColor: unit.bannerColor || '',
+    bannerMascot: unit.bannerMascot || '',
+    sortOrder: unit.sortOrder || 0,
+    active: unit.active !== false,
+    lockMode: normalizeUnitLockMode(unit.lockMode),
+    videos: unit.videos || [],
+    stepVideos: unit.stepVideos || emptyStepVideos(),
+    pathNodes: unit.pathNodes || [],
+    counts: plainCounts,
+    nodeCounts: byNode,
+  };
+}
+
 function unitView(unit, counts) {
   const { byNode = {}, ...plainCounts } = counts || { easy: 0, medium: 0, hard: 0, testOut: 0, draft: 0, total: 0 };
   return {
@@ -1072,6 +1100,7 @@ async function createUnit(topicId, body) {
     }));
   }
   const unit = await DailyPracticeUnit.create({ ...input, topicId: tid });
+  invalidateCurriculumPathCache();
   return unitView(unit.toObject());
 }
 
@@ -1082,6 +1111,7 @@ async function updateUnit(id, body) {
     { returnDocument: 'after' },
   ).lean();
   if (!unit) throw httpError(404, 'Không tìm thấy chặng');
+  invalidateCurriculumPathCache();
   const counts = await unitCounts([unit._id]);
   return unitView(unit, counts.get(String(unit._id)));
 }
@@ -1091,6 +1121,7 @@ async function reorderUnits(topicId, unitIds = []) {
   const tid = await assertTopic(topicId);
   const ids = (Array.isArray(unitIds) ? unitIds : []).map((value) => requireId(value, 'Chặng'));
   await Promise.all(ids.map((unitId, index) => DailyPracticeUnit.updateOne({ _id: unitId, topicId: tid }, { $set: { sortOrder: index + 1 } })));
+  invalidateCurriculumPathCache();
   return listUnits(tid);
 }
 
@@ -1101,6 +1132,7 @@ async function deleteUnit(id) {
   if (!unit) throw httpError(404, 'Không tìm thấy chặng');
   const { modifiedCount } = await DailyPracticeQuestion.updateMany({ unitId }, { $set: { unitId: null } });
   await DailyPracticePathProgress.deleteMany({ unitId });
+  invalidateCurriculumPathCache();
   return { releasedQuestions: modifiedCount || 0 };
 }
 
@@ -1397,32 +1429,92 @@ function nextStepOf(units) {
   return null;
 }
 
-async function loadTopicsPath(studentId, topics, { hasFullPathAccess = true, unlockedTopicIds = null, firstTopicId = null } = {}) {
+async function loadCurriculumSnapshot() {
+  const useCache = process.env.NODE_ENV !== 'test';
+  const now = Date.now();
+  if (useCache && curriculumCache && curriculumCache.expiresAt > now) {
+    return curriculumCache;
+  }
+  const topics = await DailyPracticeTopic.find({ active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean();
   const topicIds = topics.map((topic) => topic._id);
+  const existingUnitTopicIds = new Set(
+    (await DailyPracticeUnit.distinct('topicId', { topicId: { $in: topicIds } })).map((id) => String(id)),
+  );
+  const missingTopics = topics.filter((topic) => !existingUnitTopicIds.has(String(topic._id)));
+  if (missingTopics.length > 0) {
+    await Promise.all(missingTopics.map(async (topic) => {
+      try {
+        await ensureDefaultUnit(topic._id);
+      } catch (err) {
+        logger.warn(`[DAILY_PRACTICE] ensure default unit failed: ${err.message}`);
+      }
+    }));
+  }
   const units = await DailyPracticeUnit.find({ topicId: { $in: topicIds }, active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean();
-  const counts = await unitCounts(units.map((unit) => unit._id));
-  const playable = units.filter((unit) => (
-    (counts.get(String(unit._id))?.total || 0) >= MIN_UNIT_QUESTIONS
+  const countsMap = await unitCounts(units.map((unit) => unit._id));
+  const playableUnits = units.filter((unit) => (
+    (countsMap.get(String(unit._id))?.total || 0) >= MIN_UNIT_QUESTIONS
     || unitHasInteractiveContent(unit)
   ));
-  const [progressRows, lessonUnits] = await Promise.all([
-    DailyPracticePathProgress.find({ studentId, unitId: { $in: playable.map((unit) => unit._id) } }).lean(),
-    LessonUnit.find({ _id: { $in: playable.map((unit) => unit.lessonUnitId).filter(Boolean) } }).select('title subjectId').lean(),
-  ]);
-  const progressByUnit = new Map(progressRows.map((row) => [String(row.unitId), row]));
+  const lessonIds = playableUnits.map((unit) => unit.lessonUnitId).filter(Boolean);
+  const lessonUnits = lessonIds.length
+    ? await LessonUnit.find({ _id: { $in: lessonIds } }).select('title subjectId').lean()
+    : [];
   const lessonById = new Map(lessonUnits.map((unit) => [String(unit._id), unit]));
-  const resolvedFirstId = firstTopicId
-    ? String(firstTopicId)
-    : (() => {
-      const firstPlayableTopic = topics.find((t) => playable.some((u) => String(u.topicId) === String(t._id)));
-      return firstPlayableTopic ? String(firstPlayableTopic._id) : (topics[0] ? String(topics[0]._id) : '');
-    })();
+  const snapshot = {
+    topics,
+    playableUnits,
+    countsMap,
+    lessonById,
+    expiresAt: now + CURRICULUM_CACHE_TTL_MS,
+  };
+  if (useCache) curriculumCache = snapshot;
+  return snapshot;
+}
+
+async function loadTopicsPath(
+  studentId,
+  topics,
+  {
+    hasFullPathAccess = true,
+    unlockedTopicIds = null,
+    summary = false,
+    snapshot = null,
+    progressByUnit: preloadedProgressByUnit = null,
+  } = {},
+) {
+  let playable;
+  let counts;
+  let lessonById;
+  if (snapshot) {
+    const allowedTopicIds = new Set(topics.map((t) => String(t._id)));
+    playable = snapshot.playableUnits.filter((unit) => allowedTopicIds.has(String(unit.topicId)));
+    counts = snapshot.countsMap;
+    lessonById = snapshot.lessonById;
+  } else {
+    const topicIds = topics.map((topic) => topic._id);
+    const units = await DailyPracticeUnit.find({ topicId: { $in: topicIds }, active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean();
+    counts = await unitCounts(units.map((unit) => unit._id));
+    playable = units.filter((unit) => (
+      (counts.get(String(unit._id))?.total || 0) >= MIN_UNIT_QUESTIONS
+      || unitHasInteractiveContent(unit)
+    ));
+    const lessonIds = playable.map((unit) => unit.lessonUnitId).filter(Boolean);
+    const lessonUnits = lessonIds.length
+      ? await LessonUnit.find({ _id: { $in: lessonIds } }).select('title subjectId').lean()
+      : [];
+    lessonById = new Map(lessonUnits.map((unit) => [String(unit._id), unit]));
+  }
+  const progressByUnit = preloadedProgressByUnit || new Map(
+    (await DailyPracticePathProgress.find({ studentId, unitId: { $in: playable.map((unit) => unit._id) } }).lean())
+      .map((row) => [String(row.unitId), row]),
+  );
   return topics.map((topic) => {
     const own = playable
       .filter((unit) => String(unit.topicId) === String(topic._id))
       .map((unit) => {
         const lesson = unit.lessonUnitId ? lessonById.get(String(unit.lessonUnitId)) : null;
-        const { lessonUnitId: _lessonUnitId, auto: _auto, ...view } = unitView(unit, counts.get(String(unit._id)));
+        const view = unitBaseForPath(unit, counts.get(String(unit._id)));
         return {
           ...view,
           lesson: lesson ? { unitId: String(lesson._id), subjectId: String(lesson.subjectId), title: lesson.title || '' } : null,
@@ -1434,6 +1526,10 @@ async function loadTopicsPath(studentId, topics, { hasFullPathAccess = true, unl
       requireSubscription: Boolean(topic.requireSubscription),
     });
     const locked = computed.length > 0 && computed.every((unit) => unit.state === 'locked');
+    const next = nextStepOf(computed);
+    const unitsOut = summary
+      ? computed.map(({ pathNodes: _pn, videos: _v, stepVideos: _sv, ...rest }) => rest)
+      : computed;
     return {
       topic: {
         id: String(topic._id),
@@ -1445,10 +1541,10 @@ async function loadTopicsPath(studentId, topics, { hasFullPathAccess = true, unl
       },
       locked,
       canTestOut: topicHasFullAccess,
-      units: computed,
+      units: unitsOut,
       completedUnits: computed.filter((unit) => unit.state === 'completed').length,
       totalUnits: computed.length,
-      next: nextStepOf(computed),
+      next,
     };
   });
 }
@@ -1473,9 +1569,11 @@ async function setActivePathTopic(studentId, topicId) {
 }
 
 /** Lộ trình của mọi chủ đề đang mở (chỉ chủ đề có chặng đủ câu hỏi). */
-async function getPath(studentId) {
+async function getPath(studentId, { summary = false, authStudent = null } = {}) {
   const sid = requireId(studentId, 'Học viên');
-  const student = await Student.findById(sid).select('subscription freePortal accountType enrollments').lean();
+  const student = (authStudent && authStudent.subscription !== undefined && authStudent.accountType !== undefined)
+    ? authStudent
+    : await Student.findById(sid).select('subscription freePortal accountType enrollments').lean();
   if (!student || (student.accountType !== 'dewskill' && student.freePortal !== true)) {
     return {
       canTestOut: false,
@@ -1485,20 +1583,28 @@ async function getPath(studentId) {
       disabledForAccount: true,
     };
   }
-  const topics = await DailyPracticeTopic.find({ active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean();
-  for (const topic of topics) {
-    try {
-      await ensureDefaultUnit(topic._id);
-    } catch (err) {
-      logger.warn(`[DAILY_PRACTICE] ensure default unit failed: ${err.message}`);
-    }
-  }
   const hasFullPathAccess = hasTestOutAccess(student);
-  const unlockedTopicIds = hasFullPathAccess ? new Set() : await loadFullAccessTopicIds(sid);
-  const paths = await loadTopicsPath(sid, topics, { hasFullPathAccess, unlockedTopicIds });
+  const [snapshot, unlockedTopicIds, saved] = await Promise.all([
+    loadCurriculumSnapshot(),
+    hasFullPathAccess ? Promise.resolve(new Set()) : loadFullAccessTopicIds(sid),
+    readActivePathTopicId(sid),
+  ]);
+  const progressRows = snapshot.playableUnits.length
+    ? await DailyPracticePathProgress.find({
+      studentId: sid,
+      unitId: { $in: snapshot.playableUnits.map((unit) => unit._id) },
+    }).lean()
+    : [];
+  const progressByUnit = new Map(progressRows.map((row) => [String(row.unitId), row]));
+  const paths = await loadTopicsPath(sid, snapshot.topics, {
+    hasFullPathAccess,
+    unlockedTopicIds,
+    summary,
+    snapshot,
+    progressByUnit,
+  });
   const topicsOut = paths.filter((path) => path.units.length > 0);
   const allowed = new Set(topicsOut.map((path) => String(path.topic.id)));
-  const saved = await readActivePathTopicId(sid);
   const activeTopicId = allowed.has(saved) ? saved : '';
   return {
     canTestOut: hasFullPathAccess || unlockedTopicIds.size > 0,
@@ -3145,6 +3251,7 @@ module.exports = {
   CHECKPOINT_PASS_PERCENT,
   MIN_UNIT_QUESTIONS,
   ensureDefaultUnit,
+  invalidateCurriculumPathCache,
   listUnits,
   createUnit,
   updateUnit,

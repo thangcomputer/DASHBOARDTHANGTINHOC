@@ -228,13 +228,13 @@ const HomeOverviewMascotCoach = React.memo(function HomeOverviewMascotCoach({
   userId?: string;
 }) {
   return (
-    <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30, width: 60, height: 60, marginTop: 0, marginRight: 0 }]}>
+    <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30, width: 50, height: 50, marginTop: 0, marginRight: 0 }]}>
       {holidayMascotSource ? (
-        <View style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={holidayMascotSource} style={{ width: 60, height: 60 }} resizeMode="contain" />
+        <View style={{ width: 50, height: 50, alignItems: 'center', justifyContent: 'center' }}>
+          <Image source={holidayMascotSource} style={{ width: 50, height: 50 }} resizeMode="contain" />
         </View>
       ) : (
-        <DewSkillMascotAvatar size={58} userId={userId} />
+        <DewSkillMascotAvatar size={48} userId={userId} />
       )}
     </View>
   );
@@ -279,7 +279,7 @@ export function HomeScreen() {
     void readLastStudySession(userKey).then(setLastStudy);
     getLearningGoal().then(setGoalData).catch(() => { });
     dailyPracticeApi.overview().then(setPractice).catch(() => { });
-    dailyPracticeApi.path()
+    dailyPracticeApi.pathSummary()
       .then((data) => {
         setPathData(data);
         const serverId = String(data.activeTopicId || '').trim();
@@ -359,7 +359,7 @@ export function HomeScreen() {
       if (next && typeof next === 'object' && 'progress' in next) setGoalData(next);
       else getLearningGoal().then(setGoalData).catch(() => { });
       dailyPracticeApi.overview().then(setPractice).catch(() => { });
-      dailyPracticeApi.path().then(setPathData).catch(() => { });
+      dailyPracticeApi.pathSummary().then(setPathData).catch(() => { });
     });
     const minuteSub = DeviceEventEmitter.addListener(STUDY_MINUTE_EVENT, (result: { todayMinutes?: number }) => {
       const todayMinutes = Number(result?.todayMinutes);
@@ -2016,7 +2016,7 @@ export function HomeScreen() {
                   <View style={styles.ovHeadRow}>
                     <BookOpen size={18} color="#334155" />
                     <Text style={[styles.ovTitle, styles.flex]}>{t('Khóa học của tôi', 'My Courses')}</Text>
-                    <Pressable onPress={() => tabNavigation.navigate('DailyPractice')} accessibilityRole="button">
+                    <Pressable onPress={() => tabNavigation.navigate('DailyPractice')} accessibilityRole="button" style={styles.ovLinkPressable}>
                       <Text style={styles.ovLink}>{t('Xem tất cả ›', 'View all ›')}</Text>
                     </Pressable>
                   </View>
@@ -2337,6 +2337,7 @@ const styles = StyleSheet.create({
   ovCard: { gap: spacing.sm },
   ovHeadRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ovTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
+  ovLinkPressable: { minHeight: 36, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   ovLink: { color: colors.brand, fontSize: 12, fontWeight: '900' },
   studentGridWide: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   studentGridStack: { gap: spacing.md },
@@ -2395,24 +2396,24 @@ const styles = StyleSheet.create({
   ovButtonRowEnd: { justifyContent: 'flex-end' },
   ovCourseActionBtn: { width: '48.5%', minWidth: 160 },
   ovPrimary: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
     backgroundColor: colors.brand,
   },
-  ovPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  ovPrimaryText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' },
   ovSecondary: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
   },
-  ovSecondaryText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  screen: { paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.lg, backgroundColor: 'transparent' },
-  studentScreen: { paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: 14, backgroundColor: 'transparent' },
+  ovSecondaryText: { color: colors.ink, fontSize: 12.5, fontWeight: '800' },
+  screen: { paddingTop: 10, paddingBottom: 14, gap: 12, backgroundColor: 'transparent' },
+  studentScreen: { paddingTop: 8, paddingBottom: 14, gap: 11, backgroundColor: 'transparent' },
   bHeroCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    padding: 15,
-    gap: 12,
+    padding: 12,
+    gap: 9,
   },
   bHeroTopRow: {
     flexDirection: 'row',
@@ -2422,8 +2423,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   bHeroIdentityCol: { flex: 1, minWidth: 150, gap: 2 },
-  bHeroGreeting: { color: '#475569', fontSize: 12, fontWeight: '700' },
-  bHeroName: { color: '#0F172A', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
+  bHeroGreeting: { color: '#475569', fontSize: 11.5, fontWeight: '700' },
+  bHeroName: { color: '#0F172A', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 },
   bHeroChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bBrandChip: {
     paddingHorizontal: 9,
@@ -2450,35 +2451,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    minHeight: 30,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: '#FFFBEB',
     borderWidth: 1,
     borderColor: '#FDE68A',
   },
-  bXpBadgeText: { color: '#B91C1C', fontSize: 11.5, fontWeight: '800' },
+  bXpBadgeText: { color: '#B91C1C', fontSize: 11, fontWeight: '800' },
   bGoalPanel: {
     backgroundColor: '#F8FAFC',
-    borderRadius: 16,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 6,
   },
   bGoalHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   bGoalLabelGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bGoalLabelText: { flex: 1, color: '#0F172A', fontSize: 12.5, fontWeight: '800' },
+  bGoalLabelText: { flex: 1, color: '#0F172A', fontSize: 12, fontWeight: '800' },
   bGoalEditBtn: {
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
+    minHeight: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#CBD5E1',
   },
-  bGoalEditText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
+  bGoalEditText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
   bGoalTrack: {
     height: 9,
     borderRadius: 999,
@@ -2513,15 +2518,15 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    borderRadius: 20,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    padding: 12,
-    gap: 6,
+    padding: 11,
+    gap: 5,
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
     elevation: 2,
   },
   bMiniCardLive: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
@@ -2541,16 +2546,16 @@ const styles = StyleSheet.create({
   bMiniActionWrap: { marginTop: 'auto', paddingTop: 4 },
   bCardChunky: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    borderRadius: 22,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    padding: 14,
-    gap: 10,
+    padding: 12,
+    gap: 9,
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: '#DFEAF2', backgroundColor: '#F0F6FA' },
   greetingIcon: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
@@ -2571,28 +2576,28 @@ const styles = StyleSheet.create({
   heroPercent: { color: '#FFFFFF', fontSize: typography.heading, fontWeight: '800' },
   sectionWrap: { gap: spacing.md },
   teacherActionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
-  teacherAction: { minHeight: 112, borderRadius: radius.md, borderWidth: 1, borderColor: '#E1EAF1', padding: spacing.md, justifyContent: 'space-between', gap: spacing.xs, shadowColor: '#1E3A5F', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  teacherAction: { minHeight: 92, borderRadius: radius.md, borderWidth: 1, borderColor: '#E1EAF1', padding: 11, justifyContent: 'space-between', gap: spacing.xs, shadowColor: '#1E3A5F', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   teacherActionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  teacherActionIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, shadowColor: '#1E3A5F', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  liveClassCard: { minHeight: 80, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.brandDark, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.brand },
-  liveClassIcon: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
+  teacherActionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, shadowColor: '#1E3A5F', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  liveClassCard: { minHeight: 68, padding: 11, borderRadius: radius.lg, backgroundColor: colors.brandDark, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.brand },
+  liveClassIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
   liveClassEyebrow: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.7 },
   liveClassTitle: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
   liveClassTime: { color: '#FEF08A', fontSize: typography.caption, fontWeight: '800', marginTop: 2 },
   liveClassCopy: { color: '#F1F5F9' },
   liveClassNoLink: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '700' },
   teacherStatsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
-  teacherStatCard: { width: '48%', minHeight: 116, padding: spacing.md, gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: colors.surface, shadowColor: '#1E3A5F', shadowOpacity: 0.045, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  teacherStatCardWide: { width: '100%', minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  teacherStatTop: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  teacherStatCard: { width: '48%', minHeight: 88, padding: 11, gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: colors.surface, shadowColor: '#1E3A5F', shadowOpacity: 0.045, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  teacherStatCardWide: { width: '100%', minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  teacherStatTop: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   teacherStatTopWide: { flex: 1 },
   teacherStatValueGroup: { gap: spacing.xs },
   teacherStatValueGroupWide: { alignItems: 'flex-end' },
-  teacherStatIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  teacherStatLabel: { flex: 1, color: colors.muted, fontSize: typography.caption, fontWeight: '700', lineHeight: 16 },
+  teacherStatIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  teacherStatLabel: { flex: 1, color: colors.muted, fontSize: typography.caption, fontWeight: '700', lineHeight: 15 },
   teacherStatValue: { color: colors.ink, fontSize: typography.heading, fontWeight: '800' },
   teacherStudentCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  upcomingSessionRow: { minHeight: 62, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  upcomingSessionRow: { minHeight: 52, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 10 },
   upcomingDate: { width: 38, height: 42, borderRadius: 11, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   upcomingDateDay: { color: colors.blue, fontSize: typography.small, fontWeight: '900' },
   upcomingDateMonth: { color: colors.blue, fontSize: typography.micro, fontWeight: '800' },
@@ -2612,8 +2617,8 @@ const styles = StyleSheet.create({
   studentJoinAction: { minHeight: 40, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: 12, backgroundColor: '#FFFFFF' },
   studentJoinActionText: { color: '#123F5A', fontSize: typography.caption, fontWeight: '900', letterSpacing: 0.4 },
   studentKpiGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
-  studentKpi: { width: '48%', minHeight: 92, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: spacing.sm, padding: spacing.md, borderRadius: 14 },
-  studentKpiIcon: { width: 44, height: 44, flexShrink: 0, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.78)', shadowColor: '#1E3A5F', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  studentKpi: { width: '48%', minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: spacing.sm, padding: 10, borderRadius: 14 },
+  studentKpiIcon: { width: 38, height: 38, flexShrink: 0, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.78)', shadowColor: '#1E3A5F', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   studentKpiContent: { flex: 1, minWidth: 0, gap: spacing.xs },
   studentKpiLabel: { color: colors.muted, fontSize: typography.caption, fontWeight: '700' },
   studentKpiMetric: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.xs },
@@ -2625,7 +2630,7 @@ const styles = StyleSheet.create({
   todoOverviewPill: { overflow: 'hidden', borderRadius: radius.pill, backgroundColor: '#F1F5F9', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, color: colors.muted, fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
   todoCards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
   todoSubtitle: { color: colors.muted, fontSize: typography.caption, fontWeight: '600', marginTop: 2 },
-  todoCard: { width: '48%', height: 148, borderWidth: 1, borderRadius: 16, padding: spacing.sm, alignItems: 'flex-start', gap: spacing.xs, overflow: 'hidden' },
+  todoCard: { width: '48%', height: 128, borderWidth: 1, borderRadius: 14, padding: spacing.sm, alignItems: 'flex-start', gap: spacing.xs, overflow: 'hidden' },
   quizTodo: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   homeworkTodo: { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' },
   scheduleTodo: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
@@ -2654,7 +2659,7 @@ const styles = StyleSheet.create({
   materialAction: { minHeight: 40, marginTop: spacing.xs, backgroundColor: 'rgba(71, 85, 105, 0.55)', borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   materialActionText: { color: '#BAE6FD', fontSize: typography.caption, fontWeight: '700' },
   gradePanel: { padding: 0, overflow: 'hidden' },
-  gradeHeading: { minHeight: 62, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: '#FCFDFE', borderBottomWidth: 1, borderBottomColor: '#E8EEF2', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  gradeHeading: { minHeight: 50, paddingHorizontal: spacing.md, paddingVertical: 7, backgroundColor: '#FCFDFE', borderBottomWidth: 1, borderBottomColor: '#E8EEF2', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   gradeHeadingTitle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   gradeHeadingIcon: { width: 34, height: 34, flexShrink: 0, borderRadius: 11, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   gradeHeadingText: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: '800', fontSize: typography.caption, lineHeight: 18 },
@@ -2667,9 +2672,9 @@ const styles = StyleSheet.create({
   gradeEmptyTitle: { color: '#475569', fontSize: typography.caption, fontWeight: '800' },
   gradeEmptyCopy: { color: '#94A3B8', fontSize: typography.caption, textAlign: 'center' },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  quickAction: { width: '47.8%', minHeight: 96, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', padding: spacing.md, justifyContent: 'space-between', shadowColor: '#1E3A5F', shadowOpacity: 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  quickAction: { width: '47.8%', minHeight: 82, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', padding: 11, justifyContent: 'space-between', shadowColor: '#1E3A5F', shadowOpacity: 0.04, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   quickActionSmall: { width: '47%' },
-  quickIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, shadowColor: '#1E3A5F', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  quickIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, shadowColor: '#1E3A5F', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   quickTitle: { color: colors.ink, fontSize: typography.small, fontWeight: '700', lineHeight: 20 },
   flex: { flex: 1 },
   muted: { color: colors.muted, fontSize: typography.small, lineHeight: 19 },
@@ -2679,7 +2684,7 @@ const styles = StyleSheet.create({
   taskCard: { gap: spacing.sm },
   taskTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   taskIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
-  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#B91C1C', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#991B1B', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  helpCard: { minHeight: 86, position: 'relative', overflow: 'hidden', backgroundColor: '#B91C1C', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.xs, shadowColor: '#991B1B', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   helpRobotStage: { width: 60, height: 64, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   helpRobotHalo: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#991B1B', shadowOpacity: 0.3, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
@@ -2696,34 +2701,34 @@ const styles = StyleSheet.create({
   helpArrow: { width: 32, height: 32, flexShrink: 0, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
   duoStudentContainer: {
-    gap: 16,
+    gap: 11,
     paddingBottom: 0,
   },
   duoGridWide: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 16,
+    gap: 14,
   },
   duoColLeft: {
     flex: 1,
-    gap: 16,
+    gap: 11,
   },
   duoColRight: {
     width: 360,
-    gap: 16,
+    gap: 11,
   },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.5)' },
-  sheet: { maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.lg, paddingBottom: spacing.sm },
-  sheetTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
-  sheetBody: { padding: spacing.lg, paddingTop: 0, paddingBottom: spacing.xxl },
+  sheet: { maxHeight: '88%', borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.surface },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, paddingBottom: 8 },
+  sheetTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
+  sheetBody: { padding: 14, paddingTop: 0, paddingBottom: 20 },
   resumeCard: {
-    borderRadius: 22,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
-    padding: 15,
-    gap: 9,
+    padding: 12,
+    gap: 8,
   },
   resumeHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   resumeBadgeGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -2756,14 +2761,14 @@ const styles = StyleSheet.create({
   resumeTimeText: { color: '#475569', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   resumePercentText: { color: '#64748B', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dewTopStack: {
-    gap: 14,
+    gap: 11,
   },
   dewHeroCard: {
-    borderRadius: 24,
+    borderRadius: 16,
   },
   dewHeroCardInner: {
-    padding: 15,
-    gap: 11,
+    padding: 12,
+    gap: 9,
   },
   dewHeroTopRow: {
     flexDirection: 'row',
@@ -2790,21 +2795,21 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   dewHeroMascotWrap: {
-    width: 80,
-    height: 80,
+    width: 62,
+    height: 62,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -4,
-    marginRight: -4,
+    marginTop: -2,
+    marginRight: -2,
   },
   dewHeroGreeting: {
     color: '#64748B',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   dewHeroName: {
     color: '#0F172A',
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '700',
     letterSpacing: -0.3,
   },
@@ -2893,24 +2898,24 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   dewResumeCard: {
-    borderRadius: 24,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.98)',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     ...dewShadows.card,
   },
   dewMiniCard: {
-    borderRadius: 22,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.98)',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     ...dewShadows.card,
   },
   dewCourseItem: {
-    borderRadius: 20,
-    borderWidth: 1.5,
-    padding: 13,
-    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 11,
+    gap: 8,
   },
   dewCourseItemProgress: {
     borderColor: '#E2E8F0',
@@ -2921,10 +2926,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0F9FF',
   },
   dewCourseTitle: {
-    fontSize: 14.5,
+    fontSize: 13.5,
     fontWeight: '900',
     color: '#0F172A',
-    lineHeight: 20,
+    lineHeight: 19,
   },
   dewOwnedPill: {
     alignSelf: 'flex-start',
@@ -2938,14 +2943,14 @@ const styles = StyleSheet.create({
   dewCourseHeadRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 9,
   },
   dewCourseIconBox: {
     position: 'relative',
     overflow: 'hidden',
-    width: 40,
-    height: 40,
-    borderRadius: 13,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.48)',
     alignItems: 'center',
@@ -3040,19 +3045,19 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   dewStudentScreen: {
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
-    gap: 14,
+    paddingTop: 8,
+    paddingBottom: 14,
+    gap: 11,
     backgroundColor: 'transparent',
   },
   dewHeroResumeBox: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.28)',
     backgroundColor: '#DC2626',
-    padding: 15,
+    padding: 12,
     shadowColor: '#0F172A',
     shadowOpacity: 0.28,
     shadowRadius: 14,

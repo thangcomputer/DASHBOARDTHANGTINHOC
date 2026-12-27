@@ -6,9 +6,9 @@ import { setLoginOverlay } from '../../utils/loginOverlayGate';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const DEW_SPLASH_SEEN_KEY = 'dew_mobile_splash_seen';
-const HOLD_MS = 1200;
-const REDUCED_HOLD_MS = 400;
-const EXIT_MS = 300;
+const HOLD_MS = 400;
+const REDUCED_HOLD_MS = 220;
+const EXIT_MS = 180;
 
 const SPLASH_TIPS = [
   { vi: 'Mẹo nhanh: Nhấn Ctrl + S thường xuyên để lưu bài Word & Excel.', en: 'Quick tip: Press Ctrl + S regularly to save your Word and Excel work.' },

@@ -7,11 +7,11 @@ import { SeasonalBannerDecor } from './SeasonalBannerDecor';
 import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 import { useLanguage } from '../i18n/LanguageContext';
 
-const HERO_HEIGHT = 168;
+const HERO_HEIGHT = 132;
 const HERO_WIDTH = Math.round(HERO_HEIGHT * (238 / 542));
-const JOIN_SPACE = 42;
-const FIGURE_WIDTH = 140;
-const FIGURE_RIGHT = 8;
+const JOIN_SPACE = 34;
+const FIGURE_WIDTH = 112;
+const FIGURE_RIGHT = 6;
 
 const VARIANTS = {
   student: {
@@ -131,7 +131,7 @@ export function WelcomeHero({
           { borderColor: seasonalTheme.borderColor },
         ]}
       >
-        <DewGradientFill colors={seasonalTheme.pastelGradientColors} direction="diagonal" borderRadius={26} />
+        <DewGradientFill colors={seasonalTheme.pastelGradientColors} direction="diagonal" borderRadius={18} />
         <SeasonalBannerDecor
           patternType={seasonalTheme.patternType}
           ringColor={seasonalTheme.ringColor}
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   wrap: { position: 'relative' },
   card: {
     minHeight: HERO_HEIGHT + JOIN_SPACE + 10,
-    borderRadius: 26,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     boxShadow: '0px 10px 24px rgba(15, 23, 42, 0.06)',
   } as never,
   cardNoJoin: {
-    minHeight: HERO_HEIGHT + 16,
+    minHeight: HERO_HEIGHT + 12,
   },
   cardBrand: {
     borderColor: '#E2E8F0',
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 55%, #F1F5F9 100%)',
     boxShadow: '0px 10px 24px rgba(15, 23, 42, 0.06)',
   } as never,
-  decor: { ...StyleSheet.absoluteFill, borderRadius: 26, overflow: 'hidden' },
+  decor: { ...StyleSheet.absoluteFill, borderRadius: 18, overflow: 'hidden' },
   blob: {
     position: 'absolute', right: -60, bottom: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(15, 23, 42, 0.04)',
     backgroundImage: 'linear-gradient(135deg, rgba(15, 23, 42, 0.05) 0%, rgba(100, 116, 139, 0.04) 55%, rgba(226, 232, 240, 0.14) 100%)',
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   glowBrand: {
     backgroundColor: 'rgba(226, 232, 240, 0.40)',
   },
-  content: { paddingVertical: spacing.lg, paddingLeft: spacing.lg, paddingRight: FIGURE_RIGHT + (FIGURE_WIDTH + HERO_WIDTH) / 2 + 6, gap: 4 },
+  content: { paddingVertical: 12, paddingLeft: 13, paddingRight: FIGURE_RIGHT + (FIGURE_WIDTH + HERO_WIDTH) / 2 + 6, gap: 3 },
   eyebrow: {
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4,
     borderRadius: 12, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
@@ -285,14 +285,14 @@ const styles = StyleSheet.create({
   },
   eyebrowText: { color: '#334155', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
   eyebrowTextBrand: { color: '#334155' },
-  greeting: { marginTop: 6, color: colors.muted, fontSize: 13, fontWeight: '700' },
-  name: { color: colors.brandDark, fontSize: 24, fontWeight: '900', lineHeight: 29 },
+  greeting: { marginTop: 3, color: colors.muted, fontSize: 12, fontWeight: '700' },
+  name: { color: colors.brandDark, fontSize: 18, fontWeight: '900', lineHeight: 23 },
   nameBrand: { color: '#0F172A' },
   quoteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
-  quote: { flex: 1, color: colors.muted, fontSize: 12, fontStyle: 'italic', lineHeight: 17 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  quote: { flex: 1, color: colors.muted, fontSize: 11.5, fontStyle: 'italic', lineHeight: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 4 },
   chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 5,
+    flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 4,
     borderRadius: 9999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0',
   },
   chipText: { color: '#334155', fontSize: 11, fontWeight: '800' },
@@ -308,14 +308,14 @@ const styles = StyleSheet.create({
   heroBox: { width: HERO_WIDTH, height: HERO_HEIGHT, alignItems: 'center' },
   shadow: { position: 'absolute', bottom: 4, width: 76, height: 8, borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.1)' },
   hero: { width: HERO_WIDTH, height: HERO_HEIGHT },
-  heroArtwork: { width: 112, height: 112, marginTop: 22 },
+  heroArtwork: { width: 88, height: 88, marginTop: 16 },
   holidayPill: {
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4,
     borderRadius: 9999, borderWidth: 1,
   },
   holidayPillText: { fontSize: 10.5, fontWeight: '800' },
   joinActive: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9999,
+    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 9999,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#DC2626',
   } as never,
   joinActiveBrand: {

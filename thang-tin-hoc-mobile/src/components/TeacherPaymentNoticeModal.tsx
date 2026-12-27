@@ -161,12 +161,12 @@ export const TeacherPaymentNoticeModal = React.memo(function TeacherPaymentNotic
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.6)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  card: { width: '100%', maxWidth: 400, borderRadius: 28, backgroundColor: colors.surface, overflow: 'hidden', boxShadow: '0px 24px 48px rgba(2, 44, 34, 0.25)' },
+  card: { width: '100%', maxWidth: 380, borderRadius: 18, backgroundColor: colors.surface, overflow: 'hidden', boxShadow: '0px 24px 48px rgba(2, 44, 34, 0.25)' },
   hero: {
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingTop: 28,
-    paddingBottom: spacing.xl,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 16,
     backgroundColor: '#F0FDF4',
     backgroundImage: 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 50%, #FFFBEB 100%)',
   } as never,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     boxShadow: '0px 10px 22px rgba(34, 197, 94, 0.18), inset 0px 3px 4px rgba(255, 255, 255, 1)',
   },
   eyebrow: { marginTop: spacing.lg, color: '#16A34A', fontSize: 11, fontWeight: '800', letterSpacing: 2.2 },
-  amount: { marginTop: spacing.sm, color: colors.ink, fontSize: 32, fontWeight: '900' },
+  amount: { marginTop: spacing.xs, color: colors.ink, fontSize: 24, fontWeight: '900' },
   subtitle: { marginTop: spacing.sm, color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   remaining: { marginTop: spacing.sm, color: '#15803D', fontSize: 12, fontWeight: '800', textAlign: 'center' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg, alignSelf: 'stretch' },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   secondary: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 40,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line,
@@ -217,11 +217,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  secondaryText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  secondaryText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   primary: {
     flex: 1,
-    minHeight: 46,
-    borderRadius: 12,
+    minHeight: 40,
+    borderRadius: 10,
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
@@ -229,5 +229,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#DC2626',
     boxShadow: '0px 1px 2px rgba(15, 23, 42, 0.08)',
   } as never,
-  primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
+  primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
 });

@@ -860,15 +860,24 @@ function attachSafeJson(res) {
   return res;
 }
 
-const SHORT_TTL_GET_MS = 3000;
+const SHORT_TTL_GET_MS = 4000;
 const SHORT_TTL_GET_PATHS = [
   '/settings/web',
   '/branches',
   '/tenants/meta/branches',
   '/dewskill-classes/my-visible',
   '/daily-practice/my/path',
+  '/daily-practice/my/overview',
+  '/ai-support/status',
+  '/meet-classes/mine',
+  '/lesson-practice/my/learning-goal',
+  '/lesson-practice/my/learning-leaderboard',
+  '/subscription/my',
+  '/auth/me',
   '/settings/student-exam-config',
+  '/settings/exam-subjects',
 ];
+const SELF_STUDENT_GET_RE = /^\/students\/[0-9a-f]{24}$/i;
 const shortTtlGetCache = new Map();
 let _webSettingsJsonPromise = null;
 let _webSettingsJsonCache = null;
@@ -876,7 +885,7 @@ let _webSettingsCachedAt = 0;
 
 function isShortTtlCacheableEndpoint(endpoint) {
   const clean = String(endpoint || '').split('?')[0].replace(/^https?:\/\/[^/]+/, '').replace(/^\/api(?=\/)/, '');
-  return SHORT_TTL_GET_PATHS.includes(clean);
+  return SHORT_TTL_GET_PATHS.includes(clean) || SELF_STUDENT_GET_RE.test(clean);
 }
 
 export function clearShortTtlGetCache() {
@@ -923,7 +932,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('free-portal-unlocked', resetCache);
   window.addEventListener('free-portal-locked', resetCache);
   window.addEventListener('cms:part-completed', resetCache);
-  window.addEventListener('cms:daily-practice-stats', resetCache);
   window.addEventListener('web-settings-changed', clearWebSettingsCache);
   window.addEventListener('auth:logout', clearWebSettingsCache);
 }

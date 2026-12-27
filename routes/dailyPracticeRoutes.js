@@ -114,7 +114,10 @@ router.put('/my/preferences', ...requireStudent, handle((req) => service.updateP
   microGoalMinutes: req.body?.microGoalMinutes,
   streakReminderEnabled: req.body?.streakReminderEnabled,
 })));
-router.get('/my/path', ...requireStudent, handle((req) => pathService.getPath(userId(req))));
+router.get('/my/path', ...requireStudent, handle((req) => pathService.getPath(userId(req), {
+  summary: req.query?.summary === '1' || req.query?.summary === 'true',
+  authStudent: req.user?.role === 'student' ? req.user : null,
+})));
 router.put('/my/path/active-topic', ...requireDewskillPath, handle((req) => pathService.setActivePathTopic(userId(req), req.body?.topicId)));
 router.get('/my/path/units/:unitId/videos', ...requireDewskillPath, handle((req) => pathService.unitVideos(userId(req), req.params.unitId)));
 router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/answer', ...requireDewskillPath, handle((req) => pathService.answerVideoCheck(userId(req), {

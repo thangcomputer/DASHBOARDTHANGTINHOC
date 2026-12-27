@@ -15,7 +15,7 @@ test('P1-1: haptics decoupled from sound & tactile spring motion added across co
 
   const dewBtn = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
   assert.ok(dewBtn.includes('pressAnim'));
-  assert.ok(dewBtn.includes('glossyHighlight = true'));
+  assert.ok(dewBtn.includes('flat = true'));
   assert.ok(dewBtn.includes('hasGloss: true'));
 
   const feedback = read('thang-tin-hoc-mobile/src/components/dailyPractice/MobileAnswerFeedback.tsx');

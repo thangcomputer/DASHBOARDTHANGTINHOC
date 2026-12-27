@@ -111,9 +111,9 @@ const SIZES: Record<
   DuoButtonSize,
   { minHeight: number; paddingHorizontal: number; fontSize: number; bevel: number; radius: number }
 > = {
-  sm: { minHeight: 34, paddingHorizontal: 13, fontSize: 12.5, bevel: 1, radius: 10 },
-  md: { minHeight: 40, paddingHorizontal: 16, fontSize: 14, bevel: 1, radius: 12 },
-  lg: { minHeight: 44, paddingHorizontal: 18, fontSize: 15, bevel: 1, radius: 12 },
+  sm: { minHeight: 35, paddingHorizontal: 11, fontSize: 12.5, bevel: 1, radius: 9 },
+  md: { minHeight: 38, paddingHorizontal: 14, fontSize: 13, bevel: 1, radius: 10 },
+  lg: { minHeight: 40, paddingHorizontal: 16, fontSize: 14, bevel: 1, radius: 10 },
 };
 
 export function DuoButton({

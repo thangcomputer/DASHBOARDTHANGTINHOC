@@ -2929,7 +2929,7 @@ const PATH_LEVEL_LABELS: Record<string, string> = { learn: 'Dễ', practice: 'V�
 
 function pathNodeStatusLabel(state: DpNodeState) {
   if (state === 'locked') return { text: 'Đang khóa', bg: '#F1F5F9', color: '#475569' };
-  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#15803D' };
+  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#047857' };
   return { text: 'Đang mở', bg: '#FEF3C7', color: '#92400E' };
 }
 
@@ -3007,7 +3007,7 @@ function UnitStageRoadmapModal({
                         active && styles.roadmapNodeActive,
                       ]}
                     >
-                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#DC2626' : '#64748B'} />}
+                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#DC2626' : '#0F766E'} />}
                     </View>
                     <Text style={styles.roadmapNodeIndex}>{index + 1}</Text>
                   </View>
@@ -3097,7 +3097,7 @@ function UnitStageHeader({
   const { width: unitHeaderWidth } = useWindowDimensions();
   const { user: stageAuthUser } = useAuth();
   const isWideStageHeader = unitHeaderWidth >= 640;
-  const hasRoadmap = !freePortal && (unit.pathNodes || []).length > 0;
+  const hasRoadmap = (unit.pathNodes || []).length > 0;
   const done = unit.state === 'completed';
   const activeAndStarted = !locked && (doneSteps > 0 || Boolean(isStarted));
   const isColored = done || activeAndStarted;
@@ -4194,7 +4194,7 @@ function PathView({
         })() : null
       }
       {
-        roadmapOpen && !freePortal ? (() => {
+        roadmapOpen ? (() => {
           const liveUnit = current?.units.find((u) => u.id === roadmapOpen.id) || roadmapOpen;
           return (
             <UnitStageRoadmapModal
@@ -4734,8 +4734,8 @@ function StakeSessionConfirm({
               </View>
 
               {/* Phần nội dung chính */}
-              <View style={{ width: '100%', paddingHorizontal: 22, paddingTop: 4, paddingBottom: 22, alignItems: 'center' }}>
-                <Text style={{ fontSize: 21, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.3 }}>
+              <View style={{ width: '100%', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, alignItems: 'center' }}>
+                <Text style={{ fontSize: 18.5, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.3 }}>
                   {title}
                 </Text>
                 <Text
@@ -5359,8 +5359,8 @@ function QuitConfirm({
             </View>
 
             {/* Nội dung chính */}
-            <View style={{ width: '100%', paddingHorizontal: 22, paddingTop: 4, paddingBottom: 22, alignItems: 'center' }}>
-              <Text style={{ fontSize: 21, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.3 }}>
+            <View style={{ width: '100%', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, alignItems: 'center' }}>
+              <Text style={{ fontSize: 18.5, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.3 }}>
                 {isReload
                   ? (loseXp ? 'Tải lại trang sẽ mất XP!' : 'Tải lại trang lúc này?')
                   : (loseXp ? 'Bạn sẽ mất chuỗi hôm nay!' : 'Thoát lượt này?')}
@@ -7794,7 +7794,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   error: { color: '#92400E', backgroundColor: '#FFFBEB', padding: 12, borderRadius: 12, fontSize: 13, fontWeight: '600' },
   errorInline: { color: '#DC2626', fontSize: 13, fontWeight: '600', marginTop: 8 },
   hero: {
-    padding: spacing.lg, borderRadius: 26, borderWidth: 1, borderColor: colors.line, gap: spacing.md, backgroundColor: colors.brandSoft,
+    padding: 13, borderRadius: 16, borderWidth: 1, borderColor: colors.line, gap: 10, backgroundColor: colors.brandSoft,
     backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 50%, #F8FAFC 100%)',
   } as never,
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -7819,17 +7819,17 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   levelLabel: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   levelMeta: { color: '#64748B', fontSize: 12, fontWeight: '400' },
   primary: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 18, borderRadius: 14,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, paddingHorizontal: 14, borderRadius: 11,
     backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 55%, #991B1B 100%)',
     boxShadow: '0px 6px 14px rgba(153, 27, 27, 0.24)',
   } as never,
-  primaryBig: { minHeight: 52 },
-  primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  primaryBig: { minHeight: 42 },
+  primaryText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' },
   secondary: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, paddingHorizontal: 14, borderRadius: 14,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 11,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
   },
-  secondaryText: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  secondaryText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   disabled: { opacity: 0.55 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   quitBtn: {
@@ -7840,8 +7840,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quitBackdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.55)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   quitCard: {
     width: '100%',
-    maxWidth: 380,
-    borderRadius: 24,
+    maxWidth: 360,
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -7868,7 +7868,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
   xpPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   xpText: { color: '#B45309', fontSize: 13, fontWeight: '600' },
-  card: { padding: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 10 },
+  card: { padding: 13, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 9 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badgeDark: { color: '#FFFFFF', backgroundColor: '#0F172A', fontSize: 12, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   badge: { fontSize: 12, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
@@ -7899,9 +7899,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   xpHintSpend: { color: '#334155', fontSize: 10, fontWeight: '800', marginTop: 2 },
   answerArea: { marginTop: 2, width: '100%' },
   feedback: {
-    padding: spacing.lg,
-    borderRadius: 24,
-    gap: spacing.md,
+    padding: 13,
+    borderRadius: 16,
+    gap: 10,
     borderWidth: 1.5,
     marginTop: spacing.sm,
   },
@@ -7921,14 +7921,14 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedbackExplain: { color: '#475569', fontSize: 13, marginTop: 4, lineHeight: 19, fontWeight: '400' },
   confettiLayer: { position: 'absolute', left: '50%', top: '40%', width: 0, height: 0, zIndex: 20 },
   confetti: { position: 'absolute', width: 8, height: 12, borderRadius: 2 },
-  resultCard: { alignItems: 'center', padding: spacing.xl, borderRadius: 26, borderWidth: 1, gap: 6, overflow: 'hidden' },
+  resultCard: { alignItems: 'center', padding: 16, borderRadius: 18, borderWidth: 1, gap: 6, overflow: 'hidden' },
   resultGood: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   resultSoft: { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' },
   starsBig: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  resultTitle: { color: colors.ink, fontSize: 20, fontWeight: '700', marginTop: 6 },
-  resultStats: { flexDirection: 'row', gap: 8, marginTop: spacing.md, alignSelf: 'stretch' },
-  resultStat: { flex: 1, alignItems: 'center', padding: 10, borderRadius: 14, backgroundColor: '#FFFFFF' },
-  resultValue: { fontSize: 20, fontWeight: '700' },
+  resultTitle: { color: colors.ink, fontSize: 18, fontWeight: '700', marginTop: 4 },
+  resultStats: { flexDirection: 'row', gap: 8, marginTop: 10, alignSelf: 'stretch' },
+  resultStat: { flex: 1, alignItems: 'center', padding: 8, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  resultValue: { fontSize: 18, fontWeight: '700' },
   reviewAccordionCard: {
     borderRadius: 18,
     borderWidth: 1,
@@ -8431,7 +8431,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   videoWatchedBadge: {
     position: 'absolute', top: -4, right: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#16A34A', borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: '#10B981', borderWidth: 2, borderColor: '#FFFFFF',
   },
   videoLabel: { maxWidth: 150, textAlign: 'center' },
   ring: { position: 'absolute', left: 0, top: 0 },
@@ -9287,7 +9287,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   roadmapNodeLocked: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
-  roadmapNodeDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  roadmapNodeDone: { backgroundColor: '#10B981', borderColor: '#10B981' },
   roadmapNodeActive: { borderColor: '#FCD34D', backgroundColor: '#FFFBEB', boxShadow: '0px 0px 12px rgba(251,191,36,0.55)' },
   roadmapNodeIndex: {
     marginTop: 4,

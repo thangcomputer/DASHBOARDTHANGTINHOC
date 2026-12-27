@@ -8,7 +8,7 @@ import type {
   DemoUser,
 } from '../types';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
-import { coalesceCached } from '../utils/requestCache';
+import { coalesceCached, invalidateCache } from '../utils/requestCache';
 import {
   extractTeacherId,
   filterTeacherRawEnrollments,
@@ -628,21 +628,23 @@ export async function getStudentChatCard(studentId: string, teacherId?: string):
 }
 
 export async function getStudentAccountData(user: DemoUser): Promise<StudentAccountData> {
-  const [student, ordersPayload] = await Promise.all([
-    getStudentDetail(user),
-    mobileApiRequest<{ data?: Record<string, unknown>[] }>('/training-lms/video-purchases'),
-  ]);
-  if (!Array.isArray(ordersPayload.data)) {
-    throw new Error('Phản hồi danh sách khóa học video không hợp lệ.');
-  }
-  const enrollments = Array.isArray(student.enrollments)
-    ? student.enrollments.map(mapEnrollment)
-    : [];
-  return {
-    student,
-    enrollments,
-    videoOrders: ordersPayload.data.map(mapVideoOrder),
-  };
+  return coalesceCached(`student-account:${user.id}`, 15 * 1000, async () => {
+    const [student, ordersPayload] = await Promise.all([
+      getStudentDetail(user),
+      mobileApiRequest<{ data?: Record<string, unknown>[] }>('/training-lms/video-purchases'),
+    ]);
+    if (!Array.isArray(ordersPayload.data)) {
+      throw new Error('Phản hồi danh sách khóa học video không hợp lệ.');
+    }
+    const enrollments = Array.isArray(student.enrollments)
+      ? student.enrollments.map(mapEnrollment)
+      : [];
+    return {
+      student,
+      enrollments,
+      videoOrders: ordersPayload.data.map(mapVideoOrder),
+    };
+  });
 }
 
 export async function updateStudentProfile(
@@ -661,6 +663,8 @@ export async function updateStudentProfile(
     },
   );
   if (!response.data) throw new Error('Máy chủ không trả về hồ sơ học viên đã cập nhật.');
+  invalidateCache(`student-detail:${user.id}`);
+  invalidateCache(`student-account:${user.id}`);
   return response.data;
 }
 

@@ -601,9 +601,9 @@ const styles = StyleSheet.create({
   shell: {
     position: 'relative',
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 440,
     maxHeight: '90%',
-    borderRadius: 28,
+    borderRadius: 18,
     backgroundColor: dewColors.modalBg,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -616,8 +616,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
     backgroundColor: '#FFFFFF',
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   },
   leftCol: {
     position: 'relative',
-    padding: 20,
+    padding: 14,
     overflow: 'hidden',
   },
   leftColWide: {
@@ -670,11 +670,11 @@ const styles = StyleSheet.create({
     borderRightColor: '#F1F5F9',
   },
   leftTopGroup: {
-    gap: 16,
+    gap: 12,
     zIndex: 1,
   },
   rightCol: {
-    padding: 20,
+    padding: 14,
     backgroundColor: '#FFFFFF',
   },
   rightColWide: {
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   primaryCta3d: {
-    minHeight: 50,
+    minHeight: 40,
   },
   noticeBox: {
     borderRadius: 12,
@@ -894,9 +894,9 @@ const styles = StyleSheet.create({
   },
   successBox: {
     position: 'relative',
-    padding: 28,
+    padding: 18,
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     overflow: 'hidden',
   },
   successMascotRing: {
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   successTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     color: '#0F172A',
     textAlign: 'center',

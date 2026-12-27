@@ -45,7 +45,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '../../app/AuthContext';
 import { isFreePortalLocked } from '../../utils/freePortalHelper';
 import { getCurrentLanguage } from '../../i18n/LanguageContext';
-import { translateText } from '../../../../shared/i18n/translate.mjs';
+import { translateText } from '../../i18n/lazyTranslate';
 
 const NOTE_QUICK_TAGS = [
   'Quan trọng',

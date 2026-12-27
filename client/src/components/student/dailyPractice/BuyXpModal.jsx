@@ -1,6 +1,8 @@
+import { Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
-import AIPackagesView from '../../ai/AIPackagesView';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+
+const AIPackagesView = lazy(() => import('../../ai/AIPackagesView'));
 
 /**
  * Wrapper tương thích chuyển mọi điểm mở modal XP cũ sang màn Gói hỗ trợ AI Không Giới Hạn.
@@ -18,13 +20,15 @@ export default function BuyXpModal({ onClose, onPaid }) {
       }}
     >
       <div className="my-auto w-full max-w-[94vw] sm:max-w-xl md:max-w-3xl lg:max-w-[880px] xl:max-w-[920px]" onClick={(e) => e.stopPropagation()}>
-        <AIPackagesView
-          inModal
-          onClose={onClose}
-          onActivated={(data) => {
-            onPaid?.(data);
-          }}
-        />
+        <Suspense fallback={null}>
+          <AIPackagesView
+            inModal
+            onClose={onClose}
+            onActivated={(data) => {
+              onPaid?.(data);
+            }}
+          />
+        </Suspense>
       </div>
     </div>,
     document.body,

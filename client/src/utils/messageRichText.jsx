@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { getChatStickerFromMessage } from './chatStickers';
 import ChatStickerImage from '../components/ChatStickerImage';
 import { useLanguage } from '../context/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
 import {
   CHAT_DEEP_LINK_RE,
   GO_LINK_RE,
@@ -170,7 +169,7 @@ function renderMdTable(rawRows, key, mine) {
   );
 }
 
-function renderTextBlocks(chunk, segIdx, mine, highlight = '', language = 'vi') {
+function renderTextBlocks(chunk, segIdx, mine, highlight = '', tr = (s) => s) {
   const lines = String(chunk || '').replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -189,13 +188,13 @@ function renderTextBlocks(chunk, segIdx, mine, highlight = '', language = 'vi') 
         continue;
       }
       rows.forEach((line, li) => {
-        const trLine = language === 'en' ? translateText(line, 'en') : line;
+        const trLine = tr(line);
         out.push(...renderTextWithUrls(emphasizeStepLine(trLine), `${segIdx}-${start}-${li}`, mine, highlight));
         if (start + li < lines.length - 1) out.push('\n');
       });
       continue;
     }
-    const trLine = language === 'en' ? translateText(lines[i], 'en') : lines[i];
+    const trLine = tr(lines[i]);
     out.push(...renderTextWithUrls(emphasizeStepLine(trLine), `${segIdx}-${i}`, mine, highlight));
     if (i < lines.length - 1) out.push('\n');
     i += 1;
@@ -208,9 +207,9 @@ function renderTextBlocks(chunk, segIdx, mine, highlight = '', language = 'vi') 
  */
 export function MessageRichText({ text, mine = false, highlight = '', payload = null }) {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { tr } = useLanguage();
   const baseRaw = String(text || '');
-  const raw = language === 'en' ? translateText(baseRaw, 'en') : baseRaw;
+  const raw = tr(baseRaw);
   if (!raw) return null;
   const sticker = getChatStickerFromMessage({ content: raw, payload });
   if (sticker) {
@@ -301,7 +300,7 @@ export function MessageRichText({ text, mine = false, highlight = '', payload = 
       return;
     }
     if (seg.type === 'go') {
-      const goLabel = language === 'en' ? translateText(seg.label, 'en') : seg.label;
+      const goLabel = tr(seg.label);
       const ok = GO_PATH_RE.test(String(seg.path || ''));
       if (!ok) {
         nodes.push(goLabel || seg.path);
@@ -333,7 +332,7 @@ export function MessageRichText({ text, mine = false, highlight = '', payload = 
       );
       return;
     }
-    nodes.push(...renderTextBlocks(seg.value, segIdx, mine, highlight, language));
+    nodes.push(...renderTextBlocks(seg.value, segIdx, mine, highlight, tr));
   });
 
   return <>{nodes.length ? nodes : raw}</>;

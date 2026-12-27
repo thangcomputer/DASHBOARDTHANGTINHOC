@@ -460,8 +460,8 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
 const s = StyleSheet.create({
   f1: { flex: 1 },
   card: {
-    borderRadius: 22,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#fff',
     overflow: 'hidden',
@@ -471,7 +471,7 @@ const s = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
-  section: { padding: 16, gap: 10 },
+  section: { padding: 13, gap: 9 },
   tabGoalWrap: { gap: 10, paddingTop: 4 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: '#E2E8F0', marginHorizontal: 16 },
 
@@ -480,7 +480,7 @@ const s = StyleSheet.create({
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sectionTag: { fontSize: 10, fontWeight: '900', color: '#94A3B8', letterSpacing: 0.6, textTransform: 'uppercase' },
-  lvlText: { fontSize: 20, fontWeight: '900', color: '#0F172A', marginTop: 1 },
+  lvlText: { fontSize: 17, fontWeight: '900', color: '#0F172A', marginTop: 1 },
   lvlSub: { fontSize: 12, fontWeight: '600', color: '#64748B' },
   streakPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   streakTxt: { fontSize: 12, fontWeight: '900', color: '#C2410C' },

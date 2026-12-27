@@ -611,6 +611,22 @@ export function VideoPlayerFrame({
 
     if (youtubeId && mountRef.current) {
       let disposed = false;
+      let playerReady = false;
+      let playerFailed = false;
+      let readyTimeout: number | null = null;
+      const failPlayer = (message: string) => {
+        if (disposed || playerFailed) return;
+        playerFailed = true;
+        if (readyTimeout !== null) {
+          window.clearTimeout(readyTimeout);
+          readyTimeout = null;
+        }
+        const player = youtubePlayer;
+        youtubePlayer = null;
+        youtubePlayerRef.current = null;
+        player?.destroy();
+        setPlayerError(message);
+      };
       const mountStyle = document.createElement('style');
       mountStyle.textContent = [
         '.mobile-youtube-player { overflow: hidden !important; background: #080D19 !important; }',
@@ -623,19 +639,14 @@ export function VideoPlayerFrame({
       mountRef.current.classList.add('mobile-youtube-player');
       document.head.appendChild(mountStyle);
       void loadYouTubeApi().then((youtube) => {
-        if (disposed || !mountRef.current) return;
-        const playerFrame = document.createElement('iframe');
-        playerFrame.referrerPolicy = 'origin';
-        playerFrame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-        playerFrame.allowFullscreen = true;
-        playerFrame.title = title;
-        playerFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}?autoplay=${appearance === 'window' ? 0 : 1}&controls=${brandedChrome ? 0 : 1}&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&cc_lang_pref=&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
-        mountRef.current.replaceChildren(playerFrame);
+        const mountNode = mountRef.current;
+        if (disposed || !mountNode) return;
+        mountNode.replaceChildren();
         const baseVars = buildYtBrandedPlayerVars({
           origin: window.location.origin,
           start: Math.floor(Math.max(initialMaxPosition, initialResumeAt)),
         });
-        youtubePlayer = new youtube.Player(playerFrame, {
+        youtubePlayer = new youtube.Player(mountNode, {
           videoId: youtubeId,
           playerVars: {
             ...baseVars,
@@ -646,10 +657,19 @@ export function VideoPlayerFrame({
           },
           events: {
             onReady: () => {
-              if (!youtubePlayer) return;
+              if (disposed || playerFailed || !youtubePlayer) return;
+              playerReady = true;
+              if (readyTimeout !== null) {
+                window.clearTimeout(readyTimeout);
+                readyTimeout = null;
+              }
+              setPlayerError('');
               youtubePlayerRef.current = youtubePlayer;
               const iframe = youtubePlayer.getIframe();
               iframe.referrerPolicy = 'origin';
+              iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+              iframe.allowFullscreen = true;
+              iframe.title = title;
               iframe.style.border = '0';
               if (brandedChrome) {
                 iframe.style.position = 'absolute';
@@ -692,20 +712,21 @@ export function VideoPlayerFrame({
                 (position) => youtubePlayer?.seekTo(position, true),
               );
             },
-            onError: (event: { data?: number }) => setPlayerError(
+            onError: (event: { data?: number }) => failPlayer(
               event.data === 153
                 ? 'YouTube không nhận được địa chỉ tham chiếu để phát video. Hãy mở video trên YouTube.'
                 : 'Không thể phát video YouTube này.',
             ),
             onApiChange: () => {
-              if (youtubePlayer) disableYouTubeCaptions(youtubePlayer);
+              if (!disposed && !playerFailed && youtubePlayer) disableYouTubeCaptions(youtubePlayer);
             },
             onPlaybackQualityChange: (event: { data?: string }) => {
+              if (disposed || playerFailed) return;
               const q = event?.data;
               if (q && q !== 'unknown' && q !== 'default') setLiveQuality(q);
             },
             onStateChange: () => {
-              if (!youtubePlayer) return;
+              if (disposed || playerFailed || !youtubePlayer) return;
               const state = youtubePlayer.getPlayerState();
               const playing = state === 1;
               if (playing) {
@@ -747,11 +768,17 @@ export function VideoPlayerFrame({
             },
           },
         });
+        readyTimeout = window.setTimeout(() => {
+          if (!playerReady) {
+            failPlayer('YouTube tải video quá lâu. Hãy mở video trực tiếp trên YouTube.');
+          }
+        }, 15000);
       }).catch((error: unknown) => {
         if (!disposed) setPlayerError(error instanceof Error ? error.message : 'Không tải được video YouTube.');
       });
       return () => {
         disposed = true;
+        if (readyTimeout !== null) window.clearTimeout(readyTimeout);
         stopPolling();
         youtubePlayerRef.current = null;
         youtubePlayer?.destroy();
@@ -1021,8 +1048,18 @@ export function VideoPlayerFrame({
         ? checkpointGateModal({ isFullscreen })
         : checkpointGateModal}
       {playerError ? (
-        <View pointerEvents="none" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,13,25,0.82)' }}>
+        <View pointerEvents="auto" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,13,25,0.82)', zIndex: 20 }}>
           <Text style={{ color: '#FFFFFF', fontSize: typography.caption, fontWeight: '700', textAlign: 'center' }}>{playerError}</Text>
+          {youtubeId ? (
+            <a
+              href={`https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ marginTop: 12, padding: '9px 14px', borderRadius: 999, backgroundColor: '#EF4444', color: '#FFFFFF', fontSize: typography.caption, fontWeight: 700, textDecoration: 'none' }}
+            >
+              Mở trên YouTube
+            </a>
+          ) : null}
         </View>
       ) : null}
     </div>

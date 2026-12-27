@@ -23,8 +23,8 @@ import { useLanguage } from '../../i18n/LanguageContext';
 const DEWSKILL_LOGO = require('../../../assets/logo.webp');
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-const HOLD_MS = 1200;
-const EXIT_MS = 300;
+const HOLD_MS = 400;
+const EXIT_MS = 180;
 const DEW_SPLASH_SEEN_KEY = 'dew_mobile_splash_seen';
 
 const SPLASH_TIPS = [

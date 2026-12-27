@@ -147,6 +147,9 @@ export function useDataTraining(currentUser) {
 
   useEffect(() => {
     if (!currentUser) return;
+    if (currentUser.role === 'student' && (currentUser.freePortal === true || currentUser.accountType === 'dewskill')) {
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -155,7 +158,7 @@ export function useDataTraining(currentUser) {
       } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
-  }, [currentUser?.id, currentUser?.role, applyExamCatalogFromServer]);
+  }, [currentUser?.id, currentUser?.role, currentUser?.freePortal, currentUser?.accountType, applyExamCatalogFromServer]);
 
   useEffect(() => {
     if (!currentUser) return;

@@ -6,7 +6,7 @@ import { DewRippleRing, DewSplashParticles, DewXpDeltaBadge } from './DewFeedbac
 import Mascot from './Mascot';
 
 /**
- * Thẻ chọn một đáp án trắc nghiệm kính nổi 3D (Hình 3).
+ * Thẻ chọn đáp án trắc nghiệm với trạng thái màu phẳng.
  */
 export function DewOptionCard({
   index,
@@ -29,14 +29,14 @@ export function DewOptionCard({
   const isDewDimmed = isDewSkill && locked && !isCorrect && !isWrongPick && !eliminated;
 
   let cardClass =
-    'border-white bg-gradient-to-b from-white/95 to-[#F4FBF8]/90 text-slate-800 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.1),inset_0_2px_0_#fff] hover:-translate-y-0.5 hover:border-emerald-300 hover:ring-4 hover:ring-emerald-100/75';
+    'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 hover:ring-4 hover:ring-emerald-100/75';
 
   if (isDewPickedCorrect) {
     cardClass =
-      'dew-haptic-pop !opacity-100 bg-emerald-50/90 border-2 border-emerald-500 text-emerald-950 font-semibold shadow-xs lg:bg-gradient-to-b lg:from-[#059669] lg:to-[#047857] lg:text-white lg:border-[#047857] lg:shadow-sm';
+      'dew-haptic-pop !opacity-100 bg-emerald-50/90 border-2 border-emerald-500 text-emerald-950 font-semibold';
   } else if (isDewWrongPick) {
     cardClass =
-      'dew-haptic-nudge !opacity-100 bg-red-50/90 border-2 border-red-400 text-red-900 font-semibold shadow-xs lg:bg-gradient-to-b lg:from-[#EF4444] lg:to-[#DC2626] lg:text-white lg:border-[#DC2626] lg:shadow-sm';
+      'dew-haptic-nudge !opacity-100 bg-red-50/90 border-2 border-red-400 text-red-900 font-semibold';
   } else if (isDewRefCorrect) {
     cardClass =
       '!opacity-100 bg-[#ECFDF5] border-2 border-[#10B981] text-[#065F46] font-semibold shadow-xs';
@@ -45,20 +45,20 @@ export function DewOptionCard({
       '!opacity-100 border-slate-200/80 bg-white text-slate-400 shadow-none';
   } else if (isCorrect) {
     cardClass =
-      'dew-animate-pop border-emerald-400 bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5]/75 ring-4 ring-emerald-200/75 text-emerald-950 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.28),inset_0_2px_0_#fff]';
+      'dew-animate-pop border-emerald-400 bg-emerald-50 ring-4 ring-emerald-200/75 text-emerald-950';
   } else if (isWrongPick) {
     cardClass =
-      'dew-animate-shake border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-900 shadow-[0_10px_22px_-8px_rgba(244,63,94,0.22),inset_0_2px_0_#fff]';
+      'dew-animate-shake border-rose-400 bg-rose-50 ring-4 ring-rose-100 text-rose-900';
   } else if (eliminated) {
     cardClass =
       'border-slate-100 bg-slate-50/75 text-slate-300 line-through opacity-55 cursor-not-allowed';
   } else if (isHighlighted) {
     cardClass =
-      'border-emerald-400 ring-4 ring-emerald-200/70 bg-gradient-to-b from-[#ECFDF5]/90 to-[#D1FAE5]/65 text-slate-900 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.25),inset_0_2px_0_#fff]';
+      'border-emerald-400 ring-4 ring-emerald-200/70 bg-emerald-50 text-slate-900';
   }
 
   let badgeClass =
-    'border-white bg-gradient-to-b from-white via-slate-100 to-slate-200/90 text-slate-600 shadow-[0_4px_10px_rgba(15,23,42,0.08),inset_0_2px_2px_#fff] group-hover:from-[#A7F3D0] group-hover:via-[#6EE7B7] group-hover:to-[#34D399] group-hover:text-emerald-950';
+    'border-slate-200 bg-slate-100 text-slate-600 group-hover:bg-emerald-100 group-hover:text-emerald-950';
 
   if (isDewPickedCorrect) {
     badgeClass = 'border-emerald-600 bg-emerald-600 text-white lg:border-white/30 lg:bg-white/20 lg:text-white';
@@ -70,10 +70,10 @@ export function DewOptionCard({
     badgeClass = 'border-slate-200 bg-slate-50 text-slate-400';
   } else if (isCorrect || isHighlighted) {
     badgeClass =
-      'border-white bg-gradient-to-b from-[#A7F3D0] via-[#34D399] to-[#10B981] text-emerald-950 shadow-[0_4px_12px_rgba(16,185,129,0.3),inset_0_2px_2px_rgba(255,255,255,0.75)]';
+      'border-emerald-500 bg-emerald-500 text-white';
   } else if (isWrongPick) {
     badgeClass =
-      'border-white bg-gradient-to-b from-rose-300 to-rose-500 text-white shadow-[0_4px_12px_rgba(244,63,94,0.3)]';
+      'border-rose-500 bg-rose-500 text-white';
   } else if (eliminated) {
     badgeClass = 'border-slate-100 bg-slate-100 text-slate-300';
   }
@@ -87,7 +87,7 @@ export function DewOptionCard({
       data-option-state={isCorrect ? 'correct' : isWrongPick ? 'wrong' : 'idle'}
       className={`group relative flex h-full min-h-[68px] w-full items-center gap-4 rounded-[22px] border-2 p-4 text-left transition duration-200 cursor-pointer disabled:cursor-default ${cardClass}`}
     >
-      {/* Badge chữ cái A/B/C/D hình tròn kính 3D */}
+      {/* Badge chữ cái A/B/C/D */}
       <span
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-extrabold transition ${badgeClass}`}
       >

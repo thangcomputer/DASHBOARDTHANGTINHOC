@@ -1,4 +1,5 @@
 import { buildStageCoachLine, buildStreakCoachLine } from '../../../shared/dailyPractice/mascotCoachLines.mjs';
+import { translateIfLoaded } from '../context/LanguageContext';
 
 export const DEW_VOICE_ENABLED_KEY = 'dew_voice_enabled';
 export const DEW_VOICE_CHANGED_EVENT = 'dew:voice-enabled-changed';
@@ -967,9 +968,11 @@ export function prefetchMascotLine(
   }
 }
 
+let pendingVoicePrefetchTimer = null;
+
 /**
  * Nạp tức thì CacheStorage + tải trước theo 2 luồng ưu tiên các câu thoại thường gặp
- * để mọi câu hỏi từ câu 1 đến câu cuối đều phát 0ms tức thì.
+ * sau khi giao diện chính ổn định để không chặn tải trang đầu tiên.
  */
 export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = null) {
   try {
@@ -1007,7 +1010,8 @@ export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = 
     const signal = getPrefetchSignal();
     const alreadyWarmed = WARMED_SIGNATURES.has(sig);
 
-    void (async () => {
+    const runWarmup = async () => {
+      if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
       await hydrateCacheStorageLines(orderedLines, normalizedLang, resolvedGender, resolvedRegion);
       if (alreadyWarmed || prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) {
         return;
@@ -1040,7 +1044,20 @@ export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = 
       if (prefVer === voicePrefVersion && isDewVoiceEnabled() && !signal?.aborted) {
         WARMED_SIGNATURES.add(sig);
       }
-    })();
+    };
+
+    if (pendingVoicePrefetchTimer) {
+      window.clearTimeout(pendingVoicePrefetchTimer);
+      pendingVoicePrefetchTimer = null;
+    }
+    pendingVoicePrefetchTimer = window.setTimeout(() => {
+      pendingVoicePrefetchTimer = null;
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => { void runWarmup(); }, { timeout: 1500 });
+      } else {
+        void runWarmup();
+      }
+    }, 2200);
   } catch {
     // ignore prefetch errors
   }
@@ -1148,5 +1165,5 @@ export function getStageCoachLine({
   lang = 'vi',
 } = {}) {
   const callName = getLearnerCallName(user, lang);
-  return buildStageCoachLine({ callName, stageTitle, progressPct, done, lang });
+  return buildStageCoachLine({ callName, stageTitle, progressPct, done, lang, translateFn: translateIfLoaded });
 }

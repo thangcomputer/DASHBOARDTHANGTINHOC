@@ -1,4 +1,4 @@
-import { Award, CalendarCheck, Flame, Gift, Play, Rocket, Zap } from 'lucide-react';
+import { Award, CalendarCheck, Flame, Gift, Play, Zap } from 'lucide-react';
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { pathTopicPrimaryCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
@@ -413,14 +413,9 @@ export default function DailyPracticeHero({
               </p>
             </div>
           ) : mode === 'free' && courseProgress?.subjectName ? (
-            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-              <p className="text-[11px] font-semibold text-slate-700">
-                {t(`Đang học: ${tr(courseProgress.subjectName)} · ${courseCompleted}/${courseTotal} bài`, `Studying: ${tr(courseProgress.subjectName)} · ${courseCompleted}/${courseTotal} lessons`)}
-              </p>
-              <p className="text-[10.5px] font-bold text-slate-600">
-                {t('(trả lời đúng +5 XP · sai −5 XP)', '(correct answer +5 XP · incorrect answer −5 XP)')}
-              </p>
-            </div>
+            <p className="mt-1.5 text-[11px] font-semibold text-slate-700">
+              {t(`Đang học: ${tr(courseProgress.subjectName)} · ${courseCompleted}/${courseTotal} bài`, `Studying: ${tr(courseProgress.subjectName)} · ${courseCompleted}/${courseTotal} lessons`)}
+            </p>
           ) : (
             <p className="mt-1.5 text-[11px] font-semibold text-red-700">
               {mode === 'free'
@@ -515,11 +510,10 @@ export default function DailyPracticeHero({
           type="button"
           disabled={primaryDisabled}
           onClick={onPrimaryAction}
+          style={{ boxShadow: 'none' }}
           className="dew-btn-primary inline-flex h-9 min-w-[136px] flex-1 items-center justify-center gap-1.5 px-4 text-[13px] font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
         >
-          {mode === 'free'
-            ? <Rocket size={15} aria-hidden="true" />
-            : <Play size={14} fill="currentColor" aria-hidden="true" />}
+          <Play size={14} fill="currentColor" aria-hidden="true" />
           <span>{tr(ctaLabel)}</span>
         </button>
 

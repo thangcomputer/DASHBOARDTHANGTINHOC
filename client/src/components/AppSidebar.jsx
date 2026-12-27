@@ -1188,13 +1188,14 @@ const AppSidebar = ({
           >
             <div className="grid grid-cols-5 items-center h-full">
               {[
-                { key: 'dashboard', label: 'Tổng quan', path: '/student', Icon: Home },
                 { key: 'schedule', label: 'Lịch học', path: '/student', hash: 'schedule', Icon: CalendarDays },
                 { key: 'daily-practice', label: 'Học tập', path: '/student/daily-practice', Icon: Gamepad2 },
+                { key: 'dashboard', label: 'Trang chủ', path: '/student', Icon: Home },
                 { key: 'inbox', label: 'Trao đổi', path: '/student/inbox', Icon: MessageCircle, badge: getBadgeCount('inbox') },
                 { key: 'profile', label: 'Hồ sơ', path: '/student', hash: 'profile', Icon: UserRound },
               ].map((tab) => {
                 const active = isActive(tab);
+                const isHome = tab.key === 'dashboard';
                 const TabIcon = tab.Icon;
                 const locked = itemFreeLocked(tab);
                 return (
@@ -1211,13 +1212,15 @@ const AppSidebar = ({
                     className="relative h-full rounded-full flex flex-col items-center justify-center gap-0.5 transition-transform duration-200 active:scale-95 cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 border-0 bg-transparent"
                   >
                     <span
-                      className={`relative flex items-center justify-center transition-all duration-200 ${active
+                      className={`relative flex items-center justify-center transition-all duration-200 ${isHome
+                        ? 'w-11 h-11 rounded-full border-2 border-white bg-[#DC2626] text-white'
+                        : active
                         ? 'w-[36px] h-[36px] rounded-full dew-dock-droplet text-[#DC2626] dark:text-red-400'
                         : 'w-8 h-8 rounded-full text-slate-500 hover:text-[#DC2626] dark:text-slate-400 dark:hover:text-red-400'
                         }`}
                     >
-                      <TabIcon size={18} strokeWidth={active ? 2.3 : 2} aria-hidden="true" />
-                      {active ? (
+                      <TabIcon size={isHome ? 23 : 18} strokeWidth={isHome || active ? 2.4 : 2} aria-hidden="true" />
+                      {active && !isHome ? (
                         <span
                           className="dew-dock-droplet-dot absolute -bottom-0.5 -right-0.5 w-[6px] h-[6px] rounded-full pointer-events-none"
                           aria-hidden="true"
@@ -1238,7 +1241,7 @@ const AppSidebar = ({
                       ) : null}
                     </span>
                     <span
-                      className={`max-w-[66px] truncate text-[10px] leading-none ${active
+                      className={`max-w-[66px] truncate text-[10px] leading-none ${isHome || active
                         ? 'font-extrabold text-[#B91C1C] dark:text-red-300'
                         : 'font-semibold text-slate-500 dark:text-slate-400'
                         }`}

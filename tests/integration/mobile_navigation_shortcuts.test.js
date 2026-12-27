@@ -13,12 +13,16 @@ test('student and teacher navigation expose feed/support in sidebar while teache
   const supportScreen = read('thang-tin-hoc-mobile/src/screens/SupportEntryScreen.tsx');
   const types = read('thang-tin-hoc-mobile/src/navigation/types.ts');
 
-  const teacherBarMatch = navigator.match(/function getTeacherFiveTabItems\(\)[\s\S]*?return \[([\s\S]*?)\];\s*\}/);
+  const teacherBarMatch = navigator.match(/function getTeacherFiveTabItems\(\)[\s\S]*?return centerHomeTab\(\[([\s\S]*?)\]\);\s*\}/);
   assert.ok(teacherBarMatch, 'getTeacherFiveTabItems must exist in RootNavigator.tsx');
   const teacherBarBody = teacherBarMatch[1];
   for (const tabName of ['Home', 'Schedule', 'Finance', 'Messages', 'Profile']) {
     assert.ok(teacherBarBody.includes(`name: '${tabName}'`), `Teacher capsule bar missing ${tabName}`);
   }
+  assert.equal((navigator.match(/return centerHomeTab\(\[/g) || []).length, 2, 'Student and teacher tabs must center Home');
+  assert.ok(navigator.includes('const centerIndex = Math.floor(otherTabs.length / 2)'));
+  assert.ok(navigator.includes("const isHome = name === 'Home';"));
+  assert.ok(navigator.includes('isHome && styles.studentCapsuleHome'), 'Home stays visually highlighted in the center');
   assert.ok(!teacherBarBody.includes("name: 'Feed'"), 'Teacher footer must exclude Feed (Bảng tin)');
   assert.ok(!teacherBarBody.includes("name: 'Support'"), 'Teacher footer must exclude Support (Hỗ trợ)');
 

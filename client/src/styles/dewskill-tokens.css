@@ -178,7 +178,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   font-weight: 600;
   white-space: nowrap;
   border: 1px solid transparent;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: none;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
 }
 
@@ -214,7 +214,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   color: #334155;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
 }
 
@@ -601,7 +601,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   color: #ffffff !important;
   white-space: nowrap;
   border: 1px solid #DC2626 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
 }
 
 [data-theme="dewskill"] .cms-btn-blue,
@@ -614,7 +614,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   color: #ffffff !important;
   white-space: nowrap;
   border: 1px solid #0284C7 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
 }
 
 [data-theme="dewskill"] .cms-btn-warning,
@@ -626,7 +626,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   color: #ffffff !important;
   white-space: nowrap;
   border: 1px solid #D97706 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
 }
 
 [data-theme="dewskill"] .cms-btn-danger,
@@ -637,7 +637,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   color: #ffffff !important;
   white-space: nowrap;
   border: 1px solid #DC2626 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-outline,
@@ -651,7 +651,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dp-3d-btn--lig
   color: #334155 !important;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  box-shadow: none !important;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-outline:hover:not(:disabled),
@@ -695,14 +695,18 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .duo-btn--secon
 [data-theme="dewskill"] .duo-unit-chest,
 [data-theme="dewskill"] .dp-dew-subject-arrow,
 [data-theme="dewskill"] .dp-dew-chapter-card__cta,
-[data-theme="dewskill"] .dp-dew-check-on,
-[data-theme="dewskill"] .dp-node {
+[data-theme="dewskill"] .dp-dew-check-on {
   border-bottom-width: 1px !important;
   box-shadow: var(--dew-shadow-card) !important;
 }
 
+[data-theme="dewskill"] .dp-node {
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
+}
+
 [data-theme="dewskill"] .dp-game-btn {
-  box-shadow: var(--dew-shadow-btn-primary) !important;
+  box-shadow: none !important;
 }
 
 [data-theme="dewskill"] .cms-course-card:active {
@@ -832,7 +836,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   overflow: hidden;
   background: #DC2626;
   border: 1px solid #DC2626;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="dewskill"] .dew-btn-droplet-primary::before {
@@ -857,7 +861,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   overflow: hidden;
   background: #DC2626;
   border: 1px solid #DC2626;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="dewskill"] .dew-btn-droplet-danger::before {

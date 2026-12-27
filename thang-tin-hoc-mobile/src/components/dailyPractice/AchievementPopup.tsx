@@ -1002,7 +1002,7 @@ const styles = StyleSheet.create({
   // ── Styles riêng cho tài khoản DewSkill ──
   dewCard: {
     alignSelf: 'center',
-    borderRadius: 28,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     borderWidth: 1,
@@ -1029,9 +1029,9 @@ const styles = StyleSheet.create({
   },
   dewHeader: {
     position: 'relative',
-    paddingTop: 22,
-    paddingBottom: 10,
-    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
     alignItems: 'center',
     overflow: 'hidden',
   },
@@ -1076,19 +1076,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dewBody: {
-    paddingHorizontal: 22,
+    paddingHorizontal: 16,
     paddingTop: 4,
-    paddingBottom: 22,
+    paddingBottom: 16,
     alignItems: 'center',
     width: '100%',
   },
   dewTitle: {
     color: '#0F172A',
-    fontSize: 21,
+    fontSize: 18.5,
     fontWeight: '900',
     textAlign: 'center',
     letterSpacing: -0.3,
-    lineHeight: 27,
+    lineHeight: 24,
   },
   dewStatusPill: {
     marginTop: 8,

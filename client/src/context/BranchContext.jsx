@@ -5,6 +5,7 @@
  * STAFF: khóa theo branchId tài khoản.
  */
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { apiFetch } from '../services/api';
 
 const BranchContext = createContext({
   selectedBranchId: 'all',
@@ -44,6 +45,15 @@ export function BranchProvider({ session, children }) {
   });
   const [tenants, setTenants] = useState([]);
 
+  const isAdminOrStaff = Boolean(
+    session && (
+      session.role === 'admin'
+      || session.role === 'staff'
+      || session.adminRole === 'STAFF'
+      || session.adminRole === 'SUPER_ADMIN'
+      || session.adminRole === 'HIGH_ADMIN'
+    ),
+  );
   const isSuperAdmin = session?.id === 'admin' || session?.adminRole === 'SUPER_ADMIN';
   const isHighAdmin = session?.adminRole === 'HIGH_ADMIN';
   const isStaff = session?.adminRole === 'STAFF';
@@ -99,14 +109,19 @@ export function BranchProvider({ session, children }) {
     return () => window.removeEventListener('cms:tenant-cleared', onCleared);
   }, [setSelectedTenant]);
 
-  // Load branches khi mount / doi tenant
+  // Load branches khi mount / doi tenant (chi admin / staff)
   useEffect(() => {
+    if (!isAdminOrStaff) {
+      setBranches([]);
+      setIsLoadingBranches(false);
+      return;
+    }
     setIsLoadingBranches(true);
-    const headers = { Authorization: `Bearer ${getToken()}` };
+    const headers = {};
     if (selectedTenantId && selectedTenantId !== 'all') {
       headers['X-Tenant-Id'] = selectedTenantId;
     }
-    fetch(`${API}/api/branches`, { headers })
+    apiFetch('/branches', { headers })
       .then(r => r.json())
       .then(res => {
         if (res.success) {
@@ -118,7 +133,7 @@ export function BranchProvider({ session, children }) {
       })
       .catch(() => { })
       .finally(() => setIsLoadingBranches(false));
-  }, [selectedTenantId, setSelectedTenant]);
+  }, [isAdminOrStaff, selectedTenantId, setSelectedTenant]);
 
   const setSelectedBranch = useCallback((id, name) => {
     if (isStaff) return;

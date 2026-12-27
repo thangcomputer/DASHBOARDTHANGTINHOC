@@ -245,8 +245,8 @@ const styles = StyleSheet.create({
             'linear-gradient(135deg, rgba(255,251,235,0.85) 0%, #FFFFFF 55%, rgba(236,253,245,0.6) 100%)',
         }
       : {}),
-    padding: 16,
-    gap: 12,
+    padding: 13,
+    gap: 10,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,

@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import html2canvas from 'html2canvas';
 import toast from 'react-hot-toast';
 import {
   Award, Check, Clock, Copy, Download, Flame, Share, Share2, Star, Target, Trophy, X, Zap,
 } from 'lucide-react';
 import { buildPlatformShareUrls } from '../../../../shared/dailyPractice/shareAchievement.mjs';
-import { translateText } from '../../../../shared/i18n/translate.mjs';
 import { useLanguage } from '../../context/LanguageContext';
 import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
 import Mascot from './dailyPractice/Mascot';
@@ -112,7 +110,7 @@ export function ShareTriggerButton({
  * Modal Chia sẻ thành tích phẳng, gọn gàng, đồng bộ thương hiệu đỏ #DC2626.
  */
 export default function ShareAchievementModal({ open, onClose, data }) {
-  const { language } = useLanguage();
+  const { tr } = useLanguage();
   const cardRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -127,9 +125,9 @@ export default function ShareAchievementModal({ open, onClose, data }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const translatedShareTitle = language === 'en' ? translateText(data?.shareTitle, 'en') : data?.shareTitle;
-  const translatedShareText = language === 'en' ? translateText(data?.shareText, 'en') : data?.shareText;
-  const translatedHeadline = language === 'en' ? translateText(data?.headline, 'en') : data?.headline;
+  const translatedShareTitle = data?.shareTitle ? tr(data.shareTitle) : data?.shareTitle;
+  const translatedShareText = data?.shareText ? tr(data.shareText) : data?.shareText;
+  const translatedHeadline = data?.headline ? tr(data.headline) : data?.headline;
 
   const urls = buildPlatformShareUrls({
     title: translatedShareTitle,
@@ -157,6 +155,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
       if (typeof document !== 'undefined' && document.fonts?.ready) {
         await document.fonts.ready.catch(() => undefined);
       }
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(cardRef.current, {
         scale: 2,
         backgroundColor: null,
