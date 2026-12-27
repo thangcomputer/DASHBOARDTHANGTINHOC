@@ -31,7 +31,7 @@ import { isFreePortalCourseName, isFreePortalSelfRegistrationStudent } from '../
 import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
 import { isFreePortalLocked, useFreePortalLock } from './dailyPractice/FreeFeatureLock';
 import meetClassApi from '../../services/meetClassApi';
-import { DuoButton } from '../duo';
+import { DuoButton, DuoDailyQuestsCard } from '../duo';
 import { pickActivePathTopic } from './dailyPractice/PathView';
 import { pathTopicNextLinePrefix } from '../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { resolveSavedPathTopicId, syncLastPathTopicFromServer } from '../../utils/lastPathTopic';
@@ -1550,8 +1550,8 @@ export default function StudentOverviewTab({
       </div>
 
       <div className={freePortalUi ? 'cms-sd-page !py-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-overview-shell cms-sd-page !py-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
-        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-12 lg:gap-5' : 'cms-overview-grid cms-overview-split grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
-          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:col-span-7 lg:gap-6' : 'cms-overview-main flex min-w-0 flex-col gap-4 lg:gap-6'}>
+        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'cms-overview-grid cms-overview-split grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
+          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 xl:col-span-7 lg:gap-6' : 'cms-overview-main flex min-w-0 flex-col gap-4 lg:gap-6'}>
             {freePortalUi ? (
               <section className="dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3.5 md:gap-4 p-4 md:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1688,8 +1688,16 @@ export default function StudentOverviewTab({
 
           </div>
 
-          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 lg:col-span-5 lg:gap-6' : 'cms-overview-side flex min-w-0 flex-col gap-4 lg:gap-6'}>
+          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 xl:col-span-5 lg:gap-6' : 'cms-overview-side flex min-w-0 flex-col gap-4 lg:gap-6'}>
             {todayTasksSection}
+            <DuoDailyQuestsCard
+              todayAnswers={Number(practiceStats?.todayAnswers ?? practiceStats?.todayQuestions) || 0}
+              todayVideos={Number(practiceStats?.todayVideos) || 0}
+              todayXp={Number(practiceStats?.todayXp) || 0}
+              claimedQuestIds={practiceStats?.claimedDailyQuestIds}
+              onOpenPractice={() => navigate('/student/daily-practice')}
+              dewdropStyle={freePortalUi}
+            />
             <LearningLeaderboardCard dewdropStyle={freePortalUi} />
           </div>
         </div>

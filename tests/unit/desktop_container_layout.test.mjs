@@ -90,7 +90,7 @@ test('All card-based pages neutralize conflicting inner desktop max-w/px padding
 
   // Luyện tập hằng ngày & Cửa hàng XP + Video tương tác
   assert.ok(dailyPractice.includes('dp-shell mx-auto w-full max-w-5xl'), 'Center active lesson view in DailyPracticePage must keep max-w-5xl mx-auto');
-  assert.ok(dailyPractice.includes('dp-shell mx-auto w-full max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6'), 'DailyPracticePage home view must fill 1180px container with lg:space-y-6');
+  assert.match(dailyPractice, /dp-shell mx-auto w-full min-w-0 max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6/, 'DailyPracticePage home view must fill 1180px container with lg:space-y-6');
   assert.ok(dailyPractice.includes('lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5'), 'DailyPracticePage 2-col grid must use lg:gap-5');
   assert.ok(pathVideoModal.includes('max-w-5xl mx-auto'), 'PathVideoModal must use max-w-5xl mx-auto');
   assert.ok(xpShop.includes('lg:px-0 lg:py-0 lg:!bg-none lg:!bg-transparent'), 'DewSkillXPShop must clear double canvas padding on desktop');

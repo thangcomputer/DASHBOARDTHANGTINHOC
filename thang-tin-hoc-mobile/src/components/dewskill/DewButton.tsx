@@ -88,9 +88,9 @@ const AMBER_SPEC = {
   webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
   textColor: '#FFFFFF',
   borderColor: '#D97706',
-  bottomRimColor: 'transparent',
+  bottomRimColor: 'rgba(180, 83, 9, 0.42)',
   shadowStyle: dewShadows.btnAmber,
-  hasGloss: false,
+  hasGloss: true,
 };
 
 const DANGER_SPEC = {
@@ -100,9 +100,9 @@ const DANGER_SPEC = {
   webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
   textColor: '#FFFFFF',
   borderColor: '#DC2626',
-  bottomRimColor: 'transparent',
+  bottomRimColor: 'rgba(185, 28, 28, 0.42)',
   shadowStyle: dewShadows.btnDanger,
-  hasGloss: false,
+  hasGloss: true,
 };
 
 const VARIANT_SPEC: Record<
@@ -126,9 +126,9 @@ const VARIANT_SPEC: Record<
     webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
     textColor: '#FFFFFF',
     borderColor: '#DC2626',
-    bottomRimColor: 'transparent',
+    bottomRimColor: 'rgba(127, 29, 29, 0.45)',
     shadowStyle: dewShadows.btnPrimary,
-    hasGloss: false,
+    hasGloss: true,
   },
   white: {
     colors: dewGradients.white,
@@ -148,9 +148,9 @@ const VARIANT_SPEC: Record<
     webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
     textColor: '#FFFFFF',
     borderColor: '#0284C7',
-    bottomRimColor: 'transparent',
+    bottomRimColor: 'rgba(3, 105, 161, 0.42)',
     shadowStyle: dewShadows.btnBlue,
-    hasGloss: false,
+    hasGloss: true,
   },
   amber: AMBER_SPEC,
   orange: AMBER_SPEC,
@@ -198,7 +198,7 @@ export function DewButton({
   style,
   textStyle,
   accessibilityLabel,
-  glossyHighlight = false,
+  glossyHighlight = true,
   decorative = false,
 }: DewButtonProps) {
   const [pressed, setPressed] = useState(false);
@@ -278,12 +278,26 @@ export function DewButton({
       innerStyle,
       styles.pillRadius,
     ];
-    const webGloss = null;
+    const webGloss = !isDisabled && glossyHighlight && spec.hasGloss ? (
+      <View
+        pointerEvents="none"
+        style={[
+          styles.webGlossOverlay,
+          {
+            backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%)',
+          } as ViewStyle,
+        ]}
+      />
+    ) : null;
+    const webRim = !isDisabled && !isGhost && spec.bottomRimColor !== 'transparent' ? (
+      <View pointerEvents="none" style={[styles.bottomRim, { backgroundColor: spec.bottomRimColor }]} />
+    ) : null;
 
     if (decorative) {
       return (
         <View pointerEvents="none" style={[outerLayout, ...webStyle]}>
           {webGloss}
+          {webRim}
           {contentInner}
         </View>
       );
@@ -311,6 +325,7 @@ export function DewButton({
           style={webStyle}
         >
           {webGloss}
+          {webRim}
           {contentInner}
         </Pressable>
       </Animated.View>
@@ -341,6 +356,15 @@ export function DewButton({
         },
       ]}
     >
+      {!isDisabled && !isGhost && glossyHighlight && spec.hasGloss ? (
+        <View
+          pointerEvents="none"
+          style={[styles.nativeGlossOverlay, { backgroundColor: 'rgba(255, 255, 255, 0.28)' }]}
+        />
+      ) : null}
+      {!isDisabled && !isGhost && spec.bottomRimColor !== 'transparent' ? (
+        <View pointerEvents="none" style={[styles.bottomRim, { backgroundColor: spec.bottomRimColor }]} />
+      ) : null}
       {contentInner}
     </View>
   );

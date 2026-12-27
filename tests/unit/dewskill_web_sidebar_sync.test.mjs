@@ -29,8 +29,8 @@ test('Web DewSkill sidebar mirrors Mobile App colors, layout, profile card, and 
   assert.ok(sidebar.includes('DewSkill') || sidebar.includes('GIASUTINHOC24H') || sidebar.includes('HỌC VIÊN'), 'DewSkill profile card should remain branded');
   assert.ok(sidebar.includes('bg-[#') || sidebar.includes('text-red') || sidebar.includes('bg-red'), 'DewSkill inactive nav icons should have a branded pill');
   assert.ok(sidebar.includes("key: 'feed', icon: Radio"), 'DewSkill Bảng tin should use Radio icon matching Mobile');
-  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" theme={isDark ? \'dark\' : \'light\'} showIcon={false} />'), 'DewSkill sidebar footer should include VI | EN LanguageSwitcher pill');
-  assert.ok(sidebar.includes('text-rose-600'), 'DewSkill Đăng xuất row should use clean rose danger accent');
+  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" shape="segmented" theme={isDark ? \'dark\' : \'light\'} showIcon={false} />'), 'DewSkill sidebar footer should include VI | EN LanguageSwitcher pill');
+  assert.ok(sidebar.includes('text-rose-600') || sidebar.includes('text-[#DC2626]'), 'DewSkill Đăng xuất row should use a clear red danger accent');
   assert.ok(sidebar.includes("isStudentNav && active && !isLocked && !showFreeLock"), 'Active DewSkill student item should show white right dot');
 
   // 3. LanguageSwitcher supports compact showIcon={false} mode

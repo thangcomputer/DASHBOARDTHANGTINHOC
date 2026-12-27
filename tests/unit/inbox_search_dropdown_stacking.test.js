@@ -27,8 +27,8 @@ test('Inbox contact search dropdown stays above conversation list badges and sta
     'conversation list creates an isolated lower stacking context (z-0 isolate)',
   );
 
-  const listStart = inbox.indexOf('{/* Conversation list */}');
-  const listSlice = inbox.slice(listStart, listStart + 4500);
+  const listStart = inbox.indexOf('{displayedConvs.map(conv => {');
+  const listSlice = inbox.slice(listStart, listStart + 10000);
   assert.ok(listSlice.includes('relative shrink-0 isolate'), 'avatar wrapper isolates local badges');
   assert.ok(listSlice.includes('z-[2]') && listSlice.includes('z-[3]'), 'avatar badges/dots use local z-[2]/z-[3]');
   assert.equal(listSlice.includes('z-20'), false, 'conversation list rows must not use z-20 badges');

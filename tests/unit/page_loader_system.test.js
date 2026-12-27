@@ -49,8 +49,8 @@ test('hệ thống loader xịn xò: LoadingScreen, TopLoadingBar, HTML preloade
   assert.ok(kineticDotsCode.includes('rubber-morph'), 'KineticDotsLoader phải có animation rubber-morph');
   assert.ok(kineticDotsCode.includes('ripple-expand'), 'KineticDotsLoader phải có shockwave ripple-expand');
   assert.ok(kineticDotsCode.includes('shadow-breathe'), 'KineticDotsLoader phải có shadow-breathe');
-  assert.ok(kineticDotsCode.includes("tone = 'emerald'"), 'KineticDotsLoader phải mặc định tone xanh lá');
-  assert.ok(kineticDotsCode.includes('from-emerald-300'), 'KineticDotsLoader phải có gradient màu xanh emerald');
+  assert.ok(kineticDotsCode.includes("tone = 'brand'"), 'KineticDotsLoader phải mặc định tone thương hiệu');
+  assert.ok(kineticDotsCode.includes("bg-red-600 shadow-"), 'KineticDotsLoader phải dùng màu đỏ thương hiệu');
 
   // 8. Kiểm tra index.html dùng tone xanh lá
   assert.ok(indexHtml.includes('#DC2626') || indexHtml.includes('#EF4444'), 'index.html preloader phải dùng màu đỏ thương hiệu');

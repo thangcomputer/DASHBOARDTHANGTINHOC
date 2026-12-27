@@ -5931,7 +5931,7 @@ export function ProfileScreen() {
                         ? '#EF4444'
                         : aiPlanCard.quotaPercent <= 20
                           ? '#F97316'
-                          : '#10B981',
+                          : '#16A34A',
                   },
                 ]}
               >

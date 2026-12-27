@@ -150,8 +150,13 @@ test('resolveNodeExerciseProgress reports exact % done and marks skipped-incompl
     'utf8',
   );
 
+  const pathNodeDisplay = fs.readFileSync(
+    path.join(rootDir, 'shared/dailyPractice/pathNodeDisplay.mjs'),
+    'utf8',
+  );
+  assert.match(pathNodeDisplay, /resolveNodeExerciseProgress/, 'shared path display resolver must calculate exercise progress');
   for (const [label, src] of [['Web Journey', webJourney], ['Mobile Journey', mobileJourney]]) {
-    assert.match(src, /resolveNodeExerciseProgress/, `${label} must use resolveNodeExerciseProgress`);
+    assert.match(src, /resolvePathNodeDisplay/, `${label} must use the shared path display resolver`);
     assert.match(src, /'incomplete'/, `${label} must emit incomplete status for skipped-unfinished nodes`);
   }
   for (const [label, src] of [['Web Stepper', webStepper], ['Mobile Stepper', mobileStepper]]) {

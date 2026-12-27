@@ -45,7 +45,7 @@
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
   --font-weight-black: 800;
-  --font-family-sans: "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* 2. Màu thương hiệu chính */
   --dew-lime-400: #65E01B;
@@ -783,8 +783,8 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
 /* ── Footer Navigation đồng bộ (dùng chung cho Trung tâm & GiaSuTinHoc24h) ── */
 :is([data-theme="center"], [data-theme="dewskill"]) .dew-bottom-dock {
   background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
   border: 1px solid #E2E8F0;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
 }

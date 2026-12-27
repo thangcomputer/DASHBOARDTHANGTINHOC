@@ -1296,8 +1296,8 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
         Platform.OS === 'web' && ({
           backgroundColor: isDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.96)',
           borderColor: isDark ? 'rgba(148, 163, 184, 0.22)' : '#E2E8F0',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
+          backdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          WebkitBackdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
           boxShadow: isDark
             ? '0 8px 24px rgba(0, 0, 0, 0.42)'
             : '0 8px 24px rgba(15, 23, 42, 0.08)',

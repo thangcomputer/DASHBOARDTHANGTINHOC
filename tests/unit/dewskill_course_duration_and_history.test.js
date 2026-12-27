@@ -124,7 +124,7 @@ test('UI modal kích hoạt, xem trước khóa học, danh mục và hồ sơ h
   assert.ok(profileTab.includes('myPurchaseHistory'));
   assert.ok(profileTab.includes('getCourseTimeRemaining'));
   assert.ok(profileTab.includes('cms:ai-plan-updated'));
-  assert.ok(profileTab.includes("isAi ? 'Gói AI' : 'Khóa học'"));
+  assert.match(profileTab, /isAi \? t\('Gói AI', 'AI Plan'\) : t\('Khóa học', 'Course'\)/);
 });
 
 test('Mua Gói AI được ghi vào DewskillClassPurchaseLog và gộp trong listMyPurchaseHistory', () => {

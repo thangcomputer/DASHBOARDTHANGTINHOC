@@ -42,7 +42,7 @@ test('Meet empty schedule card does not show "Mở khóa Meet" after user regist
   assert.match(home, /const needsUnlockMeetCta = freeMenu && !meetAccess && user\?\.freeUnlocked !== true;/);
   assert.match(home, /(?:Đăng ký khóa học|Xem lịch học|Xem khóa học)/);
   assert.match(home, /tabNavigation\.navigate\('Schedule'\)/);
-  assert.match(home, /Chưa có lịch Meet hôm nay/);
+  assert.match(home, /Hôm nay chưa có lịch Meet/);
 
   const webEmpty = read('client/src/components/student/MeetScheduleEmptyState.jsx');
   assert.match(webEmpty, /Hôm nay chưa có lịch Meet/);

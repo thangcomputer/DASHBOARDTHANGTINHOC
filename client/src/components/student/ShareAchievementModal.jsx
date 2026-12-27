@@ -346,10 +346,10 @@ export default function ShareAchievementModal({ open, onClose, data }) {
                 >
                   <StatCardIcon name={item.icon} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-extrabold leading-tight text-slate-900">
+                    <p className="break-words text-[13px] font-extrabold leading-tight text-slate-900">
                       {item.value}
                     </p>
-                    <p className="mt-0.5 truncate text-[10.5px] font-medium leading-tight text-slate-500">
+                    <p className="mt-0.5 break-words text-[10.5px] font-medium leading-tight text-slate-500">
                       {item.label}
                     </p>
                   </div>

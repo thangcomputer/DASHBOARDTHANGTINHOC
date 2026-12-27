@@ -1701,7 +1701,7 @@ export function HomeScreen() {
                 <View style={isWide ? styles.duoColRight : styles.studentColStack}>
                   <LearningLeaderboardCard isBrandStudent={false} dewdropStyle />
 
-                  {(practice?.referral || practiceStats?.referral) ? (
+                  {!nativeCompanion && (practice?.referral || practiceStats?.referral) ? (
                     <ReferralRewardCard
                       referral={(practice?.referral || practiceStats?.referral)!}
                       dewdropStyle
@@ -2071,7 +2071,7 @@ export function HomeScreen() {
                   />
                 ) : null}
                 <LearningLeaderboardCard isBrandStudent={isBrandStudent} dewdropStyle />
-                {isBrandStudent && (practice?.referral || practiceStats?.referral) ? (
+                {!nativeCompanion && isBrandStudent && (practice?.referral || practiceStats?.referral) ? (
                   <ReferralRewardCard
                     referral={(practice?.referral || practiceStats?.referral)!}
                     dewdropStyle

@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    /* Hệ font thống nhất cả 3 nền tảng: Be Vietnam Pro + Inter */
-    --font-family-sans: "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    /* Hệ font thống nhất cả 3 nền tảng: Be Vietnam Pro + system fonts */
+    --font-family-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
 
     --font-size-xs: 12px;
     --font-size-sm: 13px;
@@ -3181,8 +3181,8 @@ span.duo-btn {
 }
 
 .duo-btn--meet-live {
-  background: #DC2626;
-  border-color: #DC2626;
+  background: #ef4444;
+  border-bottom-color: #b91c1c;
   color: #fff;
   animation: duo-meet-live-red-glow 1.35s ease-in-out infinite;
 }

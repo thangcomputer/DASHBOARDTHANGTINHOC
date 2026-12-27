@@ -68,22 +68,22 @@ test('Web menu button keeps its visible label at every breakpoint', async () => 
   assert.match(styles, /\.cms-sidebar-glass__nav-item\s*\{\s*border: 1px solid transparent;\s*box-shadow: none;/);
   assert.ok(styles.includes('.cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active:not(:disabled):hover'));
   assert.ok(styles.includes("body button:not(:disabled):not([aria-disabled='true']):not(.cms-sidebar-glass__nav-item)"));
-  assert.ok(styles.includes('inset 1px 1px 2px rgba(15, 23, 42, 0.16)'));
+  assert.ok(styles.includes('inset 2px 2px 5px rgba(71, 85, 105, 0.16)'));
   assert.ok(sidebar.includes('cms-mobile-bottom-nav') || sidebar.includes('inset_2px_2px_6px_rgba(220,38,38,0.12)'));
   assert.ok(sidebar.includes('cms-mobile-bottom-nav') || sidebar.includes('inset_2px_2px_5px_rgba(71,85,105,0.14)'));
 });
 
-test('All enabled buttons get a resting and pressed inset effect across responsive layouts', async () => {
+test('Dewdrop button effects stay opt-in and preserve standard button styling', async () => {
   const styles = await fs.readFile(
     path.resolve(__dirname, '../client/src/index.css'),
     'utf8'
   );
-  assert.ok(styles.includes("body button:not(:disabled):not([aria-disabled='true']):not(.cms-sidebar-glass__nav-item)"));
-  assert.ok(styles.includes("body [role='button']:not([aria-disabled='true']):not(.cms-sidebar-glass__nav-item)"));
-  assert.ok(styles.includes('inset 1px 1px 2px rgba(15, 23, 42, 0.16)'));
-  assert.ok(styles.includes("body button:not(:disabled):not([aria-disabled='true']):not(.cms-sidebar-glass__nav-item):active"));
-  assert.ok(styles.includes("body input[type='submit']:not(:disabled):not([aria-disabled='true']):active"));
-  assert.ok(styles.includes('inset 2px 2px 5px rgba(15, 23, 42, 0.2)'));
+  assert.ok(styles.includes("[data-button-droplet] body button:not(:disabled):not([aria-disabled='true'])"));
+  assert.ok(styles.includes('[data-button-droplet] body [role=\'button\']:not([aria-disabled=\'true\'])'));
+  assert.ok(styles.includes("[data-button-droplet] body button:not(:disabled):not([aria-disabled='true']):not(.cms-sidebar-glass__nav-item):active"));
+  assert.ok(styles.includes("[data-button-droplet] body input[type='submit']:not(:disabled):not([aria-disabled='true']):active"));
+  assert.ok(styles.includes('box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);'));
+  assert.ok(styles.includes('transform: scale(0.985);'));
 });
 
 test('Responsive footer navigation spaces items evenly and aligns icons and labels', async () => {

@@ -12,8 +12,11 @@ test('StudentsScreen and sibling Mobile horizontal ScrollViews prevent flexGrow 
   assert.match(featureSrc, /<ScrollView horizontal style=\{styles\.studentFiltersScroll\}/);
   assert.match(featureSrc, /studentFiltersScroll:\s*\{\s*flexGrow:\s*0,\s*flexShrink:\s*0\s*\}/);
 
+  const coursesSrc = read('thang-tin-hoc-mobile/src/screens/StudentCoursesScreen.tsx');
+  assert.match(coursesSrc, /<ChromeScrollView/);
+  assert.doesNotMatch(coursesSrc, /<ScrollView horizontal/);
+
   for (const rel of [
-    'thang-tin-hoc-mobile/src/screens/StudentCoursesScreen.tsx',
     'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx',
     'thang-tin-hoc-mobile/src/screens/CourseVideosScreen.tsx',
     'thang-tin-hoc-mobile/src/screens/TeacherFinanceScreen.tsx',

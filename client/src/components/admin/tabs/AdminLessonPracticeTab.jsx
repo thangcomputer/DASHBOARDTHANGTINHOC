@@ -419,7 +419,7 @@ function SubjectModal({ subject, onClose, onSaved }) {
           </div>
           <div>
             <label className={LABEL} htmlFor="lp-subj-unlock">{tr('Chế độ mở khóa bài học')}</label>
-            <select
+            <CmsSelect
               id="lp-subj-unlock"
               className={INPUT}
               value={form.unlockMode}
@@ -427,7 +427,7 @@ function SubjectModal({ subject, onClose, onSaved }) {
             >
               <option value="open">{tr('Mở tự do (cho học viên chuyển sang tất cả bài)')}</option>
               <option value="sequential">{tr('Khóa tuần tự (hoàn thành bài trước mới mở bài sau)')}</option>
-            </select>
+            </CmsSelect>
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">

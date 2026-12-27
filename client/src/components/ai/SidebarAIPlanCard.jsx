@@ -54,7 +54,9 @@ export default function SidebarAIPlanCard({
     ? `Còn ${remainingDays} ngày sử dụng`
     : `Còn ${remainingHours} giờ`;
 
-  const cardVariantClass = VARIANT_CLASSES[variant];
+  const cardVariantClass = isDewSkill && variant === 'subscribed'
+    ? 'bg-gradient-to-b from-[#FACC15] via-[#F59E0B] to-[#D97706] border border-amber-600 text-white shadow-xs'
+    : VARIANT_CLASSES[variant];
 
   return (
     <button

@@ -2484,7 +2484,7 @@ export default function VideoLessonWorkspace({
               >
                 <span>{stageFooterLabel(nextNode, 'next')}</span>
                 {canGoNext
-                  ? <ArrowRight size={15} className="sm:h-4 sm:w-4" />
+                  ? <ArrowRight size={15} className="sm:h-4 sm:w-4 dew-arrow-nudge" />
                   : <Lock size={14} className="sm:h-4 sm:w-4" />}
               </button>
             </div>

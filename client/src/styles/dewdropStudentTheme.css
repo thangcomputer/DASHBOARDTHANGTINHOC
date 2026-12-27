@@ -54,10 +54,10 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-gl
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-glass .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active,
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-glass .cms-sidebar-glass__nav-active {
   border-radius: 9999px !important;
-  background: #DC2626 !important;
+  background: var(--dew-primary-grad) !important;
   color: #ffffff !important;
   border: 1px solid #DC2626 !important;
-  box-shadow: 0 1px 2px rgba(185, 28, 28, 0.16) !important;
+  box-shadow: var(--dew-shadow-btn-primary) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   font-weight: 800;
@@ -102,8 +102,8 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew
   background:
     radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 58%),
     rgba(255, 255, 255, 0.96);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
   border: none;
   border-bottom: 1px solid #e2e8f0;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
@@ -171,8 +171,8 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-mobile-bot
   background: rgba(255, 255, 255, 0.96);
   border: 1px solid #e2e8f0;
   box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
   padding: 0.65rem 0.65rem 0.45rem;
 }
 

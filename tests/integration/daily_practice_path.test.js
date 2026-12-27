@@ -180,6 +180,7 @@ test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần t
     );
     const unit2 = await pathService.createUnit(topic.id, {
       title: 'Chặng 2',
+      lockMode: 'sequential',
       videos: [{ title: 'Giới thiệu chặng 2', url: 'https://youtu.be/dQw4w9WgXcQ' }],
     });
     assert.equal(unit2.sortOrder, 2);

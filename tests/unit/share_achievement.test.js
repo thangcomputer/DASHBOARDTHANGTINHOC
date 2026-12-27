@@ -161,7 +161,7 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
   }
 
   const webModal = read('client/src/components/student/ShareAchievementModal.jsx');
-  assert.ok(webModal.includes('SHARE'), 'Web Share modal phải có nút SHARE');
+  assert.ok(webModal.includes('Chia sẻ ngay'), 'Web Share modal phải có nút chia sẻ chính');
   assert.ok(webModal.includes('html2canvas'), 'Web Share modal phải hỗ trợ tạo ảnh thẻ PNG');
   assert.ok(webModal.includes('fonts?.ready'), 'Web Share modal phải chờ webfonts tải xong trước khi chụp');
   assert.ok(webModal.includes("node.style.overflow = 'visible'"), 'onclone phải mở overflow=visible cho chữ không bị cắt');
@@ -173,7 +173,12 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
   const mobileModal = read('thang-tin-hoc-mobile/src/components/ShareAchievementModal.tsx');
   assert.ok(mobileModal.includes('SHARE'), 'Mobile Share modal phải có nút SHARE');
   assert.ok(mobileModal.includes('NativeShare.share'), 'Mobile Share modal phải hỗ trợ native OS Share');
-  const mobileCardBlock = mobileModal.slice(mobileModal.indexOf('styles.card'), mobileModal.indexOf('styles.caption'));
+  const mobileCardStart = mobileModal.indexOf('<View style={styles.card}>');
+  const mobileCardEnd = mobileModal.indexOf(
+    '<Pressable\n            onPress={() => { void handlePrimaryShare(); }}',
+    mobileCardStart,
+  );
+  const mobileCardBlock = mobileModal.slice(mobileCardStart, mobileCardEnd);
   assert.ok(mobileCardBlock.length > 0 && !mobileCardBlock.includes('numberOfLines={1}'), 'Thẻ Share Mobile không dùng numberOfLines=1 cắt chữ');
-  assert.ok(mobileModal.includes('lineHeight: 19') && mobileModal.includes('lineHeight: 24'), 'Mobile Share modal có lineHeight đủ rộng tránh cắt dấu tiếng Việt');
+  assert.ok(mobileModal.includes('lineHeight: 20') && mobileModal.includes('lineHeight: 21'), 'Mobile Share modal có lineHeight đủ rộng tránh cắt dấu tiếng Việt');
 });

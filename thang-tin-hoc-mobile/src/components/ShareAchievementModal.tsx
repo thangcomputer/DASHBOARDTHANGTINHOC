@@ -252,7 +252,7 @@ export function ShareAchievementModal({
                   <Text style={styles.brandText}>GiaSuTinHoc24h</Text>
                 </View>
                 <View style={styles.eyebrowPill}>
-                  <Text style={styles.eyebrowText} numberOfLines={1}>{data.eyebrow}</Text>
+                  <Text style={styles.eyebrowText}>{data.eyebrow}</Text>
                 </View>
               </View>
 
@@ -275,10 +275,10 @@ export function ShareAchievementModal({
                       {renderStatIcon(item.icon, item.color)}
                     </View>
                     <View style={styles.statTextWrap}>
-                      <Text style={styles.statVal} numberOfLines={1}>
+                      <Text style={styles.statVal}>
                         {item.value}
                       </Text>
-                      <Text style={styles.statLbl} numberOfLines={1}>
+                      <Text style={styles.statLbl}>
                         {item.label}
                       </Text>
                     </View>

@@ -67,7 +67,7 @@ test('VideoLessonWorkspace defaults null volume to 80 and guides paused checkpoi
   assert.match(workspace, /const blockingCheckpoint = !isPlaying/);
 });
 
-test('Starter fallback transparency, fresh CTA copy, placeholder banner cleanup & catalog tier personalization', () => {
+test('Starter fallback transparency, fresh CTA copy, placeholder banner cleanup & catalog tier URL personalization', () => {
   const dailyPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   const stageHeader = read('client/src/components/student/dailyPractice/PathUnitStageHeader.jsx');
   const catalog = read('client/src/components/student/courses/StudentCoursesCatalogPage.jsx');
@@ -77,7 +77,7 @@ test('Starter fallback transparency, fresh CTA copy, placeholder banner cleanup 
   assert.match(stageHeader, /!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học'[\s\S]*'Bắt đầu học'/);
   assert.match(catalog, /isPlaceholderHeroSlide/);
   assert.match(catalog, /Banner mới/);
-  assert.match(catalog, /preferredTierStorageKey/);
+  assert.match(catalog, /const tierParam = searchParams\.get\('tier'\);[\s\S]*setSelectedCategory\(tierParam\)/);
 });
 
 test('Navigation shortcuts, non-truncating search placeholder & Mobile bottom dock labels/lock badges', () => {

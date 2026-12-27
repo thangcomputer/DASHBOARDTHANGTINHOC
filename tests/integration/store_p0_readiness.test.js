@@ -37,7 +37,7 @@ test('P0-1: native companion mode hides dead-end upgrade/buy/VND promo CTAs and 
 
   const home = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
   assert.ok(home.includes('!nativeCompanion && (practice?.referral || practiceStats?.referral)'));
-  assert.ok(home.includes("nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học'"));
+  assert.ok(home.includes("nativeCompanion ? t('Xem khóa học', 'View courses') : t('Đăng ký khóa học', 'Enroll in course')"));
 });
 
 test('P0-2: SupportEntryScreen & LoginScreen block external Zalo/billing leaks on native and guard devOtp', () => {
@@ -96,7 +96,9 @@ test('P0-3: Apple 3.1.2 disclosure, payment source mapping, visible account dele
   assert.ok(featureScreens.includes('__DEV__ && records.some((record) => record.qaFixture)'));
 
   const webProfile = read('client/src/components/student/StudentProfileTab.jsx');
-  assert.ok(webProfile.includes('/auth/delete-account'));
+  const webApi = read('client/src/services/api.js');
+  assert.ok(webProfile.includes('api.auth.deleteAccount('));
+  assert.ok(webApi.includes("apiFetch('/auth/delete-account'"));
   assert.ok(webProfile.includes('/dieu-khoan'));
   assert.ok(webProfile.includes('/bao-mat'));
   assert.equal(webProfile.includes('đang chờ Trung tâm cấu hình'), false);

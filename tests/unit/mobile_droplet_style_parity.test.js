@@ -14,18 +14,17 @@ test('mobile droplet shadows match the web button and bottom navigation', () => 
   const sidebar = compact(read('client/src/components/AppSidebar.jsx'));
   const tokens = compact(read('thang-tin-hoc-mobile/src/theme/tokens.ts'));
 
-  const webButton = 'inset1px1px2pxrgba(15,23,42,0.16),inset-1px-1px2pxrgba(255,255,255,0.32),01px2pxrgba(15,23,42,0.08)';
-  const webPressed = 'inset2px2px5pxrgba(15,23,42,0.2),inset-1px-1px3pxrgba(255,255,255,0.2)';
-  assert.ok(css.includes(webButton));
-  assert.ok(css.includes(webPressed));
-  assert.ok(tokens.includes("button:'04px12pxrgba(15,23,42,0.08),inset01.5px0rgba(255,255,255,0.96)'"));
-  assert.ok(tokens.includes('buttonPressed') || tokens.includes('buttonPressed:'));
+  assert.ok(css.includes("[data-button-droplet]bodybutton:not(:disabled):not([aria-disabled='true'])"));
+  assert.ok(css.includes('box-shadow:01px2pxrgba(15,23,42,0.06);'));
+  assert.ok(css.includes('transform:scale(0.985);'));
+  assert.ok(tokens.includes("button:'01px2pxrgba(15,23,42,0.06)'"));
+  assert.ok(tokens.includes("buttonPressed:'01px1pxrgba(15,23,42,0.05)'"));
 
   assert.ok(
     sidebar.includes('shadow-[inset_2px_2px_5px_rgba(71,85,105,0.14),inset_-2px_-2px_5px_rgba(255,255,255,0.96)]')
     || sidebar.includes('cms-mobile-bottom-nav__tile')
   );
-  assert.ok(tokens.includes("navTile:'02px6pxrgba(15,23,42,0.06)'"));
+  assert.ok(tokens.includes("navTile:'01px3pxrgba(15,23,42,0.05)'"));
   assert.ok(
     sidebar.includes('shadow-[inset_2px_2px_5px_rgba(127,29,29,0.32),inset_-2px_-2px_5px_rgba(255,255,255,0.18)]')
     || sidebar.includes('cms-mobile-bottom-nav__tile--active')

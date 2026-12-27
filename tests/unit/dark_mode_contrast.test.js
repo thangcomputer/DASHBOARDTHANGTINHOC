@@ -6,6 +6,28 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
+function extractLayerBlocks(css, layerName) {
+  const blocks = [];
+  const layerPattern = new RegExp(`@layer\\s+${layerName}\\s*\\{`, 'g');
+  let match;
+  while ((match = layerPattern.exec(css))) {
+    const open = css.indexOf('{', match.index);
+    let depth = 0;
+    let close = -1;
+    for (let index = open; index < css.length; index += 1) {
+      if (css[index] === '{') depth += 1;
+      if (css[index] === '}' && --depth === 0) {
+        close = index;
+        break;
+      }
+    }
+    if (close < 0) break;
+    blocks.push(css.slice(open + 1, close));
+    layerPattern.lastIndex = close + 1;
+  }
+  return blocks;
+}
+
 test('dark mode stylesheet loads after index.css without cascade clobbering', () => {
   const mainJsx = read('client/src/main.jsx');
   const idxPos = mainJsx.indexOf("import './index.css'");
@@ -14,9 +36,10 @@ test('dark mode stylesheet loads after index.css without cascade clobbering', ()
   assert.ok(darkPos > idxPos, 'darkMode.css must be imported after index.css so dark overrides win the cascade');
 
   const indexCss = read('client/src/index.css');
-  assert.doesNotMatch(
-    indexCss,
-    /@layer\s+base[\s\S]*html\[data-theme="dark"\]/,
+  const baseLayers = extractLayerBlocks(indexCss, 'base');
+  assert.ok(baseLayers.length > 0, 'index.css keeps its Tailwind base layers');
+  assert.ok(
+    baseLayers.every((block) => !/html\[data-theme="dark"\]/.test(block)),
     'index.css must not declare html[data-theme="dark"] inside @layer base where unlayered :root overrides it',
   );
 });

@@ -342,8 +342,8 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
         Platform.OS === 'web' && ({
           backgroundColor: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.94)',
           borderBottomColor: isDark ? 'rgba(148, 163, 184, 0.2)' : '#E2E8F0',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
+          backdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          WebkitBackdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
           boxShadow: isDark
             ? '0 4px 16px rgba(0, 0, 0, 0.35)'
             : '0 2px 10px rgba(15, 23, 42, 0.05)',

@@ -27,18 +27,18 @@ test('AppSidebar prioritizes student schedule & assignments and compacts footer 
 
   // Compact footer: utility strip combines LanguageSwitcher, ThemeModeCard, mute, and pin
   assert.ok(sidebar.includes('pb-6 space-y-0.5 overflow-y-auto'), 'giữ cấu trúc cuộn nav');
-  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" theme={isDark ? \'dark\' : \'light\'} showIcon={false} />'));
-  assert.ok(sidebar.includes('<ThemeModeCard variant="pill" />'));
+  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" shape="segmented" theme={isDark ? \'dark\' : \'light\'} showIcon={false} />'));
+  assert.ok(sidebar.includes('<ThemeModeCard variant="pill" shape="segmented" />'));
   assert.ok(sidebar.includes('config.bottomItems.length === 2'));
   assert.ok(sidebar.includes('min-h-[38px]'));
 
   // Mobile drawer mirrors compact 2-row footer: utility strip + Hồ sơ / Đăng xuất action row
   const mobileNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
-  assert.ok(mobileNav.includes('drawerFooterUtilityRow'));
+  assert.ok(mobileNav.includes('drawerFooterUtilityBar'));
   assert.ok(mobileNav.includes('drawerFooterActionRow'));
   assert.ok(mobileNav.includes('<LanguageSwitcher variant="pill"'));
   assert.ok(mobileNav.includes('<ThemeSwitcherCard variant="pill" />'));
-  assert.ok(mobileNav.includes('drawerFooterIconBtn'));
+  assert.ok(mobileNav.includes('drawerFooterSoundBtn'));
   assert.ok(mobileNav.includes('drawerFooterProfileBtn'));
   assert.ok(mobileNav.includes('drawerFooterLogoutBtn'));
   assert.ok(!mobileNav.includes('>Ngôn ngữ</Text>'));
@@ -142,7 +142,7 @@ test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, gr
   assert.ok(hero.includes('seasonalTheme.holidayPillText'));
 
   const inbox = read('client/src/components/Inbox.jsx');
-  assert.ok(inbox.includes('md:w-[clamp(230px,34%,280px)]'));
+  assert.ok(inbox.includes('md:w-[clamp(260px,36%,310px)]'));
   assert.ok(inbox.includes('hidden sm:inline md:hidden xl:inline whitespace-nowrap'));
   assert.ok(inbox.includes('className="text-xs text-slate-500 font-medium truncate"'));
 });
