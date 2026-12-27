@@ -1637,7 +1637,7 @@ export default function CommandPalette({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="GiaSuTinHoc24h AI, trợ lý cá nhân và tìm kiếm nhanh"
+        aria-label={t('Trợ lý AI, trợ lý cá nhân và tìm kiếm nhanh', 'AI Assistant, personal assistant and quick search')}
         onClick={(e) => e.stopPropagation()}
         onPaste={handlePaste}
         onDragOver={handleDragOver}
@@ -1654,7 +1654,7 @@ export default function CommandPalette({
               <div className="flex items-center gap-2">
                 <DewSkillAiOrb size={28} />
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">GiaSuTinHoc24h AI</span>
+                  <span className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">{t('Trợ lý AI', 'AI Assistant')}</span>
                   <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#16A34A] text-white" aria-hidden="true">
                     <Check size={10} strokeWidth={3} />
                   </span>
@@ -1802,7 +1802,7 @@ export default function CommandPalette({
                 <DewSkillAiOrb size={38} />
                 <div className="min-w-0 text-left">
                   <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
-                    GiaSuTinHoc24h AI
+                    {t('Trợ lý AI', 'AI Assistant')}
                   </h2>
                   <p className="mt-0.5 text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
                     {language === 'en'

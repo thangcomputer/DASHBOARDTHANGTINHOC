@@ -1681,7 +1681,7 @@ export function QuickAiPopupModal({
                 <View style={styles.chatHeaderBrand}>
                   <DewSkillAiOrb size={24} />
                   <View style={styles.headerCenter}>
-                    <Text style={styles.headerTitle} numberOfLines={1}>GiaSuTinHoc24h AI</Text>
+                    <Text style={styles.headerTitle} numberOfLines={1}>{isEn ? 'AI Assistant' : 'Trợ lý AI'}</Text>
                     <View style={styles.verifiedBadge}>
                       <Check size={9} color="#FFFFFF" strokeWidth={3} />
                     </View>
@@ -1831,7 +1831,7 @@ export function QuickAiPopupModal({
                 <View style={styles.exploreBrandRow}>
                   <DewSkillAiOrb size={38} />
                   <View style={styles.exploreBrandCopy}>
-                    <Text style={styles.exploreBrandTitle}>GiaSuTinHoc24h AI</Text>
+                    <Text style={styles.exploreBrandTitle}>{isEn ? 'AI Assistant' : 'Trợ lý AI'}</Text>
                     <Text style={styles.exploreBrandSub} numberOfLines={1}>
                       {isEn ? 'Personal assistant · 30-day history' : 'Trợ lý cá nhân · lịch sử lưu 30 ngày'}
                     </Text>
