@@ -1546,7 +1546,11 @@ async function fulfillClassPurchase({ session, amount, grantedBy = 'sepay', io =
   const durationMonths = Math.max(1, Number(cls.durationMonths) || DEFAULT_COURSE_DURATION_MONTHS);
   const includesMeet = cls.includesMeet !== false;
   const activeCurrentExpiry = existingAccess?.accessLevel === 'full' ? existingAccess.expiresAt : null;
-  const expiresAt = computeCourseExpiry(activeCurrentExpiry, durationMonths, now);
+  const alreadyApplied = Boolean(session.sessionId)
+    && existingAccess?.lastPaymentSessionId === session.sessionId;
+  const expiresAt = alreadyApplied
+    ? existingAccess.expiresAt
+    : computeCourseExpiry(activeCurrentExpiry, durationMonths, now);
 
   await StudentDewskillClassAccess.findOneAndUpdate(
     { studentId: student._id, classId: cls._id },
@@ -1561,6 +1565,7 @@ async function fulfillClassPurchase({ session, amount, grantedBy = 'sepay', io =
         grantedBy,
         grantedAt: now,
         note: `Mở toàn bộ lớp ${durationMonths} tháng (gồm học Meet GV) sau chuyển khoản (${session.ref})`,
+        lastPaymentSessionId: session.sessionId || '',
       },
     },
     { upsert: true, new: true }

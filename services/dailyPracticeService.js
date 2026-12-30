@@ -2142,47 +2142,50 @@ async function fulfillDailyPracticeXpPurchase({ session, isSimulated = false }) 
   const pack = await resolveXpPack(session.plan);
   const xp = pack?.xp || 0;
   if (!session.studentId || xp <= 0) {
-    logger.warn(`[DAILY_PRACTICE] XP purchase missing student/pack: ${session.sessionId}`);
-    return { xp: 0 };
+    throw new Error(`Phiên mua XP thiếu học viên hoặc gói: ${session.sessionId}`);
   }
-  // Idempotent: chỉ cộng khi vừa chuyển pending→paid (caller đã claim). Dùng purchaseId null + plan.
+  // Ghi sổ trước khi cộng XP: ledger idempotent theo phiên nên lỗi thì chạy lại an toàn.
+  const paidAmt = Number(session.paidAmount || session.amount || 0);
+  if (paidAmt > 0) {
+    const { settlePayment } = require('./ledgerService');
+    await settlePayment({
+      student: { _id: session.studentId, branchId: session.branchId || null },
+      amount: paidAmt,
+      courseName: `Gói XP ${session.plan || ''}`.trim(),
+      source: 'daily_practice_xp',
+      sourceRef: session.sessionId,
+      ecosystem: 'dewskill',
+      businessLine: 'xp_pack',
+      isSimulated: Boolean(isSimulated || session.metadata?.simulated || session.source === 'dev_simulate'),
+      idempotencyKey: `payment:xp_pack:${session.sessionId}`,
+      actor: { id: isSimulated ? 'dev_simulate' : 'sepay', role: 'system' },
+      note: `Mua gói XP (${xp} XP)`,
+      metadata: {
+        sessionId: session.sessionId,
+        packId: String(session.plan || ''),
+        xp,
+        simulated: Boolean(isSimulated),
+      },
+      reqMeta: { branchId: session.branchId || null },
+    });
+  }
+  // Idempotent: purchaseId đánh dấu phiên đã cộng XP (tái dùng field).
   const claimed = await PaymentSession.findOneAndUpdate(
     { _id: session._id, kind: 'daily_practice_xp', purchaseId: null },
-    { $set: { purchaseId: session._id } }, // đánh dấu đã fulfill (tái dùng field)
+    { $set: { purchaseId: session._id } },
     { new: true },
   ).lean();
   if (!claimed) {
     const profile = await getProfile(session.studentId);
     return { xp: 0, already: true, profileXp: rules.clampXp(profile?.xpTotal) };
   }
-  const profile = await adjustProfileXp(session.studentId, xp, { source: 'purchase' });
-  const paidAmt = Number(session.paidAmount || session.amount || 0);
-  if (paidAmt > 0) {
-    try {
-      const { settlePayment } = require('./ledgerService');
-      await settlePayment({
-        student: { _id: session.studentId, branchId: session.branchId || null },
-        amount: paidAmt,
-        courseName: `Gói XP ${session.plan || ''}`.trim(),
-        source: 'daily_practice_xp',
-        sourceRef: session.sessionId,
-        ecosystem: 'dewskill',
-        businessLine: 'xp_pack',
-        isSimulated: Boolean(isSimulated || session.metadata?.simulated || session.source === 'dev_simulate'),
-        idempotencyKey: `payment:xp_pack:${session.sessionId}`,
-        actor: { id: isSimulated ? 'dev_simulate' : 'sepay', role: 'system' },
-        note: `Mua gói XP (${xp} XP)`,
-        metadata: {
-          sessionId: session.sessionId,
-          packId: String(session.plan || ''),
-          xp,
-          simulated: Boolean(isSimulated),
-        },
-        reqMeta: { branchId: session.branchId || null },
-      });
-    } catch (ledgerErr) {
-      logger.error('[DAILY_PRACTICE] settlePayment XP FAILED session=%s: %s', session.sessionId, ledgerErr.message);
-    }
+  let profile;
+  try {
+    profile = await adjustProfileXp(session.studentId, xp, { source: 'purchase' });
+  } catch (err) {
+    // Chưa cộng được XP: gỡ đánh dấu để lần gửi lại cộng tiếp
+    await PaymentSession.updateOne({ _id: session._id }, { $set: { purchaseId: null } });
+    throw err;
   }
   await DailyPracticeProfile.updateOne(
     { studentId: session.studentId, 'xpPurchases.sessionId': { $ne: String(session.sessionId || '') } },

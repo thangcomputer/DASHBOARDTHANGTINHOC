@@ -7,7 +7,6 @@ import {
   Clock, RefreshCw, XCircle
 } from 'lucide-react';
 import NavArrow from './ui/NavArrow';
-import { useData } from '../context/DataContext';
 import InvoiceTemplate from './InvoiceTemplate';
 import InvoicePreviewFrame from './InvoicePreviewFrame';
 import exportPDF, { printInvoice, captureAndSendZalo } from '../utils/exportPDF';
@@ -15,13 +14,11 @@ import { generateVietQRUrl } from './bankSelectUtils';
 import TransferPaymentDetails from './shared/TransferPaymentDetails';
 import TransferPaymentHeader from './shared/TransferPaymentHeader';
 import { useModal } from '../utils/Modal.jsx';
-import { useToast } from '../utils/useToast';
 import { isValidVNPhone } from '../utils/validators';
 import { toBranchId, branchOptionLabel } from '../utils/branchIds';
 import { getEffectiveCoursePrice, isCourseDiscountActive } from '../utils/coursePricing';
 
 const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
-const TOTAL = 5 * 60; // 5 phút = 300 giây
 
 function readReEnrollPhone(searchParams) {
   const fromUrl = String(searchParams.get('phone') || '').trim();
@@ -72,8 +69,8 @@ function ExpiredOverlay({ onBack }) {
         </div>
         <h3 className="text-xl font-black text-gray-900 mb-2">Phiên thanh toán hết hạn!</h3>
         <p className="text-gray-500 text-sm mb-6 leading-relaxed">
-          Mã QR đã hết hiệu lực sau 5 phút.<br />
-          Vui lòng quay lại và thử lại để nhận mã mới.
+          Nếu chưa chuyển khoản, hãy quay lại để nhận mã mới.<br />
+          Nếu đã chuyển khoản, đừng chuyển lại: tài khoản sẽ được mở khi tiền về, hoặc liên hệ trung tâm để kiểm tra.
         </p>
         <button
           onClick={onBack}
@@ -89,8 +86,6 @@ function ExpiredOverlay({ onBack }) {
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 const RegistrationForm = ({ onNavigate, initialData = {} }) => {
-  const { addStudent } = useData();
-  const toast = useToast();
   const [searchParams] = useSearchParams();
   const isReEnroll = searchParams.get('reEnroll') === '1'
     || (() => { try { return sessionStorage.getItem('cms_re_enroll_notice') === '1'; } catch { return false; } })();
@@ -103,15 +98,16 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
   const [centerBank, setCenterBank] = useState(null);
   const [bankLoading, setBankLoading] = useState(false);
 
-  // Countdown + Session + Polling
-  const [timeLeft, setTimeLeft] = useState(TOTAL);
+  // Phiên thanh toán do server tạo: { sessionId, ref, amount, courseName, expiresIn }
+  const [paySession, setPaySession] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
   const [expired, setExpired] = useState(false);
   const [pollStatus, setPollStatus] = useState('pending'); // pending | paid | expired
   const [pollSeconds, setPollSeconds] = useState(0);
 
   const countdownRef = useRef(null);
   const pollRef = useRef(null);
-  const sessionRef = useRef(null); // tránh tạo session 2 lần
 
   // Courses from DB
   const [dbCourses, setDbCourses] = useState([]);
@@ -185,17 +181,16 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
   }, []);
 
 
-  // Nội dung chuyển khoản: prefix chi nhánh + mã học viên
-  const studentCodeShort = formData.name.replace(/\s+/g, '').slice(0, 8).toUpperCase() || 'HV';
-  const branchPrefix = formData.branchCode ? `${formData.branchCode} ` : '';
-  const ckContent = `${branchPrefix}${studentCodeShort} Nop hoc phi`;
+  // Giá và nội dung chuyển khoản lấy từ phiên của server; trước khi có phiên thì hiện giá niêm yết
+  const payAmount = paySession?.amount || formData.effectivePrice || formData.price;
+  const paidCourseName = paySession?.courseName || formData.course;
 
-  // Fetch bank + tạo session khi vào step 2
+  // Fetch bank + theo dõi phiên khi vào step 2
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 2 || !paySession) return;
 
     // Reset state
-    setTimeLeft(TOTAL);
+    setTimeLeft(paySession.expiresIn);
     setExpired(false);
     setPollStatus('pending');
     setPollSeconds(0);
@@ -214,35 +209,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
       .catch(() => setCenterBank(null))
       .finally(() => setBankLoading(false));
 
-    // 2) Tạo payment session
-    if (!sessionRef.current) {
-      const payAmount = formData.effectivePrice || formData.price;
-      fetch(`${API}/api/webhooks/payment-session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ref: ckContent.toLowerCase(),
-          amount: payAmount,
-          studentName: formData.name,
-          courseName: formData.course,
-          courseId: formData.courseId,
-          branchId: formData.branchId,
-          branchCode: formData.branchCode,
-          studentId: initialData?.id || initialData?._id
-            || (() => { try { return sessionStorage.getItem('cms_re_enroll_student_id') || undefined; } catch { return undefined; } })()
-            || undefined,
-        }),
-      })
-        .then(r => r.json())
-        .then(res => {
-          if (res.success) {
-            sessionRef.current = res.sessionId;
-          }
-        })
-        .catch(console.error);
-    }
-
-    // 3) Đồng hồ đếm ngược
+    // 2) Đồng hồ đếm ngược
     countdownRef.current = setInterval(() => {
       setTimeLeft(t => {
         if (t <= 1) {
@@ -256,12 +223,10 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
       });
     }, 1000);
 
-    // 4) Polling mỗi 3 giây
+    // 3) Polling mỗi 3 giây
     pollRef.current = setInterval(() => {
-      const sid = sessionRef.current;
-      if (!sid) return;
       setPollSeconds(s => s + 3);
-      fetch(`${API}/api/webhooks/payment-session/${sid}`)
+      fetch(`${API}/api/webhooks/registration-session/${paySession.sessionId}`)
         .then(r => r.json())
         .then(res => {
           if (res.status === 'paid') {
@@ -273,18 +238,6 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
               sessionStorage.removeItem('cms_re_enroll_phone');
               sessionStorage.removeItem('cms_re_enroll_student_id');
             } catch { /* ignore */ }
-            const studentPayload = {
-              name: formData.name,
-              age: parseInt(formData.age) || 0,
-              phone: formData.zalo,
-              zalo: formData.zalo,
-              course: formData.course,
-              price: formData.effectivePrice || formData.price,
-              branchId: formData.branchId || undefined,
-              branchCode: formData.branchCode || '',
-              paid: true,
-            };
-
             const handleSuccess = () => {
               showModal({
                 title: 'Hóa đơn đăng ký học',
@@ -293,8 +246,8 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     <InvoicePreviewFrame
                       data={{
                         studentName: formData.name,
-                        courseName: formData.course,
-                        tuitionFee: formData.effectivePrice || formData.price,
+                        courseName: paidCourseName,
+                        tuitionFee: payAmount,
                         date: new Date(),
                         isPaid: true,
                       }}
@@ -330,7 +283,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                           zalo: formData.zalo,
                           phone: formData.zalo,
                           studentName: formData.name,
-                          courseName: formData.course,
+                          courseName: paidCourseName,
                         })}
                         className="w-full py-3.5 bg-[#0068FF] text-white font-bold rounded-xl shadow-lg hover:bg-[#0054d1] transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                       >
@@ -344,22 +297,9 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
               });
             };
 
-            const existingStudentId = initialData?.id || initialData?._id
-              || (() => { try { return sessionStorage.getItem('cms_re_enroll_student_id'); } catch { return null; } })();
-
-            if (existingStudentId) {
-              handleSuccess();
-              setTimeout(() => setStep(3), 500);
-            } else {
-              addStudent(studentPayload)
-                .then(() => {
-                  handleSuccess();
-                  setTimeout(() => setStep(3), 500);
-                })
-                .catch((err) => {
-                  toast.error('Đã thanh toán nhưng đăng ký học viên thất bại: ' + (err.message || ''));
-                });
-            }
+            // Webhook đã tạo tài khoản và mở khóa học phía server
+            handleSuccess();
+            setTimeout(() => setStep(3), 500);
           } else if (res.status === 'expired') {
             clearInterval(countdownRef.current);
             clearInterval(pollRef.current);
@@ -380,7 +320,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
   const handleBack = () => {
     clearInterval(countdownRef.current);
     clearInterval(pollRef.current);
-    sessionRef.current = null;
+    setPaySession(null);
     setExpired(false);
     setStep(1);
   };
@@ -410,7 +350,8 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
 
   const { showModal, closeModal } = useModal();
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    if (creating) return;
     if (!formData.name.trim()) {
       showModal({ title: 'Thiếu thông tin', content: 'Vui lòng nhập họ tên học viên!', type: 'warning' });
       return;
@@ -427,8 +368,32 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
       showModal({ title: 'Thiếu thông tin', content: 'Vui lòng chọn chi nhánh / cơ sở đăng ký học!', type: 'warning' });
       return;
     }
-    sessionRef.current = null; // reset để tạo session mới
-    setStep(2);
+    setCreating(true);
+    try {
+      const r = await fetch(`${API}/api/webhooks/registration-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          age: formData.age,
+          gender: formData.gender,
+          phone: formData.zalo,
+          courseId: formData.courseId,
+          branchId: toBranchId(formData.branchId),
+        }),
+      });
+      const res = await r.json().catch(() => null);
+      if (!res?.success) {
+        showModal({ title: 'Chưa thể thanh toán', content: res?.message || 'Không tạo được phiên thanh toán. Vui lòng thử lại.', type: 'warning' });
+        return;
+      }
+      setPaySession(res);
+      setStep(2);
+    } catch {
+      showModal({ title: 'Lỗi kết nối', content: 'Không kết nối được máy chủ. Vui lòng thử lại.', type: 'warning' });
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleExportPDF = async () => {
@@ -438,15 +403,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
     setExporting(false);
   };
 
-  // QR dùng effectivePrice (giá sau giảm)
-  const qrUrl = centerBank
-    ? generateVietQRUrl(centerBank.bankCode, centerBank.accountNumber, formData.effectivePrice || formData.price, ckContent, centerBank.accountName)
+  const qrUrl = centerBank && paySession
+    ? generateVietQRUrl(centerBank.bankCode, centerBank.accountNumber, paySession.amount, paySession.ref, centerBank.accountName)
     : null;
 
   const invoiceData = {
     studentName: formData.name || 'HỌC VIÊN',
-    courseName: formData.course,
-    tuitionFee: formData.effectivePrice || formData.price, // luôn dùng giá thực tế
+    courseName: paidCourseName,
+    tuitionFee: payAmount,
     date: new Date(),
     receiverName: 'Hồ Thị Nga',
     isPaid: step === 3,
@@ -506,7 +470,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     <User size={14} /> Họ và tên học viên
                   </label>
                   <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Nguyễn văn a"
-                    className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none  font-semibold text-gray-800 placeholder:font-normal placeholder:text-gray-400 placeholder: transition-all" />
+                    className="w-full p-3.5 bg-white border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none  font-semibold text-gray-800 placeholder:font-normal placeholder:text-gray-400 placeholder: transition-all" />
                 </div>
 
                 <div>
@@ -540,14 +504,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   <div>
                     <label className="text-sm font-semibold text-gray-700 mb-1.5 block">Tuổi</label>
                     <input type="number" name="age" value={formData.age} onChange={handleChange} placeholder="20" min="10" max="80"
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
+                      className="w-full p-3.5 bg-white border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-1.5">
                       <Phone size={14} /> Số Zalo
                     </label>
                     <input type="text" name="zalo" value={formData.zalo} onChange={handleChange} placeholder="093xxxxxxx"
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
+                      className="w-full p-3.5 bg-white border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
                   </div>
                 </div>
 
@@ -638,9 +602,9 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   </div>
                 )}
 
-                <button onClick={handleNext} disabled={!formData.course || coursesLoading}
+                <button onClick={handleNext} disabled={!formData.course || coursesLoading || creating}
                   className="w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5">
-                  Tiếp tục thanh toán
+                  {creating ? 'Đang tạo mã thanh toán...' : 'Tiếp tục thanh toán'}
                   <NavArrow size={20} className="text-white" />
                 </button>
                 <p className="text-center text-xs text-slate-500 leading-relaxed">
@@ -676,14 +640,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   </button>
 
                   {/* Countdown */}
-                  {!expired && <Countdown seconds={timeLeft} total={TOTAL} />}
+                  {!expired && <Countdown seconds={timeLeft} total={paySession?.expiresIn || 1} />}
                 </div>
 
                 <TransferPaymentHeader title="Thanh toán học phí" />
 
                 <TransferPaymentDetails
-                  courseName={formData.course}
-                  amount={formData.effectivePrice || formData.price}
+                  courseName={paidCourseName}
+                  amount={payAmount}
                   qrUrl={qrUrl}
                   bankName={centerBank?.bankName || centerBank?.bankCode}
                   accountNumber={centerBank?.accountNumber}
@@ -717,11 +681,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                 <div>
                   <h2 className="text-2xl font-bold text-gray-800">Đăng ký thành công!</h2>
                   <p className="text-gray-500 mt-2">Thông tin của <span className="font-semibold text-gray-700">{formData.name}</span> đã được lưu vào hệ thống.</p>
+                  <p className="mt-2 text-sm text-gray-600">
+                    Đăng nhập bằng số điện thoại <span className="font-semibold">{formData.zalo}</span>. Nếu là học viên mới, mật khẩu lần đầu chính là số điện thoại này.
+                  </p>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-5 text-left space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-gray-500">Học viên:</span><span className="font-bold">{formData.name}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Khóa học:</span><span className="font-semibold text-blue-700">{formData.course}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Học phí:</span><span className="font-bold text-emerald-700">{(formData.effectivePrice || formData.price).toLocaleString('vi-VN')} VNĐ</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Khóa học:</span><span className="font-semibold text-blue-700">{paidCourseName}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Học phí:</span><span className="font-bold text-emerald-700">{payAmount.toLocaleString('vi-VN')} VNĐ</span></div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Trạng thái:</span>
                     <span className="font-bold text-green-600 flex items-center gap-1"><CheckCircle size={14} />  Đã thanh toán</span>
@@ -754,7 +721,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   <button onClick={() => {
                     const first = dbCourses[0];
                     setStep(1);
-                    sessionRef.current = null;
+                    setPaySession(null);
                     setFormData({
                       name: '', age: '', zalo: '',
                       course: first?.name || '',

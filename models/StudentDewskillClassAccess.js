@@ -49,6 +49,11 @@ const studentDewskillClassAccessSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    /** Phiên thanh toán gần nhất đã cộng hạn - SePay gửi lại thì không cộng lần hai. */
+    lastPaymentSessionId: {
+      type: String,
+      default: '',
+    },
     grantedAt: {
       type: Date,
       default: Date.now,

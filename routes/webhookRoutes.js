@@ -5,6 +5,8 @@
  * GET  /api/webhooks/payment-status/:id - Polling kiểm tra HV đã thanh toán
  * POST /api/webhooks/payment-session    - Tạo session thanh toán tạm (đăng ký mới)
  * GET  /api/webhooks/payment-session/:id - Kiểm tra session
+ * POST /api/webhooks/registration-session     - Đăng ký công khai (không cần đăng nhập)
+ * GET  /api/webhooks/registration-session/:id - Trạng thái phiên đăng ký công khai
  */
 
 const express = require('express');
@@ -22,6 +24,10 @@ const PaymentSession = require('../models/PaymentSession');
 const logger = require('../config/logger');
 const { emitFinanceEvent } = require('../utils/realtimeEmit');
 const { verifySepayRequest } = require('../services/sepayWebhookAuth');
+const { effectiveCoursePrice } = require('../utils/coursePricing');
+const { amountsMatch } = require('../utils/sepayMatch');
+const { sensitiveFlowLimiter } = require('../middleware/authRateLimit');
+const registrationPayment = require('../services/registrationPaymentService');
 
 // ── SePay Webhook verification ────────────────────────────────────────────────
 // SePay hỗ trợ 2 kiểu chứng thực:
@@ -72,6 +78,22 @@ function verifySepaySignature(req, res, next) {
 }
 
 const SESSION_TTL_MS = 15 * 60 * 1000; // 15 phút
+/** Nội dung CK do admin nhập phải đủ dài để không khớp nhầm giao dịch của người khác. */
+const MIN_SESSION_REF_LENGTH = 8;
+/** Thời gian một request giữ quyền xử lý giao dịch SePay; quá hạn (process chết) thì lần gửi lại được chạy tiếp. */
+const SEPAY_LEASE_MS = 60 * 1000;
+
+/** Sinh nội dung CK duy nhất phía server: "<mã HV> HOC PHI <5 số>". */
+async function generateTuitionRef(student) {
+  const code = String(student.studentCode || `HV${String(student._id).slice(-6)}`)
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase();
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const candidate = `${code} HOC PHI ${crypto.randomInt(10000, 100000)}`;
+    if (!(await PaymentSession.exists({ ref: candidate, status: 'pending' }))) return candidate;
+  }
+  throw new Error('Không tạo được nội dung chuyển khoản duy nhất');
+}
 
 // ── POST /api/webhooks/payment-session & /api/webhooks/create-session ──
 const handleCreateSession = async (req, res) => {
@@ -81,7 +103,11 @@ const handleCreateSession = async (req, res) => {
       branchCode, studentId, kind, teacherId, totalSessions, teacherAlert,
     } = req.body;
     const sessionKind = String(kind || 'tuition');
-    if (req.user?.role === 'student') {
+    const isStudent = req.user?.role === 'student';
+    if (!isStudent && !['admin', 'staff'].includes(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền tạo phiên thanh toán' });
+    }
+    if (isStudent) {
       if (sessionKind === 'admin_enrollment') {
         return res.status(403).json({ success: false, message: 'Học viên không thể tạo phiên admin_enrollment' });
       }
@@ -109,8 +135,8 @@ const handleCreateSession = async (req, res) => {
     let finalRef = sessionKind === 'admin_enrollment'
       ? ''
       : String(ref || content || '').toLowerCase().trim();
-    if (sessionKind !== 'admin_enrollment' && !finalRef) {
-      return res.status(400).json({ success: false, message: 'Thiếu nội dung chuyển khoản (ref/content)' });
+    if (sessionKind !== 'admin_enrollment' && !isStudent && finalRef.length < MIN_SESSION_REF_LENGTH) {
+      return res.status(400).json({ success: false, message: 'Nội dung chuyển khoản (ref/content) thiếu hoặc quá ngắn' });
     }
     if (sessionKind === 'admin_enrollment' && (!studentId || !courseId || !(Number(amount) > 0))) {
       return res.status(400).json({ success: false, message: 'Thiếu thông tin học viên, khóa học hoặc học phí' });
@@ -129,8 +155,30 @@ const handleCreateSession = async (req, res) => {
         message: 'Loại thanh toán này phải tạo qua endpoint checkout riêng',
       });
     }
+    if (isStudent) {
+      // Học viên chỉ được chọn khóa: giá, tên khóa và nội dung CK đều do server quyết định.
+      if (!mongoose.Types.ObjectId.isValid(courseId)) {
+        return res.status(400).json({ success: false, message: 'Thiếu hoặc sai mã khóa học' });
+      }
+      const Course = require('../models/Course');
+      const [student, course] = await Promise.all([
+        Student.findById(studentId).select('name studentCode branchId branchCode').lean(),
+        Course.findOne({ _id: courseId, status: 'published', deletedAt: null })
+          .select('name price discountPercent discountStartsAt discountEndsAt')
+          .lean(),
+      ]);
+      if (!student || !course) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy học viên hoặc khóa học' });
+      }
+      amount = effectiveCoursePrice(course);
+      courseName = course.name;
+      studentName = student.name;
+      resolvedBranchId = student.branchId || null;
+      resolvedBranchCode = student.branchCode || '';
+      finalRef = await generateTuitionRef(student);
+    }
     const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       return res.status(400).json({ success: false, message: 'Số tiền thanh toán không hợp lệ' });
     }
     if (sessionKind === 'admin_enrollment') {
@@ -143,21 +191,7 @@ const handleCreateSession = async (req, res) => {
       if (!student || !course) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy học viên hoặc khóa học' });
       }
-      const readableStudentCode = String(student.studentCode || `HV${String(student._id).slice(-6)}`)
-        .replace(/[^a-zA-Z0-9]/g, '')
-        .toUpperCase();
-      for (let attempt = 0; attempt < 10; attempt += 1) {
-        const suffix = String(crypto.randomInt(10000, 100000));
-        const candidate = `${readableStudentCode} HOC PHI ${suffix}`;
-        const existing = await PaymentSession.exists({ ref: candidate, status: 'pending' });
-        if (!existing) {
-          finalRef = candidate;
-          break;
-        }
-      }
-      if (!finalRef) {
-        throw new Error('Không tạo được nội dung chuyển khoản duy nhất');
-      }
+      finalRef = await generateTuitionRef(student);
       if (!canAccessBranch(req, student.branchId)) {
         return res.status(403).json({ success: false, message: 'Không có quyền thao tác học viên chi nhánh khác' });
       }
@@ -181,7 +215,7 @@ const handleCreateSession = async (req, res) => {
     await PaymentSession.create({
       sessionId,
       ref: finalRef,
-      amount: Number(amount) || 0,
+      amount: parsedAmount,
       status: 'pending',
       studentName: studentName || '',
       courseName: courseName || '',
@@ -200,6 +234,7 @@ const handleCreateSession = async (req, res) => {
       success: true,
       sessionId,
       ref: finalRef,
+      amount: parsedAmount,
       expiresIn: SESSION_TTL_MS / 1000,
     });
   } catch (err) {
@@ -228,6 +263,37 @@ router.post(
   policyShadowFinance('wh_payment_session'),
   handleCreateSession,
 );
+
+// ── Đăng ký công khai (/dangkykhoahoc) ── khách chưa có tài khoản nên không qua authMiddleware
+router.post('/registration-session', sensitiveFlowLimiter, async (req, res) => {
+  try {
+    const session = await registrationPayment.createRegistrationSession(req.body || {});
+    return res.status(201).json({
+      success: true,
+      sessionId: session.sessionId,
+      ref: session.ref,
+      amount: session.amount,
+      courseName: session.courseName,
+      expiresIn: SESSION_TTL_MS / 1000,
+    });
+  } catch (err) {
+    if (err.expose) {
+      return res.status(err.status).json({ success: false, ...(err.code ? { code: err.code } : {}), message: err.message });
+    }
+    logger.error('[REGISTRATION SESSION ERROR]', err);
+    return res.status(500).json({ success: false, message: 'Không tạo được phiên thanh toán. Vui lòng thử lại.' });
+  }
+});
+
+router.get('/registration-session/:id', async (req, res) => {
+  try {
+    const result = await registrationPayment.getRegistrationStatus(req.params.id, SESSION_TTL_MS);
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('[REGISTRATION STATUS ERROR]', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi kiểm tra phiên' });
+  }
+});
 
 router.post('/cancel-session', authMiddleware, branchFilter, checkPermission(PERMISSIONS.MANAGE_STUDENTS), policyShadowFinance('wh_payment_session'), async (req, res) => {
   try {
@@ -371,10 +437,13 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
     }
 
     // Idempotency theo mã giao dịch cổng
-    if (gatewayTxnId) {
+    let linkedSessionId = '';
+    {
+      const leaseUntil = new Date(Date.now() + SEPAY_LEASE_MS);
       try {
         await SepayWebhookEvent.create({
           gatewayTxnId,
+          leaseUntil,
           amount,
           content: content.slice(0, 500),
           rawSummary: JSON.stringify({
@@ -394,6 +463,23 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
               matchedRef: existing.matchedRef || '',
             });
           }
+          const leased = await SepayWebhookEvent.findOneAndUpdate(
+            {
+              gatewayTxnId,
+              matched: { $ne: true },
+              $or: [{ leaseUntil: null }, { leaseUntil: { $lte: new Date() } }],
+            },
+            { $set: { leaseUntil } },
+            { returnDocument: 'after' },
+          );
+          if (!leased) {
+            return res.status(503).json({
+              success: false,
+              code: 'SEPAY_IN_PROGRESS',
+              message: 'Giao dịch đang được xử lý, vui lòng gửi lại sau',
+            });
+          }
+          linkedSessionId = String(leased.sessionId || '');
           logger.warn(`[SEPAY] Duplicate gatewayTxnId chưa matched - rematch: ${gatewayTxnId}`);
         } else {
           throw dupErr;
@@ -403,23 +489,53 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
 
     let matched = false;
     let matchedRef = '';
+    /** Đã khớp giao dịch nhưng xử lý lỗi → trả 500 để SePay gửi lại, không báo thành công. */
+    let processingError = null;
 
     // ── 1. Payment sessions: khớp ref + số tiền ───────────────────────────────
-    const pendingSessions = await PaymentSession.find({ status: 'pending' }).limit(200);
     let pendingSession = null;
+    let claimFilter = null;
+    if (linkedSessionId) {
+      // Gửi lại: dùng đúng phiên lần trước, kể cả khi phiên đã quá 15 phút hoặc process chết giữa chừng
+      claimFilter = {
+        sessionId: linkedSessionId,
+        $or: [{ status: { $in: ['pending', 'expired'] } }, { gatewayTxnId }],
+      };
+      pendingSession = await PaymentSession.findOne(claimFilter);
+    }
+    let pendingSessions = [];
+    if (!pendingSession) {
+      // Phiên đăng ký công khai tra đúng theo mã, tách khỏi lượt quét chung để khách tạo nhiều phiên
+      // không đẩy phiên của học viên khác ra ngoài giới hạn 200.
+      const registrationRefs = registrationPayment.extractRegistrationRefs(content);
+      if (registrationRefs.length) {
+        pendingSessions = await PaymentSession.find({ status: 'pending', ref: { $in: registrationRefs } }).limit(20);
+      }
+      if (!pendingSessions.length) {
+        pendingSessions = await PaymentSession.find({ status: 'pending', registration: null }).limit(200);
+      }
+    }
     for (const sess of pendingSessions) {
       const ref = String(sess.ref || '').toLowerCase();
       if (!ref || !content.includes(ref)) continue;
-      if (sess.amount > 0 && Math.abs(Number(sess.amount) - amount) > 1) continue;
+      // Fail-closed: phiên không có số tiền hợp lệ không được khớp với giao dịch bất kỳ
+      if (!amountsMatch(sess.amount, amount)) continue;
       pendingSession = sess;
+      claimFilter = { _id: sess._id, status: 'pending' };
       break;
     }
 
     if (pendingSession) {
+      // Ghi liên kết trước khi nhận phiên để lần gửi lại luôn tìm được phiên này
+      await SepayWebhookEvent.updateOne(
+        { gatewayTxnId },
+        { $set: { sessionId: pendingSession.sessionId } },
+      );
       const claimed = await PaymentSession.findOneAndUpdate(
-        { _id: pendingSession._id, status: 'pending' },
+        claimFilter,
         {
           $set: {
+            gatewayTxnId,
             status: String(pendingSession.kind || '') === 'admin_enrollment' ? 'processing' : 'paid',
             paidAmount: amount,
           },
@@ -557,40 +673,49 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
             );
           } else {
             let linkedEnrollmentId = '';
-            // Update student BEFORE settlePayment để gắn đúng enrollmentId, tránh double-count khi heal orphans
-            if (claimed.studentId) {
-              try {
-                const Student = require('../models/Student');
-                const Course = require('../models/Course');
-                const { applyReEnrollmentAfterPayment } = require('../services/enrollmentService');
+            // Update student BEFORE settlePayment để gắn đúng enrollmentId, tránh double-count khi heal orphans.
+            // Lỗi ở đây phải ném ra: không ghi sổ khi khóa học chưa mở.
+            if (claimed.studentId || claimed.registration) {
+              const Course = require('../models/Course');
+              const { applyReEnrollmentAfterPayment } = require('../services/enrollmentService');
 
+              const studentDoc = claimed.studentId
+                ? await Student.findById(claimed.studentId)
+                : await registrationPayment.resolveRegistrationStudent(claimed);
+              if (!studentDoc) throw new Error(`Không tìm thấy học viên ${claimed.studentId}`);
+
+              // Gửi lại sau khi đã mở khóa học: dùng lại enrollment của phiên, không tạo trùng
+              let savedEnr = (studentDoc.enrollments || [])
+                .find((e) => e?.paymentSessionId && e.paymentSessionId === claimed.sessionId);
+              if (!savedEnr) {
                 let totalSessions = 12;
                 if (claimed.courseId) {
                   const courseDoc = await Course.findById(claimed.courseId).select('totalSessions').lean();
                   if (Number(courseDoc?.totalSessions) > 0) totalSessions = Number(courseDoc.totalSessions);
                 }
-
-                const studentDoc = await Student.findById(claimed.studentId);
-                if (studentDoc) {
-                  await applyReEnrollmentAfterPayment(studentDoc, {
-                    courseName: claimed.courseName || '',
-                    courseId: claimed.courseId || null,
-                    branchId: claimed.branchId || null,
-                    branchCode: claimed.branchCode || '',
-                    amount,
-                    totalSessions,
-                    learningMode: 'OFFLINE',
-                  });
-                  studentDoc.paidNote = String(body.content || '').slice(0, 300);
-                  await studentDoc.save({ validateModifiedOnly: true });
-                  const savedEnr = Array.isArray(studentDoc.enrollments)
-                    ? studentDoc.enrollments[studentDoc.enrollments.length - 1]
-                    : null;
-                  if (savedEnr?._id) linkedEnrollmentId = String(savedEnr._id);
-                  logger.info(`[SEPAY] Re-enrolled student ${claimed.studentId} with fresh enrollment (${totalSessions} buổi, enr=${linkedEnrollmentId})`);
+                await applyReEnrollmentAfterPayment(studentDoc, {
+                  courseName: claimed.courseName || '',
+                  courseId: claimed.courseId || null,
+                  branchId: claimed.branchId || null,
+                  branchCode: claimed.branchCode || '',
+                  amount,
+                  totalSessions,
+                  learningMode: 'OFFLINE',
+                  paymentSessionId: claimed.sessionId,
+                });
+                studentDoc.paidNote = String(body.content || '').slice(0, 300);
+                const isNewStudent = studentDoc.isNew;
+                await studentDoc.save({ validateModifiedOnly: true });
+                savedEnr = studentDoc.enrollments[studentDoc.enrollments.length - 1];
+                if (isNewStudent) {
+                  await registrationPayment.announceNewStudent(req.app.get('io'), studentDoc, claimed.registration.phone);
                 }
-              } catch (stuErr) {
-                logger.error(`[SEPAY] Failed to update student ${claimed.studentId} from session: %s`, stuErr.message);
+                logger.info(`[SEPAY] Re-enrolled student ${studentDoc._id} with fresh enrollment (${totalSessions} buổi)`);
+              }
+              if (savedEnr?._id) linkedEnrollmentId = String(savedEnr._id);
+              if (!claimed.studentId) {
+                claimed.studentId = studentDoc._id;
+                await PaymentSession.updateOne({ _id: claimed._id }, { $set: { studentId: studentDoc._id } });
               }
             }
 
@@ -632,7 +757,10 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
             }
           } // end else tuition session
         } catch (ledgerErr) {
-          logger.error('[SEPAY] session ledger FAILED - rollback session: %s', ledgerErr.message);
+          processingError = ledgerErr;
+          matched = false;
+          matchedRef = '';
+          logger.error('[SEPAY] session processing FAILED - rollback session: %s', ledgerErr.message);
           try {
             await PaymentSession.findByIdAndUpdate(claimed._id, {
               $set: { status: 'pending' },
@@ -646,7 +774,7 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
     }
 
     // ── 2. Học viên hiện có: studentCode OR legacyStudentCodes - FAIL CLOSED nếu >1 ─
-    if (!matched) {
+    if (!matched && !processingError) {
       const {
         extractStudentCodeCandidates,
         selectUnpaidStudentCandidates,
@@ -745,6 +873,7 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
               logger.info(`[SEPAY] Code-match re-enrolled ${s._id} with fresh enrollment (${totalSessions} buổi)`);
             }
           } catch (reEnrErr) {
+            processingError = reEnrErr;
             logger.error('[SEPAY] code-match re-enroll failed: %s', reEnrErr.message);
           }
         } else {
@@ -818,6 +947,7 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
               reqMeta: { ip: req.ip, userAgent: 'sepay-webhook', branchId: updated.branchId },
             });
           } catch (ledgerErr) {
+            processingError = ledgerErr;
             logger.error('[SEPAY] ledger settle FAILED - rollback paid: %s', ledgerErr.message);
             try {
               if (needsFreshEnrollment) {
@@ -882,11 +1012,18 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
       }
     }
 
-    if (gatewayTxnId && matched) {
-      await SepayWebhookEvent.updateOne(
-        { gatewayTxnId },
-        { $set: { matched: true, matchedRef } }
-      );
+    await SepayWebhookEvent.updateOne(
+      { gatewayTxnId },
+      { $set: matched ? { matched: true, matchedRef, leaseUntil: null } : { leaseUntil: null } },
+    );
+
+    if (processingError) {
+      logger.error({ gatewayTxnId, amount, err: processingError.message }, '[SEPAY] Đã nhận tiền nhưng xử lý thất bại - chờ SePay gửi lại');
+      return res.status(500).json({
+        success: false,
+        code: 'SEPAY_PROCESSING_FAILED',
+        message: 'Xử lý giao dịch thất bại, vui lòng gửi lại',
+      });
     }
 
     if (!matched) {

@@ -138,6 +138,36 @@ async function fulfillVideoCoursePurchase({ session, amount, io }) {
     return existingById || await VideoCoursePurchase.findOne({ studentId: sid, courseId, status: 'paid' }).lean();
   }
 
+  // Ghi sổ trước khi kích hoạt: ledger idempotent theo phiên nên lỗi thì SePay gửi lại vẫn an toàn.
+  const settleAmount = Number(amount || session.amount || 0);
+  if (settleAmount > 0) {
+    const label = String(existingById?.courseTitle || session.courseName || courseObj?.title || 'Khóa video').trim();
+    const ref = String(existingById?.ref || session.ref || '').trim();
+    await settlePayment({
+      student: {
+        _id: sid || existingById?.studentId || null,
+        branchId: session.branchId || existingById?.branchId || null,
+      },
+      amount: settleAmount,
+      courseName: label,
+      source: 'video_course',
+      sourceRef: ref || session.sessionId,
+      ecosystem: 'dewskill',
+      businessLine: 'video_course',
+      isSimulated: Boolean(session.metadata?.simulated || session.source === 'dev_simulate'),
+      idempotencyKey: `payment:video_course:${session.sessionId}`,
+      actor: { id: 'sepay', role: 'system' },
+      note: `Mua khóa video: ${label}`,
+      metadata: {
+        sessionId: session.sessionId,
+        purchaseId: String(session.purchaseId || ''),
+        courseId,
+        ref,
+      },
+      reqMeta: { branchId: session.branchId || existingById?.branchId || null },
+    });
+  }
+
   let purchase = null;
   if (session.purchaseId) {
     purchase = await VideoCoursePurchase.findOneAndUpdate(
@@ -203,35 +233,6 @@ async function fulfillVideoCoursePurchase({ session, amount, io }) {
   const orderLabel = String(title || 'Khóa video').trim();
   const amountText = paidAmount.toLocaleString('vi-VN');
   const courseIdForLink = String(purchase?.courseId || '');
-  if (paidAmount > 0) {
-    try {
-      await settlePayment({
-        student: {
-          _id: sid || purchase?.studentId || null,
-          branchId: session.branchId || purchase?.branchId || null,
-        },
-        amount: paidAmount,
-        courseName: orderLabel,
-        source: 'video_course',
-        sourceRef: orderRef || session.sessionId,
-        ecosystem: 'dewskill',
-        businessLine: 'video_course',
-        isSimulated: Boolean(session.metadata?.simulated || session.source === 'dev_simulate'),
-        idempotencyKey: `payment:video_course:${session.sessionId}`,
-        actor: { id: 'sepay', role: 'system' },
-        note: `Mua khóa video: ${orderLabel}`,
-        metadata: {
-          sessionId: session.sessionId,
-          purchaseId: String(purchase?._id || ''),
-          courseId: courseIdForLink,
-          ref: orderRef,
-        },
-        reqMeta: { branchId: session.branchId || purchase?.branchId || null },
-      });
-    } catch (ledgerErr) {
-      logger.error('[VIDEO-COURSE] settlePayment FAILED session=%s: %s', session.sessionId, ledgerErr.message);
-    }
-  }
   try {
     if (io && studentId) {
       await NotificationService.send(io, {

@@ -240,6 +240,7 @@ async function applyRenewal(studentId, plan, { source, code = '', paymentSession
           'subscription.expiresAt': newExpiresAt,
           'subscription.activatedAt': now,
           'subscription.remindedFor': [],
+          ...(paymentSessionId ? { 'subscription.lastPaymentSessionId': paymentSessionId } : {}),
         },
       },
       { returnDocument: 'after' },
@@ -664,8 +665,12 @@ async function fulfillSubscriptionPayment({ session, amount }) {
   }
   const already = await SubscriptionLog.findOne({ paymentSessionId: session.sessionId }).lean();
   if (already) return { studentId: String(session.studentId), plan: session.plan, duplicated: true };
-  const student = await Student.findById(session.studentId).select('name branchId').lean();
+  const student = await Student.findById(session.studentId).select('name branchId subscription').lean();
   if (!student) throw new Error(`Không tìm thấy học viên ${session.studentId}`);
+  // Đã cộng hạn nhưng lần trước lỗi khi ghi log: không cộng lần hai
+  if (session.sessionId && student.subscription?.lastPaymentSessionId === session.sessionId) {
+    return { studentId: String(session.studentId), plan: session.plan, duplicated: true };
+  }
   await settlePayment({
     student: { _id: student._id, branchId: session.branchId || student.branchId || null },
     amount,
