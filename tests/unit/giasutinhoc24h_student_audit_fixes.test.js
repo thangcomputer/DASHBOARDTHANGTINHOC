@@ -85,7 +85,7 @@ test('GiaSuTinHoc24h catalog featured banner avoids support lock loop and checko
 
 test('StudentOverviewTab, ExamRoom, AccessGate & StudentDashboard handle GiaSuTinHoc24h state cleanly', () => {
   const overview = read('client/src/components/student/StudentOverviewTab.jsx');
-  assert.ok(overview.includes('const practiceLocked = portalSub?.state === \'expired\' && !freePortalAccount;'));
+  assert.ok(!overview.includes('practiceLocked'), 'thẻ Học tiếp hiện cho mọi học viên');
   assert.ok(overview.includes('const canOpenScheduleTab = meetScheduleEmptyMode === \'default\' && (!freePortalAccount || meetAccess);'));
 
   const exam = read('client/src/components/StudentExamRoom.jsx');

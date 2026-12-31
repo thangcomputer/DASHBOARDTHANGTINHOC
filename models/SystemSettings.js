@@ -49,9 +49,15 @@ const systemSettingsSchema = new mongoose.Schema({
   popupImageUrl: { type: String, default: '' },
   popupTargetRole: {
     type: String,
-    enum: ['all', 'student', 'teacher', 'staff'],
+    enum: ['all', 'student', 'student_free', 'student_dewskill', 'student_center', 'teacher', 'staff'],
     default: 'all',
   },
+  popupStartAt: { type: Date, default: null }, // null = không giới hạn
+  popupEndAt: { type: Date, default: null },
+  popupLinkUrl: { type: String, default: '' },
+  popupLinkLabel: { type: String, default: '' },
+  popupPlatform: { type: String, enum: ['all', 'web', 'app'], default: 'all' },
+  popupPurpose: { type: String, enum: ['info', 'sale'], default: 'info' }, // sale: không gửi xuống app
 
   // ── Cài đặt Web & Mobile Branding (Logo, Favicon, Loading) ─────────────────
   logoUrl: { type: String, default: '' },                 // Logo Web App - Trung tâm

@@ -34,6 +34,8 @@ import {
   StudentLazyProfileTab,
   StudentLazyOverviewTab,
 } from './student/StudentLazyTabShell';
+import MilestoneRatingCard from './student/MilestoneRatingCard';
+import { isMilestoneSnoozed, snoozeMilestone } from '../utils/milestoneSnooze';
 
 function ExpiredPackageBanner() {
   const ctx = useStudentSubscription();
@@ -541,6 +543,8 @@ const StudentDashboard = () => {
   }, [viewStudent, mySchedules, displayGrades]);
 
   const [activeMilestone, setActiveMilestone] = useState(null);
+  // Mốc đang chờ đánh giá: hiện thẻ nhỏ ở Tổng quan, chỉ mở bảng khi học viên bấm.
+  const [pendingMilestone, setPendingMilestone] = useState(null);
   const [serverMilestoneEvals, setServerMilestoneEvals] = useState([]);
   const [milestoneEvalsReady, setMilestoneEvalsReady] = useState(false);
   const submittedMilestonesStorageKey = `thvp_submittedMilestones_${String(STUDENT_ID || 'unknown')}`;
@@ -587,13 +591,14 @@ const StudentDashboard = () => {
     return () => { cancelled = true; };
   }, [STUDENT_ID, freePortalApiLocked]);
 
-  // Popup đánh giá mốc: buổi 1 (GV) | hết khóa (trung tâm → GV trong MỘT modal)
+  // Thẻ mời đánh giá mốc: buổi 1 (GV) | hết khóa (trung tâm → GV trong MỘT modal)
   useEffect(() => {
     if (freeMenu || isFreeStudent) return undefined;
     if (!milestoneEvalsReady) return undefined;
     if (!viewStudent?.id || !viewStudent?.teacherId) return undefined;
     // Đang mở modal - không schedule mở thêm (tránh popup GV trùng sau khi gửi bước trung tâm)
     if (activeMilestone) return undefined;
+    setPendingMilestone(null);
 
     const studentId = String(STUDENT_ID || viewStudent.id || viewStudent._id);
     const normalizeCourse = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -645,9 +650,8 @@ const StudentDashboard = () => {
       }
     }
 
-    if (!next) return undefined;
-    const timer = setTimeout(() => setActiveMilestone(next), 2000);
-    return () => clearTimeout(timer);
+    if (next && !isMilestoneSnoozed(studentId, next)) setPendingMilestone(next);
+    return undefined;
   }, [
     activeMilestone,
     milestoneEvalsReady,
@@ -669,6 +673,12 @@ const StudentDashboard = () => {
     setLoginOverlay('milestone', Boolean(activeMilestone));
     return () => setLoginOverlay('milestone', false);
   }, [activeMilestone]);
+
+  const postponeMilestone = (milestone) => {
+    snoozeMilestone(String(STUDENT_ID || viewStudent?.id || viewStudent?._id), milestone);
+    setPendingMilestone(null);
+    setActiveMilestone(null);
+  };
 
   const existingPublicRating = (teacherRatingData?.ratings || []).find(
     (r) => String(r.studentId) === String(STUDENT_ID) && (r.criteria?.stars || r.criteria?.teaching),
@@ -910,6 +920,14 @@ const StudentDashboard = () => {
             myAssignments={activeAssignments}
             mySchedules={mySchedules}
             studyLogs={scoreLogs}
+            ratingPrompt={pendingMilestone && !activeMilestone ? (
+              <MilestoneRatingCard
+                milestone={pendingMilestone}
+                teacherName={viewStudent?.teacher || studentData.teacher}
+                onOpen={() => setActiveMilestone(pendingMilestone)}
+                onLater={() => postponeMilestone(pendingMilestone)}
+              />
+            ) : null}
           />
         )}
       </div>
@@ -924,6 +942,7 @@ const StudentDashboard = () => {
           teacherName={viewStudent?.teacher || studentData.teacher}
           courseName={viewStudent?.course || studentData.course}
           onClose={() => setActiveMilestone(null)}
+          onLater={() => postponeMilestone(activeMilestone)}
           onSubmit={async (payload) => {
             await submitPrivateEvaluation(payload);
             const normalizedCourse = String(payload.courseName || '').trim().replace(/\s+/g, ' ').toLowerCase();

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
+  MapPin,
   AlertCircle,
   ArrowRight,
   Check,
@@ -11,6 +12,7 @@ import {
   Trophy,
   User,
 } from 'lucide-react';
+import { ROAD_WIDTH, roadNodeLeft, roadSegments, roadWaveTop } from '../../../../../shared/dailyPractice/windingRoad.mjs';
 import {
   DEWDROP_BUBBLES,
   DEWDROP_MINI_BUBBLES,
@@ -729,6 +731,19 @@ function DewdropMiniLiquidSvg({ stage }) {
   );
 }
 
+const roadDone = (stage) => stage?.status !== 'incomplete' && (stage?.status === 'completed' || clampPercent(stage?.progress) >= 100);
+const roadColor = (stage) => (stage?.status === 'incomplete' ? '#EF4444' : roadDone(stage) ? '#22C55E' : '#CBD5E1');
+
+/** Mốc "Bạn đang ở đây" ở vòng đang học. */
+function HereMarker({ className = '' }) {
+  return (
+    <span className={`inline-flex w-fit items-center gap-1 rounded-full bg-[#C62828] px-2 py-0.5 text-[10.5px] font-extrabold text-white whitespace-nowrap ${className}`}>
+      <MapPin size={11} strokeWidth={2.4} aria-hidden="true" />
+      Bạn đang ở đây
+    </span>
+  );
+}
+
 /**
  * Stepper 1–6 nút Giọt Nước Pha Lê 3D phát sáng cho trang Luyện tập GiaSuTinHoc24h.
  * Desktop (>= 768px): hàng ngang có vòng tiến độ & đường nối chấm-gạch.
@@ -790,7 +805,10 @@ export default function DewdropStageStepper({
 
             return (
               <div key={stage.nodeKey || stage.id || index} className="contents">
-                <div className="flex min-w-0 flex-1 justify-center">
+                <div className="relative flex min-w-0 flex-1 justify-center" style={{ marginTop: roadWaveTop(index) }}>
+                  {stage?.isCurrent && status !== 'locked' ? (
+                    <HereMarker className="absolute -top-6 left-1/2 z-20 -translate-x-1/2" />
+                  ) : null}
                   <DewdropNode
                     stage={stage}
                     isSelected={isSelected}
@@ -804,7 +822,8 @@ export default function DewdropStageStepper({
                 {index < stages.length - 1 ? (
                   <div
                     aria-hidden="true"
-                    className="mt-[42px] lg:mt-[46px] flex w-6 lg:w-10 shrink-0 items-center justify-center gap-1"
+                    className="mt-[55px] lg:mt-[59px] flex w-6 lg:w-10 shrink-0 items-center justify-center gap-1"
+                    style={{ transform: `rotate(${index % 2 ? -28 : 28}deg)` }}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${leftColor}`} />
                     <span className="relative h-[3px] w-4 lg:w-6 overflow-hidden rounded-full bg-slate-200/90">
@@ -834,8 +853,9 @@ export default function DewdropStageStepper({
   }
 
   return (
-    <div className={`dew-card p-4 sm:p-5 space-y-3 ${className}`}>
+    <div className={`dew-card p-4 sm:p-5 ${className}`}>
       {stages.map((stage, index) => {
+        const road = roadSegments(index, stages.length);
         const pct = clampPercent(stage.progress);
         const status = stage?.status || 'locked';
         const isLocked = status === 'locked';
@@ -861,20 +881,25 @@ export default function DewdropStageStepper({
         };
 
         return (
-          <div key={stage.nodeKey || stage.id || index} className="relative flex items-stretch gap-3">
-            <div className="relative flex w-[54px] shrink-0 flex-col items-center">
-              <DewdropMiniLiquidSvg stage={stage} />
-              {index < stages.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className={`my-1 w-0 flex-1 border-l-2 ${isIncomplete
-                    ? 'border-dashed border-[#EF4444]'
-                    : isDone || pct >= 100
-                      ? 'border-solid border-[#22C55E]'
-                      : 'border-dashed border-[#CBD5E1]'
-                    }`}
-                />
-              )}
+          <div key={stage.nodeKey || stage.id || index} className="relative flex items-stretch gap-2.5">
+            <div className="relative flex min-h-[76px] shrink-0 items-center" style={{ width: ROAD_WIDTH }}>
+              <svg
+                className="pointer-events-none absolute inset-0"
+                style={{ width: '100%', height: '100%' }}
+                viewBox={`0 0 ${ROAD_WIDTH} 100`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {road.top ? (
+                  <path d={road.top} fill="none" stroke={roadColor(stages[index - 1])} strokeWidth="6" strokeDasharray={roadDone(stages[index - 1]) ? undefined : '1 11'} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+                ) : null}
+                {road.bottom ? (
+                  <path d={road.bottom} fill="none" stroke={roadColor(stage)} strokeWidth="6" strokeDasharray={roadDone(stage) ? undefined : '1 11'} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+                ) : null}
+              </svg>
+              <div className="relative" style={{ marginLeft: roadNodeLeft(index) }}>
+                <DewdropMiniLiquidSvg stage={stage} />
+              </div>
             </div>
 
             <button
@@ -884,7 +909,7 @@ export default function DewdropStageStepper({
               data-node-state={stage?.nodeState || status}
               data-path-current={isCurrent ? '1' : undefined}
               onClick={() => stage?.onClick?.(stage)}
-              className={`min-w-0 flex-1 text-left transition ${isLocked
+              className={`my-1.5 min-w-0 flex-1 self-center text-left transition ${isLocked
                 ? 'flex h-[52px] items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-[#FFFFFF] px-3.5 cursor-pointer'
                 : isIncomplete
                   ? 'flex items-center justify-between gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-3 hover:border-[#F87171] hover:bg-[#FEE2E2]/70 cursor-pointer'
@@ -920,6 +945,7 @@ export default function DewdropStageStepper({
               ) : isCurrent ? (
                 <>
                   <div className="min-w-0 flex-1 space-y-1.5">
+                    <HereMarker />
                     <p className="truncate text-sm font-black text-[var(--dew-text-1)]">
                       {stage?.label}{pct > 0 ? ` (${pct}%)` : ''}
                     </p>
@@ -940,9 +966,8 @@ export default function DewdropStageStepper({
                       ) : null}
                     </div>
                   </div>
-                  <span className="dew-btn-primary inline-flex shrink-0 items-center gap-1 px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap">
-                    <span>{pct > 0 ? 'Tiếp tục' : 'Học ngay'}</span>
-                    <ArrowRight size={12} aria-hidden="true" />
+                  <span className="inline-flex h-8 w-8 shrink-0 self-end items-center justify-center rounded-full bg-[#C62828] text-white">
+                    <ArrowRight size={16} aria-hidden="true" />
                   </span>
                 </>
               ) : isDone ? (

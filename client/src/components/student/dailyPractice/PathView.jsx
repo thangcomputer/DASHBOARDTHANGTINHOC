@@ -1414,6 +1414,7 @@ export default function PathView({
                   } : undefined}
                   onStartUnit={() => openUnitStageAction(unit, isNextUnit, topicItem)}
                   onStageAction={() => openUnitStageAction(unit, isNextUnit, topicItem)}
+                  quietCta={isDewdrop}
                   showRoadmap={!isDewdrop}
                   onTestOut={() => toggle(unit, 'challenge', true)}
                   onUpgrade={() => {

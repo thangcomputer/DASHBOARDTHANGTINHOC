@@ -56,7 +56,7 @@ export type AppStackParamList = {
     topicId?: string;
     courseId?: string;
     watch?: 'stage';
-    practice?: 'stage';
+    practice?: 'stage' | 'next';
     resumeKey?: number;
     resumeSubjectId?: string;
     resumeCourseId?: string;
@@ -95,7 +95,7 @@ export type MainTabsParamList = {
     topicId?: string;
     courseId?: string;
     watch?: 'stage';
-    practice?: 'stage';
+    practice?: 'stage' | 'next';
     resumeKey?: number;
     resumeSubjectId?: string;
     resumeCourseId?: string;

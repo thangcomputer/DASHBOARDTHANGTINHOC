@@ -46,6 +46,11 @@ export function hasAnyMobileOverlayOrCheck(): boolean {
   return activeMobileOverlays.size > 0 || pendingMobileChecks.size > 0;
 }
 
+/** Có popup nào khác đang mở không (bỏ qua chính mình). */
+export function hasOtherMobileOverlay(ownId: string): boolean {
+  return [...activeMobileOverlays].some((id) => id !== ownId);
+}
+
 export function subscribeMobileOverlays(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

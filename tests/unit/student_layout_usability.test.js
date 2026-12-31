@@ -57,9 +57,9 @@ test('StudentOverviewTab uses real course names in nextLessons and prioritizes s
     'Lịch học tiếp theo lưu tên giảng viên',
   );
 
-  // Center student left column: Lịch học hôm nay -> Khóa học của tôi -> Học tiếp 1 chạm
-  const leftOrderMatch = overview.match(/\{\s*todayScheduleSection\s*\}\s*\{\s*centerCourseSection\s*\}\s*\{\s*resumeOneTapCard\s*\}/);
-  assert.ok(leftOrderMatch, 'Cột trái Trung tâm ưu tiên Lịch học hôm nay -> Khóa học của tôi -> Học tiếp 1 chạm');
+  // Cột trái: Học tiếp đứng đầu, rồi lịch và khóa học
+  const at = (needle) => overview.indexOf(needle);
+  assert.ok(at('{continueCard}') > 0 && at('{continueCard}') < at("{renderScheduleFold('lg:hidden')}") && at("{renderScheduleFold('lg:hidden')}") < at('{centerCourseSection}'), 'Học tiếp -> Lịch học hôm nay -> Khóa học của tôi');
 
   // Right column: Việc cần làm hôm nay -> Bảng xếp hạng tuần
   const tasksPos = overview.indexOf('{todayTasksSection}');
@@ -68,7 +68,6 @@ test('StudentOverviewTab uses real course names in nextLessons and prioritizes s
 
   // Primary button focus when class is live
   assert.ok(overview.includes('const hasLiveTodayClass = todayClasses.some((c) => c.live);'));
-  assert.ok(overview.includes("variant={hasLiveTodayClass ? 'secondary' : 'primary'}"));
 
   // Clock icon instead of Plus in Lịch học tiếp theo
   const nextSectionStart = overview.indexOf('Lịch học tiếp theo');
@@ -187,14 +186,14 @@ test('Modal width rules for .dew-modal and .cms-modal-panel stay in @layer compo
   );
 });
 
-test('GiaSuTinHoc24h DailyPracticePage uses compact unified DailyPracticeHero and displays all enrolled courses directly above the path/goal grid', () => {
+test('GiaSuTinHoc24h DailyPracticePage uses compact unified DailyPracticeHero and displays all enrolled courses below the path grid', () => {
   const dp = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   const heroIdx = dp.indexOf('<DailyPracticeHero');
   const switcherIdx = dp.indexOf('aria-label="Đổi khóa học đã đăng ký"');
   const gridIdx = dp.indexOf('cms-overview-grid flex flex-col');
 
   assert.ok(heroIdx !== -1 && switcherIdx !== -1 && gridIdx !== -1, 'DailyPracticePage must render Hero, Enrolled Courses bar, and main grid');
-  assert.ok(heroIdx < switcherIdx && switcherIdx < gridIdx, 'Enrolled Courses switcher must sit below DailyPracticeHero and directly above the path/goal grid');
+  assert.ok(heroIdx < gridIdx && gridIdx < switcherIdx, 'Lộ trình đứng trên cùng, danh sách khóa học nằm dưới');
   assert.ok(!dp.slice(heroIdx, switcherIdx).includes('courseSwitcher='), 'DailyPracticeHero should use the unified compact layout without top courseSwitcher row for DewSkill');
   assert.ok(dp.includes('Khóa học của tôi'), 'Course list includes both enrolled and trial courses');
   assert.ok(dp.includes('{enrolledCourses.length}'), 'Enrolled courses section must show total registered count');

@@ -119,7 +119,8 @@ import { LevelUnlockBanner } from '../components/dailyPractice/LevelUnlockBanner
 import { useNewlyUnlockedUnit } from '../components/dailyPractice/useNewlyUnlockedUnit';
 import MilestoneHubModal from '../components/dailyPractice/MilestoneHubModal';
 import VideoLessonWorkspace from '../components/dailyPractice/VideoLessonWorkspace';
-import { PlacementEntryCard, SpacedReviewCard } from '../components/dailyPractice/DailyPracticeSideCards';
+import { StandardBottomSheet } from '../components/StandardBottomSheet';
+import { PlacementEntryCard, SpacedReviewRow } from '../components/dailyPractice/DailyPracticeSideCards';
 import { PlacementTestModal, readPlacementResult, type PlacementResult } from '../components/dailyPractice/PlacementTestModal';
 import { DewButton } from '../components/giasutinhoc24h/DewButton';
 import { DewCard } from '../components/giasutinhoc24h/DewCard';
@@ -146,6 +147,7 @@ import {
   writeActiveCourseId,
 } from '../utils/trialCoursesStorage';
 import { dewBadges, dewColors, dewGradients, dewShadows } from '../theme/giaSuTinHoc24hTokens';
+import { summarizeDailyQuests } from '../../../shared/dailyPractice/dailyQuestSummary.mjs';
 
 const VideoPlayerFrame = (VideoPlayerMod as unknown as { VideoPlayerFrame: React.ComponentType<Record<string, unknown>> }).VideoPlayerFrame;
 
@@ -796,7 +798,7 @@ type PendingPathResume = {
 
 function HomeView({
   topics, stats, loading: _loading, error, starting, onStart, play, initialTopicId = '',
-  mode, onModeChange, pathTopics, pathLoading, pathError, pathCanTestOut = true, onStartStep, onQuickStart: _onQuickStart, onPathChanged, onBuyXp, onOpenUpgrade, onViewProgress: _onViewProgress, onScrollToPath,
+  mode, onModeChange, pathTopics, pathLoading, pathError, pathCanTestOut = true, onStartStep, onQuickStart, onPathChanged, onBuyXp, onOpenUpgrade, onViewProgress: _onViewProgress, onScrollToPath,
   initialWatchStage = false, onContinueVideoOpened, pendingResume = null, onResumeConsumed, pathActiveTopicId = '',
   requestedLesson = null, onRequestedLessonOpened,
   spacedRepetition: _spacedRepetition, onStartSpacedReview: _onStartSpacedReview, placementResult: _placementResult, onOpenPlacement: _onOpenPlacement, recommendedTopic,
@@ -871,6 +873,7 @@ function HomeView({
   const [mobileCoursePickerOpen, setMobileCoursePickerOpen] = useState(false);
   const [previewLockedTopic, setPreviewLockedTopic] = useState<{ id: string; seq: number }>({ id: '', seq: 0 });
   const [newLearnerBannerDismissed, setNewLearnerBannerDismissed] = useState(false);
+  const [toolSheet, setToolSheet] = useState<'' | 'quests' | 'pace'>('');
   const [, setSubjectStageOpen] = useState<boolean>(() => Boolean(
     freePortal && (initialTopicId || initialWatchStage || pendingResume || requestedLesson),
   ));
@@ -1046,6 +1049,12 @@ function HomeView({
     ? cleanCourseShortTitle(activeCourseObj.name)
     : (activePathTopic?.topic?.name || 'Chọn khóa học');
   const studyXpTotal = Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0);
+  const questSummary = summarizeDailyQuests({
+    answers: Number(stats?.todayQuestions) || 0,
+    videos: Number(stats?.todayVideos) || 0,
+    xp: Number(stats?.todayXp) || 0,
+    claimedIds: stats?.claimedDailyQuestIds,
+  });
 
   return (
     <View style={styles.gapMd}>
@@ -1107,21 +1116,24 @@ function HomeView({
                 <Text style={styles.dewMobileStatXpText}>{`${studyXpTotal.toLocaleString('vi-VN')} XP`}</Text>
               </Pressable>
               <Pressable
-                onPress={() => {
-                  play('tap');
-                  openXpShopModal();
-                }}
+                onPress={() => { play('tap'); setToolSheet('quests'); }}
                 accessibilityRole="button"
-                hitSlop={{ top: 4, bottom: 10, left: 6, right: 6 }}
-                accessibilityLabel="Mở Cửa hàng XP"
-                style={({ pressed }) => [
-                  styles.dewMobileStatPill,
-                  styles.dewMobileStatAi,
-                  pressed && { opacity: 0.85 },
-                ]}
+                hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
+                accessibilityLabel={`Nhiệm vụ hôm nay ${questSummary.done}/${questSummary.total}${questSummary.claimable ? ', có thưởng chờ nhận' : ''}`}
+                style={({ pressed }) => [styles.dewMobileStatPill, styles.dewMobileStatAi, pressed && { opacity: 0.85 }]}
               >
-                <Store size={12} color={dewBadges.blue.text} />
-                <Text style={styles.dewMobileStatAiText}>Cửa hàng</Text>
+                <Gift size={12} color={dewBadges.blue.text} />
+                <Text style={styles.dewMobileStatAiText}>{`${questSummary.done}/${questSummary.total}`}</Text>
+                {questSummary.claimable > 0 ? <View style={styles.dewStatDot} /> : null}
+              </Pressable>
+              <Pressable
+                onPress={() => { play('tap'); setToolSheet('pace'); }}
+                accessibilityRole="button"
+                hitSlop={{ top: 4, bottom: 10, left: 4, right: 6 }}
+                accessibilityLabel="Nhịp học mỗi ngày và giờ nhắc"
+                style={({ pressed }) => [styles.dewMobileStatPill, styles.dewStatTarget, pressed && { opacity: 0.85 }]}
+              >
+                <Target size={14} color="#B91C1C" />
               </Pressable>
             </View>
           </View>
@@ -1346,28 +1358,6 @@ function HomeView({
         </View>
       ) : null}
 
-      {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && (Number(stats?.xpTotal) || 0) <= 50 ? (
-        <View style={styles.newLearnerBanner}>
-          <GiaSuTinHoc24hMascotAvatar size={40} userId={user?.id} framed />
-          <View style={styles.flex}>
-            <Text style={styles.newLearnerTitle}>
-              Chào bạn mới! Chọn nhịp học 5–10 phút và làm bài đầu tiên nhé
-            </Text>
-            <Text style={styles.newLearnerDesc}>
-              Hoàn thành 1 bài ngắn để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => setNewLearnerBannerDismissed(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Đóng lời chào bạn mới"
-            style={styles.newLearnerCloseBtn}
-          >
-            <X size={16} color="#64748B" />
-          </Pressable>
-        </View>
-      ) : null}
-
       {freePortal && error ? <Text style={styles.error}>{error}</Text> : null}
       {freePortal && pathError ? <Text style={styles.error}>{pathError}</Text> : null}
 
@@ -1386,45 +1376,20 @@ function HomeView({
       ) : (
         <View style={isWide ? styles.dewMainGridWide : styles.gapMd}>
           <View style={isWide ? styles.dewMainLeftCol : styles.gapMd}>
-            {!isWide ? (
-              <>
-                <SpacedReviewCard
-                  dewdropStyle
-                  compact
-                  spaced={_spacedRepetition}
-                  starting={starting}
-                  onStart={_onStartSpacedReview}
-                />
-                <DewMicroGoalCard
-                  todayXp={Number(stats?.todayXp) || 0}
-                  playedToday={Boolean(stats?.playedToday)}
-                  streak={Number(stats?.streak) || 0}
-                  serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
-                  serverReminderEnabled={stats?.streakReminderEnabled ?? null}
-                />
-                <DuoDailyQuestsCard
-                  todayAnswers={Number(stats?.todayQuestions) || 0}
-                  todayVideos={Number(stats?.todayVideos) || 0}
-                  todayXp={Number(stats?.todayXp) || 0}
-                  claimedQuestIds={stats?.claimedDailyQuestIds}
-                  onOpenPractice={onScrollToPath}
-                  isBrandStudent
-                  dewdropStyle
-                />
-                {completedSubjects.length > 0 ? (
-                  <PlacementEntryCard
-                    dewdropStyle
-                    compact
-                    completedSubjectsCount={completedSubjects.length}
-                    completedSubjectNames={completedSubjects.map((s) => s.name)}
-                    placementResult={_placementResult}
-                    onPress={_onOpenPlacement}
-                  />
-                ) : null}
-              </>
+            {pathContinue && !courseScope.needsTopicMapping ? (
+              <DewButton
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={starting}
+                disabled={starting}
+                icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
+                label="Học tiếp"
+                accessibilityLabel={`Học tiếp: ${activePathTopic?.next?.unitTitle || activePathTopic?.topic?.name || 'bài đang học'}`}
+                onPress={() => { play('tap'); onQuickStart(activePathTopic); }}
+              />
             ) : null}
-
-            {filteredPathTopics.length > 1 ? (
+            {isWide && filteredPathTopics.length > 1 ? (
               <DewCard adaptive contentStyle={{ padding: 12 }}>
                 <PracticeSubjectStrip
                   pathTopics={filteredPathTopics}
@@ -1501,32 +1466,47 @@ function HomeView({
                 <Text style={[styles.muted, styles.center]}>Vui lòng quay lại sau nhé!</Text>
               </View>
             )}
+            {!isWide ? (
+              <>
+                <SpacedReviewRow spaced={_spacedRepetition} starting={starting} onStart={_onStartSpacedReview} />
+                {completedSubjects.length > 0 ? (
+                  <PlacementEntryCard
+                    dewdropStyle
+                    compact
+                    completedSubjectsCount={completedSubjects.length}
+                    completedSubjectNames={completedSubjects.map((s) => s.name)}
+                    placementResult={_placementResult}
+                    onPress={_onOpenPlacement}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && (Number(stats?.xpTotal) || 0) <= 50 ? (
+              <View style={styles.newLearnerBanner}>
+                <GiaSuTinHoc24hMascotAvatar size={40} userId={user?.id} framed />
+                <View style={styles.flex}>
+                  <Text style={styles.newLearnerTitle}>
+                    Chào bạn mới! Chọn nhịp học 5–10 phút và làm bài đầu tiên nhé
+                  </Text>
+                  <Text style={styles.newLearnerDesc}>
+                    Hoàn thành 1 bài ngắn để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setNewLearnerBannerDismissed(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng lời chào bạn mới"
+                  style={styles.newLearnerCloseBtn}
+                >
+                  <X size={16} color="#64748B" />
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           {isWide ? (
             <View style={styles.dewMainRightCol}>
-              <SpacedReviewCard
-                dewdropStyle
-                spaced={_spacedRepetition}
-                starting={starting}
-                onStart={_onStartSpacedReview}
-              />
-              <DewMicroGoalCard
-                todayXp={Number(stats?.todayXp) || 0}
-                playedToday={Boolean(stats?.playedToday)}
-                streak={Number(stats?.streak) || 0}
-                serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
-                serverReminderEnabled={stats?.streakReminderEnabled ?? null}
-              />
-              <DuoDailyQuestsCard
-                todayAnswers={Number(stats?.todayQuestions) || 0}
-                todayVideos={Number(stats?.todayVideos) || 0}
-                todayXp={Number(stats?.todayXp) || 0}
-                claimedQuestIds={stats?.claimedDailyQuestIds}
-                onOpenPractice={onScrollToPath}
-                isBrandStudent
-                dewdropStyle
-              />
+              <SpacedReviewRow spaced={_spacedRepetition} starting={starting} onStart={_onStartSpacedReview} />
               {completedSubjects.length > 0 ? (
                 <PlacementEntryCard
                   dewdropStyle
@@ -1546,6 +1526,34 @@ function HomeView({
           ) : null}
         </View>
       )}
+
+      {freePortal ? (
+        <StandardBottomSheet
+          visible={toolSheet !== ''}
+          onClose={() => setToolSheet('')}
+          title={toolSheet === 'pace' ? 'Nhịp học và giờ nhắc' : 'Nhiệm vụ hôm nay'}
+        >
+          {toolSheet === 'pace' ? (
+            <DewMicroGoalCard
+              todayXp={Number(stats?.todayXp) || 0}
+              playedToday={Boolean(stats?.playedToday)}
+              streak={Number(stats?.streak) || 0}
+              serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
+              serverReminderEnabled={stats?.streakReminderEnabled ?? null}
+            />
+          ) : (
+            <DuoDailyQuestsCard
+              todayAnswers={Number(stats?.todayQuestions) || 0}
+              todayVideos={Number(stats?.todayVideos) || 0}
+              todayXp={Number(stats?.todayXp) || 0}
+              claimedQuestIds={stats?.claimedDailyQuestIds}
+              onOpenPractice={() => setToolSheet('')}
+              isBrandStudent
+              dewdropStyle
+            />
+          )}
+        </StandardBottomSheet>
+      ) : null}
 
       {certOpen ? (
         <DigitalCertificateModal
@@ -3444,10 +3452,10 @@ function UnitStageHeader({
             </Pressable>
           ) : ctaLabel && onStageAction ? (
             <DewButton
-              variant="primary"
+              variant={freePortal ? 'white' : 'primary'}
               size="xs"
               label={ctaLabel}
-              icon={<Play size={12} color="#FFFFFF" fill="#FFFFFF" />}
+              icon={<Play size={12} color={freePortal ? '#334155' : '#FFFFFF'} fill={freePortal ? '#334155' : '#FFFFFF'} />}
               onPress={onStageAction}
             />
           ) : null}
@@ -7884,6 +7892,18 @@ export function DailyPracticeScreen() {
   const startStep = (unitId: string, nodeKey: string, step: DpStepKey, testOut = false, opts: { review?: boolean } = {}) => {
     queueBegin({ mode: 'path', unitId, nodeKey: nodeKey || '', step, testOut, review: opts.review === true });
   };
+  /** Nút "Học tiếp": bắt đầu lượt không trừ XP nên vào thẳng câu hỏi, không qua hộp chuẩn bị. */
+  const startNextDirect = useCallback((topic: DpTopicPath) => {
+    const target = continuePracticeTarget(topic);
+    if (!target) return false;
+    if (target.kind === 'lesson' && target.level) {
+      setRequestedLesson(target);
+      return true;
+    }
+    const pick: PracticePick = { mode: 'path', unitId: target.unit.id, nodeKey: target.nodeKey, step: target.step, testOut: false };
+    void begin({ ...pick, review: isPathPickCompleted(pathTopics, pick) });
+    return true;
+  }, [begin, pathTopics]);
   const quickStart = (preferredTopic?: DpTopicPath | null) => {
     const remembered = pickActivePathTopic(
       { topics: pathTopics, activeTopicId: pathActiveTopicId },
@@ -7896,7 +7916,13 @@ export function DailyPracticeScreen() {
       || pathTopics.find((t) => t.next);
     if (target?.next) {
       setMode('path');
-      startStep(target.next.unitId, target.next.nodeKey || 'practice-1', target.next.step, false);
+      // Chỉ tài khoản miễn phí vào thẳng câu hỏi; tài khoản trung tâm vẫn qua hộp chuẩn bị.
+      if (isGiaSuTinHoc24hStudent) startNextDirect(target);
+      else startStep(target.next.unitId, target.next.nodeKey || 'practice-1', target.next.step, false);
+      return;
+    }
+    if (isGiaSuTinHoc24hStudent) {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
     if (topics[0]) {
@@ -8014,6 +8040,23 @@ export function DailyPracticeScreen() {
       practiceLockRef.current = false;
     });
   }, [route.params?.practice, navigation, session, summary, pathLoading, pathTopics, queueBegin, user?.id, user?._id]);
+
+  useEffect(() => {
+    if (!isGiaSuTinHoc24hStudent || route.params?.practice !== 'next') return;
+    if (session) {
+      // Đang làm dở một lượt: giữ nguyên câu hiện tại.
+      navigation.setParams({ practice: undefined } as never);
+      return;
+    }
+    if (pathLoading || !pathTopics.length || practiceLockRef.current) return;
+    navigation.setParams({ practice: undefined } as never);
+    setMode('path');
+    setCelebrating(false);
+    setSummary(null);
+    const wanted = pickActivePathTopic({ topics: pathTopics, activeTopicId: pathActiveTopicId }, linkedTopicId, pathActiveTopicId);
+    const topic = (wanted && continuePracticeTarget(wanted)) ? wanted : pathTopics.find((item) => continuePracticeTarget(item));
+    if (topic) startNextDirect(topic);
+  }, [route.params?.practice, navigation, session, pathLoading, pathTopics, pathActiveTopicId, linkedTopicId, isGiaSuTinHoc24hStudent, startNextDirect]);
 
   const enterWelcome = () => {
     const target = welcomeTarget;
@@ -10602,6 +10645,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewMobileStatAi: {
     backgroundColor: dewBadges.blue.bg,
     borderColor: dewBadges.blue.border,
+  },
+  dewStatDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#DC2626',
+  },
+  dewStatTarget: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FECACA',
   },
   dewMobileStatAiText: {
     fontSize: 10.5,

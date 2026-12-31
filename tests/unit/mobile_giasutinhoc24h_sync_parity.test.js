@@ -173,12 +173,12 @@ test('Daily Practice GiaSuTinHoc24h sync parity components and screen wiring exi
   assert.match(screenSrc, /VietnamJourneyStage/, 'DailyPracticeScreen must preserve VietnamJourneyStage for non-DewSkill paths');
   assert.match(screenSrc, /enrolledCourses\.length > 1/, 'DailyPracticeScreen should only show Course Switcher bar when 2+ courses are enrolled');
   assert.match(screenSrc, /isWide \?/, 'DailyPracticeScreen must gate right-column DailyPracticeGoalPanel to wide screens so mobile avoids duplicating goal cards');
-  assert.match(screenSrc, /compact\s+spaced=/, 'DailyPracticeScreen must render compact SpacedReviewCard on narrow mobile');
+  assert.match(screenSrc, /<SpacedReviewRow/, 'ôn lại câu sai gọn thành một dòng');
 
   const homeSrc = readMobile('screens/HomeScreen.tsx');
   assert.match(homeSrc, /dewStudentScreen/, 'HomeScreen must use transparent dewStudentScreen style so DewScreenBackdrop stays visible');
   assert.match(homeSrc, /dewTopStack/, 'HomeScreen must render separate greeting dewHeroCard and dewHeroResumeBox matching Web App');
-  assert.match(homeSrc, /dewHeroResumeBox/, 'HomeScreen must render HỌC TIẾP 1 CHẠM card below DewSkill greeting card');
+  assert.match(homeSrc, /<ContinueCard/, 'HomeScreen must render one Học tiếp card');
   assert.match(homeSrc, /Đăng ký thêm khóa/, 'HomeScreen must render Đăng ký thêm khóa CTA matching Web Overview');
   assert.match(homeSrc, /Lịch học hôm nay/, 'HomeScreen must render Lịch học hôm nay section matching Web Overview');
   assert.match(homeSrc, /Việc cần làm hôm nay/, 'HomeScreen must render Việc cần làm hôm nay card matching Web Overview');
@@ -218,8 +218,8 @@ test('Daily Practice GiaSuTinHoc24h sync parity components and screen wiring exi
     'utf8',
   );
   assert.match(webOverview, /<DewMascotCoachAvatar|<GiaSuTinHoc24hMascotAvatar|<Mascot/, 'Web StudentOverviewTab must render 3D Mascot in mobile DewSkill greeting');
-  assert.match(webOverview, /HỌC TIẾP 1 CHẠM/, 'Web StudentOverviewTab must render HỌC TIẾP 1 CHẠM resume card on mobile');
-  assert.match(webOverview, /(?:bg-(?:red|emerald)-600|bg-\[#DC2626\])/, 'Web StudentOverviewTab must style HỌC TIẾP 1 CHẠM bar with a calm brand token');
+  assert.match(webOverview, /aria-label="Học tiếp"/, 'Web StudentOverviewTab must render the Học tiếp card');
+  assert.match(webOverview, /bg-red-700/, 'Web StudentOverviewTab must style the Học tiếp bar with a calm brand token');
   assert.match(webOverview, /overflow-x-auto pb-2 snap-x/, 'Web StudentOverviewTab must render horizontal snap carousel for Khóa học của tôi on mobile');
   assert.doesNotMatch(webOverview, /Trợ lý AI DewSkill/, 'Web StudentOverviewTab must hide Trợ lý AI DewSkill card on Overview');
   assert.doesNotMatch(webOverview, /DewAiRobotIcon/, 'Web StudentOverviewTab must not retain unused DewAiRobotIcon');
@@ -269,7 +269,7 @@ test('Daily Practice GiaSuTinHoc24h sync parity components and screen wiring exi
   assert.match(stepperCheck, /DewdropMiniIcon/, 'DewdropStageStepper must render 3D mini crystal droplets in mobile timeline');
   assert.match(stepperCheck, /decorative\s*\n\s*\/>/, 'DewdropStageStepper must render decorative DewButton inside Pressable card to avoid nested <button>');
   assert.match(stepperCheck, /miniLiquidWrap/, 'DewdropMiniIcon must layer liquid SVG above ring Circle so droplets stay vibrant');
-  assert.match(stepperCheck, /borderLeftWidth:\s*2/, 'DewdropStageStepper must render visible vertical rail connectors between droplets');
+  assert.match(stepperCheck, /roadSegments\(/, 'DewdropStageStepper must render the winding road between droplets');
   assert.match(stepperCheck, /#2563EB/, 'DewdropStageStepper active droplet theme must sync royal blue accents with Web');
 
   const mobPopover = readMobile('components/dailyPractice/StageNodePopover.tsx');

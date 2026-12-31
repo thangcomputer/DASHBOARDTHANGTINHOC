@@ -20,7 +20,7 @@ test('Đợt 1 Practice Flow: Continue buttons never lock during mascot speech a
   const webPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   assert.doesNotMatch(webPractice, /if \(isMascotSpeaking\(\)\) return;/);
   assert.doesNotMatch(webPractice, /top-\[62px\]/);
-  assert.match(webPractice, /mobileCourseMenuRef[\s\S]*?md:hidden relative z-20/);
+  assert.match(webPractice, /mobileCourseMenuRef[\s\S]*?relative z-20/);
   assert.match(webPractice, /handleFinishContinue[\s\S]*?resumeMilestoneAfterPractice\(false\)/);
 
   const completionModal = read('client/src/components/student/dailyPractice/PracticeCompletionModal.jsx');

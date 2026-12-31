@@ -4,14 +4,15 @@
  * Popup thông báo/quảng cáo hiện sau khi đăng nhập.
  * - Gọi API /api/settings/popup để lấy config
  * - Kiểm tra role match
- * - Dùng sessionStorage để chỉ hiện 1 lần/ngày
+ * - Máy chủ đã lọc thời gian, đối tượng và nơi hiển thị; có thể kèm link khi bấm ảnh
+ * - Dùng localStorage để chỉ hiện 1 lần/ngày cho mỗi nội dung
  * - Đợi các overlay ưu tiên hơn (đổi MK, chào mừng, học phí…) đóng xong mới hiện
  */
 
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import api from '../services/api';
+import api, { resolveMediaUrl } from '../services/api';
 import {
   setLoginOverlay,
   setLoginOverlayCheckPending,
@@ -19,7 +20,11 @@ import {
   subscribeLoginOverlays,
 } from '../utils/loginOverlayGate';
 
-const SESSION_KEY = 'cms_popup_seen_';
+const SEEN_KEY = 'cms_popup_seen_';
+
+function seenStamp(version) {
+  return `${new Date().toISOString().slice(0, 10)}_${version || ''}`;
+}
 
 export default function PopupBanner({ role }) {
   const [popup, setPopup] = useState(null);
@@ -30,26 +35,20 @@ export default function PopupBanner({ role }) {
   const closedRef = useRef(false);
 
   useEffect(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    const storageKey = `${SESSION_KEY}${role}_${today}`;
-
-    if (sessionStorage.getItem(storageKey)) {
-      setLoginOverlayCheckPending(checkPendingId, false);
-      return undefined;
-    }
-
     let cancelled = false;
     setLoginOverlayCheckPending(checkPendingId, true);
     api.settings.getPopup()
       .then((res) => {
         if (cancelled || !res.success) return;
-        const { isActive, targetRole, title, content, imageUrl } = res.data || {};
+        const { isActive, targetRole, title, content, imageUrl, linkUrl, linkLabel, version } = res.data || {};
 
         if (!isActive) return;
         if (targetRole !== 'all' && targetRole !== role) return;
         if (!title && !content && !imageUrl) return;
 
-        setPopup({ title, content, imageUrl });
+        if (localStorage.getItem(SEEN_KEY + role) === seenStamp(version)) return;
+
+        setPopup({ title, content, imageUrl, linkLabel, version, linkUrl: /^https:\/\//i.test(linkUrl || '') ? linkUrl : '' });
       })
       .catch(() => {})
       .finally(() => {
@@ -85,11 +84,18 @@ export default function PopupBanner({ role }) {
 
   const handleClose = () => {
     closedRef.current = true;
-    const today = new Date().toISOString().slice(0, 10);
-    const storageKey = `${SESSION_KEY}${role}_${today}`;
-    sessionStorage.setItem(storageKey, '1');
+    localStorage.setItem(SEEN_KEY + role, seenStamp(popup?.version));
     setVisible(false);
     setLoginOverlay(pendingId, false);
+  };
+
+  // Ảnh không tải được: vẫn hiện phần chữ, không có chữ thì ẩn hẳn (chưa tính là đã xem).
+  const handleImageError = () => {
+    if (popup?.title || popup?.content) setPopup({ ...popup, imageUrl: '' });
+    else {
+      setPopup(null);
+      setVisible(false);
+    }
   };
 
   useEffect(() => {
@@ -98,6 +104,17 @@ export default function PopupBanner({ role }) {
   }, [visible, ownId]);
 
   if (!visible || !popup) return null;
+
+  const image = popup.imageUrl ? (
+    <img
+      src={resolveMediaUrl(popup.imageUrl) || popup.imageUrl}
+      alt={popup.title || 'Thông báo'}
+      className="block mx-auto max-w-full w-auto"
+      style={{ maxHeight: 'min(62vh, 600px)' }}
+      onError={handleImageError}
+    />
+  ) : null;
+  const linkProps = { href: popup.linkUrl, target: '_blank', rel: 'noopener noreferrer', onClick: handleClose };
 
   return createPortal(
     <div
@@ -122,14 +139,9 @@ export default function PopupBanner({ role }) {
           <X size={18} strokeWidth={2.5} />
         </button>
 
-        {popup.imageUrl && (
-          <div className="w-full flex-shrink-0">
-            <img
-              src={popup.imageUrl.startsWith('http') ? popup.imageUrl : `${import.meta.env.VITE_API_URL || ''}${popup.imageUrl}`}
-              alt="Thông báo"
-              className="w-full object-cover"
-              style={{ maxHeight: '280px' }}
-            />
+        {image && (
+          <div className="w-full flex-shrink-0 bg-slate-50">
+            {popup.linkUrl ? <a {...linkProps} aria-label={popup.linkLabel || 'Xem chi tiết'}>{image}</a> : image}
           </div>
         )}
 
@@ -148,13 +160,23 @@ export default function PopupBanner({ role }) {
           </div>
         )}
 
-        <div className="px-6 pb-5 pt-2 flex-shrink-0">
+        <div className={`px-6 pb-5 flex-shrink-0 space-y-2 ${popup.title || popup.content ? 'pt-2' : 'pt-4'}`}>
+          {popup.linkUrl ? (
+            <a
+              {...linkProps}
+              className="block w-full py-3 bg-red-600 !text-white text-center font-bold rounded-2xl hover:bg-red-700 transition"
+            >
+              {popup.linkLabel || 'Xem chi tiết'}
+            </a>
+          ) : null}
           <button
             type="button"
             onClick={handleClose}
-            className="w-full py-3 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 transition"
+            className={`w-full py-3 font-bold rounded-2xl transition ${popup.linkUrl
+              ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              : 'bg-red-600 text-white hover:bg-red-700'}`}
           >
-            Đã hiểu, đóng thông báo
+            {popup.linkUrl ? 'Đóng' : 'Đã hiểu, đóng thông báo'}
           </button>
         </div>
       </div>

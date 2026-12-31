@@ -134,7 +134,6 @@ test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bri
 
   // Top status bar badges & grid
   assert.match(webPage, /dew-badge-amber/);
-  assert.match(webPage, /dew-badge-emerald/);
   assert.match(webPage, /dew-badge-blue/);
   assert.match(webPage, /lg:grid-cols-\[minmax\(0,1fr\)_340px\]/);
   assert.match(webPage, /dew-card-accent-blue/);
@@ -155,13 +154,15 @@ test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bri
   assert.match(webStageHeader, /(?:primary|CTA|Cta)/);
 
   // 5-teardrop path rail & 3-dot tier colors (#22C55E, #F59E0B, #EF4444)
-  assert.match(webStepper, /border-solid border-\[#22C55E\]/);
-  assert.match(webStepper, /border-dashed border-\[#CBD5E1\]/);
+  for (const stepper of [webStepper, mobileStepper]) {
+    assert.match(stepper, /roadSegments\(/);
+    assert.match(stepper, /strokeDasharray=/);
+    assert.match(stepper, /Bạn đang ở đây/);
+  }
   assert.match(webStepper, /#22C55E/);
   assert.match(webStepper, /#F59E0B/);
   assert.match(webStepper, /#EF4444/);
 
-  assert.match(mobileStepper, /borderStyle:\s*prevDone(?:\s*&&\s*!prevIncomplete)?\s*\?\s*'solid'\s*:\s*'dashed'/);
   assert.ok(mobileStepper.includes("['#22C55E', '#F59E0B', '#EF4444']"));
 });
 

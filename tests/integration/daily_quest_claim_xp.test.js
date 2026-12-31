@@ -42,7 +42,7 @@ test('wiring route + Web + Mobile gọi API claim XP thật cho Nhiệm vụ hô
   assert.match(mobCard, /claimedQuestIds/);
 
   const mobPractice = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
-  assert.equal((mobPractice.match(/claimedQuestIds=\{stats\?\.claimedDailyQuestIds\}/g) || []).length, 2);
+  assert.equal((mobPractice.match(/claimedQuestIds=\{stats\?\.claimedDailyQuestIds\}/g) || []).length, 1);
 
   const mobHome = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
   assert.match(mobHome, /claimedQuestIds=\{practiceStats\?\.claimedDailyQuestIds\}/);

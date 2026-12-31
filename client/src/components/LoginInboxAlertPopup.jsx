@@ -263,7 +263,8 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
       // Ngoài LMS: chỉ hiện khi có tin mới. Khi vừa vào LMS, kiểm tra một lần.
       // Message popup is a login-time alert only. Realtime messages are handled
       // by the floating messenger badge/chat-head, not by this modal.
-      const showMsg = !lmsOpen && unread > 0 && (ackedUnread == null || unread > ackedUnread);
+      // Học viên: tin nhắn chỉ báo bằng số đỏ ở Hộp thư, không chặn màn hình.
+      const showMsg = role !== 'student' && !lmsOpen && unread > 0 && (ackedUnread == null || unread > ackedUnread);
       const showSchedOnly = lmsOpen && role === 'student' && newIds.length > 0;
       if (!showMsg && !showSchedOnly) {
         writeAck(userId, unread, [...ackedIds, ...currentIds]);

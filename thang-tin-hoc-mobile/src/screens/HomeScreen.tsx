@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, AppState, DeviceEventEmitter, Easing, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import {
+import { Gift,
   ArrowRight, Award, BookOpen, Calendar, CalendarDays, CheckCircle, ChevronLeft, ChevronRight, ClipboardList,
-  Clock, Code2, Compass, Cpu, ExternalLink, Flame, Gamepad2, GraduationCap, Laptop, Lock, Monitor, Play, PlayCircle, Plus, Presentation, Sheet, Target, Trophy, Video, X, Zap, type LucideIcon,
+  Clock, Code2, Compass, Cpu, ExternalLink, Flame, Gamepad2, GraduationCap, Laptop, Monitor, Plus, Presentation, Sheet, Target, Trophy, Video, X, Zap, type LucideIcon,
 } from 'lucide-react-native';
 import { ClipboardCheck, FileText, WalletCards } from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -18,8 +18,6 @@ import { formatFriendlySubjectName } from '../../../shared/lms/formatFriendlySub
 import { resolveSavedPathTopicId, syncLastPathTopicFromServer } from '../utils/lastPathTopic';
 import {
   LAST_STUDY_UPDATED_EVENT,
-  formatLmsTimestamp,
-  formatResumeTimeAgo,
   readLastStudySession,
   type LastStudySession,
 } from '../utils/resumeLearning';
@@ -53,6 +51,9 @@ import { buildStudentDashboardActivity } from '../services/studentDashboardActiv
 import { brandScale, colors, radius, spacing, typography } from '../theme/tokens';
 import type { AppStackParamList, MainTabsParamList } from '../navigation/types';
 import { DuoButton } from '../components/duo/DuoButton';
+import { ContinueCard } from '../components/home/ContinueCard';
+import { HomeFoldRow } from '../components/home/HomeFoldRow';
+import { summarizeDailyQuests } from '../../../shared/dailyPractice/dailyQuestSummary.mjs';
 import { DuoDailyQuestsCard } from '../components/duo/DuoDailyQuestsCard';
 import { ReferralRewardCard } from '../components/ReferralRewardCard';
 import { DewButton } from '../components/giasutinhoc24h/DewButton';
@@ -912,8 +913,12 @@ export function HomeScreen() {
     ? activeUnitPct
     : (pathTopic?.totalUnits ? topicUnitPct : (practiceStats?.playedToday ? 100 : 0));
   const effectiveLastStudy = useMemo<LastStudySession | null>(() => {
-    if (lastStudy) return lastStudy;
-    if (!practiceLocked && (pathTopic || activePathUnit)) {
+    // Tài khoản học theo lộ trình: luôn trỏ tới câu đang chờ làm, trừ khi video của đúng chủ đề đó đang xem dở.
+    const nextUnitId = freeMenu ? String(pathTopic?.next?.unitId || '') : '';
+    const watchingNextUnit = Boolean(lastStudy && lastStudy.atSec > 0
+      && (lastStudy.progressPct ?? 0) < 95 && String(lastStudy.unitId || '') === nextUnitId);
+    if (lastStudy && (!nextUnitId || watchingNextUnit)) return lastStudy;
+    if (pathTopic || activePathUnit) {
       const topicName = pathTopic?.topic?.name || 'Lộ trình GiaSuTinHoc24h';
       const lessonTitle = pathTopic?.next?.unitTitle || activePathUnit?.title || topicName;
       const stepLabel = pathTopic?.next?.stepLabel
@@ -942,9 +947,19 @@ export function HomeScreen() {
       };
     }
     return null;
-  }, [lastStudy, practiceLocked, pathTopic, activePathUnit, heroProgress, user?._id, user?.id]);
+  }, [lastStudy, freeMenu, pathTopic, activePathUnit, heroProgress, user?._id, user?.id]);
   const handleResumeLastStudy = useCallback(() => {
-    if (!effectiveLastStudy) return;
+    if (!effectiveLastStudy) {
+      tabNavigation.navigate('DailyPractice');
+      return;
+    }
+    if (freeMenu && effectiveLastStudy.kind === 'daily_practice' && !(effectiveLastStudy.atSec > 0)) {
+      tabNavigation.navigate('DailyPractice', {
+        topicId: effectiveLastStudy.topicId || undefined,
+        practice: 'next',
+      });
+      return;
+    }
     if (effectiveLastStudy.kind === 'daily_practice') {
       const isVideoResume = !freeMenu && Boolean(
         effectiveLastStudy.atSec > 0
@@ -1047,9 +1062,6 @@ export function HomeScreen() {
     role: isTeacher ? 'teacher' : 'student',
   });
   const primaryTodayClass = todayMobileClasses[0] || null;
-  const primaryTask = studentTasks[0] || null;
-  const remainingTasks = studentTasks.slice(1);
-  const priorityCount = (primaryTodayClass ? 1 : 0) + studentTasks.length;
   const enrolledDewCourses = useMemo(
     () => mergeEnrolledAndTrialCourses(dewVisibleCourses, trialCourseIds),
     [dewVisibleCourses, trialCourseIds],
@@ -1060,7 +1072,384 @@ export function HomeScreen() {
   );
   const todayQuestVideos = Number((practiceStats as { todayVideos?: number } | null)?.todayVideos) || 0;
   const todayQuestXp = practiceStats?.todayXp ?? (user as typeof user & { lms?: { dailyXpToday?: number } })?.lms?.dailyXpToday ?? 0;
+  const questSummary = summarizeDailyQuests({
+    answers: todayQuestAnswers,
+    videos: todayQuestVideos,
+    xp: Number(todayQuestXp) || 0,
+    claimedIds: practiceStats?.claimedDailyQuestIds,
+  });
+  const scheduleSummary = primaryTodayClass
+    ? (primaryTodayClass.live ? t('Đang diễn ra', 'Live now') : `${primaryTodayClass.time}${todayMobileClasses.length > 1 ? ` · +${todayMobileClasses.length - 1}` : ''}`)
+    : studentHeroChips[0]?.label || t('Hôm nay không có lịch', 'No class today');
+  const continueCard = isTeacher ? null : (
+    <ContinueCard
+      kindLabel={effectiveLastStudy ? resumeKindLabel : t('Bài học của bạn', 'Your lesson')}
+      title={effectiveLastStudy?.lessonTitle || effectiveLastStudy?.unitTitle || effectiveLastStudy?.courseTitle || currentCourse || t('Bắt đầu bài đầu tiên', 'Start your first lesson')}
+      meta={effectiveLastStudy
+        ? ([formatFriendlySubjectName(effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName), effectiveLastStudy.sectionLabel]
+          .filter((part) => Boolean(part) && part !== (effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle))
+          .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở')
+        : t('Mở bài học của khóa', 'Open your course lessons')}
+      atSec={effectiveLastStudy?.atSec || 0}
+      progressPct={effectiveLastStudy?.progressPct ?? null}
+      buttonLabel={effectiveLastStudy ? t('Học tiếp', 'Continue') : t('Vào học', 'Start learning')}
+      onPress={handleResumeLastStudy}
+    />
+  );
+  const questsFold = (
+    <HomeFoldRow
+      icon={Gift}
+      iconColor="#D97706"
+      title={t('Nhiệm vụ hôm nay', 'Today’s quests')}
+      summary={questSummary.claimable ? t('Có thưởng chờ nhận', 'Reward ready') : `${questSummary.done}/${questSummary.total}`}
+      highlight={questSummary.claimable > 0}
+    >
+      <DuoDailyQuestsCard
+        todayAnswers={todayQuestAnswers}
+        todayVideos={todayQuestVideos}
+        todayXp={todayQuestXp}
+        claimedQuestIds={practiceStats?.claimedDailyQuestIds}
+        onOpenPractice={() => tabNavigation.navigate('DailyPractice')}
+        isBrandStudent={isBrandStudent}
+        dewdropStyle
+      />
+    </HomeFoldRow>
+  );
+  const goalFold = (
+    <HomeFoldRow
+      icon={Target}
+      iconColor="#C62828"
+      title={t('Mục tiêu học', 'Study goal')}
+      summary={goalObj ? `${todayGoalPct}% hôm nay` : t('Chưa đặt', 'Not set')}
+    >
+      <View style={[styles.bGoalPanel, { zIndex: 10 }]}>
+        <View style={styles.bGoalHeaderRow}>
+          <View style={styles.bGoalLabelGroup}>
+            <Target size={14} color="#D97706" />
+            <Text style={styles.bGoalLabelText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {goalObj
+                ? t(`Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ`, `Goal: ${tr(formatStudyMinutes(todayMinutes))} / ${goalObj.hoursPerDay} hr`)
+                : t(`Mục tiêu ngày · ${formatStudyMinutes(todayMinutes)}`, `Daily goal · ${tr(formatStudyMinutes(todayMinutes))}`)}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)}
+            hitSlop={8}
+            style={({ pressed }) => [styles.bGoalEditBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={goalObj && !goalObj.expired ? t('Đổi mục tiêu học', 'Edit study goal') : t('Đặt mục tiêu học', 'Set study goal')}
+          >
+            <Text style={styles.bGoalEditText}>{goalObj && !goalObj.expired ? t('Đổi mục tiêu', 'Edit Goal') : t('Đặt mục tiêu', 'Set Goal')}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.bGoalTrack}>
+          <View
+            style={[
+              styles.bGoalFill,
+              {
+                width: `${Math.max(todayGoalPct, todayMinutes > 0 ? 6 : 0)}%`,
+                backgroundColor: todayGoalDone ? '#16A34A' : brandScale[600],
+              },
+            ]}
+          />
+        </View>
+
+        <View style={styles.bGoalFootRow}>
+          <Text style={styles.bGoalFootText} numberOfLines={1}>
+            {goalObj
+              ? (goalObj.expired
+                ? t(`Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`, `${todayGoalPct}% · Cycle ended`)
+                : t(`${todayGoalPct}% · ${periodLabel(goalObj.period)} · Còn ${goalProgress?.daysLeft ?? 0} ngày`, `${todayGoalPct}% · ${tr(periodLabel(goalObj.period))} · ${goalProgress?.daysLeft ?? 0} days left`))
+              : t('Đặt mục tiêu giờ học để duy trì tiến độ', 'Set a study goal to maintain progress')}
+          </Text>
+        </View>
+      </View>
+    </HomeFoldRow>
+  );
+  const leaderboardFold = (
+    <HomeFoldRow
+      icon={Trophy}
+      iconColor="#D97706"
+      title={t('Bảng xếp hạng tuần', 'Weekly leaderboard')}
+      summary={t('Xem thứ hạng', 'View rank')}
+    >
+      <LearningLeaderboardCard isBrandStudent={freeMenu ? false : isBrandStudent} dewdropStyle />
+    </HomeFoldRow>
+  );
   const dewStudyXp = Number(practiceStats?.studyXpTotal ?? practiceStats?.xpTotal ?? 0);
+
+  const scheduleFoldFree = (
+    <HomeFoldRow
+      icon={Calendar}
+      iconColor="#334155"
+      title={t('Lịch học hôm nay', 'Today’s Schedule')}
+      summary={scheduleSummary}
+      highlight={Boolean(primaryTodayClass?.live)}
+      autoOpen={todayMobileClasses.length > 0}
+    >
+      <DewCard>
+        {todayMobileClasses.length > 0 ? (
+          <View style={{ gap: 8 }}>
+            {todayMobileClasses.map((item) => (
+              <View key={item.id} style={[styles.dewMeetRow, item.live && styles.dewMeetRowLive]}>
+                <View style={styles.flex}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    {item.live ? (
+                      <View style={styles.dewMeetLiveTag}>
+                        <Text style={styles.dewMeetLiveTagText}>ĐANG DIỄN RA</Text>
+                      </View>
+                    ) : null}
+                    <Text numberOfLines={1} style={[styles.todayClassTitle, styles.flex]}>{item.title}</Text>
+                  </View>
+                  <View style={styles.todayClassMetaRow}>
+                    <Clock size={12} color="#64748B" />
+                    <Text numberOfLines={1} style={styles.todayClassMetaText}>
+                      {`${item.time} · ${item.dateLabel}`}
+                    </Text>
+                    {item.teacher ? (
+                      <Text numberOfLines={1} style={[styles.todayClassMetaText, { color: '#334155', fontWeight: '700' }]}>
+                        {`· GV: ${item.teacher}`}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+                {item.ended ? (
+                  <DewButton variant="white" size="xs" disabled label="Đã kết thúc" />
+                ) : item.meetLink && item.joinable ? (
+                  <DewButton
+                    variant="red"
+                    size="xs"
+                    glossyHighlight={false}
+                    icon={<Video size={14} color="#FFFFFF" />}
+                    rightIcon={<ExternalLink size={12} color="#FFFFFF" />}
+                    label="Vào học"
+                    onPress={() => { void openDashboardLink(item.meetLink); }}
+                  />
+                ) : item.meetLink ? (
+                  <DewButton
+                    variant="primary"
+                    size="xs"
+                    glossyHighlight={false}
+                    icon={<Video size={14} color="#FFFFFF" />}
+                    rightIcon={<ExternalLink size={12} color="#FFFFFF" />}
+                    label="Vào học"
+                    accessibilityLabel={item.waitLabel ? `Vào học sớm (${item.waitLabel})` : 'Vào học sớm'}
+                    onPress={() => { void openDashboardLink(item.meetLink); }}
+                  />
+                ) : (
+                  <View style={styles.dewNoLinkPill}>
+                    <Text style={styles.dewNoLinkText}>{t('Chưa có link', 'No link')}</Text>
+                  </View>
+                )}
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.dewMeetEmptyBox}>
+            {meetEmptyMode === 'purchase' ? (
+              <>
+                <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#F1F5F9' }]}>
+                  <BookOpen size={22} color="#334155" />
+                </View>
+                <Text style={styles.dewMeetEmptyTitle}>
+                  {nativeCompanion ? t('Khám phá khóa học', 'Explore courses') : t('Đăng ký khóa học', 'Enroll in course')}
+                </Text>
+                <Text style={styles.dewMeetEmptySub}>
+                  {nativeCompanion
+                    ? 'Xem lộ trình học thử và các khóa học đã kích hoạt trên tài khoản GiaSuTinHoc24h của bạn.'
+                    : 'Khám phá danh mục khóa học GiaSuTinHoc24h để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.'}
+                </Text>
+                <DewButton
+                  variant="primary"
+                  size="xs"
+                  icon={<BookOpen size={14} color="#FFFFFF" />}
+                  label={nativeCompanion ? t('Xem khóa học', 'View courses') : t('Đăng ký khóa học', 'Enroll in course')}
+                  onPress={() => navigation?.navigate('StudentCourses')}
+                />
+              </>
+            ) : meetEmptyMode === 'renew' ? (
+              <>
+                <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#FEF3C7' }]}>
+                  <Calendar size={22} color="#B45309" />
+                </View>
+                <Text style={styles.dewMeetEmptyTitle}>
+                  {nativeCompanion ? 'Chưa có lịch Meet đang hoạt động' : 'Gói Meet đã hết hạn'}
+                </Text>
+                <Text style={styles.dewMeetEmptySub}>
+                  {nativeCompanion
+                    ? 'Các khóa học đang hiệu lực trên tài khoản của bạn sẽ tự động đồng bộ lịch học tại đây.'
+                    : 'Gia hạn để tiếp tục nhận lịch học Meet và vào lớp cùng giảng viên.'}
+                </Text>
+                <DewButton
+                  variant="primary"
+                  size="xs"
+                  icon={<Calendar size={14} color="#FFFFFF" />}
+                  label={t('Xem khóa học', 'View courses')}
+                  onPress={() => navigation?.navigate('StudentCourses')}
+                />
+              </>
+            ) : (
+              <>
+                <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#E2E8F0' }]}>
+                  <Calendar size={20} color="#64748B" />
+                </View>
+                <Text style={styles.dewMeetEmptyTitle}>Hôm nay chưa có lịch Meet</Text>
+                {nextLesson.length === 0 && nextMeetForEmpty ? (
+                  <Text style={styles.dewMeetEmptySub}>
+                    {`Lịch Meet tới: ${meetLessonName(nextMeetForEmpty)} · ${nextMeetForEmpty.startTime || ''}–${nextMeetForEmpty.endTime || ''} (${upcomingDayLabel(nextMeetForEmpty.day)})`}
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </View>
+        )}
+
+        {nextLesson.length > 0 ? (
+          <View style={styles.dewNextLessonsWrap}>
+            <Text style={styles.dewNextLessonsHeading}>Lịch học tiếp theo</Text>
+            <View style={{ gap: 6 }}>
+              {nextLesson.map((item) => (
+                <View key={`${item.sort}-${item.name}`} style={styles.dewNextLessonRow}>
+                  <View style={styles.dewNextLessonPlus}>
+                    <Plus size={10} color="#334155" strokeWidth={3} />
+                  </View>
+                  <Text style={styles.dewNextLessonText} numberOfLines={2}>
+                    <Text style={styles.dewNextLessonName}>{item.name}</Text>
+                    {` · ${item.meta}`}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </DewCard>
+    </HomeFoldRow>
+  );
+  const courseCardFree = (
+    <DewCard accent="emerald">
+      <View style={styles.dewCourseHeaderRow}>
+        <View style={styles.dewCourseHeaderLeft}>
+          <BookOpen size={18} color="#334155" />
+          <Text numberOfLines={1} style={styles.dewSectionTitleUpper}>
+            {`Khóa học của tôi (${enrolledDewCourses.length})`}
+          </Text>
+        </View>
+        <DewButton
+          variant="white"
+          size="xs"
+          icon={<Plus size={14} color="#334155" />}
+          label={isNativeCompanionMode() ? 'Khám phá khóa học' : 'Đăng ký thêm khóa'}
+          onPress={() => navigation?.navigate('StudentCourses')}
+        />
+      </View>
+
+      {enrolledDewCourses.length > 0 ? (
+        (() => {
+          const renderCourseCard = (course: DewEnrolledCourse, cardStyle?: object) => {
+            const courseId = String(course._id || course.id || '').trim();
+            const progressMeta = computeCourseProgress(course, pathData?.topics || []);
+            const topicId = progressMeta.topicIds[0] || '';
+            const isTrial = course.courseStatus === 'trial';
+            const pct = progressMeta.progress;
+            const hasProgress = pct > 0;
+            const visual = getMobileCourseSubjectVisual(course.name);
+            const SubjectIcon = visual.Icon;
+            return (
+              <View
+                key={courseId || course.name}
+                style={[
+                  styles.dewCourseItem,
+                  hasProgress ? styles.dewCourseItemProgress : styles.dewCourseItemFresh,
+                  cardStyle,
+                ]}
+              >
+                <View style={{ gap: 8 }}>
+                  <View style={styles.dewCourseHeadRow}>
+                    <View style={styles.dewCourseIconBox}>
+                      <DewGradientFill colors={visual.gradient} direction="diagonal" borderRadius={13} />
+                      <View pointerEvents="none" style={styles.dewCourseIconGloss} />
+                      <View style={styles.dewCourseIconFg}>
+                        <SubjectIcon size={20} color="#FFFFFF" strokeWidth={2.2} />
+                      </View>
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text numberOfLines={2} style={styles.dewCourseTitle}>
+                        {cleanCourseShortTitle(course.name)}
+                      </Text>
+                      {isTrial ? (
+                        <View style={styles.dewTrialPill}>
+                          <Text style={styles.dewTrialPillText}>Học thử</Text>
+                        </View>
+                      ) : (
+                        <View style={styles.dewOwnedPill}>
+                          <Text style={styles.dewOwnedPillText}>Đã sở hữu</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                  <Text style={styles.dewCourseStage} numberOfLines={1}>
+                    {progressMeta.totalUnits > 0
+                      ? progressMeta.currentStage
+                      : (isTrial ? 'Chủ đề khởi động · Học thử' : (course.shortDescription || 'Lộ trình GiaSuTinHoc24h'))}
+                  </Text>
+                  <View style={styles.dewProgressTrack}>
+                    <View style={[styles.dewProgressFill, { width: `${pct}%` }]}>
+                      <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
+                    </View>
+                  </View>
+                </View>
+                <View style={{ marginTop: 'auto', alignItems: 'flex-end' }}>
+                  <DewButton
+                    variant="white"
+                    size="xs"
+                    label={hasProgress ? 'Tiếp tục' : (isTrial ? 'Học thử' : 'Bắt đầu')}
+                    rightIcon={<ArrowRight size={14} color="#334155" />}
+                    onPress={() => {
+                      if (courseId) void writeActiveCourseId(dewStudentId, courseId);
+                      tabNavigation.navigate('DailyPractice', {
+                        ...(topicId ? { topicId } : {}),
+                        ...(courseId ? { courseId } : {}),
+                      });
+                    }}
+                  />
+                </View>
+              </View>
+            );
+          };
+
+          if (isWide) {
+            return (
+              <View style={styles.dewCourseGridWide}>
+                {enrolledDewCourses.map((course) => renderCourseCard(course, styles.dewCourseGridItem))}
+              </View>
+            );
+          }
+          if (enrolledDewCourses.length === 1) {
+            return renderCourseCard(enrolledDewCourses[0]);
+          }
+          return (
+            <DewCoursesCarousel>
+              {enrolledDewCourses.map((course) => renderCourseCard(course, styles.dewScrollCourseCard))}
+            </DewCoursesCarousel>
+          );
+        })()
+      ) : (
+        <View style={styles.dewEmptyCoursesBox}>
+          <Text style={styles.dewEmptyCoursesTitle}>Bạn đang học thử Chủ đề 1</Text>
+          <Text style={styles.dewEmptyCoursesSub}>Chọn lộ trình để mở các chủ đề tiếp theo.</Text>
+          <View style={styles.dewEmptyCoursesBtns}>
+            <DewButton
+              variant="white"
+              size="xs"
+              label="Chọn lộ trình"
+              onPress={() => navigation?.navigate('StudentCourses')}
+            />
+          </View>
+        </View>
+      )}
+    </DewCard>
+  );
 
   return (
     <AppScreen
@@ -1189,60 +1578,6 @@ export function HomeScreen() {
               />
             </View>
 
-            <View style={[styles.bGoalPanel, { zIndex: 10 }]}>
-              <View style={styles.bGoalHeaderRow}>
-                <View style={styles.bGoalLabelGroup}>
-                  <Target size={14} color="#D97706" />
-                  <Text style={styles.bGoalLabelText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                    {goalObj
-                      ? t(`Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ`, `Goal: ${tr(formatStudyMinutes(todayMinutes))} / ${goalObj.hoursPerDay} hr`)
-                      : t(`Mục tiêu ngày · ${formatStudyMinutes(todayMinutes)}`, `Daily goal · ${tr(formatStudyMinutes(todayMinutes))}`)}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.bGoalEditBtn, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                  accessibilityLabel={goalObj && !goalObj.expired ? t('Đổi mục tiêu học', 'Edit study goal') : t('Đặt mục tiêu học', 'Set study goal')}
-                >
-                  <Text style={styles.bGoalEditText}>{goalObj && !goalObj.expired ? t('Đổi mục tiêu', 'Edit Goal') : t('Đặt mục tiêu', 'Set Goal')}</Text>
-                </Pressable>
-              </View>
-
-              <View style={styles.bGoalTrack}>
-                <View
-                  style={[
-                    styles.bGoalFill,
-                    {
-                      width: `${Math.max(todayGoalPct, todayMinutes > 0 ? 6 : 0)}%`,
-                      backgroundColor: todayGoalDone ? '#16A34A' : brandScale[600],
-                    },
-                  ]}
-                />
-              </View>
-
-              <View style={styles.bGoalFootRow}>
-                <Text style={styles.bGoalFootText} numberOfLines={1}>
-                  {goalObj
-                    ? (goalObj.expired
-                      ? t(`Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`, `${todayGoalPct}% · Cycle ended`)
-                      : t(`${todayGoalPct}% · ${periodLabel(goalObj.period)} · Còn ${goalProgress?.daysLeft ?? 0} ngày`, `${todayGoalPct}% · ${tr(periodLabel(goalObj.period))} · ${goalProgress?.daysLeft ?? 0} days left`))
-                    : t('Đặt mục tiêu giờ học để duy trì tiến độ', 'Set a study goal to maintain progress')}
-                </Text>
-                {studentHeroChips[0]?.label ? (
-                  <View style={[styles.bNextSessionPill, studentHeroChips[0].live && styles.bNextSessionPillLive]}>
-                    {studentHeroChips[0].live ? <View style={styles.bLiveDot} /> : null}
-                    <Text
-                      style={[styles.bNextSessionText, studentHeroChips[0].live && styles.bNextSessionTextLive]}
-                      numberOfLines={1}
-                    >
-                      {studentHeroChips[0].label}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
           </View>
         );
 
@@ -1250,6 +1585,7 @@ export function HomeScreen() {
           return (
             <View style={styles.dewTopStack}>
               {studentSeasonalHeroCard}
+              {continueCard}
               <DashboardAdBannerCarousel role="student" isGiaSuTinHoc24h={false} />
             </View>
           );
@@ -1258,58 +1594,8 @@ export function HomeScreen() {
         return (
           <View style={styles.dewTopStack}>
             {studentSeasonalHeroCard}
+            {continueCard}
             <DashboardAdBannerCarousel role="student" isGiaSuTinHoc24h />
-            {effectiveLastStudy ? (
-              <View style={styles.resumeCard}>
-                <View style={styles.resumeHeaderRow}>
-                  <View style={styles.resumeBadgeGroup}>
-                    <View style={styles.resumeBadge}>
-                      <Zap size={12} color="#FFFFFF" />
-                      <Text style={styles.resumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
-                    </View>
-                    <Text style={styles.resumeKindText}>{resumeKindLabel}</Text>
-                  </View>
-                  <Text style={styles.resumeAgoText}>
-                    {effectiveLastStudy.updatedAt > 0
-                      ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-                      : 'Đang mở'}
-                  </Text>
-                </View>
-
-                <Text style={styles.resumeTitle} numberOfLines={2}>
-                  {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
-                </Text>
-                <Text style={styles.resumeMeta} numberOfLines={1}>
-                  {[formatFriendlySubjectName(effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName), effectiveLastStudy.sectionLabel]
-                    .filter((part) => Boolean(part) && part !== (effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle))
-                    .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
-                </Text>
-
-                {(effectiveLastStudy.atSec > 0 || effectiveLastStudy.progressPct != null) ? (
-                  <View style={styles.resumeTimeRow}>
-                    {effectiveLastStudy.atSec > 0 ? (
-                      <View style={styles.resumeTimePill}>
-                        <Clock size={12} color="#475569" />
-                        <Text style={styles.resumeTimeText}>{`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}</Text>
-                      </View>
-                    ) : null}
-                    {effectiveLastStudy.progressPct != null ? (
-                      <Text style={styles.resumePercentText}>{`${effectiveLastStudy.progressPct}% hoàn thành`}</Text>
-                    ) : null}
-                  </View>
-                ) : null}
-
-                <DuoButton
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  icon={<PlayCircle size={16} color="#FFFFFF" />}
-                  rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
-                  label={t('Học tiếp ngay', 'Resume Now')}
-                  onPress={handleResumeLastStudy}
-                />
-              </View>
-            ) : null}
           </View>
         );
       })()}
@@ -1443,314 +1729,15 @@ export function HomeScreen() {
           {freeMenu ? (
             <View style={isWide ? styles.duoGridWide : styles.studentGridStack}>
               <View style={isWide ? styles.duoColLeft : styles.studentColStack}>
-                {/* 1. Khóa học của tôi (khớp web StudentOverviewTab) */}
-                <DewCard accent="emerald">
-                  <View style={styles.dewCourseHeaderRow}>
-                    <View style={styles.dewCourseHeaderLeft}>
-                      <BookOpen size={18} color="#334155" />
-                      <Text numberOfLines={1} style={styles.dewSectionTitleUpper}>
-                        {`Khóa học của tôi (${enrolledDewCourses.length})`}
-                      </Text>
-                    </View>
-                    <DewButton
-                      variant="primary"
-                      size="xs"
-                      icon={<Plus size={14} color="#FFFFFF" />}
-                      label={isNativeCompanionMode() ? 'Khám phá khóa học' : 'Đăng ký thêm khóa'}
-                      onPress={() => navigation?.navigate('StudentCourses')}
-                    />
-                  </View>
-
-                  {enrolledDewCourses.length > 0 ? (
-                    (() => {
-                      const renderCourseCard = (course: DewEnrolledCourse, cardStyle?: object) => {
-                        const courseId = String(course._id || course.id || '').trim();
-                        const progressMeta = computeCourseProgress(course, pathData?.topics || []);
-                        const topicId = progressMeta.topicIds[0] || '';
-                        const isTrial = course.courseStatus === 'trial';
-                        const pct = progressMeta.progress;
-                        const hasProgress = pct > 0;
-                        const visual = getMobileCourseSubjectVisual(course.name);
-                        const SubjectIcon = visual.Icon;
-                        return (
-                          <View
-                            key={courseId || course.name}
-                            style={[
-                              styles.dewCourseItem,
-                              hasProgress ? styles.dewCourseItemProgress : styles.dewCourseItemFresh,
-                              cardStyle,
-                            ]}
-                          >
-                            <View style={{ gap: 8 }}>
-                              <View style={styles.dewCourseHeadRow}>
-                                <View style={styles.dewCourseIconBox}>
-                                  <DewGradientFill colors={visual.gradient} direction="diagonal" borderRadius={13} />
-                                  <View pointerEvents="none" style={styles.dewCourseIconGloss} />
-                                  <View style={styles.dewCourseIconFg}>
-                                    <SubjectIcon size={19} color="#FFFFFF" strokeWidth={2.2} />
-                                  </View>
-                                </View>
-                                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                                  <Text numberOfLines={2} style={styles.dewCourseTitle}>
-                                    {cleanCourseShortTitle(course.name)}
-                                  </Text>
-                                  {isTrial ? (
-                                    <View style={styles.dewTrialPill}>
-                                      <Text style={styles.dewTrialPillText}>Học thử</Text>
-                                    </View>
-                                  ) : (
-                                    <View style={styles.dewOwnedPill}>
-                                      <Text style={styles.dewOwnedPillText}>Đã sở hữu</Text>
-                                    </View>
-                                  )}
-                                </View>
-                              </View>
-                              <Text style={styles.dewCourseStage} numberOfLines={1}>
-                                {progressMeta.totalUnits > 0
-                                  ? progressMeta.currentStage
-                                  : (isTrial ? 'Chủ đề khởi động · Học thử' : (course.shortDescription || 'Lộ trình GiaSuTinHoc24h'))}
-                              </Text>
-                              <View style={styles.dewProgressTrack}>
-                                <View style={[styles.dewProgressFill, { width: `${pct}%` }]}>
-                                  <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
-                                </View>
-                              </View>
-                            </View>
-                            <View style={{ marginTop: 'auto', alignItems: 'flex-end' }}>
-                              <DewButton
-                                variant="primary"
-                                size="xs"
-                                label={hasProgress ? 'Tiếp tục' : (isTrial ? 'Học thử' : 'Bắt đầu')}
-                                rightIcon={<ArrowRight size={14} color="#FFFFFF" />}
-                                onPress={() => {
-                                  if (courseId) void writeActiveCourseId(dewStudentId, courseId);
-                                  tabNavigation.navigate('DailyPractice', {
-                                    ...(topicId ? { topicId } : {}),
-                                    ...(courseId ? { courseId } : {}),
-                                  });
-                                }}
-                              />
-                            </View>
-                          </View>
-                        );
-                      };
-
-                      if (isWide) {
-                        return (
-                          <View style={styles.dewCourseGridWide}>
-                            {enrolledDewCourses.map((course) => renderCourseCard(course, styles.dewCourseGridItem))}
-                          </View>
-                        );
-                      }
-                      if (enrolledDewCourses.length === 1) {
-                        return renderCourseCard(enrolledDewCourses[0]);
-                      }
-                      return (
-                        <DewCoursesCarousel>
-                          {enrolledDewCourses.map((course) => renderCourseCard(course, styles.dewScrollCourseCard))}
-                        </DewCoursesCarousel>
-                      );
-                    })()
-                  ) : (
-                    <View style={styles.dewEmptyCoursesBox}>
-                      <Text style={styles.dewEmptyCoursesTitle}>Hôm nay chỉ cần 5 phút</Text>
-                      <Text style={styles.dewEmptyCoursesSub}>
-                        Một bài đang mở. Khóa tiếp theo vẫn khóa cho đến khi bạn chọn lộ trình.
-                      </Text>
-                      <View style={styles.dewStarterRow}>
-                        <View style={styles.dewStarterDot} />
-                        <View style={styles.flex}>
-                          <Text style={styles.dewStarterTitle}>Hôm nay · 5 phút</Text>
-                          <Text style={styles.dewStarterSub}>Luyện một câu, nhận XP</Text>
-                        </View>
-                      </View>
-                      <View style={styles.dewStarterRow}>
-                        <Play size={14} color="#0F172A" fill="#0F172A" />
-                        <View style={styles.flex}>
-                          <Text style={styles.dewStarterTitle}>Bài đang mở · Chủ đề 1</Text>
-                          <Text style={styles.dewStarterSub}>Bắt đầu miễn phí</Text>
-                        </View>
-                      </View>
-                      <View style={styles.dewStarterRow}>
-                        <Lock size={14} color="#94A3B8" />
-                        <View style={styles.flex}>
-                          <Text style={styles.dewStarterTitle}>Khóa tiếp theo</Text>
-                          <Text style={styles.dewStarterSub}>Mở khi bạn chọn lộ trình</Text>
-                        </View>
-                      </View>
-                      <View style={styles.dewEmptyCoursesBtns}>
-                        <DewButton
-                          variant="white"
-                          size="xs"
-                          label="Chọn lộ trình"
-                          onPress={() => navigation?.navigate('StudentCourses')}
-                        />
-                        <DewButton
-                          variant="primary"
-                          size="xs"
-                          label="Học thử Chủ đề 1"
-                          icon={<Play size={12} color="#FFFFFF" fill="#FFFFFF" />}
-                          onPress={() => tabNavigation.navigate('DailyPractice')}
-                        />
-                      </View>
-                    </View>
-                  )}
-                </DewCard>
-
-                {/* 2. Lịch học hôm nay (luôn hiển thị giống web StudentOverviewTab) */}
-                <DewCard>
-                  <View style={styles.ovHeadRow}>
-                    <Calendar size={18} color="#334155" />
-                    <Text style={[styles.ovTitle, styles.flex]}>Lịch học hôm nay</Text>
-                    {todayMobileClasses.some((c) => c.live) ? (
-                      <View style={styles.dewMeetLivePill}>
-                        <View style={styles.dewLivePulseDot} />
-                        <Text style={styles.dewMeetLivePillText}>Đang diễn ra</Text>
-                      </View>
-                    ) : null}
-                  </View>
-
-                  {todayMobileClasses.length > 0 ? (
-                    <View style={{ gap: 8 }}>
-                      {todayMobileClasses.map((item) => (
-                        <View key={item.id} style={[styles.dewMeetRow, item.live && styles.dewMeetRowLive]}>
-                          <View style={styles.flex}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              {item.live ? (
-                                <View style={styles.dewMeetLiveTag}>
-                                  <Text style={styles.dewMeetLiveTagText}>ĐANG DIỄN RA</Text>
-                                </View>
-                              ) : null}
-                              <Text numberOfLines={1} style={[styles.todayClassTitle, styles.flex]}>{item.title}</Text>
-                            </View>
-                            <View style={styles.todayClassMetaRow}>
-                              <Clock size={12} color="#64748B" />
-                              <Text numberOfLines={1} style={styles.todayClassMetaText}>
-                                {`${item.time} · ${item.dateLabel}`}
-                              </Text>
-                              {item.teacher ? (
-                                <Text numberOfLines={1} style={[styles.todayClassMetaText, { color: '#334155', fontWeight: '700' }]}>
-                                  {`· GV: ${item.teacher}`}
-                                </Text>
-                              ) : null}
-                            </View>
-                          </View>
-                          {item.ended ? (
-                            <DewButton variant="white" size="xs" disabled label="Đã kết thúc" />
-                          ) : item.meetLink && item.joinable ? (
-                            <DewButton
-                              variant="red"
-                              size="xs"
-                              glossyHighlight={false}
-                              icon={<Video size={14} color="#FFFFFF" />}
-                              rightIcon={<ExternalLink size={12} color="#FFFFFF" />}
-                              label="Vào học"
-                              onPress={() => { void openDashboardLink(item.meetLink); }}
-                            />
-                          ) : item.meetLink ? (
-                            <DewButton
-                              variant="primary"
-                              size="xs"
-                              glossyHighlight={false}
-                              icon={<Video size={14} color="#FFFFFF" />}
-                              rightIcon={<ExternalLink size={12} color="#FFFFFF" />}
-                              label="Vào học"
-                              accessibilityLabel={item.waitLabel ? `Vào học sớm (${item.waitLabel})` : 'Vào học sớm'}
-                              onPress={() => { void openDashboardLink(item.meetLink); }}
-                            />
-                          ) : (
-                            <View style={styles.dewNoLinkPill}>
-                              <Text style={styles.dewNoLinkText}>{t('Chưa có link', 'No link')}</Text>
-                            </View>
-                          )}
-                        </View>
-                      ))}
-                    </View>
-                  ) : (
-                    <View style={styles.dewMeetEmptyBox}>
-                      {meetEmptyMode === 'purchase' ? (
-                        <>
-                          <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#F1F5F9' }]}>
-                            <BookOpen size={22} color="#334155" />
-                          </View>
-                          <Text style={styles.dewMeetEmptyTitle}>
-                            {nativeCompanion ? t('Khám phá khóa học', 'Explore courses') : t('Đăng ký khóa học', 'Enroll in course')}
-                          </Text>
-                          <Text style={styles.dewMeetEmptySub}>
-                            {nativeCompanion
-                              ? 'Xem lộ trình học thử và các khóa học đã kích hoạt trên tài khoản GiaSuTinHoc24h của bạn.'
-                              : 'Khám phá danh mục khóa học GiaSuTinHoc24h để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.'}
-                          </Text>
-                          <DewButton
-                            variant="primary"
-                            size="xs"
-                            icon={<BookOpen size={14} color="#FFFFFF" />}
-                            label={nativeCompanion ? t('Xem khóa học', 'View courses') : t('Đăng ký khóa học', 'Enroll in course')}
-                            onPress={() => navigation?.navigate('StudentCourses')}
-                          />
-                        </>
-                      ) : meetEmptyMode === 'renew' ? (
-                        <>
-                          <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#FEF3C7' }]}>
-                            <Calendar size={22} color="#B45309" />
-                          </View>
-                          <Text style={styles.dewMeetEmptyTitle}>
-                            {nativeCompanion ? 'Chưa có lịch Meet đang hoạt động' : 'Gói Meet đã hết hạn'}
-                          </Text>
-                          <Text style={styles.dewMeetEmptySub}>
-                            {nativeCompanion
-                              ? 'Các khóa học đang hiệu lực trên tài khoản của bạn sẽ tự động đồng bộ lịch học tại đây.'
-                              : 'Gia hạn để tiếp tục nhận lịch học Meet và vào lớp cùng giảng viên.'}
-                          </Text>
-                          <DewButton
-                            variant="primary"
-                            size="xs"
-                            icon={<Calendar size={14} color="#FFFFFF" />}
-                            label={t('Xem khóa học', 'View courses')}
-                            onPress={() => navigation?.navigate('StudentCourses')}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#E2E8F0' }]}>
-                            <Calendar size={20} color="#64748B" />
-                          </View>
-                          <Text style={styles.dewMeetEmptyTitle}>Hôm nay chưa có lịch Meet</Text>
-                          {nextLesson.length === 0 && nextMeetForEmpty ? (
-                            <Text style={styles.dewMeetEmptySub}>
-                              {`Lịch Meet tới: ${meetLessonName(nextMeetForEmpty)} · ${nextMeetForEmpty.startTime || ''}–${nextMeetForEmpty.endTime || ''} (${upcomingDayLabel(nextMeetForEmpty.day)})`}
-                            </Text>
-                          ) : null}
-                        </>
-                      )}
-                    </View>
-                  )}
-
-                  {nextLesson.length > 0 ? (
-                    <View style={styles.dewNextLessonsWrap}>
-                      <Text style={styles.dewNextLessonsHeading}>Lịch học tiếp theo</Text>
-                      <View style={{ gap: 6 }}>
-                        {nextLesson.map((item) => (
-                          <View key={`${item.sort}-${item.name}`} style={styles.dewNextLessonRow}>
-                            <View style={styles.dewNextLessonPlus}>
-                              <Plus size={10} color="#334155" strokeWidth={3} />
-                            </View>
-                            <Text style={styles.dewNextLessonText} numberOfLines={2}>
-                              <Text style={styles.dewNextLessonName}>{item.name}</Text>
-                              {` · ${item.meta}`}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                  ) : null}
-                </DewCard>
+                {!isWide && !user?.previewMode ? questsFold : null}
+                {scheduleFoldFree}
+                {!isWide ? <>{goalFold}{!user?.previewMode ? leaderboardFold : null}</> : null}
+                {courseCardFree}
               </View>
 
               {!user?.previewMode ? (
                 <View style={isWide ? styles.duoColRight : styles.studentColStack}>
-                  <LearningLeaderboardCard isBrandStudent={false} dewdropStyle />
-
+                  {isWide ? <>{questsFold}{goalFold}{leaderboardFold}</> : null}
                   {!nativeCompanion && (practice?.referral || practiceStats?.referral) ? (
                     <ReferralRewardCard
                       referral={(practice?.referral || practiceStats?.referral)!}
@@ -1766,68 +1753,14 @@ export function HomeScreen() {
           ) : (
             <View style={isWide ? styles.duoGridWide : styles.studentGridStack}>
               <View style={isWide ? styles.duoColLeft : styles.studentColStack}>
-                {!isTeacher && effectiveLastStudy ? (
-                  <View style={styles.resumeCard}>
-                    <View style={styles.resumeHeaderRow}>
-                      <View style={styles.resumeBadgeGroup}>
-                        <View style={styles.resumeBadge}>
-                          <Zap size={12} color="#FFFFFF" />
-                          <Text style={styles.resumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
-                        </View>
-                        <Text style={styles.resumeKindText}>{resumeKindLabel}</Text>
-                      </View>
-                      <Text style={styles.resumeAgoText}>
-                        {effectiveLastStudy.updatedAt > 0
-                          ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-                          : 'Lộ trình hiện tại'}
-                      </Text>
-                    </View>
-                    <Text style={styles.resumeTitle} numberOfLines={2}>
-                      {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
-                    </Text>
-                    <Text style={styles.resumeMeta} numberOfLines={1}>
-                      {[formatFriendlySubjectName(effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName), effectiveLastStudy.sectionLabel]
-                        .filter((part) => Boolean(part) && part !== (effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle))
-                        .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
-                    </Text>
-                    {(effectiveLastStudy.atSec > 0 || effectiveLastStudy.progressPct != null) ? (
-                      <View style={styles.resumeTimeRow}>
-                        {effectiveLastStudy.atSec > 0 ? (
-                          <View style={styles.resumeTimePill}>
-                            <Clock size={12} color="#475569" />
-                            <Text style={styles.resumeTimeText}>
-                              {`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {effectiveLastStudy.progressPct != null ? (
-                          <Text style={styles.resumePercentText}>
-                            {`${effectiveLastStudy.progressPct}% hoàn thành`}
-                          </Text>
-                        ) : null}
-                      </View>
-                    ) : null}
-                    <DuoButton
-                      variant="primary"
-                      size="md"
-                      fullWidth
-                      icon={<PlayCircle size={16} color="#FFFFFF" />}
-                      rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
-                      label={t('Học tiếp ngay', 'Resume Now')}
-                      onPress={handleResumeLastStudy}
-                    />
-                  </View>
-                ) : null}
-                <View style={styles.bSectionHeader}>
-                  <Text style={styles.bSectionTitle}>{t('Việc cần làm hôm nay', 'To-Do Today')}</Text>
-                  <View style={styles.bSectionPill}>
-                    <Text style={styles.bSectionPillText}>
-                      {priorityCount > 0 ? t(`${priorityCount} mục ưu tiên`, `${priorityCount} priority items`) : t('Đã sẵn sàng', 'Ready')}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.bTwoColRow}>
+                <HomeFoldRow
+                  icon={Calendar}
+                  iconColor="#334155"
+                  title={t('Lịch học hôm nay', 'Today’s Schedule')}
+                  summary={scheduleSummary}
+                  highlight={Boolean(primaryTodayClass?.live)}
+                  autoOpen
+                >
                   {/* Thẻ trái: Lịch học / Google Meet hôm nay */}
                   <View style={[styles.bMiniCard, primaryTodayClass?.live && styles.bMiniCardLive]}>
                     <View style={[styles.bMiniTag, primaryTodayClass?.live ? styles.bMiniTagLive : styles.bMiniTagAmber]}>
@@ -1954,56 +1887,6 @@ export function HomeScreen() {
                     </View>
                   </View>
 
-                  {/* Thẻ phải: Việc ưu tiên / Ôn tập nhanh */}
-                  <View style={[styles.bMiniCard, styles.bMiniCardAccent]}>
-                    {primaryTask ? (
-                      <>
-                        <View style={[styles.bMiniTag, styles.bMiniTagBlue]}>
-                          <Zap size={12} color="#1D4ED8" />
-                          <Text style={[styles.bMiniTagText, styles.bMiniTagBlueText]} numberOfLines={1}>Ưu tiên hôm nay</Text>
-                        </View>
-                        <Text style={styles.bMiniTitle} numberOfLines={2}>{primaryTask.title}</Text>
-                        <Text style={styles.bMiniMeta} numberOfLines={2}>{primaryTask.sub || 'Hoàn thành để ghi nhận tiến độ'}</Text>
-                        <View style={styles.bMiniActionWrap}>
-                          <DuoButton
-                            variant="primary"
-                            size="sm"
-                            fullWidth
-                            label={primaryTask.cta}
-                            onPress={primaryTask.onPress}
-                          />
-                        </View>
-                      </>
-                    ) : (
-                      <>
-                        <View style={[styles.bMiniTag, styles.bMiniTagGreen]}>
-                          <CheckCircle size={12} color="#15803D" />
-                          <Text style={[styles.bMiniTagText, styles.bMiniTagGreenText]} numberOfLines={1}>
-                            {practiceStats?.playedToday ? 'Đã giữ chuỗi' : 'Ôn tập XP'}
-                          </Text>
-                        </View>
-                        <Text style={styles.bMiniTitle} numberOfLines={2}>
-                          {practiceLocked ? t('Mở khóa Luyện tập XP', 'Unlock XP Practice') : t('Luyện tập & Tích XP', 'Practice & Earn XP')}
-                        </Text>
-                        <Text style={styles.bMiniMeta} numberOfLines={2}>
-                          {practiceStats?.playedToday
-                            ? `Hôm nay đã đạt ${practiceStats.todayXp ?? 0} XP`
-                            : t('Hoàn thành 1 lượt để giữ chuỗi ngày', 'Complete one run to maintain your streak')}
-                        </Text>
-                        <View style={styles.bMiniActionWrap}>
-                          <DuoButton
-                            variant="secondary"
-                            size="sm"
-                            fullWidth
-                            label={practiceStats?.playedToday ? t('Ôn thêm', 'Practice more') : t('Luyện ngay', 'Practice Now')}
-                            onPress={() => tabNavigation.navigate('DailyPractice')}
-                          />
-                        </View>
-                      </>
-                    )}
-                  </View>
-                </View>
-
                 {todayMobileClasses.length > 1 ? (
                   <View style={styles.bCardChunky}>
                     <View style={styles.ovHeadRow}>
@@ -2049,17 +1932,24 @@ export function HomeScreen() {
                   </View>
                 ) : null}
 
-              {remainingTasks.length > 0 ? (
-                <View style={styles.bCardChunky}>
-                  <View style={styles.ovHeadRow}>
-                    <CheckCircle size={18} color="#16A34A" />
-                    <Text style={[styles.ovTitle, styles.flex]}>{`Việc khác cần làm (${remainingTasks.length})`}</Text>
+                </HomeFoldRow>
+
+                <HomeFoldRow
+                  icon={CheckCircle}
+                  iconColor="#16A34A"
+                  title={t('Việc cần làm hôm nay', 'To-Do Today')}
+                  summary={studentTasks.length ? t(`${studentTasks.length} việc`, `${studentTasks.length} to do`) : t('Đã xong', 'All done')}
+                  highlight={Boolean(nextHomework || pendingQuizzes.length)}
+                  autoOpen
+                >
+                  <View style={styles.bCardChunky}>
+                    {studentTasks.length
+                      ? studentTasks.map(({ key, ...task }) => (
+                        <OverviewTaskRow key={key} {...task} freeMenu={freeMenu} isBrandStudent={isBrandStudent} />
+                      ))
+                      : <OverviewDoneBox title="Hôm nay bạn đã xong hết việc" text="Không còn bài tập hay trắc nghiệm nào đang chờ." />}
                   </View>
-                  {remainingTasks.map(({ key, ...task }) => (
-                    <OverviewTaskRow key={key} {...task} freeMenu={freeMenu} isBrandStudent={isBrandStudent} />
-                  ))}
-                </View>
-              ) : null}
+                </HomeFoldRow>
 
               {!freePortalCourse && Boolean(currentCourse) ? (
                 <View style={styles.bCardChunky}>
@@ -2095,9 +1985,9 @@ export function HomeScreen() {
                   </Text>
                   <View style={[styles.ovButtonRow, styles.ovButtonRowEnd]}>
                     <DuoButton
-                      variant="primary"
+                      variant="secondary"
                       size="md"
-                      icon={<Video size={16} color="#FFFFFF" />}
+                      icon={<Video size={16} color="#0F172A" />}
                       label={t('Vào bài học', 'Open Lessons')}
                       onPress={() => tabNavigation.navigate('DailyPractice')}
                       style={styles.ovCourseActionBtn}
@@ -2109,18 +1999,9 @@ export function HomeScreen() {
 
             {!user?.previewMode ? (
               <View style={isWide ? styles.duoColRight : styles.studentColStack}>
-                {!practiceLocked ? (
-                  <DuoDailyQuestsCard
-                    todayAnswers={todayQuestAnswers}
-                    todayVideos={todayQuestVideos}
-                    todayXp={todayQuestXp}
-                    claimedQuestIds={practiceStats?.claimedDailyQuestIds}
-                    onOpenPractice={() => tabNavigation.navigate('DailyPractice')}
-                    isBrandStudent={isBrandStudent}
-                    dewdropStyle
-                  />
-                ) : null}
-                <LearningLeaderboardCard isBrandStudent={isBrandStudent} dewdropStyle />
+                {!practiceLocked ? questsFold : null}
+                {goalFold}
+                {leaderboardFold}
                 {!nativeCompanion && isBrandStudent && (practice?.referral || practiceStats?.referral) ? (
                   <ReferralRewardCard
                     referral={(practice?.referral || practiceStats?.referral)!}
@@ -2162,17 +2043,17 @@ function OverviewTaskRow({ icon: Icon, tone, title, sub, cta, onPress }: Omit<Ov
   return (
     <View style={styles.ovTask}>
       <Pressable onPress={onPress} style={styles.ovTaskMain} accessibilityLabel={`${title}. ${cta}`}>
-        <View style={[styles.ovTaskIcon, { backgroundColor: tone }]}><Icon size={19} color="#FFFFFF" /></View>
+        <View style={[styles.ovTaskIcon, { backgroundColor: tone }]}><Icon size={20} color="#FFFFFF" /></View>
         <View style={styles.flex}>
           <Text numberOfLines={1} style={styles.cardTitle}>{title}</Text>
           {sub ? <Text numberOfLines={1} style={styles.muted}>{sub}</Text> : null}
         </View>
       </Pressable>
       <DewButton
-        variant="primary"
+        variant="white"
         size="xs"
         label={cta}
-        rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
+        rightIcon={<ChevronRight size={14} color="#334155" />}
         onPress={onPress}
       />
     </View>
@@ -2543,27 +2424,6 @@ const styles = StyleSheet.create({
   bGoalFill: { height: '100%', borderRadius: 999 },
   bGoalFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
   bGoalFootText: { color: '#475569', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
-  bNextSessionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    maxWidth: '100%',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  bNextSessionPillLive: { backgroundColor: brandScale[600], borderColor: brandScale[600] },
-  bLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FEF08A' },
-  bNextSessionText: { color: '#334155', fontSize: 11, fontWeight: '700', flexShrink: 1 },
-  bNextSessionTextLive: { color: '#FFFFFF' },
-  bSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 },
-  bSectionTitle: { color: '#1E293B', fontSize: 15, fontWeight: '900' },
-  bSectionPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
-  bSectionPillText: { color: '#334155', fontSize: 11, fontWeight: '800' },
-  bTwoColRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   bMiniCard: {
     flex: 1,
     minWidth: 0,
@@ -2580,14 +2440,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   bMiniCardLive: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-  bMiniCardAccent: { borderColor: '#FDE68A' },
   bMiniTag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bMiniTagAmber: { backgroundColor: '#FEF3C7' },
   bMiniTagAmberText: { color: '#B45309' },
-  bMiniTagBlue: { backgroundColor: '#E0F2FE' },
-  bMiniTagBlueText: { color: '#0369A1' },
-  bMiniTagGreen: { backgroundColor: '#F1F5F9' },
-  bMiniTagGreenText: { color: '#0F172A' },
   bMiniTagLive: { backgroundColor: '#FEE2E2' },
   bMiniTagLiveText: { color: brandScale[700] },
   bMiniTagText: { fontSize: 11, fontWeight: '800' },
@@ -2772,44 +2627,6 @@ const styles = StyleSheet.create({
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, paddingBottom: 8 },
   sheetTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   sheetBody: { padding: 14, paddingTop: 0, paddingBottom: 20 },
-  resumeCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    gap: 8,
-  },
-  resumeHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  resumeBadgeGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  resumeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: brandScale[600],
-  },
-  resumeBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.4 },
-  resumeKindText: { color: '#475569', fontSize: 11, fontWeight: '700' },
-  resumeAgoText: { color: '#64748B', fontSize: 11, fontWeight: '600' },
-  resumeTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900', lineHeight: 20 },
-  resumeMeta: { color: '#475569', fontSize: 12, fontWeight: '600' },
-  resumeTimeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 2, paddingBottom: 2 },
-  resumeTimePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-  },
-  resumeTimeText: { color: '#475569', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  resumePercentText: { color: '#64748B', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dewTopStack: {
     gap: 11,
   },
@@ -3080,28 +2897,6 @@ const styles = StyleSheet.create({
     color: '#475569',
     lineHeight: 17,
   },
-  dewStarterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
-  },
-  dewStarterDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#F1F5F9',
-  },
-  dewStarterTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#14532D',
-  },
-  dewStarterSub: {
-    fontSize: 12,
-    color: '#3F6212',
-    marginTop: 2,
-  },
   dewEmptyCoursesBtns: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -3217,12 +3012,6 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     backgroundColor: '#F8FAFC',
   },
-  dewLivePulseDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#EF4444',
-  },
   dewScrollCourseCard: {
     width: 215,
     minHeight: 142,
@@ -3298,20 +3087,6 @@ const styles = StyleSheet.create({
     width: '48.5%',
     minHeight: 146,
     justifyContent: 'space-between',
-  },
-  dewMeetLivePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  dewMeetLivePillText: {
-    color: '#0F172A',
-    fontSize: 11,
-    fontWeight: '900',
   },
   dewMeetLiveTag: {
     borderRadius: 6,

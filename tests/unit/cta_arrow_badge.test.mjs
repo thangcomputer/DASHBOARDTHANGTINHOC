@@ -29,7 +29,6 @@ const CTA_FILES = [
   'thang-tin-hoc-mobile/src/components/dailyPractice/UnitStageChest.tsx',
   'thang-tin-hoc-mobile/src/components/dailyPractice/AchievementPopup.tsx',
   'thang-tin-hoc-mobile/src/components/dailyPractice/DewdropStageStepper.tsx',
-  'thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeSideCards.tsx',
   'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPlanCard.tsx',
   'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPackagesModal.tsx',
   'thang-tin-hoc-mobile/src/components/subscription/SubscriptionRenew.tsx',

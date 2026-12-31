@@ -116,7 +116,7 @@ test('Đợt 2 Web & Mobile Wiring: 30s Demo, Micro-Goal, Weekly League + Quests
   assert.match(mobPractice, /<DewMicroGoalCard/);
   assert.match(mobPractice, /<DuoDailyQuestsCard/);
   assert.doesNotMatch(mobPractice, /<LearningLeaderboardCard/);
-  assert.match(mobPractice, /<SpacedReviewCard[\s\S]*?<DewMicroGoalCard[\s\S]*?<DuoDailyQuestsCard[\s\S]*?<PathView/);
+  assert.match(mobPractice, /label="Học tiếp"[\s\S]*?<PathView[\s\S]*?<SpacedReviewRow/);
   assert.match(mobPractice, /syncSmartStreakReminders/);
 
   // 3. Leaderboard preserves overview_redesign constraint while adding Weekly League zones & countdown

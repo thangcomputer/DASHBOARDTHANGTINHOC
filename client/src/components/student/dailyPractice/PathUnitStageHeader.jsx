@@ -123,6 +123,7 @@ export function collectUnitVideos(unit) {
 }
 
 export function UnitStageHeader({
+  quietCta = false,
   unit,
   color: _color,
   onTestOut: _onTestOut,
@@ -347,7 +348,7 @@ export function UnitStageHeader({
                     event.stopPropagation();
                     onStageAction();
                   }}
-                  className="dew-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl !border-white/25 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11.5px] sm:text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                  className={`${quietCta ? 'dew-btn-white' : 'dew-btn-primary !border-white/25'} inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11.5px] sm:text-xs font-extrabold whitespace-nowrap cursor-pointer`}
                 >
                   <Play size={11} fill="currentColor" aria-hidden="true" />
                   <span>{ctaLabel}</span>
