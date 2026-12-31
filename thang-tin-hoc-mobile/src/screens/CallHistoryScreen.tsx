@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 'react-native';
+import { DeviceEventEmitter, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Phone, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing } from 'lucide-react-native';
@@ -13,13 +13,13 @@ import {
   markCallsSeen,
   type CallHistoryEntry,
 } from '../services/callHistoryApi';
-import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 
 function getCallStatusLabel(call: CallHistoryEntry) {
-  if (call.status === 'rejected') return call.direction === 'incoming' ? 'Bạn đã từ chối' : 'Bị từ chối';
+  if (call.status === 'rejected') return call.direction === 'incoming' ? 'Bạn đã từ chối cuộc gọi' : 'Người nhận đã từ chối cuộc gọi';
   if (call.status === 'cancelled' && call.direction !== 'incoming') return 'Đã hủy';
   if (call.status === 'completed') return 'Đã kết thúc';
   return formatSharedCallStatusText(call);
@@ -80,7 +80,16 @@ export function CallHistoryScreen() {
   }, [loadHistory]);
 
   return (
-    <AppScreen contentStyle={styles.screen}>
+    <AppScreen
+      contentStyle={styles.screen}
+      refreshControl={(
+        <RefreshControl
+          refreshing={loading}
+          onRefresh={() => { void loadHistory(); }}
+          tintColor={brandScale[600]}
+        />
+      )}
+    >
       <AppHeader title="Lịch sử cuộc gọi" icon={Phone} />
       {loading ? <LoadingSkeleton /> : null}
       {error ? <ErrorState onRetry={() => void loadHistory()} /> : null}
@@ -188,8 +197,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
-  callbackBtnPressed: { backgroundColor: '#B91C1C' },
+  callbackBtnPressed: { backgroundColor: brandScale[700] },
   callbackBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
 }));

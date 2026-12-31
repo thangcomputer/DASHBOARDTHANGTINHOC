@@ -1,3 +1,4 @@
+import { brandScale } from '../theme/tokens';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -23,12 +24,12 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react-native';
-import { DewGradientFill } from './dewskill/DewGradientFill';
-import { DewSkillMascotAvatar } from './dailyPractice/DewSkillMascotAvatar';
+import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
+import { GiaSuTinHoc24hMascotAvatar } from './dailyPractice/GiaSuTinHoc24hMascotAvatar';
 import { useGameSounds } from './dailyPractice/useGameSounds';
 import { triggerDewHaptic } from '../utils/dewHaptics';
 import { isDewRecordingQuiet } from '../utils/dewRecordingMode';
-import { mobileApiRequest } from '../services/apiClient';
+import { mobileApiRequest, refreshMobileSessionTokens } from '../services/apiClient';
 import { DuoButton } from './duo/DuoButton';
 
 import {
@@ -240,16 +241,38 @@ export function FreeSurveyModal({
     setError('');
     setSaving(true);
     try {
-      await mobileApiRequest('/auth/free-survey', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          source,
-          sourceNote: sourceNote.trim(),
-          level,
-          fear,
-        }),
+      const body = JSON.stringify({
+        source,
+        sourceNote: sourceNote.trim(),
+        level,
+        fear,
       });
+      try {
+        await mobileApiRequest('/auth/free-survey', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        });
+      } catch (firstError) {
+        const code = firstError instanceof Error
+          ? String((firstError as { code?: unknown }).code || '')
+          : '';
+        const status = firstError instanceof Error
+          ? Number((firstError as { status?: unknown }).status || 0)
+          : 0;
+        if (status === 401 || code === 'CSRF_INVALID') {
+          try {
+            await refreshMobileSessionTokens();
+          } catch {
+            // Fallback below for a stale web session.
+          }
+        }
+        await mobileApiRequest('/auth/free-survey', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        });
+      }
       await AsyncStorage.setItem('dewskill_survey_level', level).catch(() => {});
       if (Platform.OS === 'web') {
         try { globalThis.localStorage?.setItem('dewskill_survey_level', level); } catch { /* ignore */ }
@@ -305,7 +328,7 @@ export function FreeSurveyModal({
               <View style={styles.celebPodiumWrap}>
                 <Animated.View style={[styles.celebHaloOuter, { transform: [{ scale: celebHalo }] }]} />
                 <View style={styles.celebHaloInner}>
-                  <DewSkillMascotAvatar size={84} mascotId="default" />
+                  <GiaSuTinHoc24hMascotAvatar size={84} mascotId="default" />
                 </View>
                 <View style={styles.celebXpBadge}>
                   <Zap size={12} color="#78350F" fill="#FDE047" />
@@ -339,9 +362,9 @@ export function FreeSurveyModal({
                 variant="primary"
                 size="lg"
                 fullWidth
-                icon={<Rocket size={17} color="#FFFFFF" />}
+                icon={<Rocket size={18} color="#FFFFFF" />}
                 text="Khám phá bài học đầu tiên ngay"
-                rightIcon={<ArrowRight size={17} color="#FFFFFF" />}
+                rightIcon={<ArrowRight size={18} color="#FFFFFF" />}
                 onPress={() => {
                   triggerDewHaptic('complete');
                   if (!isDewRecordingQuiet()) playGameSound('tap');
@@ -392,7 +415,7 @@ export function FreeSurveyModal({
                   } as never),
                 ]}
               >
-                <DewSkillMascotAvatar size={34} mascotId="default" />
+                <GiaSuTinHoc24hMascotAvatar size={34} mascotId="default" />
               </Animated.View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.surveyHeaderTitle}>
@@ -479,7 +502,7 @@ export function FreeSurveyModal({
                                     styles.surveyLevelBar,
                                     { height: n === 1 ? 6 : n === 2 ? 10 : 15 },
                                     n <= bars
-                                      ? { backgroundColor: active ? '#DC2626' : '#F87171' }
+                                      ? { backgroundColor: active ? '#C62828' : '#F87171' }
                                       : { backgroundColor: '#CBD5E1' },
                                   ]}
                                 />
@@ -555,7 +578,7 @@ export function FreeSurveyModal({
                 }}
                 style={({ pressed }) => [styles.surveyBackBtn, pressed && { opacity: 0.8 }]}
               >
-                <ArrowLeft size={15} color="#334155" />
+                <ArrowLeft size={16} color="#334155" />
                 <Text style={styles.surveyBackBtnText}>Quay lại</Text>
               </Pressable>
             ) : (
@@ -588,7 +611,7 @@ export function FreeSurveyModal({
                   <Text style={styles.surveyPrimaryBtnText}>
                     {surveyStep < 2 ? 'Tiếp tục' : 'Bắt đầu học ngay'}
                   </Text>
-                  <ArrowRight size={15} color="#FFFFFF" />
+                  <ArrowRight size={16} color="#FFFFFF" />
                 </>
               )}
             </Pressable>
@@ -611,7 +634,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 440,
     maxHeight: '90%',
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
     borderRadius: 28,
     overflow: 'hidden',
     borderWidth: 1.5,
@@ -642,7 +665,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(226, 232, 240, 0.85)',
   },
   surveyProgressSegActive: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   surveyTitleRow: {
     flexDirection: 'row',
@@ -681,7 +704,7 @@ const styles = StyleSheet.create({
   surveyProgressFillAnimated: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   celebCard: {
     position: 'relative',
@@ -748,7 +771,7 @@ const styles = StyleSheet.create({
   celebTrackPillText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#B91C1C',
+    color: brandScale[700],
     letterSpacing: 0.4,
   },
   celebTitle: {
@@ -761,7 +784,7 @@ const styles = StyleSheet.create({
   celebTrackName: {
     fontSize: 14.5,
     fontWeight: '800',
-    color: '#DC2626',
+    color: brandScale[600],
     textAlign: 'center',
   },
   celebDesc: {
@@ -829,7 +852,7 @@ const styles = StyleSheet.create({
   },
   surveyChoiceCardActive: {
     backgroundColor: '#FEF2F2',
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     borderWidth: 1.5,
   },
   surveyChoiceRow: {
@@ -870,8 +893,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   surveyRadioActive: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: brandScale[600],
+    borderColor: brandScale[600],
   },
   surveyLevelIconBox: {
     width: 40,
@@ -929,7 +952,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 44,
     paddingHorizontal: 16,
-    borderRadius: 999,
+    borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderWidth: 1,
     borderColor: 'rgba(226, 232, 240, 0.9)',
@@ -946,7 +969,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -991,7 +1014,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#B91C1C',
+    color: brandScale[700],
   },
   input: {
     borderRadius: 12,

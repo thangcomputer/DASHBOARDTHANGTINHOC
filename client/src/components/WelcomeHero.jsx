@@ -3,9 +3,9 @@ import { useLocation } from 'react-router-dom';
 import studentHero from '../assets/student-hero.png';
 import teacherHero from '../assets/teacher-hero.png';
 import { resolveMediaUrl } from '../services/api';
-import { isDewSkillAccount } from '../utils/dewskillTheme';
-import DewSkillMascotAvatar from './student/dailyPractice/DewSkillMascotAvatar';
-import { DewMascotCoachAvatar, DewMascotCoachBubble } from './dewskill/DewMascotCoach';
+import { isGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
+import GiaSuTinHoc24hMascotAvatar from './student/dailyPractice/GiaSuTinHoc24hMascotAvatar';
+import { DewMascotCoachAvatar, DewMascotCoachBubble } from './giasutinhoc24h/DewMascotCoach';
 import SeasonalBannerDecor from './SeasonalBannerDecor';
 import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 
@@ -96,7 +96,7 @@ export default function WelcomeHero({
   const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
   const seasonalTheme = useSeasonalBannerTheme({
     previewHoliday,
-    isDewSkill: isStudentHero && (isFreePortal || accent === 'emerald'),
+    isGiaSuTinHoc24h: isStudentHero && (isFreePortal || accent === 'emerald'),
     role,
   });
 
@@ -105,7 +105,7 @@ export default function WelcomeHero({
     ? seasonalTheme.greetingPrefix
     : greetingFor(hour);
   const heroEyebrowLabel = isStudentHero
-    ? ((isFreePortal || accent === 'emerald' || isDewSkillAccount()) ? 'GiaSuTinHoc24h' : variant.eyebrow)
+    ? ((isFreePortal || accent === 'emerald' || isGiaSuTinHoc24hAccount()) ? 'GiaSuTinHoc24h' : variant.eyebrow)
     : variant.eyebrow;
   const heroQuote = seasonalTheme.isHoliday || isStudentHero
     ? seasonalTheme.greetingQuote
@@ -113,7 +113,7 @@ export default function WelcomeHero({
   const heroArtworkSrc = resolveMediaUrl(seasonalTheme.customImageUrl)
     || seasonalTheme.customImageUrl
     || seasonalTheme.mascotImage;
-  const allowCoachInteraction = isStudentHero && isDewSkillAccount() && Boolean(coach);
+  const allowCoachInteraction = isStudentHero && isGiaSuTinHoc24hAccount() && Boolean(coach);
   const hasMetricsHero = Array.isArray(overviewMetrics) && overviewMetrics.length > 0;
   const hasQuickAction = Boolean(hasMetricsHero && quickAction?.onClick);
   const heroBgStyle = hasMetricsHero && !seasonalTheme.isHoliday
@@ -190,7 +190,7 @@ export default function WelcomeHero({
               }}
             className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold shadow-xs"
           >
-            <CalendarDays size={12} style={{ color: hasMetricsHero && !seasonalTheme.isHoliday ? '#DC2626' : seasonalTheme.accentColor }} aria-hidden="true" />
+            <CalendarDays size={12} style={{ color: hasMetricsHero && !seasonalTheme.isHoliday ? '#C62828' : seasonalTheme.accentColor }} aria-hidden="true" />
             <span className="first-letter:uppercase">{date}</span>
           </span>
           {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
@@ -308,7 +308,7 @@ export default function WelcomeHero({
               </div>
             ) : null}
             <div className="relative z-30 flex items-center justify-center">
-              {isStudentHero && isDewSkillAccount() && coach?.typedText ? (
+              {isStudentHero && isGiaSuTinHoc24hAccount() && coach?.typedText ? (
                 <DewMascotCoachBubble
                   text={coach.typedText}
                   isTyping={coach.isTyping}
@@ -343,10 +343,10 @@ export default function WelcomeHero({
                     className="relative w-24 h-24 md:w-28 md:h-28"
                   />
                 ) : isStudentHero ? (
-                  <DewSkillMascotAvatar
+                  <GiaSuTinHoc24hMascotAvatar
                     size={92}
                     blendOnLight
-                    className="pointer-events-none relative w-24 h-24 md:w-28 md:h-28 drop-shadow-[0_8px_14px_rgba(185,28,28,0.12)]"
+                    className="pointer-events-none relative w-24 h-24 md:w-28 md:h-28 drop-shadow-[0_8px_14px_rgba(166,30,30,0.12)]"
                   />
                 ) : (
                   <img src={variant.image} alt={variant.eyebrow} className="pointer-events-none relative w-28 h-24 md:w-36 md:h-28 object-contain" />

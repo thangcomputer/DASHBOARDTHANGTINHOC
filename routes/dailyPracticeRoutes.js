@@ -13,7 +13,7 @@ const starter = require('../services/dailyPracticeStarter');
 
 const requireAdmin = [
   authMiddleware,
-  checkAnyPermission(PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, PERMISSIONS.MANAGE_STUDENT_TRAINING),
+  checkAnyPermission(PERMISSIONS.MANAGE_GIASUTINHOC24H_PRACTICE, PERMISSIONS.MANAGE_STUDENT_TRAINING),
 ];
 
 function requireStudentRole(req, res, next) {
@@ -24,7 +24,7 @@ function requireStudentRole(req, res, next) {
   return next();
 }
 
-async function requireDewskillStudent(req, res, next) {
+async function requireGiaSuTinHoc24hStudent(req, res, next) {
   try {
     const sid = req.user?.id || req.user?._id;
     const student = await Student.findById(sid).select('accountType freePortal').lean();
@@ -41,7 +41,7 @@ async function requireDewskillStudent(req, res, next) {
 }
 
 const requireStudent = [authMiddleware, requireStudentRole];
-const requireDewskillPath = [authMiddleware, requireStudentRole, requireDewskillStudent];
+const requireGiaSuTinHoc24hPath = [authMiddleware, requireStudentRole, requireGiaSuTinHoc24hStudent];
 const userId = (req) => req.user.id || req.user._id;
 
 function sendError(res, err) {
@@ -75,6 +75,10 @@ const handle = (fn) => async (req, res) => {
 // ── Admin ────────────────────────────────────────────────────────────────────
 router.get('/topics', ...requireAdmin, handle(() => service.listTopics({ includeInactive: true })));
 router.post('/topics', ...requireAdmin, handle((req) => service.createTopic(req.body || {})));
+router.post('/curriculum/outline-from-document', ...requireAdmin, handle((req) => aiService.generateCurriculumOutline({
+  sourceFileUrl: req.body?.sourceFileUrl,
+  sourceFileName: req.body?.sourceFileName,
+})));
 router.put('/topics/:id', ...requireAdmin, handle((req) => service.updateTopic(req.params.id, req.body || {})));
 router.delete('/topics/:id', ...requireAdmin, handle((req) => service.deleteTopic(req.params.id)));
 router.post('/topics/:id/publish-drafts', ...requireAdmin, handle((req) => service.publishDrafts(req.params.id)));
@@ -101,6 +105,8 @@ router.get('/questions', ...requireAdmin, handle((req) => service.listQuestions(
   unitId: req.query.unitId,
   nodeKey: req.query.nodeKey,
   forTestOut: req.query.forTestOut,
+  limit: req.query.limit,
+  offset: req.query.offset,
 })));
 router.post('/questions', ...requireAdmin, handle((req) => service.createQuestion(req.body || {}, userId(req))));
 router.post('/questions/ai-generate', ...requireAdmin, handle((req) => aiService.generateDrafts(req.body || {}, userId(req))));
@@ -118,9 +124,9 @@ router.get('/my/path', ...requireStudent, handle((req) => pathService.getPath(us
   summary: req.query?.summary === '1' || req.query?.summary === 'true',
   authStudent: req.user?.role === 'student' ? req.user : null,
 })));
-router.put('/my/path/active-topic', ...requireDewskillPath, handle((req) => pathService.setActivePathTopic(userId(req), req.body?.topicId)));
-router.get('/my/path/units/:unitId/videos', ...requireDewskillPath, handle((req) => pathService.unitVideos(userId(req), req.params.unitId)));
-router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/answer', ...requireDewskillPath, handle((req) => pathService.answerVideoCheck(userId(req), {
+router.put('/my/path/active-topic', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.setActivePathTopic(userId(req), req.body?.topicId)));
+router.get('/my/path/units/:unitId/videos', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.unitVideos(userId(req), req.params.unitId)));
+router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/answer', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.answerVideoCheck(userId(req), {
   unitId: req.params.unitId,
   videoId: decodeURIComponent(req.params.videoId),
   checkId: req.params.checkId,
@@ -128,7 +134,7 @@ router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/answer', ...
   text: req.body?.text,
   imageDataUrl: req.body?.imageDataUrl,
 })));
-router.post(['/my/path/videos/check', '/path/videos/check'], ...requireDewskillPath, handle((req) => pathService.answerVideoCheck(userId(req), {
+router.post(['/my/path/videos/check', '/path/videos/check'], ...requireGiaSuTinHoc24hPath, handle((req) => pathService.answerVideoCheck(userId(req), {
   unitId: req.body?.unitId,
   videoId: decodeURIComponent(req.body?.videoId || ''),
   checkId: req.body?.checkId,
@@ -137,56 +143,56 @@ router.post(['/my/path/videos/check', '/path/videos/check'], ...requireDewskillP
   text: req.body?.text,
   imageDataUrl: req.body?.imageDataUrl,
 })));
-router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/hint', ...requireDewskillPath, handle((req) => pathService.buyVideoHint(userId(req), {
+router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/hint', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.buyVideoHint(userId(req), {
   unitId: req.params.unitId,
   videoId: decodeURIComponent(req.params.videoId),
   checkId: req.params.checkId,
 })));
-router.post(['/my/path/videos/hint', '/path/videos/hint'], ...requireDewskillPath, handle((req) => pathService.buyVideoHint(userId(req), {
+router.post(['/my/path/videos/hint', '/path/videos/hint'], ...requireGiaSuTinHoc24hPath, handle((req) => pathService.buyVideoHint(userId(req), {
   unitId: req.body?.unitId,
   videoId: decodeURIComponent(req.body?.videoId || ''),
   checkId: req.body?.checkId,
   checkIndex: req.body?.checkIndex,
 })));
-router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/skip', ...requireDewskillPath, handle((req) => pathService.skipVideoCheck(userId(req), {
+router.post('/my/path/units/:unitId/videos/:videoId/checks/:checkId/skip', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.skipVideoCheck(userId(req), {
   unitId: req.params.unitId,
   videoId: decodeURIComponent(req.params.videoId),
   checkId: req.params.checkId,
 })));
-router.post(['/my/path/videos/skip', '/path/videos/skip'], ...requireDewskillPath, handle((req) => pathService.skipVideoCheck(userId(req), {
+router.post(['/my/path/videos/skip', '/path/videos/skip'], ...requireGiaSuTinHoc24hPath, handle((req) => pathService.skipVideoCheck(userId(req), {
   unitId: req.body?.unitId,
   videoId: decodeURIComponent(req.body?.videoId || ''),
   checkId: req.body?.checkId,
   checkIndex: req.body?.checkIndex,
 })));
-router.post('/my/path/videos/watched', ...requireDewskillPath, handle((req) => pathService.markVideoWatched(userId(req), {
+router.post('/my/path/videos/watched', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.markVideoWatched(userId(req), {
   unitId: req.body?.unitId,
   videoId: String(req.body?.videoId || ''),
   watchRatio: req.body?.watchRatio,
 })));
-router.post('/my/path/units/:unitId/sections/complete', ...requireDewskillPath, handle((req) => pathService.toggleSectionProgress(userId(req), {
+router.post('/my/path/units/:unitId/sections/complete', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.toggleSectionProgress(userId(req), {
   unitId: req.params.unitId,
   nodeKey: String(req.body?.nodeKey || ''),
   difficulty: String(req.body?.difficulty || ''),
   sectionKey: String(req.body?.sectionKey || ''),
   completed: req.body?.completed !== false,
 })));
-router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/:exerciseId/submit', ...requireDewskillPath, handle((req) => pathService.submitNodeExercise(userId(req), {
+router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/:exerciseId/submit', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.submitNodeExercise(userId(req), {
   unitId: req.params.unitId,
   nodeKey: decodeURIComponent(req.params.nodeKey || ''),
   exerciseId: decodeURIComponent(req.params.exerciseId || ''),
   answer: req.body?.answer,
 })));
-router.get('/my/path/units/:unitId/nodes/:nodeKey/exercises/:exerciseId/hint', ...requireDewskillPath, handle((req) => pathService.getNodeExerciseHint(userId(req), {
+router.get('/my/path/units/:unitId/nodes/:nodeKey/exercises/:exerciseId/hint', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.getNodeExerciseHint(userId(req), {
   unitId: req.params.unitId,
   nodeKey: decodeURIComponent(req.params.nodeKey || ''),
   exerciseId: decodeURIComponent(req.params.exerciseId || ''),
 })));
-router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/skip-stage', ...requireDewskillPath, handle((req) => pathService.skipNodeExercisesForStage(userId(req), {
+router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/skip-stage', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.skipNodeExercisesForStage(userId(req), {
   unitId: req.params.unitId,
   nodeKey: decodeURIComponent(req.params.nodeKey || ''),
 })));
-router.post('/my/path/units/:unitId/chest/claim', ...requireDewskillPath, handle((req) => pathService.claimUnitChest(userId(req), req.params.unitId)));
+router.post('/my/path/units/:unitId/chest/claim', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.claimUnitChest(userId(req), req.params.unitId)));
 router.post('/my/daily-quests/:questId/claim', ...requireStudent, handle((req) => service.claimDailyQuest(userId(req), req.params.questId)));
 router.post('/my/sessions', ...requireStudent, handle((req) => service.startSession(userId(req), {
   topicId: req.body?.topicId,
@@ -223,7 +229,7 @@ router.post('/my/ai-assistant', ...requireStudent, handle((req) => aiService.ask
   history: req.body?.history,
   user: req.user,
 })));
-router.post('/my/knowledge-assessment/questions', ...requireDewskillPath, handle((req) => pathService.buildKnowledgeAssessmentQuiz(userId(req), {
+router.post('/my/knowledge-assessment/questions', ...requireGiaSuTinHoc24hPath, handle((req) => pathService.buildKnowledgeAssessmentQuiz(userId(req), {
   topicIds: req.body?.topicIds,
   count: req.body?.count,
 })));

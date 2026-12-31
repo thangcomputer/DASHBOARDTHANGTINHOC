@@ -37,7 +37,7 @@ function isId(value) {
   return mongoose.Types.ObjectId.isValid(String(value || ''));
 }
 
-function isDewskillStudentDoc(student) {
+function isGiaSuTinHoc24hStudentDoc(student) {
   return Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
 }
 
@@ -47,7 +47,7 @@ async function assertCenterStudent(studentId) {
     .select('accountType freePortal course courseId enrollments')
     .lean();
   if (!student) throw httpError(404, 'Không tìm thấy học viên');
-  if (isDewskillStudentDoc(student)) {
+  if (isGiaSuTinHoc24hStudentDoc(student)) {
     throw httpError(403, 'Chức năng Luyện tập tự do chỉ dành cho học viên Trung tâm');
   }
   return student;
@@ -935,7 +935,7 @@ async function listSubjectsForStudent(studentId) {
   const student = await Student.findById(studentId)
     .select('accountType freePortal course courseId enrollments')
     .lean();
-  if (!student || isDewskillStudentDoc(student)) {
+  if (!student || isGiaSuTinHoc24hStudentDoc(student)) {
     return { subjects: [], courses: [] };
   }
   const { allowedExamIds, orderedIds } = await syncCourseSubjectsToLessonSubjects();
@@ -1431,7 +1431,7 @@ async function confirmItem(studentId, itemId, body) {
         dailyPracticeRules,
       });
     }
-    graded.explanation = 'Chúc mừng! Bạn đã chọn đúng.';
+    graded.explanation = rules.GENERIC_CORRECT_LINE;
   } else if (item.type === 'written') {
     const explained = await explainWritten(item, body?.text);
     if (!explained.passed) {

@@ -13,12 +13,12 @@ import {
   Video,
 } from 'lucide-react';
 import { resolveMediaUrl } from '../../../services/api';
-import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
+import giaSuTinHoc24hClassApi, { giaSuTinHoc24hClassErrorMessage } from '../../../services/giaSuTinHoc24hClassApi';
 import { useData } from '../../../context/DataContext';
 import { useSocket } from '../../../context/SocketContext';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { useFreePortalLock } from '../dailyPractice/FreeFeatureLock';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { getCourseTimeRemaining } from '../../../utils/courseAccessTime';
 import {
   CATALOG_CATEGORY_FILTERS,
@@ -53,7 +53,8 @@ function isPlaceholderHeroSlide(slide) {
 function resolveCatalogImage(url, fallback = '') {
   const raw = String(url || '').trim();
   if (!raw) return fallback;
-  if (raw.startsWith('/mascot/')) return raw;
+  // Dữ liệu đã lưu vẫn ghi .gif; web dùng bản .webp nhẹ hơn của cùng linh vật.
+  if (raw.startsWith('/mascot/')) return raw.replace(/\.gif$/i, '.webp');
   return resolveMediaUrl(raw) || fallback;
 }
 
@@ -382,7 +383,7 @@ export default function StudentCoursesCatalogPage() {
   const [slideIndex, setSlideIndex] = useState(() => (HERO_SLIDES.length > 1 ? 1 : 0));
   const [slidePaused, setSlidePaused] = useState(false);
 
-  const themeAttr = getDewSkillThemeAttr(currentUser);
+  const themeAttr = getGiaSuTinHoc24hThemeAttr(currentUser);
   const freeLocked = useFreePortalLock(currentUser);
 
   const loadCatalog = useCallback(async (silent = false) => {
@@ -390,7 +391,7 @@ export default function StudentCoursesCatalogPage() {
     if (!isSilent) setLoading(true);
     setError('');
     try {
-      const res = await dewskillClassApi.myVisible();
+      const res = await giaSuTinHoc24hClassApi.myVisible();
       setItems(Array.isArray(res.data) ? res.data : []);
       setPreviewAsAdmin(Boolean(res.meta?.previewAsAdmin));
       if (res.meta?.catalogUi) {
@@ -399,7 +400,7 @@ export default function StudentCoursesCatalogPage() {
       setReferralDiscount(res.meta?.referralDiscount || null);
     } catch (err) {
       if (!isSilent) {
-        setError(dewskillClassErrorMessage(err, 'Không tải được danh mục khóa học'));
+        setError(giaSuTinHoc24hClassErrorMessage(err, 'Không tải được danh mục khóa học'));
       }
     } finally {
       if (!isSilent) setLoading(false);
@@ -444,7 +445,7 @@ export default function StudentCoursesCatalogPage() {
       .filter((s) => s && s.isActive !== false && !isPlaceholderHeroSlide(s))
       .map((s) => (
         /(#16C172|#0EA885|#08949E|#10B981|#059669|#22C55E|#16A34A|#15803D|#047857|#0D9488|#14B8A6|#34D399|#4ADE80)/i.test(String(s.gradient || ''))
-          ? { ...s, gradient: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)' }
+          ? { ...s, gradient: 'linear-gradient(135deg, #C62828 0%, #A61E1E 100%)' }
           : s
       ));
     return activeOnly.length > 0 ? activeOnly : HERO_SLIDES;
@@ -459,11 +460,11 @@ export default function StudentCoursesCatalogPage() {
     const merged = {
       ...FEATURED_MALL_BANNER,
       ctaPath: '/student/support',
-      gradient: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+      gradient: 'linear-gradient(135deg, #C62828 0%, #A61E1E 100%)',
       ...(catalogUi?.featuredBanner || {}),
     };
     if (/(#16C172|#0EA885|#08949E|#10B981|#059669|#22C55E|#16A34A|#15803D)/i.test(String(merged.gradient || ''))) {
-      merged.gradient = 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)';
+      merged.gradient = 'linear-gradient(135deg, #C62828 0%, #A61E1E 100%)';
     }
     return merged;
   }, [catalogUi]);
@@ -607,7 +608,7 @@ export default function StudentCoursesCatalogPage() {
             <div
               onMouseEnter={() => setSlidePaused(true)}
               onMouseLeave={() => setSlidePaused(false)}
-              className={`dew-glossy-banner relative flex h-[340px] flex-col justify-between overflow-hidden rounded-2xl p-6 text-white sm:h-[288px] sm:p-8 ${miniBanners.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
+              className={`dew-glossy-banner relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl p-6 text-white sm:h-[288px] sm:min-h-0 sm:p-8 ${miniBanners.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
                 }`}
               style={{ background: activeSlide.gradient }}
             >
@@ -640,7 +641,7 @@ export default function StudentCoursesCatalogPage() {
                     type="button"
                     aria-label="Slide trước"
                     onClick={() => setSlideIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
-                    className="absolute left-3 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-xs transition hover:bg-white/35 cursor-pointer"
+                    className="absolute left-3 top-1/2 z-20 max-[374px]:top-[28%] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-xs transition hover:bg-white/35 cursor-pointer"
                   >
                     <ChevronLeft size={18} />
                   </button>
@@ -649,7 +650,7 @@ export default function StudentCoursesCatalogPage() {
                     type="button"
                     aria-label="Slide tiếp theo"
                     onClick={() => setSlideIndex((prev) => (prev + 1) % heroSlides.length)}
-                    className="absolute right-3 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-xs transition hover:bg-white/35 cursor-pointer"
+                    className="absolute right-3 top-1/2 z-20 max-[374px]:top-[28%] flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-xs transition hover:bg-white/35 cursor-pointer"
                   >
                     <ChevronRight size={18} />
                   </button>
@@ -719,11 +720,12 @@ export default function StudentCoursesCatalogPage() {
                       scrollToCourses();
                     }}
                     className="dew-glossy-banner flex h-[124px] items-center justify-between gap-3 rounded-2xl p-5 text-left text-white lg:h-full cursor-pointer"
-                    style={{ background: mini.gradient }}
+                    // Lớp tối mờ phía chữ giữ chữ trắng đọc được với mọi màu Admin chọn.
+                    style={{ background: `linear-gradient(90deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.36) 60%, rgba(15, 23, 42, 0) 100%), ${mini.gradient}` }}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <h3 className="text-base font-bold leading-snug sm:text-lg">{mini.title}</h3>
-                      <p className="text-xs font-medium text-white/90">{mini.subtitle}</p>
+                      <h3 className="text-base font-bold leading-snug text-white drop-shadow-sm sm:text-lg">{mini.title}</h3>
+                      <p className="text-xs font-medium text-white drop-shadow-sm">{mini.subtitle}</p>
                     </div>
                     <MiniBannerGraphic
                       visual={mini.visual}

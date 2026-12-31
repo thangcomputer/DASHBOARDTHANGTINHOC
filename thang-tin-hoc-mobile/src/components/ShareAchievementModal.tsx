@@ -1,3 +1,4 @@
+import { brandScale } from '../theme/tokens';
 import React, { useCallback, useState } from 'react';
 import {
   Linking,
@@ -9,14 +10,17 @@ import {
   StyleSheet,
   Text,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  Award, Check, Clock, Copy, ExternalLink, Flame, Share, Sparkles, Star, Target, Trophy, X, Zap,
+  Award, Check, Clock, Copy, ExternalLink, Flame, Share2, Sparkles, Star, Target, Trophy, X, Zap,
 } from 'lucide-react-native';
 import { buildPlatformShareUrls } from '../../../shared/dailyPractice/shareAchievement.mjs';
 import { translateText } from '../i18n/lazyTranslate';
 import { useLanguage } from '../i18n/LanguageContext';
+import { DewButton } from './giasutinhoc24h/DewButton';
 import { Mascot, type MascotMood } from './dailyPractice/Mascot';
 
 export type ShareStatItem = {
@@ -44,58 +48,48 @@ export type ShareAchievementData = {
 function renderStatIcon(icon: string, color: string) {
   switch (icon) {
     case 'trophy':
-      return <Trophy size={17} color={color} strokeWidth={2.4} />;
+      return <Trophy size={18} color={color} strokeWidth={2} />;
     case 'flame':
-      return <Flame size={17} color={color} strokeWidth={2.4} />;
+      return <Flame size={18} color={color} strokeWidth={2} />;
     case 'zap':
-      return <Zap size={17} color={color} strokeWidth={2.4} />;
+      return <Zap size={18} color={color} strokeWidth={2} />;
     case 'clock':
-      return <Clock size={17} color={color} strokeWidth={2.4} />;
+      return <Clock size={18} color={color} strokeWidth={2} />;
     case 'check':
-      return <Check size={17} color={color} strokeWidth={2.6} />;
+      return <Check size={18} color={color} strokeWidth={2} />;
     case 'target':
-      return <Target size={17} color={color} strokeWidth={2.4} />;
+      return <Target size={18} color={color} strokeWidth={2} />;
     case 'star':
-      return <Star size={17} color={color} strokeWidth={2.4} />;
+      return <Star size={18} color={color} strokeWidth={2} />;
     default:
-      return <Award size={17} color={color} strokeWidth={2.4} />;
+      return <Award size={18} color={color} strokeWidth={2} />;
   }
 }
 
 /**
- * Nút chuẩn có chữ SHARE để gắn đồng nhất trên các màn hoàn thành Mobile.
+ * Nút chia sẻ dùng chung ở mọi màn kết quả: nút phụ, cùng cỡ với nút bên cạnh.
  */
 export function ShareTriggerButton({
   onPress,
   label = 'Chia sẻ',
   size = 'md',
-  variant = 'sky',
   style,
 }: {
   onPress: () => void;
   label?: string;
   size?: 'sm' | 'md';
-  variant?: 'sky' | 'white';
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }) {
-  const isSm = size === 'sm';
-  const isWhite = variant === 'white';
   return (
-    <Pressable
+    <DewButton
+      variant="white"
+      size={size}
+      icon={<Share2 size={size === 'sm' ? 16 : 18} color="#334155" />}
+      label={label}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.triggerBase,
-        isSm ? styles.triggerSm : styles.triggerMd,
-        isWhite ? styles.triggerWhite : styles.triggerBrand,
-        pressed && styles.triggerPressed,
-        style,
-      ]}
-      accessibilityRole="button"
+      style={style}
       accessibilityLabel="Chia sẻ thành tích lên nền tảng khác"
-    >
-      <Share size={isSm ? 13 : 14} color="#DC2626" strokeWidth={2.4} />
-      <Text style={[styles.triggerText, isSm && styles.triggerTextSm]}>{label}</Text>
-    </Pressable>
+    />
   );
 }
 
@@ -238,7 +232,7 @@ export function ShareAchievementModal({
               accessibilityRole="button"
               accessibilityLabel="Đóng cửa sổ chia sẻ"
             >
-              <X size={18} color="#475569" strokeWidth={2.4} />
+              <X size={18} color="#475569" strokeWidth={2} />
             </Pressable>
           </View>
 
@@ -247,7 +241,7 @@ export function ShareAchievementModal({
               <View style={styles.cardHeader}>
                 <View style={styles.brandRow}>
                   <View style={styles.brandDot}>
-                    <Sparkles size={12} color="#FFFFFF" strokeWidth={2.5} />
+                    <Sparkles size={12} color="#FFFFFF" strokeWidth={2} />
                   </View>
                   <Text style={styles.brandText}>GiaSuTinHoc24h</Text>
                 </View>
@@ -290,15 +284,13 @@ export function ShareAchievementModal({
             </View>
           </View>
 
-          <Pressable
+          <DewButton
+            fullWidth
+            icon={<Share2 size={18} color="#FFFFFF" />}
+            label="Chia sẻ ngay"
             onPress={() => { void handlePrimaryShare(); }}
-            style={({ pressed }) => [styles.shareBtn, pressed && styles.shareBtnPressed]}
-            accessibilityRole="button"
             accessibilityLabel="Chia sẻ thành tích"
-          >
-            <Share size={16} color="#FFFFFF" strokeWidth={2.4} />
-            <Text style={styles.shareBtnText}>Chia sẻ</Text>
-          </Pressable>
+          />
 
           <View style={styles.platformRow}>
             <Pressable onPress={() => { void handleOpenPlatform('facebook'); }} style={styles.platformPill} accessibilityRole="button">
@@ -406,8 +398,8 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   closeBtn: {
-    width: 34,
-    height: 34,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
@@ -425,7 +417,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardBanner: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 24,
@@ -488,7 +480,7 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   heroPillText: {
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 16,
     lineHeight: 21,
     fontWeight: '900',
@@ -549,29 +541,14 @@ const styles = StyleSheet.create({
   },
   footerNote: {
     marginTop: 10,
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 10.5,
     fontWeight: '500',
     textAlign: 'center',
   },
-  shareBtn: {
-    width: '100%',
-    minHeight: 40,
-    borderRadius: 12,
-    backgroundColor: '#DC2626',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
   shareBtnPressed: {
-    backgroundColor: '#B91C1C',
+    backgroundColor: brandScale[700],
     transform: [{ scale: 0.99 }],
-  },
-  shareBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
   },
   platformRow: {
     flexDirection: 'row',
@@ -611,43 +588,5 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '600',
     textAlign: 'center',
-  },
-  triggerBase: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 12,
-  },
-  triggerSm: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    gap: 5,
-  },
-  triggerMd: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 12,
-    gap: 6,
-  },
-  triggerBrand: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
-  },
-  triggerWhite: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#CBD5E1',
-  },
-  triggerPressed: {
-    opacity: 0.88,
-  },
-  triggerText: {
-    color: '#DC2626',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  triggerTextSm: {
-    fontSize: 11,
   },
 });

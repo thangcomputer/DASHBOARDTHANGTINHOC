@@ -345,8 +345,8 @@ async function resolveStudentQuotaUser(user) {
   }
   if (base.freePortal === true && typeof base.hasOwnedClass !== 'boolean' && canQueryDb && !hasRealCourseEnrollment(base)) {
     try {
-      const dewskillClassService = require('./dewskillClassService');
-      const summary = await dewskillClassService.getStudentOwnedClassXpSummary(uid);
+      const giaSuTinHoc24hClassService = require('./giaSuTinHoc24hClassService');
+      const summary = await giaSuTinHoc24hClassService.getStudentOwnedClassXpSummary(uid);
       base = { ...base, hasOwnedClass: Boolean(summary?.hasOwnedClass) };
     } catch { /* ignore */ }
   }
@@ -4191,7 +4191,7 @@ function buildQuickAskSystemPrompt(userRole, userName, lang = 'vi', options = {}
 }
 
 /**
- * Normalize an uploaded or pasted attachment for DewSkill Quick Ask.
+ * Normalize an uploaded or pasted attachment for GiaSuTinHoc24h Quick Ask.
  */
 function normalizeQuickAttachment(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -4666,7 +4666,7 @@ async function quickAskAssistant({ user, question, history = [], preferredLang =
   // LMS FAQs: match explicit LMS requests or short student/teacher navigation commands,
   // while never hijacking external IT/software questions (e.g. GMetrix, Canva, Python, DNS).
   const foldedQForFaq = stripVietnameseMarks(rawQuestion).toLowerCase();
-  const hasExplicitLmsWord = /\b(lms|dewskill|ho\s*so|tai\s*khoan\s*(lms|hoc\s*vien)|lich\s*hoc|lich\s*day|hoc\s*video|diem\s*danh|hoc\s*phi|tai\s*chinh|hop\s*thu|tin\s*nhan|thong\s*bao|huong\s*dan\s*su\s*dung|bai\s*tap|trac\s*nghiem|khoa\s*hoc\s*cua\s*toi|admin|giang\s*vien|schedule|class\s*schedule|watch\s*video)\b/i.test(foldedQForFaq);
+  const hasExplicitLmsWord = /\b(lms|(?:dewskill|gia\s*su\s*tin\s*hoc(?:\s*24h)?)|ho\s*so|tai\s*khoan\s*(lms|hoc\s*vien)|lich\s*hoc|lich\s*day|hoc\s*video|diem\s*danh|hoc\s*phi|tai\s*chinh|hop\s*thu|tin\s*nhan|thong\s*bao|huong\s*dan\s*su\s*dung|bai\s*tap|trac\s*nghiem|khoa\s*hoc\s*cua\s*toi|admin|giang\s*vien|schedule|class\s*schedule|watch\s*video)\b/i.test(foldedQForFaq);
   const hasExplicitNonLmsItTool = (initialScope.decision === 'IN_SCOPE' && initialScope.category !== 'lms_education')
     || extractExcelFunctions(rawQuestion).length > 0
     || extractShortcutTokens(rawQuestion).length > 0

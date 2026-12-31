@@ -5,7 +5,8 @@ import {
   resolveStageBannerPalette,
   resolveUnitBannerMascot,
 } from '../../../../../shared/dailyPractice/stageBannerTheme.mjs';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import { formatUnitBannerTitle, resolveLessonCardPalette } from '../../../../../shared/dailyPractice/pathTopicsAccordion.mjs';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 
 const DIFF_META = [
   { key: 'easy', step: 'learn', label: 'Dễ' },
@@ -136,6 +137,7 @@ export function UnitStageHeader({
   onStageAction,
   onRoadmap,
   showRoadmap = true,
+  attachedBottom = false,
 }) {
   const { t, tr } = useLanguage();
   const hasRoadmap = showRoadmap && (unit.pathNodes || []).length > 0;
@@ -156,35 +158,36 @@ export function UnitStageHeader({
   else if (locked && unit.requiresSubscription) [statusLabelVi, statusLabelEn] = ['Cần đăng ký gói', 'Subscription required'];
   else if (locked && unit.adminLocked) [statusLabelVi, statusLabelEn] = ['Đã khóa', 'Locked'];
   else if (locked) [statusLabelVi, statusLabelEn] = ['Chưa mở', 'Not unlocked'];
-  const subtitleText = tr(unit.description) || (locked
-    ? (unit.requiresSubscription
-      ? t('Đăng ký gói để mở khóa toàn bộ bài học & thực hành', 'Subscribe to unlock all lessons and practice')
-      : t('Hoàn thành chặng trước để mở khóa chặng này', 'Complete the previous unit to unlock this one'))
-    : '');
+  const previousTopicName = tr(unit.previousTopicName || '') || t('chủ đề trước', 'the previous topic');
+  const subtitleText = locked && unit.adminLocked
+    ? t('Bài học này đang được quản trị viên khóa', 'This lesson is currently locked by an administrator')
+    : unit.requiresPreviousTopic
+      ? t(
+        `Hoàn thành ${previousTopicName} để mở chủ đề này`,
+        `Complete ${previousTopicName} to unlock this topic`,
+      )
+      : tr(unit.description) || (locked
+        ? (unit.requiresSubscription
+          ? t('Đăng ký gói để mở khóa toàn bộ bài học & thực hành', 'Subscribe to unlock all lessons and practice')
+          : t('Hoàn thành bài trước để mở khóa bài này', 'Complete the previous lesson to unlock this lesson'))
+        : '');
 
   const rawCtaLabel = unitStageCtaLabel(unit, { isNextUnit });
   const ctaLabel = (!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học')
     ? t('Bắt đầu học', 'Start learning')
     : tr(rawCtaLabel);
   const progressPct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : Math.round(progress * 100);
-  const palette = resolveStageBannerPalette(unit.bannerColor, { locked, done });
+  const _stageThemeRef = resolveStageBannerPalette(unit.bannerColor, { locked, done });
+  void _stageThemeRef;
+  const palette = resolveLessonCardPalette(unit, { locked, done, activeAndStarted });
   const mascotSpec = resolveUnitBannerMascot(unit);
 
-  const statusPillStyle = done
-    ? (palette.isLightBg
-      ? { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', color: '#166534' }
-      : { backgroundColor: 'rgba(34, 197, 94, 0.2)', borderColor: 'rgba(74, 222, 128, 0.45)', color: '#86EFAC' })
-    : activeAndStarted
-      ? (palette.isLightBg
-        ? { backgroundColor: '#E0F2FE', borderColor: '#7DD3FC', color: '#0369A1' }
-        : { backgroundColor: 'rgba(255, 255, 255, 0.13)', borderColor: palette.progressDot, color: '#FFFFFF' })
-      : {
-        backgroundColor: palette.pillBg,
-        borderColor: palette.pillBorder,
-        color: palette.pillText,
-      };
+  const statusPillStyle = {
+    backgroundColor: palette.pillBg,
+    borderColor: palette.pillBorder,
+    color: palette.pillText,
+  };
 
-  const sparkleColor = palette.isLightBg ? '#D97706' : '#FACC15';
   const cardClickable = (locked && typeof onTogglePreview === 'function') || (!locked && !isColored && typeof onStartUnit === 'function');
   const handleBannerCardClick = () => {
     if (locked && onTogglePreview) {
@@ -199,86 +202,61 @@ export function UnitStageHeader({
   return (
     <div className="w-full">
       <div
-        className={`relative overflow-hidden rounded-[20px] border px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-[0_12px_28px_-14px_rgba(8,22,43,0.48)] ${cardClickable ? 'cursor-pointer hover:brightness-[1.03] transition' : ''}`}
+        className={`relative overflow-hidden px-3.5 py-3 sm:px-4 sm:py-3 ${attachedBottom
+          ? 'rounded-t-[15px] rounded-b-none border-0 shadow-none'
+          : 'rounded-2xl border shadow-xs'} ${cardClickable ? 'cursor-pointer hover:brightness-[0.99] transition' : ''}`}
         style={{
           background: `linear-gradient(128deg, ${palette.from} 0%, ${palette.mid} 54%, ${palette.to} 100%)`,
-          borderColor: palette.borderColor,
+          borderColor: attachedBottom ? undefined : palette.borderColor,
           color: palette.textColor,
         }}
         onClick={cardClickable ? handleBannerCardClick : undefined}
         aria-expanded={locked && onTogglePreview ? isLockedExpanded : undefined}
       >
-        {/* Sóng ánh sáng cong mềm phía bên phải giống mẫu UI */}
-        <div
-          className="pointer-events-none absolute -right-12 -top-16 h-48 w-64 rounded-[999px] rotate-[-14deg]"
-          style={{ background: palette.waveBg }}
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute right-10 -bottom-20 h-44 w-56 rounded-[999px] rotate-[10deg]"
-          style={{ background: palette.waveSecondaryBg }}
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 space-y-2.5 sm:space-y-3">
-          {/* Hàng trên: Linh vật + đường chia dọc + Tiêu đề/Mô tả + Pill trạng thái */}
+        <div className="relative z-10 space-y-2.5">
+          {/* Hàng trên: Linh vật + thông tin bài */}
           <div className="flex items-start gap-3">
             <div className="relative mt-0.5 shrink-0">
-              {!locked ? (
-                <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 flex items-end gap-1" aria-hidden="true">
-                  <span className="block h-2 w-[2px] rounded-full -rotate-[18deg]" style={{ backgroundColor: sparkleColor }} />
-                  <span className="block h-2.5 w-[2px] rounded-full rotate-[14deg]" style={{ backgroundColor: sparkleColor }} />
-                </div>
-              ) : null}
               <div
-                className="relative flex h-12 w-12 sm:h-[52px] sm:w-[52px] items-center justify-center rounded-[15px] border backdrop-blur-xs pointer-events-none"
+                className="relative flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-[14px] border pointer-events-none"
                 style={{
                   backgroundColor: palette.glassBg,
                   borderColor: palette.glassBorder,
-                  boxShadow: palette.isLightBg
-                    ? 'inset 0 1px 0 rgba(255,255,255,0.85)'
-                    : 'inset 0 1px 0 rgba(255,255,255,0.16)',
                 }}
               >
-                <DewSkillMascotAvatar
-                  size={38}
+                <GiaSuTinHoc24hMascotAvatar
+                  size={34}
                   mascotId={mascotSpec.mascotId}
                   customUrl={mascotSpec.customUrl}
                   framed
                   className={locked ? 'opacity-65 grayscale-[20%]' : ''}
                 />
                 {locked ? (
-                  <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-white/30 bg-slate-900/80 text-white shadow-xs">
+                  <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-white bg-amber-700 text-white shadow-xs">
                     <Lock size={10} strokeWidth={2.4} aria-hidden="true" />
                   </span>
                 ) : null}
               </div>
             </div>
 
-            <div
-              className="mt-1 h-9 sm:h-10 w-px shrink-0"
-              style={{ backgroundColor: palette.dividerColor }}
-              aria-hidden="true"
-            />
-
             <div className="min-w-0 flex-1">
-              <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2.5">
+              <div className="flex items-start justify-between gap-2">
                 <h3
-                  className="min-w-0 sm:flex-1 truncate text-[16px] sm:text-[18.5px] font-extrabold leading-tight tracking-tight"
+                  className="min-w-0 flex-1 text-[15px] sm:text-[16px] font-extrabold leading-snug tracking-tight"
                   style={{ color: palette.textColor }}
                 >
-                  {tr(unit.title)}
+                  {tr(formatUnitBannerTitle(unit))}
                 </h3>
                 <span
-                  className="inline-flex w-fit shrink-0 items-center rounded-full border px-2 py-0.5 sm:px-2.5 text-[9.5px] sm:text-[10.5px] font-extrabold uppercase tracking-wider whitespace-nowrap"
+                  className="mt-0.5 inline-flex w-fit shrink-0 items-center rounded-full border px-2 py-0.5 sm:px-2.5 text-[9.5px] sm:text-[10.5px] font-extrabold uppercase tracking-wider whitespace-nowrap"
                   style={statusPillStyle}
                 >
-                  {t(`Chặng ${unit.index} · ${statusLabelVi}`, `Unit ${unit.index} · ${statusLabelEn}`)}
+                  {t(statusLabelVi, statusLabelEn)}
                 </span>
               </div>
               {subtitleText ? (
                 <p
-                  className="mt-0.5 sm:mt-1 truncate text-[12px] sm:text-[12.5px] font-medium"
+                  className="mt-1 line-clamp-2 text-[12px] sm:text-[12.5px] font-medium leading-relaxed"
                   style={{ color: palette.subTextColor }}
                 >
                   {subtitleText}
@@ -287,8 +265,24 @@ export function UnitStageHeader({
             </div>
           </div>
 
+          {locked && unit.requiresSubscription && onUpgrade ? (
+            <div className="flex justify-center pt-0.5">
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onUpgrade();
+                }}
+                className="dew-btn-amber inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-amber-600 sm:w-auto cursor-pointer"
+              >
+                <Crown size={13} aria-hidden="true" />
+                <span>{t(`Đăng ký gói để mở Bài ${unit.index}`, `Subscribe to unlock Lesson ${unit.index}`)}</span>
+              </button>
+            </div>
+          ) : null}
+
           {/* Hàng dưới: Thanh tiến độ có chấm sáng + số bài + nút đỏ + sách */}
-          <div className="flex items-center justify-between gap-2 sm:gap-3.5">
+          <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3.5">
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
               <div
                 className="relative h-[7px] flex-1 min-w-[44px] rounded-full"
@@ -322,7 +316,7 @@ export function UnitStageHeader({
               </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center justify-end gap-1.5 self-end sm:self-auto sm:gap-2">
               {locked && onTogglePreview ? (
                 <button
                   type="button"
@@ -366,8 +360,8 @@ export function UnitStageHeader({
                     event.stopPropagation();
                     onRoadmap();
                   }}
-                  title={t('Lộ trình mốc trong chặng', 'Unit milestone path')}
-                  aria-label={t('Lộ trình mốc trong chặng - mốc đã mở và đang khóa', 'Unit milestone path - unlocked and locked milestones')}
+                  title={t('Lộ trình mốc trong chủ đề', 'Unit milestone path')}
+                  aria-label={t('Lộ trình mốc trong chủ đề - mốc đã mở và đang khóa', 'Unit milestone path - unlocked and locked milestones')}
                   className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border transition hover:brightness-110 cursor-pointer"
                   style={{
                     backgroundColor: palette.guideBtnBg,
@@ -382,19 +376,6 @@ export function UnitStageHeader({
           </div>
         </div>
       </div>
-
-      {locked && unit.requiresSubscription && onUpgrade && (!onTogglePreview || isLockedExpanded) ? (
-        <div className="mt-2 flex justify-center">
-          <button
-            type="button"
-            onClick={onUpgrade}
-            className="dew-btn-amber inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-amber-600 whitespace-nowrap cursor-pointer"
-          >
-            <Crown size={13} aria-hidden="true" />
-            <span>{t(`Đăng ký gói để mở Chặng ${unit.index}`, `Subscribe to unlock Unit ${unit.index}`)}</span>
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

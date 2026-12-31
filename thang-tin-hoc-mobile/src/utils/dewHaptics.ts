@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DeviceEventEmitter, Platform, Vibration } from 'react-native';
+import { createHapticGate } from '../../../shared/feedback/hapticGate.mjs';
 
 export const DEW_HAPTICS_ENABLED_KEY = 'dew_haptics_enabled';
 export const DEW_HAPTICS_CHANGED_EVENT = 'mobile:dew-haptics-changed';
@@ -155,9 +156,8 @@ function triggerNativeExpoHaptics(haptics: ExpoHapticsModule, type: DewHapticTyp
   return false;
 }
 
-export function triggerDewHaptic(type: DewHapticType = 'tap'): boolean {
+function fireHaptic(type: DewHapticType): boolean {
   try {
-    if (!isHapticsEnabled()) return false;
     const pattern = DEW_HAPTIC_PATTERNS[type] || DEW_HAPTIC_PATTERNS.tap;
 
     if (Platform.OS === 'web') {
@@ -201,4 +201,14 @@ export function triggerDewHaptic(type: DewHapticType = 'tap'): boolean {
   } catch {
     return false;
   }
+}
+
+const requestHaptic = createHapticGate(fireHaptic);
+
+/**
+ * Cửa rung duy nhất của app: nhiều nơi cùng gọi cho một thao tác thì chỉ rung một lần.
+ * Theo công tắc Rung phản hồi, không phụ thuộc nút tắt âm.
+ */
+export function triggerDewHaptic(type: DewHapticType = 'tap') {
+  if (isHapticsEnabled()) requestHaptic(type);
 }

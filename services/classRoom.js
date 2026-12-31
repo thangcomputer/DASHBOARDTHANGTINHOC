@@ -63,7 +63,7 @@ async function assertCanJoin(user, scheduleId) {
   const role = String(user?.role || '');
   const userId = String(user?.id || user?._id || '');
   const isStaff = role === 'admin' || role === 'staff' || userId === 'admin';
-  const schedule = await Schedule.findById(scheduleId).select('studentId teacherId status course studentName').lean();
+  const schedule = await Schedule.findById(scheduleId).select('studentId teacherId status course studentName branchId').lean();
   if (schedule) {
     if (schedule.status === 'cancelled') throw deny(403, 'Buổi học đã hủy');
     const isStudent = role === 'student' && String(schedule.studentId || '') === userId;
@@ -71,12 +71,13 @@ async function assertCanJoin(user, scheduleId) {
     if (!isStaff && !isStudent && !isTeacher) throw deny(403, 'Chỉ tài khoản của buổi học này mới vào được');
     return { schedule, role: isStudent ? 'student' : (isTeacher ? 'teacher' : role), userId };
   }
-  const meet = await MeetClass.findById(scheduleId).select('studentIds students status title').lean();
+  const meet = await MeetClass.findById(scheduleId).select('studentIds students status title teacherId createdById').lean();
   if (!meet) throw deny(404, 'Không tìm thấy buổi học');
   if (meet.status === 'cancelled') throw deny(403, 'Buổi học đã hủy');
   const allowed = (meet.studentIds || []).some((id) => String(id) === userId)
     || (meet.students || []).some((row) => String(row.id || '') === userId);
-  if (!isStaff && !(role === 'student' && allowed)) throw deny(403, 'Chỉ học viên được chọn mới vào được phòng này');
+  const isTeacher = role === 'teacher' && String(meet.teacherId || '') === userId;
+  if (!isStaff && !isTeacher && !(role === 'student' && allowed)) throw deny(403, 'Chỉ học viên được chọn mới vào được phòng này');
   return { schedule: meet, role: role === 'student' && allowed ? 'student' : role, userId };
 }
 

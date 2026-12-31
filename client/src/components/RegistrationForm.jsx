@@ -74,7 +74,7 @@ function ExpiredOverlay({ onBack }) {
         </p>
         <button
           onClick={onBack}
-          className="w-full bg-red-600 text-white font-bold py-3.5 rounded-2xl hover:from-emerald-700 transition shadow-lg inline-flex items-center justify-center gap-1"
+          className="w-full bg-red-600 text-white font-bold py-3.5 rounded-2xl hover:bg-red-700 transition shadow-lg inline-flex items-center justify-center gap-1"
         >
           <NavArrow size={18} direction="back" className="text-white" />
           Quay lại nhập thông tin
@@ -256,14 +256,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       <button
                         type="button"
                         onClick={() => printInvoice()}
-                        className="flex-1 min-w-[120px] py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                        className="flex-1 min-w-[120px] py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                       >
                         <Printer size={18} />  In (print)
                       </button>
                       <button
                         type="button"
                         onClick={() => exportPDF({ studentName: formData.name })}
-                        className="flex-1 min-w-[120px] py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                        className="flex-1 min-w-[120px] py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                       >
                         <Download size={18} />    Tải PDF
                       </button>
@@ -431,7 +431,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
               <img src="/logo-thang-tin-hoc.svg" alt="Thắng Tin Học" className="h-10 brightness-0 invert" />
               <div>
                 <h1 className="text-white text-lg font-bold tracking-wide">Trung tâm Thắng Tin Học</h1>
-                <p className="text-emerald-100 text-xs">Đăng ký khóa học trực tuyến</p>
+                <p className="text-red-100 text-xs">Đăng ký khóa học trực tuyến</p>
               </div>
             </div>
           </div>
@@ -441,7 +441,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
             <div className="flex items-center gap-2">
               {['Thông tin', 'Thanh toán', 'Hoàn tất'].map((label, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                  <div className={`h-2 w-full rounded-full transition-all duration-500 ${step > i + 1 ? 'bg-green-500' : step === i + 1 ? 'bg-emerald-600' : 'bg-gray-200'
+                  <div className={`h-2 w-full rounded-full transition-all duration-500 ${step > i + 1 ? 'bg-green-500' : step === i + 1 ? 'bg-red-600' : 'bg-gray-200'
                     }`} />
                   <span className={`text-xs font-medium ${step >= i + 1 ? 'text-gray-700' : 'text-gray-400'}`}>{label}</span>
                 </div>
@@ -454,13 +454,13 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
             {/* ===== BƯỚC 1 ===== */}
             {step === 1 && (
               <div className="space-y-5">
-                <h2 className="text-2xl font-bold text-emerald-700 flex items-center gap-2">
+                <h2 className="text-2xl font-bold text-red-700 flex items-center gap-2">
                   <GraduationCap size={28} />  Đăng ký khóa học
                 </h2>
                 {isReEnroll && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 leading-snug">
                     <p className="font-bold">Bạn cần đăng ký khóa học mới</p>
-                    <p className="mt-1 text-amber-800/90">
+                    <p className="mt-1 text-amber-800/90 dark:text-amber-200">
                       Tài khoản đã hết khóa (hủy/hoàn phí). Điền thông tin, thanh toán xong rồi đăng nhập lại bằng số điện thoại đã đăng ký.
                     </p>
                   </div>
@@ -482,7 +482,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       type="button"
                       onClick={() => setFormData(f => ({ ...f, gender: 'male' }))}
                       className={`flex-1 py-2.5 px-3 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${formData.gender === 'male' || formData.gender === 'Nam'
-                        ? 'bg-emerald-50 text-emerald-700 border-red-600 shadow-sm'
+                        ? 'bg-red-50 text-red-700 border-red-600 shadow-sm'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                         }`}
                     >
@@ -492,7 +492,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       type="button"
                       onClick={() => setFormData(f => ({ ...f, gender: 'female' }))}
                       className={`flex-1 py-2.5 px-3 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${formData.gender === 'female' || formData.gender === 'Nữ'
-                        ? 'bg-emerald-50 text-emerald-700 border-red-600 shadow-sm'
+                        ? 'bg-red-50 text-red-700 border-red-600 shadow-sm'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                         }`}
                     >
@@ -526,7 +526,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     </div>
                   ) : (
                     <CmsSelect name="courseId" value={formData.courseId} onChange={handleChange}
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none font-bold text-blue-800 bg-white transition-all">
+                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none font-bold text-slate-900 bg-white transition-all">
                       {dbCourses.map(c => {
                         const ep = getEffectiveCoursePrice(c);
                         const pct = isCourseDiscountActive(c) ? c.discountPercent || 0 : 0;
@@ -573,14 +573,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
 
                 {/* Hiệu ứng marketing giá */}
                 {formData.course && (
-                  <div className="rounded-2xl overflow-hidden border-2 border-emerald-200 shadow-sm">
+                  <div className="rounded-2xl overflow-hidden border-2 border-red-200 shadow-sm">
                     {formData.discountPercent > 0 ? (
                       <div className="bg-red-600 px-5 py-4">
                         <div className="flex items-center gap-3 flex-wrap">
-                          <span className="bg-yellow-400 text-emerald-950 text-xs font-black px-2.5 py-1 rounded-full animate-pulse">
+                          <span className="bg-yellow-400 text-red-950 text-xs font-black px-2.5 py-1 rounded-full animate-pulse">
                             Giảm {formData.discountPercent}%
                           </span>
-                          <span className="line-through text-emerald-100/80 text-base">
+                          <span className="line-through text-red-100/80 text-base">
                             {formData.price.toLocaleString('vi-VN')}đ
                           </span>
                         </div>
@@ -588,15 +588,15 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                           <span className="text-white text-3xl font-black">
                             {formData.effectivePrice.toLocaleString('vi-VN')} VNĐ
                           </span>
-                          <span className="text-emerald-100 text-sm">
+                          <span className="text-red-100 text-sm">
                             (tiết kiệm {(formData.price - formData.effectivePrice).toLocaleString('vi-VN')}đ)
                           </span>
                         </div>
                       </div>
                     ) : (
-                      <div className="bg-emerald-50 border border-emerald-200 px-5 py-4 flex justify-between items-center">
+                      <div className="bg-red-50 border border-red-200 px-5 py-4 flex justify-between items-center">
                         <span className="text-sm text-gray-600 font-medium">Học phí:</span>
-                        <span className="text-2xl font-bold text-emerald-700">{formData.price.toLocaleString('vi-VN')} VNĐ</span>
+                        <span className="text-2xl font-bold text-red-700">{formData.price.toLocaleString('vi-VN')} VNĐ</span>
                       </div>
                     )}
                   </div>
@@ -613,7 +613,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     to="/dieu-khoan"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-emerald-700 hover:underline"
+                    className="font-semibold text-red-700 hover:underline"
                   >
                     Điều khoản sử dụng
                   </Link>{' '}
@@ -622,7 +622,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     to="/bao-mat"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-emerald-700 hover:underline"
+                    className="font-semibold text-red-700 hover:underline"
                   >
                     Chính sách bảo mật
                   </Link>{' '}
@@ -635,7 +635,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
             {step === 2 && (
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
-                  <button onClick={handleBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-600 transition-colors">
+                  <button onClick={handleBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-red-600 transition-colors">
                     <ArrowLeft size={16} /> Quay lại
                   </button>
 
@@ -663,7 +663,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50 py-2.5 text-xs text-slate-500">
-                    <RefreshCw size={12} className="animate-spin text-blue-400" />
+                    <RefreshCw size={12} className="animate-spin text-slate-400" />
                     Đang tự động kiểm tra thanh toán... ({pollSeconds}s)
                   </div>
                 )}
@@ -687,8 +687,8 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                 </div>
                 <div className="bg-gray-50 rounded-xl p-5 text-left space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-gray-500">Học viên:</span><span className="font-bold">{formData.name}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Khóa học:</span><span className="font-semibold text-blue-700">{paidCourseName}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Học phí:</span><span className="font-bold text-emerald-700">{payAmount.toLocaleString('vi-VN')} VNĐ</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Khóa học:</span><span className="font-semibold text-slate-900">{paidCourseName}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Học phí:</span><span className="font-bold text-red-700">{payAmount.toLocaleString('vi-VN')} VNĐ</span></div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Trạng thái:</span>
                     <span className="font-bold text-green-600 flex items-center gap-1"><CheckCircle size={14} />  Đã thanh toán</span>
@@ -699,14 +699,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     onClick={() => {
                       printInvoice();
                     }}
-                    className="py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                    className="py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                   >
                     <Printer size={20} /> In
                   </button>
                   <button
                     onClick={handleExportPDF}
                     disabled={exporting}
-                    className="py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {exporting ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}    Tải PDF
                   </button>

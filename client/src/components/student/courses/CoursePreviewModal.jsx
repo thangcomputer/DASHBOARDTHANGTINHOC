@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { getCourseTimeRemaining } from '../../../utils/courseAccessTime';
 import { CURRICULUM_LABELS, TIER_STYLES } from './catalogMarketplaceData';
 
@@ -68,10 +68,10 @@ function CourseHeaderBadge({ cls, tierInfo }) {
       </div>
       <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-b from-[#F0FDF4] to-[#BBF7D0] shadow-[0_6px_14px_rgba(22,163,74,0.32)]">
         <img
-          src="/mascot/cam-xuc-vui.gif"
+          src="/mascot/cam-xuc-vui.webp"
           alt="Mascot GiaSuTinHoc24h"
           onError={(e) => {
-            e.currentTarget.src = '/mascot/tot-nghiep-vui-ve.gif';
+            e.currentTarget.src = '/mascot/tot-nghiep-vui-ve.webp';
           }}
           className="h-8 w-8 object-contain"
         />
@@ -136,7 +136,7 @@ export default function CoursePreviewModal({
 
   const modal = (
     <div
-      data-theme={getDewSkillThemeAttr(effectiveUser)}
+      data-theme={getGiaSuTinHoc24hThemeAttr(effectiveUser)}
       className="fixed inset-0 z-[9600] flex items-center justify-center bg-slate-900/50 p-2.5 sm:p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
@@ -255,7 +255,7 @@ export default function CoursePreviewModal({
             {topics.length === 0 ? (
               <div className="dew-card space-y-3 rounded-[22px] border-emerald-200/80 bg-emerald-50/40 p-5 text-center">
                 <p className="text-xs font-medium text-slate-600 sm:text-sm">
-                  Lớp học này chưa gắn chủ đề riêng. Bạn có thể vào thẳng khu Luyện tập để học các chặng hiện có.
+                  Lớp học này chưa gắn chủ đề riêng. Bạn có thể vào thẳng khu Luyện tập để học các chủ đề hiện có.
                 </p>
                 <button
                   type="button"
@@ -339,7 +339,7 @@ export default function CoursePreviewModal({
                     <span>Nội dung mở thêm khi đăng ký trọn khóa</span>
                   </p>
                   <ul className="space-y-0.5 text-xs font-semibold text-slate-700">
-                    <li>• Toàn bộ bài tập thực hành &amp; rương XP (+50 XP/chặng)</li>
+                    <li>• Toàn bộ bài tập thực hành &amp; rương XP (+50 XP/chủ đề)</li>
                     <li>• Đề thi thử &amp; chứng chỉ hoàn thành khóa học</li>
                     {includesMeet ? <li>• Học Google Meet trực tiếp cùng giảng viên</li> : null}
                   </ul>

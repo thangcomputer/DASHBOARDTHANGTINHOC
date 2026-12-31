@@ -4,9 +4,9 @@ const mongoose = require('mongoose');
 const MobileBillingTransaction = require('../models/MobileBillingTransaction');
 const VideoCoursePurchase = require('../models/VideoCoursePurchase');
 const Student = require('../models/Student');
-const DewskillClass = require('../models/DewskillClass');
-const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
-const DewskillClassPurchaseLog = require('../models/DewskillClassPurchaseLog');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
+const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
+const GiaSuTinHoc24hClassPurchaseLog = require('../models/GiaSuTinHoc24hClassPurchaseLog');
 const { writeAudit } = require('./auditLogService');
 const { settlePayment, postRefund } = require('./ledgerService');
 const { verifyAppleTransaction } = require('./storeVerifiers/appleAppStoreVerifier');
@@ -208,11 +208,11 @@ async function verifyWithPlatformAdapter({
   );
 }
 
-async function findDewskillClassByTargetOrSku(targetEntityId, productId) {
+async function findGiaSuTinHoc24hClassByTargetOrSku(targetEntityId, productId) {
   const candidates = [String(targetEntityId || '').trim(), String(productId || '').trim()].filter(Boolean);
   for (const cand of candidates) {
     if (mongoose.Types.ObjectId.isValid(cand)) {
-      const byId = await DewskillClass.findById(cand).lean();
+      const byId = await GiaSuTinHoc24hClass.findById(cand).lean();
       if (byId) return byId;
     }
   }
@@ -232,7 +232,7 @@ async function findDewskillClassByTargetOrSku(targetEntityId, productId) {
     queryOr.push({ slug: fromSku }, { code: fromSku.toUpperCase() });
   }
   if (!queryOr.length) return null;
-  return DewskillClass.findOne({ $or: queryOr }).lean();
+  return GiaSuTinHoc24hClass.findOne({ $or: queryOr }).lean();
 }
 
 function addMonthsSafe(date, months) {
@@ -312,13 +312,13 @@ async function grantEntitlementForTransaction(tx, { io = null } = {}) {
       updatedStudent || { aiPlan: { plan: planDef.id, isUnlimited: true, activatedAt: now, expiresAt: nextExpiry } },
     );
 
-    const existingLog = await DewskillClassPurchaseLog.findOne({
+    const existingLog = await GiaSuTinHoc24hClassPurchaseLog.findOne({
       sessionId: sessionRef,
       purchaseType: 'ai_package',
     }).lean();
     if (!existingLog) {
       const aiMonths = { '1d': 0, '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
-      await DewskillClassPurchaseLog.create({
+      await GiaSuTinHoc24hClassPurchaseLog.create({
         purchaseType: 'ai_package',
         studentId: student._id,
         classId: null,
@@ -358,7 +358,7 @@ async function grantEntitlementForTransaction(tx, { io = null } = {}) {
   }
 
   if (tx.productCategory === 'digital_dewskill_class') {
-    const cls = await findDewskillClassByTargetOrSku(tx.targetEntityId, tx.productId);
+    const cls = await findGiaSuTinHoc24hClassByTargetOrSku(tx.targetEntityId, tx.productId);
     if (!cls) {
       throw makeStoreError(404, 'Không tìm thấy khóa học GiaSuTinHoc24h tương ứng với sản phẩm cửa hàng.', 'CLASS_NOT_FOUND');
     }
@@ -368,13 +368,13 @@ async function grantEntitlementForTransaction(tx, { io = null } = {}) {
     const now = new Date();
     const durationMonths = Math.max(1, Number(cls.durationMonths) || 12);
     const includesMeet = cls.includesMeet !== false;
-    const existingAccess = await StudentDewskillClassAccess.findOne({ studentId: student._id, classId: cls._id }).lean();
+    const existingAccess = await StudentGiaSuTinHoc24hClassAccess.findOne({ studentId: student._id, classId: cls._id }).lean();
     const baseDate = existingAccess?.accessLevel === 'full' && existingAccess?.expiresAt && new Date(existingAccess.expiresAt) > now
       ? new Date(existingAccess.expiresAt)
       : now;
     const expiresAt = addMonthsSafe(baseDate, durationMonths);
 
-    await StudentDewskillClassAccess.findOneAndUpdate(
+    await StudentGiaSuTinHoc24hClassAccess.findOneAndUpdate(
       { studentId: student._id, classId: cls._id },
       {
         $set: {
@@ -392,9 +392,9 @@ async function grantEntitlementForTransaction(tx, { io = null } = {}) {
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
 
-    const existingLog = await DewskillClassPurchaseLog.findOne({ sessionId: sessionRef }).lean();
+    const existingLog = await GiaSuTinHoc24hClassPurchaseLog.findOne({ sessionId: sessionRef }).lean();
     if (!existingLog) {
-      await DewskillClassPurchaseLog.create({
+      await GiaSuTinHoc24hClassPurchaseLog.create({
         purchaseType: 'course',
         studentId: student._id,
         classId: cls._id,
@@ -606,7 +606,7 @@ async function restorePurchasesForStudent(studentId) {
   const [verifiedTx, paidCourses, activeClasses, student] = await Promise.all([
     MobileBillingTransaction.find({ studentId, status: 'verified' }).sort({ grantedAt: -1 }).lean(),
     VideoCoursePurchase.find({ studentId, status: 'paid' }).sort({ paidAt: -1 }).lean(),
-    StudentDewskillClassAccess.find({ studentId, accessLevel: 'full' }).lean(),
+    StudentGiaSuTinHoc24hClassAccess.find({ studentId, accessLevel: 'full' }).lean(),
     Student.findById(studentId).select('subscription freePortal aiPlan').lean(),
   ]);
 
@@ -623,7 +623,7 @@ async function restorePurchasesForStudent(studentId) {
         reconciled += 1;
       }
     } else if (tx.productCategory === 'digital_dewskill_class') {
-      const cls = await findDewskillClassByTargetOrSku(tx.targetEntityId, tx.productId);
+      const cls = await findGiaSuTinHoc24hClassByTargetOrSku(tx.targetEntityId, tx.productId);
       const clsId = cls ? String(cls._id) : '';
       if (clsId && !ownedClassIds.has(clsId)) {
         await grantEntitlementForTransaction(tx);
@@ -691,9 +691,9 @@ async function handleStoreRefundOrRevoke({
       { $set: { 'aiPlan.isUnlimited': false } },
     ).catch((err) => logger.warn('[MOBILE_BILLING] aiPackage revoke warn:', err.message));
   } else if (updated.productCategory === 'digital_dewskill_class') {
-    const cls = await findDewskillClassByTargetOrSku(updated.targetEntityId, updated.productId);
+    const cls = await findGiaSuTinHoc24hClassByTargetOrSku(updated.targetEntityId, updated.productId);
     if (cls?._id) {
-      await StudentDewskillClassAccess.updateOne(
+      await StudentGiaSuTinHoc24hClassAccess.updateOne(
         { studentId: updated.studentId, classId: cls._id },
         { $set: { accessLevel: 'preview', note: `Thu hồi do ${targetStatus} trên ${updated.platform}` } },
       ).catch((err) => logger.warn('[MOBILE_BILLING] dewskill class revoke warn:', err.message));

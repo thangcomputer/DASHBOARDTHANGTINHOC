@@ -1,7 +1,7 @@
-import DewSkillVietnamJourney from './dewVietnamJourney/DewSkillVietnamJourney';
+import GiaSuTinHoc24hVietnamJourney from './dewVietnamJourney/GiaSuTinHoc24hVietnamJourney';
 import { PathStageArt } from './PathDecor';
 
-/** Lộ trình chặng - bọc bộ DewSkill_VietnamJourney + hub/API hiện tại. */
+/** Lộ trình chặng - bọc bộ GiaSuTinHoc24h_VietnamJourney + hub/API hiện tại. */
 export default function VietnamJourneyStage({
   pathItems,
   mapProps: _mapProps,
@@ -37,7 +37,7 @@ export default function VietnamJourneyStage({
   );
 
   return (
-    <DewSkillVietnamJourney
+    <GiaSuTinHoc24hVietnamJourney
       pathItems={pathItems}
       nextIdx={nextIdx}
       hubAnchorRef={hubAnchorRef}

@@ -4,7 +4,7 @@ import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import { vnTodayKey } from '../../../utils/dailyPractice';
 import { dewSound } from '../../../utils/dewSound';
 import { buildStreakWeekDays, markStreakCelebrationShownToday } from '../../../utils/dewCelebrationQueue';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 
 function Flame3DSvg({ className = '' }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -111,12 +111,12 @@ export default function StreakCelebrationModal({
         Giữ vững chuỗi ngày!
       </h2>
 
-      {/* Khối Mascot DewSkill 3D tĩnh cầm ngọn lửa */}
+      {/* Khối Mascot GiaSuTinHoc24h 3D tĩnh cầm ngọn lửa */}
       <div className="mt-3 flex items-center justify-center gap-1">
         <div className="relative -mr-3 drop-shadow-[0_8px_16px_rgba(249,115,22,0.35)]">
           <Flame3DSvg />
         </div>
-        <DewSkillMascotAvatar size={108} blendOnLight />
+        <GiaSuTinHoc24hMascotAvatar size={108} blendOnLight />
       </div>
 
       <p className="mt-2 text-3xl font-black tracking-tight text-orange-500">

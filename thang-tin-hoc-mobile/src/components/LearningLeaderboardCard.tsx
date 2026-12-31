@@ -1,4 +1,6 @@
+import { brandScale } from '../theme/tokens';
 import React, { useCallback, useEffect, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import { DeviceEventEmitter, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -14,8 +16,8 @@ import {
   type LearningLeaderboard,
 } from '../services/learningGoalApi';
 import { formatWeeklyLeagueCountdown, getLeagueZoneDividers } from '../../../shared/dailyPractice/weeklyLeague.mjs';
-import { RankBadgeIcon } from './dewskill/RankBadgeIcon';
-import { DewButton } from './dewskill/DewButton';
+import { RankBadgeIcon } from './giasutinhoc24h/RankBadgeIcon';
+import { DewButton } from './giasutinhoc24h/DewButton';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const LEAGUE_TIERS = [
@@ -81,7 +83,7 @@ function RankBadge({ rank }: { rank: number }) {
   if (rank === 1) {
     return (
       <View style={[styles.rank, styles.rankGold]}>
-        <Crown size={13} color="#451A03" />
+        <Crown size={14} color={fixedColor('#451A03')} />
       </View>
     );
   }
@@ -95,7 +97,7 @@ function RankBadge({ rank }: { rank: number }) {
   if (rank === 3) {
     return (
       <View style={[styles.rank, styles.rankBronze]}>
-        <Text style={styles.rankDarkText}>#3</Text>
+        <Text style={[styles.rankDarkText, { color: fixedColor('#1E293B') }]}>#3</Text>
       </View>
     );
   }
@@ -119,7 +121,7 @@ function Avatar({ name, avatar, index = 0 }: { name: string; avatar: string; ind
   );
 }
 
-/** Bảng xếp hạng tuần - bố cục dọc gọn gàng, đồng bộ 100% huy hiệu cúp SVG cho cả DewSkill và Học viên Trung tâm. */
+/** Bảng xếp hạng tuần - bố cục dọc gọn gàng, đồng bộ 100% huy hiệu cúp SVG cho cả GiaSuTinHoc24h và Học viên Trung tâm. */
 export function LearningLeaderboardCard({
   isBrandStudent: _isBrandStudent = false,
   dewdropStyle: _dewdropStyle = false,
@@ -201,12 +203,12 @@ export function LearningLeaderboardCard({
       <View style={styles.headRow}>
         <View style={styles.headLeft}>
           <View style={styles.trophyBox}>
-            <Trophy size={19} color="#FFFFFF" />
+            <Trophy size={20} color="#FFFFFF" />
           </View>
           <View style={styles.flex}>
-            <Text numberOfLines={1} style={styles.title}>{t('Bảng xếp hạng tuần', 'Weekly Leaderboard')}</Text>
+            <Text numberOfLines={2} style={styles.title}>{t('Bảng xếp hạng tuần', 'Weekly Leaderboard')}</Text>
             <View style={styles.metaCountdownRow}>
-              <Text numberOfLines={1} style={styles.meta}>{subtitle}</Text>
+              <Text numberOfLines={2} style={styles.meta}>{subtitle}</Text>
               <View style={[styles.countdownPill, countdown.urgent && styles.countdownPillUrgent]}>
                 <Clock size={10} color={countdown.urgent ? '#BE123C' : '#475569'} />
                 <Text style={[styles.countdownText, countdown.urgent && styles.countdownTextUrgent]}>
@@ -239,8 +241,8 @@ export function LearningLeaderboardCard({
             const isLocked = idx > myTierIdx;
             return (
               <React.Fragment key={tier.key}>
-                <View style={[styles.dewTierItem, isLocked && styles.dewTierLocked]}>
-                  <View style={styles.dewTierSlotWrap}>
+                <View style={styles.dewTierItem}>
+                  <View style={[styles.dewTierSlotWrap, isLocked && styles.dewTierLocked]}>
                     <View
                       style={[
                         styles.dewTierSlot,
@@ -295,7 +297,7 @@ export function LearningLeaderboardCard({
             <View
               style={[
                 styles.progressFill,
-                { backgroundColor: '#DC2626', width: `${progressPct}%` },
+                { backgroundColor: brandScale[600], width: `${progressPct}%` },
               ]}
             />
           </View>
@@ -562,7 +564,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   error: {
     marginTop: 10,
@@ -605,7 +607,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   emptyCtaText: {
     color: '#FFFFFF',
@@ -684,7 +686,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   meBadge: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     borderRadius: 999,
     paddingHorizontal: 6,
     paddingVertical: 2,

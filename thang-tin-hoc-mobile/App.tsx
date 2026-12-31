@@ -10,8 +10,9 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { navigationRef } from './src/navigation/navigationRef';
 import { mobileLinkingConfig } from './src/navigation/linking';
 import { AppAlertHost } from './src/components/AppAlertHost';
-import { DewSkillTypeBridge } from './src/components/dewskill/DewSkillTypeBridge';
-import { useIsDewSkillAccount } from './src/utils/dewskillTheme';
+import { AppErrorBoundary } from './src/components/AppErrorBoundary';
+import { GiaSuTinHoc24hTypeBridge } from './src/components/giasutinhoc24h/GiaSuTinHoc24hTypeBridge';
+import { useIsGiaSuTinHoc24hAccount } from './src/utils/giaSuTinHoc24hTheme';
 import {
   getBrandAssets,
   mapBrandAssetsFromData,
@@ -32,7 +33,7 @@ import {
 const mobileSystemFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const CENTER_THEME_COLOR = '#DC2626';
 const ADMIN_THEME_COLOR = '#DC2626';
-const DEWSKILL_THEME_COLOR = '#DC2626';
+const GIASUTINHOC24H_THEME_COLOR = '#DC2626';
 
 function detectFaviconType(href: string): string {
   const clean = String(href || '').split('?')[0].toLowerCase();
@@ -92,7 +93,7 @@ function applyWebFavicon(href: string, themeColor?: string) {
 
 function MobileWebFaviconBridge() {
   const { user } = useAuth();
-  const isDewSkill = useIsDewSkillAccount();
+  const isGiaSuTinHoc24h = useIsGiaSuTinHoc24hAccount();
   const revRef = useRef(0);
   const lastFocusSyncRef = useRef(0);
 
@@ -103,13 +104,13 @@ function MobileWebFaviconBridge() {
     const isAdmin = roleStr === 'admin' || roleStr === 'staff';
     const themeColor = isAdmin
       ? ADMIN_THEME_COLOR
-      : isDewSkill
-        ? DEWSKILL_THEME_COLOR
+      : isGiaSuTinHoc24h
+        ? GIASUTINHOC24H_THEME_COLOR
         : CENTER_THEME_COLOR;
 
     const applyAssets = (assets: MobileBrandAssets) => {
       if (!alive) return;
-      const { href, isCustom } = resolveMobileWebFavicon(assets, { isAdmin, isDewSkill });
+      const { href, isCustom } = resolveMobileWebFavicon(assets, { isAdmin, isGiaSuTinHoc24h });
       if (!href) return;
       revRef.current += 1;
       applyWebFavicon(isCustom ? appendCacheBuster(href, revRef.current) : href, themeColor);
@@ -158,7 +159,7 @@ function MobileWebFaviconBridge() {
       }
       document.removeEventListener('visibilitychange', onWindowActive);
     };
-  }, [user?.id, user?.role, isDewSkill]);
+  }, [user?.id, user?.role, isGiaSuTinHoc24h]);
 
   return null;
 }
@@ -198,7 +199,7 @@ function AppNavigationShell() {
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
     BeVietnamPro_600SemiBold,
@@ -230,21 +231,23 @@ export default function App() {
     };
   }, []);
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded && !fontError) return null;
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <MobileWebFaviconBridge />
-            <DewSkillTypeBridge>
-              <AppNavigationShell />
-              <AppAlertHost />
-            </DewSkillTypeBridge>
-          </AuthProvider>
-        </LanguageProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <MobileWebFaviconBridge />
+              <GiaSuTinHoc24hTypeBridge>
+                <AppNavigationShell />
+                <AppAlertHost />
+              </GiaSuTinHoc24hTypeBridge>
+            </AuthProvider>
+          </LanguageProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }

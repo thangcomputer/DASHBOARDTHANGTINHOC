@@ -2,14 +2,14 @@
 
 require('dotenv').config();
 const mongoose = require('mongoose');
-const DewskillClass = require('../models/DewskillClass');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
 const { seedSgkCourses } = require('../services/sgkCourseSeedService');
 
 async function main() {
   await mongoose.connect(process.env.MONGODB_URI, { retryWrites: false });
   const result = await seedSgkCourses('SGK seed script');
 
-  const classes = await DewskillClass.find({
+  const classes = await GiaSuTinHoc24hClass.find({
     slug: { $regex: /^tin-hoc-lop-(4|5|6|7|8|9|10|11|12)-/ },
   })
     .select('name slug grade track visibilityMode isActive')

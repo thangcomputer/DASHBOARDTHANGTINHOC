@@ -166,6 +166,10 @@ router.post('/', authMiddleware, ...evaluationsGuard('create'), async (req, res)
   try {
     const { studentId, targetTeacherId, courseId, type, criteria, content, studentName, teacherName, courseName, milestone, finalizeCourseEnd } = req.body;
     
+    // Chỉ học viên mới gửi đánh giá: điểm sao ảnh hưởng thưởng của giảng viên nên không ai được gửi thay
+    if (req.user.role !== 'student') {
+      return res.status(403).json({ success: false, message: 'Chỉ học viên mới được gửi đánh giá' });
+    }
     // Authorization: Học viên chỉ gửi đánh giá cho chính mình
     if (req.user.role === 'student' && String(req.user.id) !== String(studentId)) {
       return res.status(403).json({ success: false, message: 'Không có quyền gửi đánh giá thay người khác' });

@@ -111,7 +111,7 @@ export default function LanguageSwitcher({
                 : 'rounded-full px-2.5 py-1 text-[11px] tracking-[0.4px]'
             } ${
               active
-                ? 'bg-[#DC2626] text-white'
+                ? 'bg-red-600 text-white'
                 : isDark
                   ? 'text-slate-200 hover:bg-white/10'
                   : 'text-[#475569] hover:bg-slate-200/60'

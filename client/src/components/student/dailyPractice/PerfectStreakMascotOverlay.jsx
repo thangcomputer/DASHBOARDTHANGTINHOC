@@ -143,7 +143,7 @@ export default function PerfectStreakMascotOverlay({ total = 0, onDone }) {
         <button
           type="button"
           onClick={handleDismiss}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] py-3 text-sm font-bold text-white shadow-xs transition active:scale-[0.985] cursor-pointer"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 py-3 text-sm font-bold text-white shadow-xs transition active:scale-[0.985] cursor-pointer"
         >
           <CheckCircle size={18} strokeWidth={2} />
           <span>Tuyệt vời, tiếp tục thôi!</span>

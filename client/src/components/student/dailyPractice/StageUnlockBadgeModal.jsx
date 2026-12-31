@@ -5,8 +5,8 @@ import { buildPracticeShareData } from '../../../../../shared/dailyPractice/shar
 import { vnTodayKey } from '../../../utils/dailyPractice';
 import { dewSound } from '../../../utils/dewSound';
 import { markStreakCelebrationShownToday } from '../../../utils/dewCelebrationQueue';
-import ShareAchievementModal from '../ShareAchievementModal';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 
 function GoldenShieldTrophySvg({ className = '' }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -78,11 +78,11 @@ function GoldenShieldTrophySvg({ className = '' }) {
 }
 
 /**
- * Popup "Mở khóa Chặng & Huy hiệu!" khi vượt Giọt 5 thành công (DewSkill).
+ * Popup "Mở khóa Chặng & Huy hiệu!" khi vượt Giọt 5 thành công (GiaSuTinHoc24h).
  */
 export default function StageUnlockBadgeModal({
-  currentStageTitle = 'Chặng 1',
-  nextStageTitle = 'Chặng 2',
+  currentStageTitle = 'Chủ đề 1',
+  nextStageTitle = 'Chủ đề 2',
   badgeTitle = 'Chiến binh GiaSuTinHoc24h',
   xpReward = 0,
   topicCompleted = false,
@@ -154,14 +154,14 @@ export default function StageUnlockBadgeModal({
           {headerTitle}
         </h2>
 
-        {/* Huy hiệu Khiên Cúp Vàng 3D + Mascot DewSkill ăn mừng */}
+        {/* Huy hiệu Khiên Cúp Vàng 3D + Mascot GiaSuTinHoc24h ăn mừng */}
         <div className="my-4 flex items-center justify-center gap-2">
           <div className="drop-shadow-lg animate-[dew-pop_450ms_ease-out]">
             <GoldenShieldTrophySvg />
           </div>
           <div className="relative -ml-2">
             <Sparkles size={15} className="absolute -left-1 top-1 fill-amber-300 text-amber-500" aria-hidden="true" />
-            <DewSkillMascotAvatar size={88} blendOnLight />
+            <GiaSuTinHoc24hMascotAvatar size={88} blendOnLight />
           </div>
         </div>
 
@@ -197,19 +197,16 @@ export default function StageUnlockBadgeModal({
             }}
             className="dew-btn-primary inline-flex items-center justify-center gap-2 py-3 text-sm font-extrabold cursor-pointer"
           >
-            <span>Vào Chặng mới</span>
+            <span>Vào Chủ đề mới</span>
             <CtaArrowBadge size="md" />
           </button>
-          <button
-            type="button"
+          <ShareTriggerButton
             onClick={() => {
               dewSound.tap();
               setShareOpen(true);
             }}
-            className="dew-btn-white py-3 text-sm font-bold text-slate-700 cursor-pointer"
-          >
-            Chia sẻ thành tích
-          </button>
+            label="Chia sẻ thành tích"
+          />
         </div>
       </div>
 

@@ -13,7 +13,10 @@ const appI18nDir = normPath(path.resolve(__dirname, 'src/i18n'));
 const translatedRnPath = path.resolve(__dirname, 'src/i18n/reactNativeTranslated.ts');
 // On web, babel-preset-expo rewrites `import { Text } from 'react-native'` into
 // `react-native-web/dist/exports/Text`, bypassing the `react-native` redirect above.
-const WEB_TRANSLATED_EXPORTS = new Set(['Text', 'TextInput', 'Alert', 'Share', 'Animated', 'Button', 'RefreshControl']);
+const WEB_TRANSLATED_EXPORTS = new Set(['Text', 'TextInput', 'Alert', 'Share', 'Animated', 'Button', 'Modal', 'RefreshControl']);
+// JSX của app đi qua đây để đổi màu ở chế độ tối. Chứng chỉ luôn giữ nền giấy trắng.
+const themedJsxPath = path.resolve(__dirname, 'src/i18n/themedJsx.ts');
+const KEEP_LIGHT_RE = /\/components\/digitalcertificatemodal\.tsx$/i;
 const webShimDir = path.resolve(__dirname, 'src/i18n/webShims');
 const previousResolveRequest = config.resolver?.resolveRequest;
 
@@ -29,6 +32,13 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       type: 'sourceFile',
       filePath: translatedRnPath,
     };
+  }
+  if (
+    (moduleName === 'react/jsx-runtime' || moduleName === 'react/jsx-dev-runtime')
+    && isAppSourceOrigin(context.originModulePath)
+    && !KEEP_LIGHT_RE.test(normPath(context.originModulePath))
+  ) {
+    return { type: 'sourceFile', filePath: themedJsxPath };
   }
   const webExport = /^react-native-web\/dist\/(?:cjs\/)?exports\/([A-Za-z]+)(?:\/index(?:\.js)?)?$/.exec(moduleName);
   if (webExport && WEB_TRANSLATED_EXPORTS.has(webExport[1]) && isAppSourceOrigin(context.originModulePath)) {

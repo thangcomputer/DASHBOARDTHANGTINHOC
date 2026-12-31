@@ -38,6 +38,10 @@ export function setMobileOverlayCheckPending(id: string, pending: boolean): void
   }
 }
 
+export function isMobileOverlayOpen(id: string): boolean {
+  return activeMobileOverlays.has(id);
+}
+
 export function hasAnyMobileOverlayOrCheck(): boolean {
   return activeMobileOverlays.size > 0 || pendingMobileChecks.size > 0;
 }

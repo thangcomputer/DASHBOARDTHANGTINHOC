@@ -134,9 +134,9 @@ export function buildPracticeShareData(summary = {}, extra = {}) {
     headline = `Chinh phục trọn vẹn lộ trình ${extra.topicName || path?.unitTitle || 'GiaSuTinHoc24h'}!`;
     mood = 'graduate';
   } else if (isUnitTrophy) {
-    eyebrow = 'CHINH PHỤC CHẶNG';
+    eyebrow = 'CHINH PHỤC CHỦ ĐỀ';
     heroLabel = `${accuracy}% ★`;
-    headline = `Vượt qua xuất sắc ${path?.unitTitle || 'chặng học GiaSuTinHoc24h'}!`;
+    headline = `Vượt qua xuất sắc ${path?.unitTitle || 'chủ đề học GiaSuTinHoc24h'}!`;
     mood = 'graduate';
   } else if (path?.stepLabel) {
     eyebrow = `MỨC ${String(path.stepLabel).toUpperCase()}`;
@@ -171,17 +171,17 @@ export function buildPracticeShareData(summary = {}, extra = {}) {
 
 export function buildChestShareData({ unitTitle = '', rewardXp = 50, shareUrl = '' } = {}) {
   const safeXp = Math.max(0, Number(rewardXp) || 50);
-  const label = unitTitle ? `chặng "${unitTitle}"` : 'chặng học GiaSuTinHoc24h';
+  const label = unitTitle ? `chủ đề "${unitTitle}"` : 'chủ đề học GiaSuTinHoc24h';
   return finalizePayload({
-    eyebrow: 'RƯƠNG THƯỞNG CHẶNG',
+    eyebrow: 'RƯƠNG THƯỞNG CHỦ ĐỀ',
     heroLabel: `+${safeXp} XP`,
     headline: `Tôi vừa mở rương hoàn thành ${label}!`,
     mood: 'celebrate',
     stats: [
-      makeStat('progress', 'check', '100%', 'hoàn thành chặng'),
+      makeStat('progress', 'check', '100%', 'hoàn thành chủ đề'),
       makeStat('xp', 'zap', `+${safeXp} XP`, 'thưởng mở rương'),
       makeStat('badge', 'trophy', 'Xuất sắc', 'danh hiệu đạt được'),
-      makeStat('rank', 'star', 'Chặng xong', 'lộ trình GiaSuTinHoc24h'),
+      makeStat('rank', 'star', 'Chủ đề xong', 'lộ trình GiaSuTinHoc24h'),
     ],
     shareUrl,
   });

@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# Debug & logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# macOS
+.DS_Store
+*.pem
+
+# Local env files (eas.json controls production env)
+.env
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# Generated native folders
+/ios
+/android
+
+# Firebase credentials (uploaded via EAS env / credentials)
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+
+# Local binaries & archives (prevent uploading large junk to EAS)
+*.exe
+*.dmg
+*.zip
+*.tar.gz
+
+# Local tooling & docs
+.claude/
+AGENTS.md
+MOBILE_SCHEDULE_API_CONTRACT.md
+PUSH_NOTIFICATIONS_SETUP.md
+devices.json
+settings.json

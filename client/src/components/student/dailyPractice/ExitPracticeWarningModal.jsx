@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Flame, Loader2, LogOut, Play, ShieldCheck, Sparkles, Target, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
 import { dewSound } from '../../../utils/dewSound';
-import { dewClass, getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import Mascot from './Mascot';
 
 /**
@@ -36,7 +36,7 @@ export default function ExitPracticeWarningModal({
   const progressPct = safeTotal > 0 ? Math.min(100, Math.round((safeAnswered / safeTotal) * 100)) : 0;
 
   useEffect(() => {
-    if (isDewSkillAccount()) dewSound.popup();
+    if (isGiaSuTinHoc24hAccount()) dewSound.popup();
     else gameSounds.sad();
   }, []);
 
@@ -71,7 +71,7 @@ export default function ExitPracticeWarningModal({
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="dew-backdrop-in fixed inset-0 z-[9500] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-md"
       role="presentation"
       onClick={(e) => {
@@ -133,11 +133,11 @@ export default function ExitPracticeWarningModal({
               }`}
             />
             <div className="relative flex h-[94px] w-[94px] items-center justify-center rounded-full bg-white shadow-[0_10px_26px_rgba(244,63,94,0.14)]">
-              {isDewSkillAccount() ? (
+              {isGiaSuTinHoc24hAccount() ? (
                 <Mascot mood="sad" size={76} className="mx-auto" />
               ) : (
                 <img
-                  src="/mascot/Buon_Wifi.gif"
+                  src="/mascot/Buon_Wifi.webp"
                   alt="Linh vật GiaSuTinHoc24h đang mếu ôm máy tính"
                   className="h-[72px] w-[72px] object-contain"
                 />
@@ -236,8 +236,8 @@ export default function ExitPracticeWarningModal({
                 onStay?.();
               }}
               className={dewClass(
-                'dew-btn-primary inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-[15px] font-bold text-white shadow-xs transition active:scale-[0.985] disabled:opacity-60',
-                'inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-[15px] font-bold text-white shadow-xs transition active:scale-[0.985] disabled:opacity-60',
+                'dew-btn-primary inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-[15px] font-bold text-white shadow-xs transition active:scale-[0.985] disabled:opacity-60',
+                'inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-[15px] font-bold text-white shadow-xs transition active:scale-[0.985] disabled:opacity-60',
               )}
             >
               <Play size={16} fill="currentColor" aria-hidden="true" />

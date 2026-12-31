@@ -177,7 +177,7 @@ test('POST /api/students/:id/reset-devices clears knownDevices, RegisteredDevice
 });
 
 test('POST /api/dewskill-students/:id/reset-devices clears RegisteredDevice slots, sessions, and UI exposes reset', () => {
-  const routesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'routes', 'dewskillStudentRoutes.js'), 'utf8');
+  const routesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'routes', 'giaSuTinHoc24hStudentRoutes.js'), 'utf8');
   assert.match(routesSrc, /RegisteredDevice\.find\(/);
 
   const start = routesSrc.indexOf("router.post('/:id/reset-devices'");
@@ -185,7 +185,7 @@ test('POST /api/dewskill-students/:id/reset-devices clears RegisteredDevice slot
   assert.ok(start !== -1 && end > start, 'dewskill reset-devices route block must exist before DELETE /:id');
   const block = routesSrc.slice(start, end);
 
-  assert.match(block, /DEWSKILL_STUDENT_FILTER/);
+  assert.match(block, /GIASUTINHOC24H_STUDENT_FILTER/);
   assert.match(block, /knownDevices:\s*\[\]/);
   assert.match(block, /knownDeviceCount:\s*0/);
   assert.match(block, /\$inc:\s*\{\s*tokenVersion:\s*1\s*\}/);
@@ -196,12 +196,12 @@ test('POST /api/dewskill-students/:id/reset-devices clears RegisteredDevice slot
   assert.match(block, /emitUser\(io,\s*student\._id,\s*'auth:forceLogout'/);
   assert.doesNotMatch(block, /\bio\.emit\('auth:forceLogout'/);
 
-  const dewskillTabSrc = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'client', 'src', 'components', 'admin', 'tabs', 'AdminDewskillStudentsTab.jsx'),
+  const giaSuTinHoc24hTabSrc = fs.readFileSync(
+    path.join(__dirname, '..', '..', 'client', 'src', 'components', 'admin', 'tabs', 'AdminGiaSuTinHoc24hStudentsTab.jsx'),
     'utf8',
   );
-  assert.match(dewskillTabSrc, /dewskillStudentApi\.resetDevices\(/);
-  assert.match(dewskillTabSrc, /MoreVertical/);
-  assert.match(dewskillTabSrc, /Reset thiết bị/);
-  assert.match(dewskillTabSrc, /Xóa toàn bộ lịch sử thiết bị đã đăng nhập/);
+  assert.match(giaSuTinHoc24hTabSrc, /giaSuTinHoc24hStudentApi\.resetDevices\(/);
+  assert.match(giaSuTinHoc24hTabSrc, /MoreVertical/);
+  assert.match(giaSuTinHoc24hTabSrc, /Reset thiết bị/);
+  assert.match(giaSuTinHoc24hTabSrc, /Xóa toàn bộ lịch sử thiết bị đã đăng nhập/);
 });

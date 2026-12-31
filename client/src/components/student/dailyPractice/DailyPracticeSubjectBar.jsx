@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { topicColor, topicIcon } from '../../../utils/dailyPractice';
 import { gameSounds } from '../../../utils/sound';
+import { getTopicLockReason } from '../../../../../shared/dailyPractice/pathTopicsAccordion.mjs';
 
-function normalizeTopics(topics, variant) {
+function normalizeTopics(topics, variant, lockedTopicIds = undefined) {
   if (variant === 'free') {
     return (topics || []).map((topic) => {
       const total = (topic.counts?.easy || 0) + (topic.counts?.medium || 0) + (topic.counts?.hard || 0);
@@ -48,16 +49,30 @@ function normalizeTopics(topics, variant) {
     });
   }
   return (topics || []).map((item) => {
-    const isLocked = Boolean(item.locked)
-      || (Array.isArray(item.units) && item.units.length > 0 && item.units.every((u) => u.state === 'locked'));
+    const lockReason = getTopicLockReason(item, lockedTopicIds);
+    const isLocked = Boolean(lockReason);
+    const metaPrimary = lockReason === 'sequential'
+      ? 'Chưa mở'
+      : lockReason === 'subscription'
+        ? 'Cần đăng ký'
+        : lockReason === 'admin'
+          ? 'Đã khóa'
+          : (item.totalUnits > 0 ? 'Đã sẵn sàng' : 'Đang soạn');
+    const metaPrimaryClass = lockReason === 'sequential'
+      ? 'text-slate-500 font-bold'
+      : lockReason === 'subscription'
+        ? 'text-amber-600 font-bold'
+        : lockReason === 'admin'
+          ? 'text-rose-600 font-bold'
+          : 'text-emerald-600 font-bold';
     return {
       id: item.topic?.id,
       name: item.topic?.name,
       icon: item.topic?.icon,
       color: item.topic?.color,
       locked: isLocked,
-      metaPrimary: isLocked ? 'Đã khóa' : (item.totalUnits > 0 ? 'Đã sẵn sàng' : 'Đang soạn'),
-      metaPrimaryClass: isLocked ? 'text-amber-600 font-bold' : 'text-emerald-600 font-bold',
+      metaPrimary,
+      metaPrimaryClass,
       metaSecondary: item.totalUnits > 0 ? `${item.completedUnits}/${item.totalUnits}` : null,
     };
   });
@@ -67,6 +82,7 @@ function normalizeTopics(topics, variant) {
 export default function DailyPracticeSubjectBar({
   topics = [],
   activeTopicId = '',
+  lockedTopicIds = undefined,
   onSelect,
   className = '',
   variant = 'path',
@@ -76,7 +92,7 @@ export default function DailyPracticeSubjectBar({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  const items = useMemo(() => normalizeTopics(topics, variant), [topics, variant]);
+  const items = useMemo(() => normalizeTopics(topics, variant, lockedTopicIds), [topics, variant, lockedTopicIds]);
 
   const refreshScrollHints = useCallback(() => {
     const el = stripRef.current;
@@ -176,7 +192,7 @@ export default function DailyPracticeSubjectBar({
                 ? { background: '#0284C7', color: '#FFFFFF', borderColor: '#0284C7' }
                 : dewPathIdle
                   ? undefined
-                  : { borderColor: active ? '#DC2626' : '#E2E8F0', background: active ? '#FEF2F2' : '#FFFFFF' }}
+                  : { borderColor: active ? '#C62828' : '#E2E8F0', background: active ? '#FEF2F2' : '#FFFFFF' }}
               aria-pressed={active}
             >
               <span
@@ -196,7 +212,7 @@ export default function DailyPracticeSubjectBar({
                     dewPathActive
                       ? 'text-white'
                       : isCenterSubject && active
-                        ? 'text-[#991B1B]'
+                        ? 'text-red-800 dark:text-red-200'
                         : 'text-slate-900'
                   }`}
                 >
@@ -207,7 +223,7 @@ export default function DailyPracticeSubjectBar({
                     dewPathActive
                       ? 'text-sky-100 font-bold'
                       : isCenterSubject && active
-                        ? 'text-[#B91C1C] font-bold'
+                        ? 'text-red-700 dark:text-red-200 font-bold'
                         : item.metaPrimaryClass
                   }`}
                 >

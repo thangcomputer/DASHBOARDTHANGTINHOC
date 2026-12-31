@@ -587,10 +587,10 @@ export default function TeacherWeeklySlotGrid({
                       }`}
                   >
                     <div className={`${past ? 'opacity-70' : ''}`}>
-                      <div className={`text-xs font-black ${isToday ? 'text-[#DC2626]' : 'text-slate-700'}`}>
+                      <div className={`text-xs font-black ${isToday ? 'text-red-600' : 'text-slate-700'}`}>
                         {WEEKDAY_LABELS[i]}
                       </div>
-                      <div className={`text-xs ${isToday ? 'font-extrabold text-[#DC2626]' : 'font-semibold text-slate-400'}`}>
+                      <div className={`text-xs ${isToday ? 'font-extrabold text-red-600' : 'font-semibold text-slate-400'}`}>
                         {key.slice(8, 10)}/{key.slice(5, 7)}
                       </div>
                     </div>
@@ -599,7 +599,7 @@ export default function TeacherWeeklySlotGrid({
                       onClick={() => setSortMenuDayIndex(i)}
                       aria-label={`Chọn sắp xếp lịch theo giờ ${WEEKDAY_LABELS[i]}`}
                       aria-haspopup="dialog"
-                      className={`mt-0.5 flex h-6 w-full items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-semibold ${dayActive ? 'border-red-200 bg-[#FEF2F2] text-[#DC2626]' : 'border-transparent text-slate-500 hover:bg-white'
+                      className={`mt-0.5 flex h-6 w-full items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-semibold ${dayActive ? 'border-red-200 bg-[#FEF2F2] text-red-600' : 'border-transparent text-slate-500 hover:bg-white'
                         }`}
                     >
                       <span>{dayActive ? (sort.dir === 'asc' ? '↑' : '↓') : 'Giờ'}</span>

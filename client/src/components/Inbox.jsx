@@ -4,6 +4,7 @@ import {
   MessageCircle, Send, X, Search, ChevronLeft, Phone, PhoneMissed, PhoneOff, PhoneIncoming, PhoneOutgoing,
   User, Circle, Image, Paperclip, Download,
   Clock as ClockIcon, CheckCircle2, Users, Plus, Trash2, RotateCcw, MoreHorizontal, EyeOff, AlertCircle, ZoomIn, ChevronDown, Copy, LogOut, UserPlus, Calendar, Pin, PinOff, Info, Reply, Video, Lock, Flag, Ban,
+  AlertTriangle,
 } from 'lucide-react';
 import AiRobotAvatar from './ui/AiRobotAvatar';
 import { useSocket } from '../context/SocketContext';
@@ -11,7 +12,7 @@ import { useData, buildConversationId } from '../context/DataContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { setActiveInboxConvId } from '../utils/activeInboxConv';
 import { isMissedCall, isRedCallStatus, formatCallStatusText, mergeCallSummaryIntoConversation } from '../utils/callStatus';
-import { startVoiceCall } from '../utils/webCall';
+import { startVoiceCall, patchCallHistoryList } from '../utils/webCall';
 import { extractClipboardChatFile, isChatImageFile, validateChatUploadFile } from '../utils/chatPasteFile';
 import { MESSAGE_REACTIONS } from '../utils/chatReactions';
 import { MessageReactionCorner } from './chat/MessageReactionControls';
@@ -73,7 +74,7 @@ import {
 import { buildChatStickerToken, getChatStickerFromMessage } from '../utils/chatStickers';
 import { getChatFileType } from '../utils/chatFileType';
 import CommunicationPreferences from './CommunicationPreferences';
-import { getDewSkillThemeAttr } from '../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../utils/giaSuTinHoc24hTheme';
 import StickerPicker from './StickerPicker';
 import AiAutoReplyComposerControl, {
   AiAutoReplyStatusBanner,
@@ -81,6 +82,7 @@ import AiAutoReplyComposerControl, {
   AiAutoReplyMessageFooter,
   isAiAutoReplyMessage,
 } from './AiAutoReplyComposerControl';
+import useAIQuota, { dispatchOpenAiPackagesModal } from '../hooks/useAIQuota';
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const showFileName = (name) => displayFileName(name);
 
@@ -371,7 +373,7 @@ const DEW_ROLE_AVATARS = Object.freeze({
   admin: '/assets/avatars/admin.png',
 });
 
-/** Avatar minh họa đồng bộ với Mobile App — CHỈ dùng cho Hộp thư tài khoản DewSkill. */
+/** Avatar minh họa đồng bộ với Mobile App — CHỈ dùng cho Hộp thư tài khoản GiaSuTinHoc24h. */
 function resolveDewInboxAvatarUrl(userObj = {}) {
   const real = resolveAvatarUrl(userObj);
   if (isRealAvatar(userObj?.avatar || userObj?.avatarUrl)) return real;
@@ -428,6 +430,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
+  const aiQuota = useAIQuota({ autoFetch: true });
   const socketCtx = useSocket();
   const { isConnected, onlineUsers, lastSeenUsers, joinGroupChat, onMessageReceive, onReactionReceive, onRecallReceive, onMessagePinned, onGroupDelete, onContactListUpdated, onAiAutoReplyStatus, socket, emitTypingStart, emitTypingStop, onTypingChange } = socketCtx;
   const {
@@ -440,7 +443,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   } = useData();
   const isHighAdmin = currentUser?.adminRole === 'HIGH_ADMIN';
   const isSuperAdmin = currentUser?.id === 'admin' || currentUser?.adminRole === 'SUPER_ADMIN';
-  const isSupportAgent = currentUser?.adminRole === 'SUPPORT';
+  const isSupportAgent = ['SUPPORT', 'SUPPORT_AGENT'].includes(String(currentUser?.adminRole || '').toUpperCase());
   const isStaffAccount = !isSuperAdmin && !isHighAdmin && !isSupportAgent
     && (currentUser?.adminRole === 'STAFF' || currentUserRole === 'staff');
   const isFreePortalStudent = useMemo(() => {
@@ -460,7 +463,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [currentUserRole, currentUserId, currentUser, students]);
   const _isGreenTheme = currentUserRole === 'teacher' || isFreePortalStudent;
   const isDewInbox = currentUserRole === 'student'
-    && (isFreePortalStudent || getDewSkillThemeAttr(currentUser) === 'dewskill');
+    && (isFreePortalStudent || getGiaSuTinHoc24hThemeAttr(currentUser) === 'giasutinhoc24h');
   const { activeCourseId } = useActiveCourse();
   const [inboxCourseFilter, setInboxCourseFilter] = useState('all');
   const userClosedDesktopConvRef = useRef(false);
@@ -544,6 +547,25 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [activeConv, serverConvById, serverConvByPeer]);
 
   const activePeerRoleNorm = String(activeConv?.user?.role || '').toLowerCase();
+  const canCallActiveConversation = Boolean(
+    activeConv
+    && !activeConv.isGroup
+    && !activeConv.isAiSupport
+    && !activeConv.isAiHandoff
+    && (
+      ((currentUserRole === 'student' && activePeerRoleNorm === 'teacher')
+        || (currentUserRole === 'teacher' && activePeerRoleNorm === 'student'))
+      || (
+        isSupportAgent
+        && getMessagingRole({
+          id: currentUserId,
+          role: currentUserRole,
+          adminRole: currentUser?.adminRole,
+        }) === 'staff'
+        && activePeerRoleNorm === 'student'
+      )
+    ),
+  );
   const isTeacherStudentActivePair = Boolean(
     activeConv
     && !activeConv.isGroup
@@ -942,6 +964,39 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     return merged;
   }, [activeConv, contacts, students, teachers, staffs, peerStudentDetail, currentUserRole, currentUserId]);
 
+  const peerRegisteredCourseNames = useMemo(() => {
+    if (!peerProfile) return [];
+    const names = (Array.isArray(peerProfile.scopedEnrollments) ? peerProfile.scopedEnrollments : [])
+      .map((entry) => String(entry?.courseName || entry?.course || entry?.name || '').trim())
+      .filter((name) => {
+        const normalized = name.toLocaleLowerCase('vi');
+        return Boolean(name)
+          && normalized !== '(đã hủy)'
+          && normalized !== 'chưa xếp lớp'
+          && normalized !== 'tài khoản miễn phí'
+          && !normalized.includes('miễn phí');
+      });
+    if (!names.length) {
+      const rawNames = [
+        ...(Array.isArray(peerProfile.enrollments) ? peerProfile.enrollments : []),
+        ...(Array.isArray(peerProfile.courses) ? peerProfile.courses : []),
+      ].map((entry) => String(entry?.courseName || entry?.course || entry?.name || '').trim());
+      names.push(...rawNames);
+    }
+    if (!names.length) {
+      const rootCourse = String(peerProfile.course || peerProfile.courseName || '').trim();
+      const normalized = rootCourse.toLocaleLowerCase('vi');
+      if (rootCourse
+        && normalized !== '(đã hủy)'
+        && normalized !== 'chưa xếp lớp'
+        && normalized !== 'tài khoản miễn phí'
+        && !normalized.includes('miễn phí')) {
+        names.push(rootCourse);
+      }
+    }
+    return [...new Set(names)];
+  }, [peerProfile]);
+
   const peerRole = String(peerProfile?.role || activeConv?.user?.role || '').toLowerCase();
   const activePeerIdStr = String(activeConv?.user?.id || activeConv?.user?._id || '');
   const isPeerBlocked = Boolean(activePeerIdStr && blockedUserIds.includes(activePeerIdStr));
@@ -1153,14 +1208,6 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     ? `${teacherAverageRating.toFixed(1)} / 5 sao`
     : 'Chưa có đánh giá';
 
-  const peerRemainingSessions = useMemo(() => {
-    if (!peerProfile) return null;
-    if (Number.isFinite(Number(peerProfile.remainingSessions))) return Math.max(0, Number(peerProfile.remainingSessions));
-    const total = Number(peerProfile.totalSessions);
-    const completed = Number(peerProfile.completedSessions);
-    if (Number.isFinite(total) && Number.isFinite(completed)) return Math.max(0, total - completed);
-    return null;
-  }, [peerProfile]);
 
   // Đóng hội thoại chỉ khi peer chắc chắn ghost (không dùng students/teachers/staffs local -
   // Admin/Staff thường students=[], GV chỉ có teachers=[self] → trước đây kill nhầm mọi chat).
@@ -1414,7 +1461,11 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             role: seedContact.role,
             adminRole: seedContact.adminRole,
           }) || normalizeRole(seedContact.role);
-          const myRole = getMessagingRole({ id: currentUserId, role: currentUserRole }) || normalizeRole(currentUserRole);
+          const myRole = getMessagingRole({
+            id: currentUserId,
+            role: currentUserRole,
+            adminRole: currentUser?.adminRole,
+          }) || normalizeRole(currentUserRole);
           const builtId = String(buildConversationId(myRole, currentUserId, role, seedContact.id));
           const existingConv = activityById.get(builtId) || activityByPeer.get(String(seedContact.id));
           const canonicalId = existingConv?.id && !isAiSupportConversationId(existingConv.id)
@@ -1522,7 +1573,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     if ((!showCreateGroup && !showAddMemberModal) || currentUserRole === 'student') return;
     let alive = true;
     setDewGroupOptionsLoading(true);
-    messagesAPI.getDewskillClassGroupOptions()
+    messagesAPI.getGiaSuTinHoc24hClassGroupOptions()
       .then((res) => {
         if (!alive || !res?.success || !res?.data) return;
         setDewGroupOptions({
@@ -1774,7 +1825,11 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     && !activeConv?.isGroup
     && !activeConv?.isAiHandoff
     && !activeConv?.isAiSupport
-    && ['student', 'teacher'].includes(currentUserRole),
+    && ['student', 'teacher', 'staff', 'support'].includes(getMessagingRole({
+      id: currentUserId,
+      role: currentUserRole,
+      adminRole: currentUser?.adminRole,
+    })),
   );
 
   useEffect(() => {
@@ -1793,6 +1848,13 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     };
     const onCallHistoryChanged = (event) => {
       if (!event?.conversationId || String(event.conversationId) === activeConvId) {
+        if (event?.callId && event?.status) {
+          setCallHistoryState((prev) => (
+            prev.conversationId === activeConvId
+              ? { ...prev, calls: patchCallHistoryList(prev.calls, event) }
+              : prev
+          ));
+        }
         void loadCallHistory();
       }
     };
@@ -1805,6 +1867,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       'call:ended',
       'call:timeout',
       'call:error',
+      'call:history-updated',
     ];
 
     void loadCallHistory();
@@ -1825,7 +1888,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         || (m.isGroup && m.groupId && `group_${m.groupId}` === activeConvId)
         || (gid && String(m.groupId || '') === gid)
       ))
-      .map((m) => `${m.id}:${m.read ? 1 : 0}:${m.isRecalled ? 1 : 0}:${(m.reactions || []).length}`)
+      .map((m) => `${m.id}:${m.read ? 1 : 0}:${m.isRecalled ? 1 : 0}:${m.isPinned ? 1 : 0}:${m.failed ? 1 : 0}:${(m.reactions || []).map((r) => `${r.userId}:${r.type}`).join(',')}`)
       .join('|');
   }, [contextMessages, activeConvId]);
 
@@ -1852,6 +1915,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       fileExpired: m.fileExpired || false,
       reactions: m.reactions || [],
       isPinned: m.isPinned || false,
+      failed: Boolean(m.failed),
+      failReason: m.failReason || '',
       senderType: m.senderType || (String(m.senderId) === 'ai_support' ? 'ai' : 'human'),
       aiMetadata: m.aiMetadata && typeof m.aiMetadata === 'object' ? m.aiMetadata : null,
       payload: m.payload && typeof m.payload === 'object' ? m.payload : null,
@@ -1869,7 +1934,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional fingerprint deps
   }, [activeConvId, activeConvMsgKey, activeConv?.isAiHandoff]);
 
-  // Đồng bộ trực tiếp lịch sử chat Trợ lý AI DewSkill từ server (khớp 100% với Mobile App & FloatingMessenger)
+  // Đồng bộ trực tiếp lịch sử chat Trợ lý AI GiaSuTinHoc24h từ server (khớp 100% với Mobile App & FloatingMessenger)
   const awaitingDewAiReply = Boolean(
     activeConv?.isAiSupport
     && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE
@@ -2394,7 +2459,16 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     const peerId = conv.user?.id != null ? String(conv.user.id) : '';
     const peerRole = normalizeRole(conv.user?.role);
     const pairOk = (currentUserRole === 'student' && peerRole === 'teacher')
-      || (currentUserRole === 'teacher' && peerRole === 'student');
+      || (currentUserRole === 'teacher' && peerRole === 'student')
+      || (
+        isSupportAgent
+        && getMessagingRole({
+          id: currentUserId,
+          role: currentUserRole,
+          adminRole: currentUser?.adminRole,
+        }) === 'staff'
+        && peerRole === 'student'
+      );
     if (!peerId || !pairOk || conv.readOnly) return null;
     const myRole = getMessagingRole({ id: currentUserId, role: currentUserRole }) || normalizeRole(currentUserRole);
     const conversationId = String(conv.id || buildConversationId(myRole, currentUserId, peerRole, peerId));
@@ -2405,13 +2479,13 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       participantName: formatDisplayName(conv.user?.name) || (peerRole === 'teacher' ? 'Giảng viên' : 'Học viên'),
       participantAvatar: conv.user?.avatar || '',
     };
-  }, [currentUserId, currentUserRole]);
+  }, [currentUser, currentUserId, currentUserRole, isSupportAgent]);
 
   const handleCallbackConversation = useCallback((conv, event = null) => {
     event?.stopPropagation?.();
     const target = resolveConversationCallTarget(conv);
     if (!target) {
-      toast.error('Chỉ hỗ trợ gọi thoại trực tiếp giữa học viên và giảng viên đang kết nối.');
+      toast.error('Chỉ hỗ trợ gọi giữa học viên và giảng viên, hoặc chuyên viên hỗ trợ gọi học viên.');
       return;
     }
     void markCallsSeen?.({ conversationId: target.conversationId });
@@ -3201,7 +3275,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [activeConv, location.state?.selectUserId, sortedConvs.length, isFreePortalStudent, activeCourseId]);
 
   return (
-    <div data-theme={getDewSkillThemeAttr(isFreePortalStudent ? { ...(currentUser || {}), freePortal: true } : currentUser)} className="cms-chat-shell">
+    <div data-theme={getGiaSuTinHoc24hThemeAttr(isFreePortalStudent ? { ...(currentUser || {}), freePortal: true } : currentUser)} className="cms-chat-shell">
       {/* ═══════ MAIN AREA ═══════ */}
       <div className="flex-1 flex overflow-hidden min-h-0">
 
@@ -3260,7 +3334,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 <button
                   type="button"
                   onClick={() => setShowCreateGroup(true)}
-                  className="dew-btn-white w-11 h-11 sm:w-11 sm:h-11 flex shrink-0 items-center justify-center rounded-full cursor-pointer text-[#DC2626]"
+                  className="dew-btn-white w-11 h-11 sm:w-11 sm:h-11 flex shrink-0 items-center justify-center rounded-full cursor-pointer text-red-600"
                   title="Tạo nhóm chat"
                   aria-label="Tạo nhóm chat"
                 >
@@ -3526,8 +3600,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           </div>
                           {!isGroup && (
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 z-[2] text-[8px] px-1 min-w-[18px] h-4 rounded-md font-black leading-none flex items-center justify-center shadow-sm border border-white ${conv.user.role === 'teacher' ? 'bg-amber-500 text-white'
-                                : conv.user.role === 'student' ? 'bg-sky-500 text-white'
+                              className={`absolute -bottom-0.5 -right-0.5 z-[2] text-[8px] px-1 min-w-[18px] h-4 rounded-md font-black leading-none flex items-center justify-center shadow-sm border border-white ${conv.user.role === 'teacher' ? 'bg-amber-700 text-white'
+                                : conv.user.role === 'student' ? 'bg-sky-700 text-white'
                                   : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'bg-blue-600 text-white'
                                     : String(conv.user.adminRole || '').toUpperCase() === 'STAFF' || conv.user.role === 'staff' ? 'bg-slate-600 text-white'
                                     : conv.user.role === 'admin' ? 'bg-rose-600 text-white'
@@ -3568,7 +3642,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               {!isGroup && (
                                 isDewInbox ? (
                                   <span
-                                    className={`shrink-0 w-2 h-2 rounded-full ${peerOnline ? 'bg-[#DC2626]' : 'bg-[#CBD5E1]'}`}
+                                    className={`shrink-0 w-2 h-2 rounded-full ${peerOnline ? 'bg-red-600' : 'bg-[#CBD5E1]'}`}
                                     title={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
                                     aria-label={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
                                   />
@@ -3769,26 +3843,26 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   Chọn một cuộc trò chuyện từ danh sách bên trái để bắt đầu thảo luận hoặc gửi tài liệu.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3 justify-center">
-                  {['admin', 'staff'].includes(currentUserRole) ? (
+                  {['admin', 'staff'].includes(currentUserRole) && !(isSupportAgent && !currentUser?.branchId) ? (
                     <>
                       <button
                         onClick={() => setBroadcastConfig({ targetRole: 'admin', label: 'Kênh Admin' })}
                         className="px-4 py-2 bg-white hover:bg-slate-50 rounded-2xl text-[10px] font-black text-slate-600  tracking-widest border border-slate-100 shadow-sm transition-all active:scale-95"
                       >
-                        📢 Gửi toàn bộ Admin
+                        <Megaphone size={14} className="mr-1.5 inline-block align-[-2px]" aria-hidden="true" />Gửi toàn bộ Admin
                       </button>
                       <button
                         onClick={() => setBroadcastConfig({ targetRole: 'teacher', label: 'Giảng viên' })}
                         className="px-4 py-2 bg-white hover:bg-slate-50 rounded-2xl text-[10px] font-black text-slate-600  tracking-widest border border-slate-100 shadow-sm transition-all active:scale-95"
                       >
-                        📢 Gửi toàn bộ Giảng viên
+                        <Megaphone size={14} className="mr-1.5 inline-block align-[-2px]" aria-hidden="true" />Gửi toàn bộ Giảng viên
                       </button>
                       {!isHighAdmin ? (
                         <button
                           onClick={() => setBroadcastConfig({ targetRole: 'student', label: 'Học viên' })}
                           className="px-4 py-2 bg-white hover:bg-slate-50 rounded-2xl text-[10px] font-black text-slate-600  tracking-widest border border-slate-100 shadow-sm transition-all active:scale-95"
                         >
-                          📢 Gửi toàn bộ Học viên
+                          <Megaphone size={14} className="mr-1.5 inline-block align-[-2px]" aria-hidden="true" />Gửi toàn bộ Học viên
                         </button>
                       ) : null}
                     </>
@@ -3972,7 +4046,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     <span className="hidden sm:inline md:hidden xl:inline whitespace-nowrap">Điểm danh</span>
                   </button>
                 ) : null}
-                {isTeacherStudentActivePair && !conversationReadOnly ? (
+                {canCallActiveConversation && !conversationReadOnly ? (
                   <button
                     type="button"
                     onClick={(e) => handleCallbackConversation(activeConv, e)}
@@ -4203,6 +4277,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
               {pinnedMessageObj && (() => {
                 const pinnedSchedule = resolveScheduleMessagePayload(pinnedMessageObj);
+                const pinnedIsAiSupportMessage = isAiAutoReplyMessage(pinnedMessageObj)
+                  || String(pinnedMessageObj.senderId || '') === 'ai_support'
+                  || isAiSupportConversationId(activeConv?.id);
                 return (
                   <div
                     onClick={() => {
@@ -4258,7 +4335,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           <Calendar size={14} />
                         </button>
                       ) : null}
-                      {!conversationReadOnly && (
+                      {!pinnedIsAiSupportMessage && !conversationReadOnly && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -4372,7 +4449,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     const duration = call.durationSeconds > 0
                       ? ` · ${Math.floor(call.durationSeconds / 60)}:${String(call.durationSeconds % 60).padStart(2, '0')}`
                       : '';
-                    const canCallback = Boolean(isTeacherStudentActivePair && !conversationReadOnly && isRed);
+                    const canCallback = Boolean(canCallActiveConversation && !conversationReadOnly && isRed);
                     return (
                       <React.Fragment key={msg.id}>
                         {dateDivider}
@@ -4410,6 +4487,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   }
                   const isMine = messageIsFromMe(msg, currentUserId, currentUserRole);
                   const isAiAutoReplyMsg = isAiAutoReplyMessage(msg);
+                  const isAiSupportMessage = isAiAutoReplyMsg
+                    || String(msg.senderId || '') === 'ai_support'
+                    || isAiSupportConversationId(activeConv?.id);
                   const nextMessage = displayedMessages[index + 1];
                   const previousMessageContinuesGroup = areConsecutiveMessagesInGroup(previousMessage, msg);
                   const nextMessageStartsGroup = !areConsecutiveMessagesInGroup(msg, nextMessage);
@@ -4442,7 +4522,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   ));
                   const isInlineImageBubble = isImageMessage(msg) && !msg.isRecalled && !isAttachmentExpired(msg);
                   const anchorReactionOnImage = isInlineImageBubble && !attachmentCaption(msg);
-                  const reactionCornerNode = !msg.isRecalled && (!conversationReadOnly || hasReactions) ? (
+                  const reactionCornerNode = !isAiSupportMessage && !msg.isRecalled && (!conversationReadOnly || hasReactions) ? (
                     <MessageReactionCorner
                       msgId={msg.id}
                       reactions={msg.reactions || []}
@@ -4567,7 +4647,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             <div className={`cms-chat-message-content flex max-w-full min-w-0 items-end gap-1.5 ${isMine ? 'flex-row-reverse' : 'flex-row'}`}>
 
                               {/* Message bubble */}
-                              <div className={`cms-chat-message-bubble relative min-w-0 text-[14px] leading-relaxed transition-all ${isInlineImageBubble ? 'cms-chat-bubble--media w-fit max-w-[min(320px,74vw)] !p-0 !overflow-visible !bg-transparent !shadow-none !border-transparent' : isStickerMessage ? 'cms-chat-sticker-bubble' : 'px-4 py-2.5'} ${isMine ? 'cms-bubble-mine' : 'cms-bubble-other'} ${bubbleRoleClass} ${isAiAutoReplyMsg && !msg.isRecalled ? '!border-slate-200 !bg-slate-50' : ''}`}>
+                              <div className={`cms-chat-message-bubble relative min-w-0 text-[14px] leading-relaxed transition-all ${isInlineImageBubble ? 'cms-chat-bubble--media w-fit max-w-[min(320px,74vw)] !p-0 !overflow-visible !bg-transparent !shadow-none !border-transparent' : isStickerMessage ? 'cms-chat-sticker-bubble' : 'px-4 py-2.5'} ${isMine ? 'cms-bubble-mine' : 'cms-bubble-other'} ${bubbleRoleClass} ${isAiAutoReplyMsg && !msg.isRecalled ? '!w-full !max-w-full !border-slate-200 !bg-slate-50' : ''}`}>
                                 {!msg.isRecalled && msg.payload?.replyTo && (
                                   <button
                                     type="button"
@@ -4707,7 +4787,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                         onClick={(event) => event.stopPropagation()}
                                         className={`cms-chat-message-options-menu absolute ${placeBelow ? 'top-full mt-1' : 'bottom-full mb-1'} z-50 min-w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-[0_10px_30px_rgba(15,23,42,0.18)] animate-in fade-in zoom-in-95 duration-100 flex flex-col ${alignMenuRight ? 'right-0' : 'left-0'}`}
                                       >
-                                        {!msg.isRecalled && !conversationReadOnly && (
+                                        {!isAiSupportMessage && !msg.isRecalled && !conversationReadOnly && (
                                           <button
                                             onClick={() => {
                                               handlePinMessage(msg.id);
@@ -4721,7 +4801,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                             {activeConv?.metadata?.pinnedMessageId === String(msg.id) || msg.isPinned ? 'Bỏ ghim tin nhắn' : 'Ghim tin nhắn'}
                                           </button>
                                         )}
-                                        {msg.fileUrl && !msg.isRecalled && !isAttachmentExpired(msg) && (
+                                        {!isAiSupportMessage && msg.fileUrl && !msg.isRecalled && !isAttachmentExpired(msg) && (
                                           <button
                                             onClick={() => {
                                               handleDownload(msg.fileUrl, msg.fileName);
@@ -4732,7 +4812,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                             <Download size={12} /> Tải {msg.messageType === 'image' ? 'ảnh' : 'tệp'}
                                           </button>
                                         )}
-                                        {isImageMessage(msg) && (
+                                        {!isAiSupportMessage && isImageMessage(msg) && (
                                           <button
                                             type="button"
                                             onClick={() => {
@@ -4758,7 +4838,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                               <Copy size={12} /> Copy tin nhắn
                                             </button>
                                           )}
-                                        {isMine && !msg.isRecalled && (() => {
+                                        {isMine && !isAiSupportMessage && !msg.isRecalled && (() => {
                                           const now = new Date();
                                           const sentAt = new Date(msg.time);
                                           const diffHours = (now - sentAt) / (1000 * 60 * 60);
@@ -4778,7 +4858,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                               } Thu hồi
                                             </button>
                                           )}
-                                        <button
+                                        {!isAiSupportMessage ? <button
                                           onClick={() => {
                                             handleDeleteHistory(msg.id);
                                             setShowMessageOptions(null);
@@ -4786,7 +4866,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                           className="flex w-full items-center gap-3 whitespace-nowrap border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                                         >
                                           <Trash2 size={12} /> Xóa chỉ ở phía tôi
-                                        </button>
+                                        </button> : null}
                                       </div>
                                     )}
                                   </>
@@ -4802,9 +4882,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                     <Pin size={10} className="rotate-45" />
                                   </span>
                                 )}
-                                {isMine && !msg.isRecalled && String(msg.id).startsWith('temp_') ? (
-                                  <span title="Chưa gửi được (Kết nối yếu)">
-                                    <AlertCircle size={10} className="text-red-500 animate-pulse" />
+                                {isMine && !msg.isRecalled && (String(msg.id).startsWith('temp_') || msg.failed) ? (
+                                  <span title={msg.failReason || 'Chưa gửi được (Kết nối yếu)'}>
+                                    <AlertCircle size={10} className={`text-red-500 ${msg.failed ? '' : 'animate-pulse'}`} />
                                   </span>
                                 ) : nextMessageStartsGroup && isMine && !msg.isRecalled && !msg.recipientRejected && !isAiSupportConversationId(activeConv?.id) && (
                                   <span
@@ -4865,7 +4945,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
               <div className="cms-chat-input-bar relative z-10">
                 {uploadError && (
                   <div className="mb-2 px-3 py-1.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium flex items-center gap-2">
-                    <span>⚠️</span>
+                    <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
                     <span>{uploadError}</span>
                   </div>
                 )}
@@ -5017,17 +5097,21 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           onBlur={stopInboxTyping}
                           onKeyDown={handleKeyPress}
                           onPaste={handlePaste}
-                          className="cms-chat-composer-input min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none"
+                          className="cms-chat-composer-input min-w-0 flex-1 h-11 border-0 bg-transparent px-0 py-0 text-sm leading-[44px] text-slate-800 placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none"
                           placeholder={pendingImage ? "Nhập thêm lời nhắn rồi nhấn Gửi..." : "Nhập tin nhắn..."}
                         />
-                        <StickerPicker
-                          key={activeConv?.id || 'no-conversation'}
-                          inline
-                          buttonClassName="!h-8 !w-8 !border-0 !bg-transparent !shadow-none rounded-full text-slate-400 hover:text-slate-700 shrink-0"
-                          disabled={isUploading || Boolean(pendingImage) || !activeConv}
-                          onPickEmoji={handleEmojiInsert}
-                          onSendSticker={handleStickerSend}
-                        />
+                        {!activeConv?.isAiSupport
+                          && !activeConv?.isAiHandoff
+                          && !isAiSupportConversationId(activeConv?.id) ? (
+                            <StickerPicker
+                              key={activeConv?.id || 'no-conversation'}
+                              inline
+                              buttonClassName="!h-8 !w-8 !border-0 !bg-transparent !shadow-none rounded-full text-slate-400 hover:text-slate-700 shrink-0"
+                              disabled={isUploading || Boolean(pendingImage) || !activeConv}
+                              onPickEmoji={handleEmojiInsert}
+                              onSendSticker={handleStickerSend}
+                            />
+                          ) : null}
                       </div>
                     </div>
                     <AiAutoReplyComposerControl
@@ -5040,10 +5124,36 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       onStateChange={setAiAutoReplyState}
                     />
                     <button
-                      onClick={() => handleSend()}
-                      disabled={isSending || (!newMsg.trim() && !pendingImage)}
-                      className="dew-btn-primary cms-chat-composer-send h-10 w-10 flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45"
-                      title="Gửi tin nhắn"
+                      onClick={() => {
+                        const aiBlocked = isAiSupportConversationId(activeConv?.id)
+                          && aiQuota.applies
+                          && !aiQuota.isUnlimited
+                          && aiQuota.aiQuotaPercent <= 0;
+                        if (aiBlocked) {
+                          dispatchOpenAiPackagesModal(null);
+                          return;
+                        }
+                        handleSend();
+                      }}
+                      disabled={isSending || (
+                        !isAiSupportConversationId(activeConv?.id)
+                        && !newMsg.trim()
+                        && !pendingImage
+                      )}
+                      className={`dew-btn-primary cms-chat-composer-send h-10 w-10 flex items-center justify-center shrink-0 cursor-pointer ${
+                        isAiSupportConversationId(activeConv?.id)
+                          && aiQuota.applies
+                          && !aiQuota.isUnlimited
+                          && aiQuota.aiQuotaPercent <= 0
+                          ? '!bg-[#F59E0B] !opacity-100'
+                          : 'disabled:opacity-45'
+                      }`}
+                      title={isAiSupportConversationId(activeConv?.id)
+                        && aiQuota.applies
+                        && !aiQuota.isUnlimited
+                        && aiQuota.aiQuotaPercent <= 0
+                        ? 'Mở gói Hỏi AI'
+                        : 'Gửi tin nhắn'}
                     >
                       <Send size={18} className="translate-x-[-1px] translate-y-[1px]" />
                     </button>
@@ -5353,7 +5463,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   Đối tượng: <span className="text-white bg-white/20 px-2 py-0.5 rounded-lg ml-1">{broadcastConfig.label}</span>
                 </p>
               </div>
-              <button onClick={() => setBroadcastConfig(null)} className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-all"><X size={20} /></button>
+              <button aria-label="Đóng" onClick={() => setBroadcastConfig(null)} className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-all"><X size={20} /></button>
             </div>
 
             <div className="p-8">
@@ -5848,9 +5958,11 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 ) : (
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <div className="rounded-2xl bg-slate-50/90 dark:bg-slate-800/80 px-3 py-2.5">
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Khóa học</p>
-                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 mt-0.5" title={peerProfile?.course || ''}>
-                        {peerProfile?.course || 'Chưa cập nhật'}
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Khóa đã đăng ký</p>
+                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-2 mt-0.5" title={
+                        (peerProfile?.scopedEnrollments || []).map((entry) => entry.courseName).filter(Boolean).join(', ')
+                      }>
+                        {peerRegisteredCourseNames.length ? peerRegisteredCourseNames.join(', ') : 'Chưa đăng ký khóa học'}
                       </p>
                     </div>
                     <div className="rounded-2xl bg-slate-50/90 dark:bg-slate-800/80 px-3 py-2.5">
@@ -5860,9 +5972,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       </p>
                     </div>
                     <div className="rounded-2xl bg-sky-50/80 dark:bg-sky-950/50 px-3 py-2.5">
-                      <p className="text-[11px] text-sky-600 dark:text-sky-300">Buổi còn lại</p>
+                      <p className="text-[11px] text-sky-600 dark:text-sky-300">Trạng thái đăng ký</p>
                       <p className="text-xs text-sky-700 dark:text-sky-200 font-bold mt-0.5">
-                        {peerRemainingSessions == null ? 'Chưa cập nhật' : `${peerRemainingSessions} buổi`}
+                        {peerRegisteredCourseNames.length ? 'Đã đăng ký khóa học' : 'Chưa đăng ký khóa học'}
                       </p>
                     </div>
                     <div className="rounded-2xl bg-slate-50/90 dark:bg-slate-800/80 px-3 py-2.5">

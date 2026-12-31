@@ -16,9 +16,9 @@ const SystemSettings = require('../models/SystemSettings');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
-const DewskillClass = require('../models/DewskillClass');
-const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
-const DewskillClassPurchaseLog = require('../models/DewskillClassPurchaseLog');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
+const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
+const GiaSuTinHoc24hClassPurchaseLog = require('../models/GiaSuTinHoc24hClassPurchaseLog');
 const MeetClass = require('../models/MeetClass');
 const DailyPracticeTopic = require('../models/DailyPracticeTopic');
 const DailyPracticeUnit = require('../models/DailyPracticeUnit');
@@ -141,11 +141,11 @@ const DELETE_ALL_COLLECTIONS = [
   'meetclasses',
   'teacherassignmentsegments',
   'studentdewskillclassaccesses',
-  'dewskillclasspurchaselogs',
+  'giaSuTinHoc24hclasspurchaselogs',
   'activationcodes',
   'subscriptionlogs',
   'freeportalsubmissions',
-  'dewskillclasses',
+  'giaSuTinHoc24hclasses',
   'dailypracticepathprogresses',
   'dailypracticesessions',
   'dailypracticeprofiles',
@@ -326,9 +326,9 @@ async function seedDataset(db) {
     startDate: new Date('2026-10-01T00:00:00Z'),
   });
 
-  // ── 2. Create DewSkill Video Lessons + Daily Practice + DewskillClass ─────
+  // ── 2. Create GiaSuTinHoc24h Video Lessons + Daily Practice + GiaSuTinHoc24hClass ─────
   const ls1 = await LessonSubject.create({
-    name: 'Tin học cơ bản DewSkill',
+    name: 'Tin học cơ bản GiaSuTinHoc24h',
     slug: 'dewskill-01-tin-hoc-co-ban',
     summary: 'Làm quen Windows, quản lý tệp và phím tắt cơ bản.',
     icon: 'monitor',
@@ -360,7 +360,7 @@ async function seedDataset(db) {
   });
 
   const ls2 = await LessonSubject.create({
-    name: 'Microsoft Word DewSkill',
+    name: 'Microsoft Word GiaSuTinHoc24h',
     slug: 'dewskill-02-microsoft-word',
     summary: 'Soạn thảo, định dạng đoạn văn, bảng biểu và mục lục tự động.',
     icon: 'file-text',
@@ -392,7 +392,7 @@ async function seedDataset(db) {
   });
 
   const ls3 = await LessonSubject.create({
-    name: 'Microsoft Excel DewSkill',
+    name: 'Microsoft Excel GiaSuTinHoc24h',
     slug: 'dewskill-03-microsoft-excel',
     summary: 'Hàm tính toán SUM, IF, VLOOKUP, PivotTable.',
     icon: 'sheet',
@@ -422,7 +422,7 @@ async function seedDataset(db) {
     explanation: '0 (FALSE) trả về kết quả khớp chính xác giá trị tìm kiếm.',
   });
 
-  // Daily Practice Topics, Units, Questions for DewSkill classes
+  // Daily Practice Topics, Units, Questions for GiaSuTinHoc24h classes
   const dpTopic1 = await DailyPracticeTopic.create({
     name: 'DEWSKILL_01 Tin học cơ bản',
     description: 'Lộ trình luyện tập Windows & kỹ năng số nền tảng',
@@ -564,8 +564,8 @@ async function seedDataset(db) {
     },
   ]);
 
-  // DewSkill Classes
-  const dewClass1 = await DewskillClass.create({
+  // GiaSuTinHoc24h Classes
+  const dewClass1 = await GiaSuTinHoc24hClass.create({
     name: 'DEWSKILL_01: Tin học cơ bản',
     slug: 'dewskill-01-tin-hoc-co-ban',
     code: 'DS-01',
@@ -575,7 +575,7 @@ async function seedDataset(db) {
     curriculumSource: 'DEWSKILL',
     badge: 'Nền tảng',
     shortDescription: 'Làm chủ Windows, Internet an toàn và phím tắt văn phòng.',
-    description: 'Khóa học trực tuyến DewSkill dành cho người mới bắt đầu sử dụng máy tính.',
+    description: 'Khóa học trực tuyến GiaSuTinHoc24h dành cho người mới bắt đầu sử dụng máy tính.',
     price: 900000,
     originalPrice: 1200000,
     durationMonths: 6,
@@ -591,7 +591,7 @@ async function seedDataset(db) {
     dailyPracticeTopicIds: [dpTopic1._id],
   });
 
-  const dewClass2 = await DewskillClass.create({
+  const dewClass2 = await GiaSuTinHoc24hClass.create({
     name: 'DEWSKILL_02: Microsoft Word',
     slug: 'dewskill-02-microsoft-word',
     code: 'DS-02',
@@ -601,7 +601,7 @@ async function seedDataset(db) {
     curriculumSource: 'DEWSKILL',
     badge: 'Thực chiến',
     shortDescription: 'Soạn thảo chuẩn thể thức, Mail Merge, Mục lục tự động.',
-    description: 'Khóa học DewSkill chuyên sâu Microsoft Word ứng dụng công sở & MOS.',
+    description: 'Khóa học GiaSuTinHoc24h chuyên sâu Microsoft Word ứng dụng công sở & MOS.',
     price: 1200000,
     originalPrice: 1600000,
     durationMonths: 6,
@@ -617,7 +617,7 @@ async function seedDataset(db) {
     dailyPracticeTopicIds: [dpTopic2._id],
   });
 
-  const dewClass3 = await DewskillClass.create({
+  const dewClass3 = await GiaSuTinHoc24hClass.create({
     name: 'DEWSKILL_03: Microsoft Excel',
     slug: 'dewskill-03-microsoft-excel',
     code: 'DS-03',
@@ -627,7 +627,7 @@ async function seedDataset(db) {
     curriculumSource: 'DEWSKILL',
     badge: 'Chuyên sâu',
     shortDescription: 'Hàm VLOOKUP, XLOOKUP, SUMIFS, PivotTable và báo cáo tự động.',
-    description: 'Khóa học DewSkill Excel thực hành xử lý dữ liệu và lập báo cáo.',
+    description: 'Khóa học GiaSuTinHoc24h Excel thực hành xử lý dữ liệu và lập báo cáo.',
     price: 1500000,
     originalPrice: 2000000,
     durationMonths: 12,
@@ -722,7 +722,7 @@ async function seedDataset(db) {
     benefits: ['Thực hành trên file báo cáo thật', 'Hỗ trợ sau khóa học'],
   });
 
-  // ── 4. Create 05 Students (3 Center + 2 DewSkill) ─────────────────────────
+  // ── 4. Create 05 Students (3 Center + 2 GiaSuTinHoc24h) ─────────────────────────
   const s1EnrId = new mongoose.Types.ObjectId();
   const student1 = await Student.create({
     name: 'STUDENT_01 PHẠM MINH KHÔI',
@@ -996,9 +996,9 @@ async function seedDataset(db) {
     ],
   });
 
-  // DewSkill class access, purchase logs, daily practice profiles, MeetClass
+  // GiaSuTinHoc24h class access, purchase logs, daily practice profiles, MeetClass
   const exp6m = new Date('2027-06-01T06:00:00Z');
-  await StudentDewskillClassAccess.create([
+  await StudentGiaSuTinHoc24hClassAccess.create([
     {
       studentId: student4._id,
       classId: dewClass1._id,
@@ -1009,7 +1009,7 @@ async function seedDataset(db) {
       expiresAt: exp6m,
       grantedBy: 'payment',
       grantedAt: new Date('2026-12-01T06:00:00Z'),
-      note: 'Thanh toán DewSkill 01',
+      note: 'Thanh toán GiaSuTinHoc24h 01',
     },
     {
       studentId: student4._id,
@@ -1021,7 +1021,7 @@ async function seedDataset(db) {
       expiresAt: exp6m,
       grantedBy: 'payment',
       grantedAt: new Date('2026-12-02T06:00:00Z'),
-      note: 'Thanh toán DewSkill 02',
+      note: 'Thanh toán GiaSuTinHoc24h 02',
     },
     {
       studentId: student5._id,
@@ -1030,7 +1030,7 @@ async function seedDataset(db) {
       isVisible: true,
       grantedBy: 'free_portal',
       grantedAt: new Date('2026-12-02T06:00:00Z'),
-      note: 'Học thử DewSkill 01',
+      note: 'Học thử GiaSuTinHoc24h 01',
     },
   ]);
 
@@ -1073,7 +1073,7 @@ async function seedDataset(db) {
     },
   ]);
 
-  await DewskillClassPurchaseLog.create([
+  await GiaSuTinHoc24hClassPurchaseLog.create([
     {
       purchaseType: 'course',
       studentId: student4._id,
@@ -1108,7 +1108,7 @@ async function seedDataset(db) {
   ]);
 
   await MeetClass.create({
-    title: 'DewSkill Live Q&A — Tin học & Word',
+    title: 'GiaSuTinHoc24h Live Q&A — Tin học & Word',
     day: '2026-12-10',
     slot: 'evening',
     startTime: '19:30',
@@ -1118,7 +1118,7 @@ async function seedDataset(db) {
     studentIds: [student4._id],
     students: [{ id: student4._id, name: student4.name }],
     status: 'scheduled',
-    note: 'Buổi giải đáp trực tuyến hệ DewSkill (không dùng chung với lịch Trung tâm).',
+    note: 'Buổi giải đáp trực tuyến hệ GiaSuTinHoc24h (không dùng chung với lịch Trung tâm).',
     createdById: String(actorAdmin.id),
     createdByName: actorAdmin.name,
   });
@@ -1325,7 +1325,7 @@ async function seedDataset(db) {
     issuedAt: new Date('2026-12-02T03:00:00Z'),
   });
 
-  // DewSkill Thu:
+  // GiaSuTinHoc24h Thu:
   //   S04: 900,000 (DEWSKILL_01) + 1,200,000 (DEWSKILL_02) = 2,100,000 VND
   await ledgerService.settlePayment({
     student: student4,
@@ -1335,9 +1335,9 @@ async function seedDataset(db) {
     businessLine: 'dewskill_class',
     source: 'dewskill_class',
     sourceRef: 'ps_dew_01_paid',
-    idempotencyKey: 'seed:payment:student04:dewskill01',
+    idempotencyKey: 'seed:payment:student04:giaSuTinHoc24h01',
     actor: { id: 'sepay', role: 'system' },
-    note: 'Thanh toán khóa học DewSkill 01',
+    note: 'Thanh toán khóa học GiaSuTinHoc24h 01',
     metadata: { purchaseType: 'dewskill_class', classId: String(dewClass1._id), paymentMethod: 'transfer' },
   });
   await ledgerService.settlePayment({
@@ -1348,13 +1348,13 @@ async function seedDataset(db) {
     businessLine: 'dewskill_class',
     source: 'dewskill_class',
     sourceRef: 'ps_dew_02_paid',
-    idempotencyKey: 'seed:payment:student04:dewskill02',
+    idempotencyKey: 'seed:payment:student04:giaSuTinHoc24h02',
     actor: { id: 'sepay', role: 'system' },
-    note: 'Thanh toán khóa học DewSkill 02',
+    note: 'Thanh toán khóa học GiaSuTinHoc24h 02',
     metadata: { purchaseType: 'dewskill_class', classId: String(dewClass2._id), paymentMethod: 'transfer' },
   });
 
-  // Operational & Material Expenses (Center: 350k + 150k = 500k; DewSkill: 200k)
+  // Operational & Material Expenses (Center: 350k + 150k = 500k; GiaSuTinHoc24h: 200k)
   await ledgerService.postEntry({
     idempotencyKey: 'seed:expense:center:ops1',
     type: 'expense',
@@ -1386,7 +1386,7 @@ async function seedDataset(db) {
     ecosystem: 'dewskill',
     businessLine: 'other',
     source: 'manual_expense',
-    note: 'Chi phí hạ tầng video/AI hệ sinh thái DewSkill',
+    note: 'Chi phí hạ tầng video/AI hệ sinh thái GiaSuTinHoc24h',
     postedBy: actorAdmin.id,
     postedByRole: 'admin',
   });
@@ -1580,7 +1580,7 @@ async function seedDataset(db) {
     idempotencyKey: 'seed:tx:cancelled:demo',
   });
 
-  // ── 9. Messages (DM + DewSkill Group) & Notifications ─────────────────────
+  // ── 9. Messages (DM + GiaSuTinHoc24h Group) & Notifications ─────────────────────
   const dmPairs = [
     {
       sender: { id: String(student1._id), name: student1.name, role: 'student' },
@@ -1610,7 +1610,7 @@ async function seedDataset(db) {
     {
       sender: { id: String(student4._id), name: student4.name, role: 'student' },
       receiver: { id: String(supportStaff._id), name: supportStaff.name, role: 'staff' },
-      text: 'Chào bộ phận Hỗ trợ DewSkill, em muốn hỏi cách mở thêm khóa Excel DewSkill.',
+      text: 'Chào bộ phận Hỗ trợ GiaSuTinHoc24h, em muốn hỏi cách mở thêm khóa Excel GiaSuTinHoc24h.',
     },
     {
       sender: { id: String(highAdmin._id), name: highAdmin.name, role: 'admin' },
@@ -1641,7 +1641,7 @@ async function seedDataset(db) {
   }
 
   const dewGroup = await Group.create({
-    name: 'Lớp DewSkill 01 — Tin học cơ bản',
+    name: 'Lớp GiaSuTinHoc24h 01 — Tin học cơ bản',
     groupType: 'dewskill_class',
     dewskillClassId: dewClass1._id,
     dewskillClassName: dewClass1.name,
@@ -1652,7 +1652,7 @@ async function seedDataset(db) {
     ],
     createdBy: { userId: String(supportStaff._id), name: supportStaff.name },
     lastMessage: {
-      content: 'Chào mừng học viên DewSkill đến với lớp Tin học cơ bản!',
+      content: 'Chào mừng học viên GiaSuTinHoc24h đến với lớp Tin học cơ bản!',
       senderName: supportStaff.name,
       sentAt: new Date(),
     },
@@ -1667,7 +1667,7 @@ async function seedDataset(db) {
     receiverRole: 'group',
     groupId: dewGroup._id,
     isGroup: true,
-    content: 'Chào mừng học viên DewSkill đến với lớp Tin học cơ bản!',
+    content: 'Chào mừng học viên GiaSuTinHoc24h đến với lớp Tin học cơ bản!',
     messageType: 'text',
     isRead: false,
   });
@@ -1682,7 +1682,7 @@ async function seedDataset(db) {
     },
     {
       type: 'COURSE',
-      title: 'Kích hoạt khóa học DewSkill',
+      title: 'Kích hoạt khóa học GiaSuTinHoc24h',
       content: 'Bạn đã mở khóa thành công DEWSKILL_01 và DEWSKILL_02.',
       receivers: [String(student4._id)],
       path: '/student/daily-practice',
@@ -1780,7 +1780,7 @@ async function main() {
   const orphanChecks = {
     schedules: await Schedule.countDocuments(),
     payrolls: await TeacherPayrollStatement.countDocuments(),
-    dewskillAccesses: await StudentDewskillClassAccess.countDocuments(),
+    giaSuTinHoc24hAccesses: await StudentGiaSuTinHoc24hClassAccess.countDocuments(),
     messages: await Message.countDocuments(),
     ledgerEntries: await LedgerEntry.countDocuments(),
   };
@@ -1802,7 +1802,7 @@ async function main() {
     students: seedSummary.students.length,
     teachers: seedSummary.teachers.length,
     centerRevenue: seedSummary.financialCheck.center,
-    dewskillRevenue: seedSummary.financialCheck.dewskill,
+    giaSuTinHoc24hRevenue: seedSummary.financialCheck.dewskill,
     allRevenue: seedSummary.financialCheck.all,
     studentCards: seedSummary.financialCheck.studentCards,
   }, null, 2));

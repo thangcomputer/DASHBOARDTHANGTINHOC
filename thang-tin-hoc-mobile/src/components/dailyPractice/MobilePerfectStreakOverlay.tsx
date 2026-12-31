@@ -101,9 +101,9 @@ export function MobilePerfectStreakOverlay({
 
             {/* Huy hiệu 100% */}
             <View style={styles.badge}>
-              <Sparkles size={13} color="#D97706" />
+              <Sparkles size={14} color="#D97706" />
               <Text style={styles.badgeText}>BÁCH PHÁT BÁCH TRÚNG 100%</Text>
-              <Sparkles size={13} color="#D97706" />
+              <Sparkles size={14} color="#D97706" />
             </View>
 
             {/* Linh vật ăn mừng vui vẻ */}

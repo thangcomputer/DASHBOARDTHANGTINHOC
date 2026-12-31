@@ -1039,7 +1039,7 @@ function formatRagRefLocation(location) {
 }
 
 /**
- * Core DewSkill AI response generator for inbox auto-reply.
+ * Core GiaSuTinHoc24h AI response generator for inbox auto-reply.
  * Strictly isolated to `studentText` + student-safe RAG (`['public', 'student']` ONLY).
  */
 async function generateAutoReplyContent({

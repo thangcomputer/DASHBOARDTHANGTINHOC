@@ -51,6 +51,10 @@ test('translateText & translateInterpolatedParts translate core Web/Mobile UI ph
     'Luyện tập',
     'Tiếp tục',
     'Bắt đầu',
+    'Mở khóa chủ đề',
+    'Mở sẵn, không chờ chủ đề trước',
+    'Theo lộ trình, hoàn thành chủ đề trước',
+    'Chủ đề theo lộ trình chỉ mở sau khi hoàn thành tất cả bài trong chủ đề liền trước.',
   ]) {
     const en = translateText(vi, 'en');
     assert.ok(en && en !== vi, `Expected English translation for "${vi}", got "${en}"`);
@@ -358,7 +362,7 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
   }
 });
 
-test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI plans, courses, XP shop, inbox, practice', async () => {
+test('Full GiaSuTinHoc24h & Mobile English audit: sidebar, profile, audio/voice, AI plans, courses, XP shop, inbox, practice', async () => {
   const { translateText } = await import('../../shared/i18n/translate.mjs');
   const VI_DIACRITIC = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 

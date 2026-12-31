@@ -27,7 +27,7 @@ export function resolveStepStatus(stepOrProgress, explicitStatus = '') {
 const PROGRESS_THEMES = {
   reward: {
     key: 'reward',
-    label: 'Vượt chặng',
+    label: 'Vượt chủ đề',
     dropStart: '#FDE047',
     dropMid: '#F59E0B',
     dropEnd: '#D97706',

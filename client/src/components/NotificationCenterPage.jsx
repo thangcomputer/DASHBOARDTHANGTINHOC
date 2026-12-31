@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell, CheckCheck, ChevronLeft, ChevronRight, Filter, Loader2,
   Trash2, Megaphone, RefreshCw, X, ExternalLink,
+  UserPlus, ClipboardCheck,
 } from 'lucide-react';
 import api, { notificationsAPI, apiFetch } from '../services/api';
 import { useData } from '../context/DataContext';
@@ -62,10 +63,17 @@ function typeLabelVi(type) {
 }
 
 const RECEIVER_OPTS = [
+  { value: 'ALL_STUDENT', label: 'Tất cả Học viên (Web + App)' },
+  { value: 'ALL_TEACHER', label: 'Tất cả Giảng viên (Web + App)' },
+  { value: 'GLOBAL', label: 'Toàn hệ thống (Học viên, Giảng viên & Admin)' },
   { value: 'ALL_ADMIN', label: 'Tất cả Admin/Staff' },
-  { value: 'ALL_TEACHER', label: 'Tất cả Giảng viên' },
-  { value: 'ALL_STUDENT', label: 'Tất cả Học viên' },
-  { value: 'GLOBAL', label: 'Toàn hệ thống' },
+];
+
+const BROADCAST_KIND_OPTS = [
+  { value: 'system', label: 'Thông báo từ Trung tâm' },
+  { value: 'promotion', label: 'Khuyến mãi & Sự kiện (theo opt-in App)' },
+  { value: 'course', label: 'Thông báo học tập / Khóa học' },
+  { value: 'schedule', label: 'Thông báo lịch học' },
 ];
 
 function formatTime(t) {
@@ -157,8 +165,10 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [bcTitle, setBcTitle] = useState('');
   const [bcContent, setBcContent] = useState('');
-  const [bcReceivers, setBcReceivers] = useState('ALL_ADMIN');
+  const [bcReceivers, setBcReceivers] = useState('ALL_STUDENT');
+  const [bcKind, setBcKind] = useState('system');
   const [bcSending, setBcSending] = useState(false);
+  const [branches, setBranches] = useState([]);
   const [quickPopup, setQuickPopup] = useState(null); // { type: 'register'|'attendance', notif, student }
   const [studentDetailId, setStudentDetailId] = useState(null);
   const [studentDetailTab, setStudentDetailTab] = useState('summary');
@@ -441,18 +451,53 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
     }
   };
 
+  useEffect(() => {
+    if (!broadcastOpen || !isAdmin || branches.length > 0) return;
+    let alive = true;
+    apiFetch('/branches')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!alive || !json) return;
+        const rows = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []);
+        if (rows.length > 0) setBranches(rows);
+      })
+      .catch(() => { /* ignore if branch list unavailable */ });
+    return () => { alive = false; };
+  }, [broadcastOpen, isAdmin, branches.length]);
+
+  const receiverOptions = [
+    ...RECEIVER_OPTS,
+    ...branches.flatMap((b) => {
+      const bid = String(b?._id || b?.id || '').trim();
+      const label = String(b?.name || b?.code || bid).trim();
+      if (!bid) return [];
+      return [
+        { value: `ALL_STUDENT_${bid}`, label: `Học viên chi nhánh ${label}` },
+        { value: `ALL_TEACHER_${bid}`, label: `Giảng viên chi nhánh ${label}` },
+      ];
+    }),
+  ];
+
   const onBroadcast = async () => {
     if (!bcTitle.trim() || !bcContent.trim()) {
       toast.error('Nhập tiêu đề và nội dung');
       return;
     }
+    const kindConfig = bcKind === 'promotion'
+      ? { type: 'SYSTEM', payload: { kind: 'promotion', isPromotion: true } }
+      : bcKind === 'course'
+        ? { type: 'COURSE', payload: {} }
+        : bcKind === 'schedule'
+          ? { type: 'SCHEDULE', payload: {} }
+          : { type: 'SYSTEM', payload: {} };
     setBcSending(true);
     try {
       const res = await notificationsAPI.broadcast({
         title: bcTitle.trim(),
         content: bcContent.trim(),
-        type: 'SYSTEM',
+        type: kindConfig.type,
         receivers: bcReceivers,
+        payload: kindConfig.payload,
       });
       if (res.success) {
         toast.success('Đã gửi thông báo');
@@ -512,7 +557,16 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
 
       {broadcastOpen && isAdmin && (
         <div className="bg-white border border-emerald-200 rounded-2xl p-4 space-y-3 shadow-sm">
-          <p className="text-xs font-black text-emerald-700  tracking-wide">Thông báo hệ thống</p>
+          <p className="text-xs font-black text-emerald-700  tracking-wide">Gửi thông báo &amp; khuyến mãi tới Web + App</p>
+          <CmsSelect
+            value={bcKind}
+            onChange={(e) => setBcKind(e.target.value)}
+            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold"
+          >
+            {BROADCAST_KIND_OPTS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </CmsSelect>
           <input
             value={bcTitle}
             onChange={(e) => setBcTitle(e.target.value)}
@@ -531,10 +585,13 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
             onChange={(e) => setBcReceivers(e.target.value)}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold"
           >
-            {RECEIVER_OPTS.map((o) => (
+            {receiverOptions.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </CmsSelect>
+          <p className="text-[11px] text-gray-500 leading-relaxed">
+            Thông báo sẽ hiển thị ở Chuông Web/App và đẩy Push về điện thoại. Riêng mục Khuyến mãi &amp; Sự kiện chỉ đẩy Push tới tài khoản đã bật nhận ưu đãi trong app (chuẩn Apple/Google).
+          </p>
           <button
             type="button"
             onClick={onBroadcast}
@@ -675,12 +732,12 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between px-5 py-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <span className="text-lg">{quickPopup.type === 'register' ? '📋' : '✅'}</span>
+                {quickPopup.type === 'register' ? <UserPlus size={18} className="text-red-600" aria-hidden="true" /> : <ClipboardCheck size={18} className="text-red-600" aria-hidden="true" />}
                 <span className="font-black text-slate-800 text-base">
                   {quickPopup.type === 'register' ? 'Học viên mới đăng ký' : 'Điểm danh buổi học'}
                 </span>
               </div>
-              <button type="button" onClick={() => setQuickPopup(null)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100">
+              <button aria-label="Đóng" type="button" onClick={() => setQuickPopup(null)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100">
                 <X size={18} />
               </button>
             </div>
@@ -793,7 +850,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
                   {formatTime(selectedNotif.time || selectedNotif.createdAt)}
                 </p>
               </div>
-              <button
+              <button aria-label="Đóng"
                 type="button"
                 onClick={() => {
                   setSelectedNotif(null);

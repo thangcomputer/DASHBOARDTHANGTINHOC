@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, StatusBar, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StatusBar, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { MobileLmsPlayerChrome, type VideoCheckpointPin } from '../components/dailyPractice/MobileLmsPlayerChrome';
-import { typography } from '../theme/tokens';
+import { brandScale, typography } from '../theme/tokens';
 import { getMobileApiBaseUrl } from '../services/apiClient';
 import { noteStudyMediaProgress } from '../services/studyActivity';
-import { createVideoWatchGuard } from './videoWatchGuard';
 import { isDirectVideoUrl, vimeoIdFromUrl, youtubeIdFromUrl } from '../utils/videoSource';
 import { readLmsMuted, readLmsVolume, writeLmsMuted, writeLmsVolume } from '../utils/lmsPlayerPrefs';
 import { orderYouTubeQualities } from '../utils/youtubeQuality';
@@ -22,6 +21,75 @@ type PlayerMessage =
 function escapedScriptValue(value: string) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 }
+
+function isPublicHttpsOrigin(urlOrigin: string) {
+  try {
+    const parsed = new URL(urlOrigin);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host !== 'localhost'
+      && host !== '127.0.0.1'
+      && host !== '::1'
+      && !/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)
+      && !/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
+      && !/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
+const VIDEO_WATCH_GUARD_SOURCE = `
+function createVideoWatchGuard(toleranceSeconds, initialWatchedSeconds, initialMaxPosition) {
+  var maxPosition = Math.max(0, Number(initialMaxPosition) || 0);
+  var watchedSeconds = Math.max(0, Number(initialWatchedSeconds) || 0);
+  var previousPosition = maxPosition;
+
+  return {
+    tick: function(time, duration, playing, antiSeekEnabled, completed) {
+      var position = Math.max(0, Number(time) || 0);
+      var total = Math.max(0, Number(duration) || 0);
+      if (completed) {
+        previousPosition = position;
+        return {
+          seekTo: null,
+          watchedSeconds: watchedSeconds,
+          maxPosition: maxPosition,
+          eligible: total > 0 && watchedSeconds / total >= 0.7
+        };
+      }
+
+      if (antiSeekEnabled && position > maxPosition + toleranceSeconds) {
+        previousPosition = maxPosition;
+        return { seekTo: maxPosition, watchedSeconds: watchedSeconds, maxPosition: maxPosition, eligible: false };
+      }
+
+      var elapsed = position - previousPosition;
+      if (playing && elapsed > 0 && elapsed <= 2) watchedSeconds += elapsed;
+      maxPosition = Math.max(maxPosition, position);
+      previousPosition = position;
+
+      return {
+        seekTo: null,
+        watchedSeconds: watchedSeconds,
+        maxPosition: maxPosition,
+        eligible: total > 0 && watchedSeconds / total >= 0.7
+      };
+    },
+    allowPosition: function(target) {
+      var safe = Math.max(0, Number(target) || 0);
+      maxPosition = Math.max(maxPosition, safe);
+      previousPosition = Math.max(previousPosition, safe);
+      return maxPosition;
+    },
+    getMaxPosition: function() {
+      return maxPosition;
+    },
+    getWatchedSeconds: function() {
+      return watchedSeconds;
+    }
+  };
+}
+`;
 
 function createPlayerHtml({
   videoUrl,
@@ -55,7 +123,6 @@ function createPlayerHtml({
   const isDirectVideo = isDirectVideoUrl(videoUrl);
   const youtubeId = youtubeIdFromUrl(videoUrl);
   const vimeoId = vimeoIdFromUrl(videoUrl);
-  const guardFactory = createVideoWatchGuard.toString();
   const encoded = {
     videoUrl: escapedScriptValue(videoUrl),
     embeddedUrl: escapedScriptValue(embeddedUrl),
@@ -83,7 +150,7 @@ function createPlayerHtml({
   };
   const topVeilBg = `linear-gradient(180deg,${chromeBg} 0%,${chromeBg} 80%,rgba(0,0,0,0) 100%)`;
   return `<!doctype html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="origin">
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}}
 #player{position:relative;margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}}
@@ -106,7 +173,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   const isDirectVideo=${encoded.isDirectVideo};
   const youtubeId=${encoded.youtubeId};
   const vimeoId=${encoded.vimeoId};
-  const createVideoWatchGuard=${guardFactory};
+  ${VIDEO_WATCH_GUARD_SOURCE}
   const watchKey='student_lms_pos_'+lessonId;
   const watchedKey='student_lms_watched_'+lessonId;
   function readStoredNumber(key){
@@ -131,11 +198,17 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   let player=null;
   let video=null;
   let frame=null;
-  const initialVolume=${encoded.initialVolume};
-  const initialMuted=${encoded.initialMuted};
+  let currentVolume=${encoded.initialVolume};
+  let currentMuted=${encoded.initialMuted};
+  let appliedVolumeOnPlay=false;
   const autoplayOnLoad=${encoded.autoplayOnLoad};
   let preferredMaxOnce=false;
-  function send(value){window.ReactNativeWebView.postMessage(JSON.stringify(value));}
+  let ytReady=false;
+  let desiredPlay=Boolean(autoplayOnLoad);
+  let pageUnloading=false;
+  window.addEventListener('pagehide',function(){pageUnloading=true;});
+  window.addEventListener('beforeunload',function(){pageUnloading=true;});
+  function send(value){if(value&&value.type==='error'&&pageUnloading)return;if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage){window.ReactNativeWebView.postMessage(JSON.stringify(value));}}
   function readPlaybackQuality(){
     if(!player) return 'default';
     try{const q=player.getPlaybackQuality();if(q&&q!=='unknown')return String(q);}catch(_){}
@@ -167,8 +240,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   function applyVolume(vol,muted){
     const n=Math.max(0,Math.min(100,Math.round(Number(vol)||0)));
     const isMuted=!!muted||n===0;
-    if(video){video.volume=n/100;video.muted=isMuted;}
-    else if(player){try{player.setVolume(n);if(isMuted)player.mute();else player.unMute();}catch(_){}}
+    currentVolume=n;
+    currentMuted=isMuted;
+    if(video){
+      video.muted=isMuted;
+      video.volume=n/100;
+    }else if(player&&ytReady){
+      try{
+        if(isMuted){player.mute();}
+        else{player.unMute();player.setVolume(n);}
+      }catch(_){}
+    }else if(frame&&frame.contentWindow){
+      try{frame.contentWindow.postMessage(JSON.stringify({method:'setVolume',value:isMuted?0:n/100}),'https://player.vimeo.com');}catch(_){}
+    }
   }
   const ytCropScale=${encoded.ytCropScale};
   const ytCropSize=${encoded.ytCropSize};
@@ -280,7 +364,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   }
   if(isDirectVideo){
     video=document.createElement('video');video.src=videoUrl;video.controls=!brandedChrome;video.autoplay=autoplayOnLoad;video.playsInline=true;video.setAttribute('controlsList','nodownload noplaybackrate');video.setAttribute('aria-label',title);document.getElementById('player').appendChild(video);
-    video.addEventListener('loadedmetadata',function(){applyVolume(initialVolume,initialMuted);var target=(!completed||initialResumeAt>0)?initialMaxPosition:0;if(target>0)video.currentTime=Math.min(target,Math.max(0,video.duration-1));});
+    video.addEventListener('loadedmetadata',function(){applyVolume(currentVolume,currentMuted);var target=(!completed||initialResumeAt>0)?initialMaxPosition:0;if(target>0)video.currentTime=Math.min(target,Math.max(0,video.duration-1));});
     video.addEventListener('play',function(){playing=true;});
     video.addEventListener('pause',function(){playing=false;});
     video.addEventListener('seeking',poll);
@@ -300,8 +384,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
       }
       player=new window.YT.Player(existing,{videoId:youtubeId,playerVars:ytPlayerVars(),events:{
         onReady:function(event){
+          ytReady=true;
           const iframe=event.target.getIframe();
-          iframe.referrerPolicy='origin';
+          iframe.referrerPolicy='strict-origin-when-cross-origin';
+          iframe.setAttribute('allow','autoplay; encrypted-media; fullscreen; picture-in-picture');
+          iframe.setAttribute('playsinline','1');
+          iframe.setAttribute('webkit-playsinline','1');
           if(brandedChrome){
             applyYouTubeBrandedChrome(iframe);
           }else{
@@ -309,10 +397,22 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
             iframe.style.height='100%';
             iframe.style.border='0';
           }
-          applyVolume(initialVolume,initialMuted);
+          applyVolume(currentVolume,currentMuted);
           if((!completed||initialResumeAt>0)&&initialMaxPosition>0)event.target.seekTo(initialMaxPosition,true);
           preferMaxQuality();
           disableCaptions();
+          if(desiredPlay){
+            try{event.target.playVideo();}catch(_){}
+            setTimeout(function(){
+              if(desiredPlay&&player&&player.getPlayerState){
+                var st=player.getPlayerState();
+                if(st!==1&&st!==3){
+                  try{player.playVideo();}catch(_){}
+                }
+              }
+            },550);
+          }
+          lastSent=0;
           poll();
         },
         onApiChange:function(){
@@ -321,9 +421,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
         onStateChange:function(event){
           playing=event.data===window.YT.PlayerState.PLAYING;
           if(playing){
+            if(!appliedVolumeOnPlay){
+              appliedVolumeOnPlay=true;
+              applyVolume(currentVolume,currentMuted);
+            }
             preferMaxQuality();
             disableCaptions();
           }
+          lastSent=0;
+          poll();
           if(event.data===window.YT.PlayerState.ENDED&&!completed&&!pending){
             var dur=player.getDuration()||0;
             var watched=guard.getWatchedSeconds?guard.getWatchedSeconds():0;
@@ -337,15 +443,29 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
             }
           }
         },
-        onError:function(event){send({type:'error',message:Number(event&&event.data)===153?'YouTube không nhận được địa chỉ tham chiếu để phát video. Hãy cập nhật ứng dụng hoặc mở video trên YouTube.':'Không thể phát video YouTube này.'});}
+        onError:function(event){if(pageUnloading)return;send({type:'error',message:Number(event&&event.data)===153?'YouTube không nhận được địa chỉ tham chiếu để phát video. Hãy cập nhật ứng dụng hoặc mở video trên YouTube.':'Không thể phát video YouTube này.'});}
       }});
     }
     window.onYouTubeIframeAPIReady=initializePlayer;
-    if(window.YT&&window.YT.Player){
-      initializePlayer();
-    }else{
-      const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=function(){send({type:'error',message:'Không tải được trình phát YouTube.'});};document.head.appendChild(script);
+    function loadYouTubeApi(attempt){
+      if(pageUnloading||player)return;
+      if(window.YT&&window.YT.Player){initializePlayer();return;}
+      const script=document.createElement('script');
+      script.async=true;
+      script.src='https://www.youtube.com/iframe_api'+(attempt>0?'?retry='+attempt:'');
+      script.onerror=function(){
+        if(pageUnloading||player||(window.YT&&window.YT.Player))return;
+        if(script.parentNode)script.parentNode.removeChild(script);
+        if(attempt<3){
+          const delays=[600,1400,2500];
+          setTimeout(function(){if(!pageUnloading&&!player)loadYouTubeApi(attempt+1);},delays[attempt]||2000);
+          return;
+        }
+        send({type:'error',message:'Không tải được trình phát YouTube. Vui lòng kiểm tra kết nối mạng.'});
+      };
+      document.head.appendChild(script);
     }
+    loadYouTubeApi(0);
   }else if(vimeoId){
     frame=document.createElement('iframe');frame.src=embeddedUrl+(embeddedUrl.indexOf('?')>=0?'&':'?')+'api=1&player_id=mobile-course-video';frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.title=title;document.getElementById('player').appendChild(frame);
     function subscribe(){['playProgress','play','pause'].forEach(function(event){frame.contentWindow.postMessage(JSON.stringify({method:'addEventListener',value:event}),'https://player.vimeo.com');});}
@@ -355,6 +475,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
       if(!payload||typeof payload!=='object')return;
       if(payload.event==='ready'){
         subscribe();
+        applyVolume(currentVolume,currentMuted);
         if(!completed&&initialMaxPosition>0)frame.contentWindow.postMessage(JSON.stringify({method:'setCurrentTime',value:initialMaxPosition}),'https://player.vimeo.com');
       }
       if(payload.event==='play')playing=true;
@@ -370,8 +491,18 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   }
   window.__mobileVideoState={getCurrentTime:function(){return video?video.currentTime:(player?player.getCurrentTime()||0:0);},getDuration:function(){return video?video.duration:(player?player.getDuration()||0:0);}};
   window.__mobileVideoCommands={
-    play:function(){if(video){void video.play();}else if(player&&player.playVideo){player.playVideo();}else if(frame&&frame.contentWindow){frame.contentWindow.postMessage(JSON.stringify({method:'play'}),'https://player.vimeo.com');}},
-    pause:function(){if(video){video.pause();}else if(player&&player.pauseVideo){player.pauseVideo();}else if(frame&&frame.contentWindow){frame.contentWindow.postMessage(JSON.stringify({method:'pause'}),'https://player.vimeo.com');}},
+    play:function(){
+      desiredPlay=true;
+      if(video){var p=video.play();if(p&&p.catch)p.catch(function(){});}
+      else if(player&&ytReady&&player.playVideo){try{player.playVideo();}catch(_){}}
+      else if(frame&&frame.contentWindow){frame.contentWindow.postMessage(JSON.stringify({method:'play'}),'https://player.vimeo.com');}
+    },
+    pause:function(){
+      desiredPlay=false;
+      if(video){video.pause();}
+      else if(player&&player.pauseVideo){try{player.pauseVideo();}catch(_){}}
+      else if(frame&&frame.contentWindow){frame.contentWindow.postMessage(JSON.stringify({method:'pause'}),'https://player.vimeo.com');}
+    },
     seekTo:function(t,allowAdvance){
       const sec=Math.max(0,Number(t)||0);
       if(allowAdvance){
@@ -434,6 +565,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
 
 type WebViewErrorEvent = {
   nativeEvent?: {
+    code?: number;
     description?: string;
   };
 };
@@ -498,6 +630,7 @@ export function VideoPlayerFrame({
   const surfaceBg = chromeBg || YT_IFRAME_CROP.playerBg;
   const webViewRef = useRef<WebViewHandle | null>(null);
   const [playerError, setPlayerError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
   const initialSeedSec = Math.max(0, Math.floor(Number(initialAtSec) || 0));
   const [uiProgress, setUiProgress] = useState<VideoPlayerProgress>({
@@ -510,6 +643,10 @@ export function VideoPlayerFrame({
   const antiSeekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [volume, setVolume] = useState(50);
   const [muted, setMuted] = useState(false);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   const [prefsReady, setPrefsReady] = useState(false);
   const [liveQuality, setLiveQuality] = useState<string | null>(null);
   const [qualityOptions, setQualityOptions] = useState<string[]>(['default']);
@@ -538,6 +675,7 @@ export function VideoPlayerFrame({
   }, []);
 
   useEffect(() => {
+    setPlayerError('');
     setAwaitingStart(true);
     setIsFullscreen(false);
     setFullscreenResumeSec(0);
@@ -654,7 +792,11 @@ export function VideoPlayerFrame({
   const source = useMemo(() => {
     const isLocalFile = String(videoUrl || '').startsWith('file://');
     const apiOrigin = new URL(getMobileApiBaseUrl()).origin;
-    const fileDir = isLocalFile ? videoUrl.slice(0, Math.max(0, videoUrl.lastIndexOf('/') + 1)) : apiOrigin;
+    const isYouTubeOrVimeo = Boolean(youtubeIdFromUrl(videoUrl) || vimeoIdFromUrl(videoUrl));
+    const embedOrigin = isLocalFile
+      ? 'file://'
+      : (isYouTubeOrVimeo && !isPublicHttpsOrigin(apiOrigin) ? 'https://dashboard.giasutinhoc24h.com' : apiOrigin);
+    const fileDir = isLocalFile ? videoUrl.slice(0, Math.max(0, videoUrl.lastIndexOf('/') + 1)) : embedOrigin;
     return {
       html: createPlayerHtml({
         videoUrl,
@@ -663,7 +805,7 @@ export function VideoPlayerFrame({
         lessonId,
         antiSeekEnabled: antiSeekInitRef.current,
         done: doneInitRef.current,
-        origin: isLocalFile ? 'file://' : apiOrigin,
+        origin: embedOrigin,
         brandedChrome,
         initialVolume: volume,
         initialMuted: muted,
@@ -671,9 +813,9 @@ export function VideoPlayerFrame({
         initialAtSec: Math.max(initialAtSecRef.current, fullscreenResumeSec),
         autoplayOnLoad: appearance !== 'window',
       }),
-      baseUrl: fileDir || apiOrigin,
+      baseUrl: isLocalFile ? (fileDir || 'file://') : embedOrigin,
     };
-  }, [videoUrl, embeddedUrl, title, lessonId, brandedChrome, prefsReady, surfaceBg, fullscreenResumeSec, appearance]);
+  }, [videoUrl, embeddedUrl, title, lessonId, brandedChrome, prefsReady, surfaceBg, fullscreenResumeSec, appearance, reloadNonce]);
   onProgressRef.current = onProgress;
   onWatchedRef.current = onWatched;
   doneRef.current = done;
@@ -741,7 +883,11 @@ export function VideoPlayerFrame({
       return;
     }
     if (message.type === 'error') {
-      setPlayerError(message.message);
+      const msg = String(message.message || '');
+      if ((progressRef.current.playing || progressRef.current.duration > 0) && msg.includes('Không tải được trình phát YouTube')) {
+        return;
+      }
+      setPlayerError(msg);
       return;
     }
     if (message.type === 'anti_seek') {
@@ -790,6 +936,9 @@ export function VideoPlayerFrame({
       }
       return progress;
     });
+    if (progress.duration > 0 || progress.playing) {
+      setPlayerError((prev) => (prev ? '' : prev));
+    }
     if (progress.playing) {
       hasStartedRef.current = true;
       setHasStarted(true);
@@ -858,21 +1007,28 @@ export function VideoPlayerFrame({
     }
   };
 
-  const applyVolume = useCallback((nextVol: number, nextMuted = muted) => {
+  const applyVolume = useCallback((nextVol: number, nextMuted = mutedRef.current) => {
     const vol = Math.max(0, Math.min(100, Math.round(nextVol)));
+    volumeRef.current = vol;
+    mutedRef.current = nextMuted;
     setVolume(vol);
     setMuted(nextMuted);
     void writeLmsVolume(vol);
     void writeLmsMuted(nextMuted);
     injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.setVolume(${vol},${nextMuted ? 'true' : 'false'});`);
-  }, [injectPlayerCommand, muted]);
+  }, [injectPlayerCommand]);
 
   const toggleMute = useCallback(() => {
-    const nextMuted = !muted;
+    const nextMuted = !mutedRef.current;
+    const nextVol = !nextMuted && volumeRef.current === 0 ? 50 : volumeRef.current;
+    volumeRef.current = nextVol;
+    mutedRef.current = nextMuted;
+    setVolume(nextVol);
     setMuted(nextMuted);
+    void writeLmsVolume(nextVol);
     void writeLmsMuted(nextMuted);
-    injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.setVolume(${volume},${nextMuted ? 'true' : 'false'});`);
-  }, [injectPlayerCommand, muted, volume]);
+    injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.setVolume(${nextVol},${nextMuted ? 'true' : 'false'});`);
+  }, [injectPlayerCommand]);
 
   const selectQuality = useCallback((level: string) => {
     const q = JSON.stringify(level);
@@ -921,17 +1077,28 @@ export function VideoPlayerFrame({
     <View style={{ flex: 1, position: 'relative', backgroundColor: playerSurfaceBg }}>
       {prefsReady ? (
         <NativeWebView
+          key={`${lessonId}-${reloadNonce}`}
           ref={webViewRef}
           source={source}
           style={{ flex: 1, backgroundColor: playerSurfaceBg }}
           pointerEvents={brandedChrome ? 'none' : 'auto'}
           onMessage={handleMessage}
-          onLoadEnd={() => {
-            injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.setVolume(${volume},${muted ? 'true' : 'false'});`);
+          onLoadStart={() => {
+            setPlayerError('');
           }}
-          onError={(event: { nativeEvent?: { description?: string } }) => {
-            const description = event.nativeEvent?.description || 'Không thể tải trình phát video.';
-            setPlayerError(description);
+          onLoadEnd={() => {
+            injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.setVolume(${volumeRef.current},${mutedRef.current ? 'true' : 'false'});`);
+          }}
+          onError={(event: WebViewErrorEvent) => {
+            const code = event.nativeEvent?.code;
+            const description = String(event.nativeEvent?.description || '');
+            if (code === -999 || code === -1 || /cancelled|canceled|aborted/i.test(description)) {
+              return;
+            }
+            if (progressRef.current.playing || progressRef.current.duration > 0) {
+              return;
+            }
+            setPlayerError(description || 'Không thể tải trình phát video.');
           }}
           accessibilityLabel={title}
           allowsInlineMediaPlayback
@@ -942,7 +1109,9 @@ export function VideoPlayerFrame({
           allowFileAccess
           allowFileAccessFromFileURLs
           allowUniversalAccessFromFileURLs
-          allowingReadAccessToURL={source.baseUrl}
+          allowingReadAccessToURL={String(videoUrl || '').startsWith('file://') ? source.baseUrl : undefined}
+          scrollEnabled={false}
+          bounces={false}
           originWhitelist={['*']}
           startInLoadingState
         />
@@ -1035,8 +1204,19 @@ export function VideoPlayerFrame({
         ? checkpointGateModal({ isFullscreen })
         : checkpointGateModal}
       {playerError ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,13,25,0.82)' }}>
+        <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 90, alignItems: 'center', justifyContent: 'center', padding: 16, gap: 12, backgroundColor: 'rgba(8,13,25,0.86)' }}>
           <Text style={{ color: '#FFFFFF', fontSize: typography.caption, fontWeight: '700', textAlign: 'center' }}>{playerError}</Text>
+          <Pressable
+            onPress={() => {
+              setPlayerError('');
+              setReloadNonce((n) => n + 1);
+            }}
+            style={{ backgroundColor: brandScale[600], paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999 }}
+            accessibilityRole="button"
+            accessibilityLabel="Thử tải lại video"
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800' }}>Thử tải lại</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>

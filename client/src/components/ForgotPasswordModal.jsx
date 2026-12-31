@@ -33,6 +33,7 @@ function resolveContact(raw) {
 }
 
 /**
+ * Đặt bên trong khối .ttl-login (dùng màu và kiểu của styles/loginPage.css).
  * Modal Quên mật khẩu qua OTP (Gmail hoặc SĐT SMS).
  * Sau khi xác minh đúng mã 6 số sẽ tạo phiên đăng nhập tạm (mustChangePassword=true)
  * để vào thẳng Web App đặt lại mật khẩu mới.
@@ -176,16 +177,16 @@ export default function ForgotPasswordModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-[#1e293b] rounded-3xl w-full max-w-md border border-white/10 shadow-2xl overflow-hidden">
-        <div className="bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#EF4444] px-6 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-              <KeyRound size={20} className="text-white" />
+    <div className="ttl-login__overlay">
+      <div className="ttl-login__dialog ttl-forgot">
+        <div className="ttl-forgot__head">
+          <div className="ttl-forgot__title">
+            <div className="ttl-forgot__icon">
+              <KeyRound size={20} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-white font-black text-lg">Quên mật khẩu</h3>
-              <p className="text-white/80 text-xs font-medium">
+              <h3 className="ttl-forgot__h">Quên mật khẩu</h3>
+              <p className="ttl-forgot__sub">
                 {step === 1 ? 'Nhận mã xác nhận qua Gmail hoặc SĐT' : 'Nhập mã 6 số để vào đặt mật khẩu mới'}
               </p>
             </div>
@@ -193,39 +194,33 @@ export default function ForgotPasswordModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition cursor-pointer"
+            className="ttl-login__eye"
             aria-label="Đóng"
           >
-            <X size={16} className="text-white" />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="ttl-forgot__body">
           {step === 1 ? (
             <>
               {!lockRole ? (
                 <div>
-                  <label className="text-xs font-bold text-gray-400 block mb-2">Vai trò tài khoản</label>
-                  <div className="flex gap-2">
+                  <label className="ttl-login__label">Vai trò tài khoản</label>
+                  <div className="ttl-login__roles ttl-forgot__roles">
                     <button
                       type="button"
                       onClick={() => { setRole('student'); setError(''); setNotFoundAccount(false); }}
-                      className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition border-2 cursor-pointer ${
-                        role === 'student'
-                          ? 'border-white bg-white text-slate-900'
-                          : 'border-white/10 text-gray-400 hover:border-white/20'
-                      }`}
+                      aria-pressed={role === 'student'}
+                      className="ttl-login__role"
                     >
                       Học viên
                     </button>
                     <button
                       type="button"
                       onClick={() => { setRole('teacher'); setError(''); setNotFoundAccount(false); }}
-                      className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition border-2 cursor-pointer ${
-                        role === 'teacher'
-                          ? 'border-white bg-white text-slate-900'
-                          : 'border-white/10 text-gray-400 hover:border-white/20'
-                      }`}
+                      aria-pressed={role === 'teacher'}
+                      className="ttl-login__role"
                     >
                       Giảng viên
                     </button>
@@ -234,14 +229,14 @@ export default function ForgotPasswordModal({
               ) : null}
 
               <div>
-                <label htmlFor="forgot-identifier" className="text-xs font-bold text-gray-400 block mb-1.5">
+                <label htmlFor="forgot-identifier" className="ttl-login__label">
                   Số điện thoại hoặc Gmail đăng ký
                 </label>
-                <div className="relative">
+                <div className="ttl-login__field ttl-forgot__field">
                   {parsedContact?.type === 'email' ? (
-                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Mail size={16} />
                   ) : (
-                    <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <Phone size={16} />
                   )}
                   <input
                     id="forgot-identifier"
@@ -251,29 +246,29 @@ export default function ForgotPasswordModal({
                     value={contactInput}
                     onChange={(e) => { setContactInput(e.target.value); setError(''); setNotFoundAccount(false); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') void requestOtp(false); }}
-                    className="w-full bg-[#0f172a] border-2 border-white/10 rounded-xl pl-11 pr-4 py-3 text-white text-sm font-bold outline-none focus:border-white/60 transition placeholder:text-slate-400"
+                    className="ttl-login__input"
                     placeholder="0912345678 hoặc ten@gmail.com"
                   />
                 </div>
               </div>
 
               {parsedContact ? (
-                <div className="rounded-xl border border-slate-500/30 bg-slate-800/80 px-3.5 py-3">
-                  <p className="text-[11px] font-bold text-slate-300 mb-0.5">Kênh nhận mã xác nhận</p>
-                  <p className="text-sm font-bold text-white">
+                <div className="ttl-forgot__info">
+                  <p>Kênh nhận mã xác nhận</p>
+                  <p className="ttl-forgot__strong">
                     {`${roleName} · ${parsedContact.type === 'email' ? 'Gửi qua Gmail' : 'Gửi qua tin nhắn SĐT'}: ${parsedContact.value}`}
                   </p>
                 </div>
               ) : (
-                <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-3">
-                  <p className="text-sky-300 text-xs font-bold leading-relaxed">
+                <div className="ttl-forgot__info">
+                  <p>
                     Nhập Gmail hoặc Số điện thoại đã đăng ký để nhận mã xác nhận 6 số.
                   </p>
                 </div>
               )}
 
               {error ? (
-                <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl space-y-2.5 text-red-400 text-sm font-bold">
+                <div className="ttl-login__notice ttl-login__notice--error">
                   <div className="flex items-center gap-2">
                     <AlertCircle size={15} className="shrink-0" />
                     <span>{error}</span>
@@ -289,7 +284,7 @@ export default function ForgotPasswordModal({
                           window.location.assign(`/DANGNHAPMIENPHI?mode=register${val ? `&contact=${encodeURIComponent(val)}` : ''}`);
                         }
                       }}
-                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black tracking-wide transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="ttl-login__small"
                     >
                       <UserPlus size={14} />
                       Đăng ký tài khoản ngay
@@ -303,7 +298,7 @@ export default function ForgotPasswordModal({
                 type="button"
                 onClick={() => { void requestOtp(false); }}
                 disabled={loading || !parsedContact}
-                className="w-full py-3.5 bg-red-600 text-white font-black rounded-xl tracking-wide text-sm hover:bg-red-700 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="ttl-login__submit"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -317,12 +312,12 @@ export default function ForgotPasswordModal({
             </>
           ) : (
             <>
-              <div className="rounded-xl border border-white/10 bg-[#0f172a] p-3.5 space-y-1">
-                <p className="text-xs font-bold text-slate-400">
-                  Tài khoản {roleName} · <span className="text-white font-mono">{parsedContact?.value}</span>
+              <div className="ttl-forgot__info">
+                <p>
+                  Tài khoản {roleName} · <span className="ttl-forgot__strong">{parsedContact?.value}</span>
                 </p>
                 {deliveryMeta?.channelConfigured ? (
-                  <p className="text-xs font-bold text-emerald-400">
+                  <p>
                     {deliveryMeta.fallbackToLinkedEmail
                       ? `Mã xác nhận 6 số đã được gửi về Gmail liên kết (${deliveryMeta.maskedDeliveryTarget || 'Gmail tài khoản'}). Kiểm tra Hộp thư đến hoặc Spam (hiệu lực 5 phút).`
                       : deliveryMeta.channel === 'email'
@@ -330,7 +325,7 @@ export default function ForgotPasswordModal({
                         : 'Mã xác nhận 6 số đã được gửi về tin nhắn điện thoại của bạn. Hiệu lực 5 phút.'}
                   </p>
                 ) : (
-                  <p className="text-xs font-bold text-amber-300 leading-relaxed">
+                  <p className="ttl-forgot__warn">
                     {deliveryMeta?.channel === 'email'
                       ? 'Hệ thống tạm thời chưa gửi được email xác nhận tự động. Vui lòng thử lại sau hoặc liên hệ bộ phận hỗ trợ bên dưới.'
                       : 'Hệ thống tạm thời chưa gửi được tin nhắn SMS tự động. Hãy thử nhập Gmail đã đăng ký hoặc liên hệ bộ phận hỗ trợ bên dưới.'}
@@ -339,7 +334,7 @@ export default function ForgotPasswordModal({
               </div>
 
               <div>
-                <label htmlFor="forgot-otp-input" className="text-xs font-bold text-gray-400 block mb-1.5">
+                <label htmlFor="forgot-otp-input" className="ttl-login__label">
                   Mã xác nhận 6 chữ số
                 </label>
                 <input
@@ -352,12 +347,12 @@ export default function ForgotPasswordModal({
                   onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') void verifyOtpAndEnter(); }}
                   placeholder="• • • • • •"
-                  className="w-full bg-[#0f172a] border-2 border-white/15 focus:border-red-600 rounded-xl px-4 py-3 text-center text-white font-mono text-2xl font-black tracking-[0.45em] outline-none transition placeholder:text-slate-600 placeholder:tracking-widest"
+                  className="ttl-forgot__otp"
                 />
               </div>
 
               {error ? (
-                <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl flex items-center gap-2 text-red-400 text-sm font-bold">
+                <div className="ttl-login__notice ttl-login__notice--error ttl-forgot__err">
                   <AlertCircle size={15} className="shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -367,7 +362,7 @@ export default function ForgotPasswordModal({
                 type="button"
                 onClick={() => { void verifyOtpAndEnter(); }}
                 disabled={loading || otp.length !== 6}
-                className="w-full py-3.5 bg-red-600 text-white font-black rounded-xl text-sm hover:bg-red-700 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="ttl-login__submit"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -375,25 +370,24 @@ export default function ForgotPasswordModal({
                   <>
                     <ShieldCheck size={16} />
                     Xác nhận mã &amp; Đặt mật khẩu mới
-                    <ArrowRight size={15} />
                   </>
                 )}
               </button>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="ttl-login__actions ttl-forgot__actions">
                 <button
                   type="button"
                   onClick={() => { setStep(1); setOtp(''); setError(''); }}
-                  className="py-2 px-3 rounded-xl border border-white/10 text-gray-300 text-xs font-bold hover:border-white/25 transition inline-flex items-center gap-1 cursor-pointer"
+                  className="ttl-login__small ttl-login__small--ghost"
                 >
-                  <NavArrow size={14} direction="back" className="text-gray-300" />
+                  <NavArrow size={14} direction="back" />
                   Đổi SĐT / Gmail
                 </button>
                 <button
                   type="button"
                   onClick={() => { void requestOtp(true); }}
                   disabled={resending || resendCooldown > 0}
-                  className="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-emerald-300 text-xs font-bold hover:bg-white/10 transition disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ttl-login__small ttl-login__small--ghost"
                 >
                   <RefreshCw size={13} className={resending ? 'animate-spin' : ''} />
                   {resendCooldown > 0 ? `Gửi lại (${resendCooldown}s)` : 'Gửi lại mã'}
@@ -402,11 +396,11 @@ export default function ForgotPasswordModal({
             </>
           )}
 
-          <div className="pt-2 border-t border-white/10 text-center">
+          <div className="ttl-forgot__foot">
             <button
               type="button"
               onClick={() => openAdminZalo('[GiaSuTinHoc24h] Hỗ trợ khôi phục mật khẩu')}
-              className="text-xs font-bold text-slate-400 hover:text-emerald-400 transition inline-flex items-center gap-1.5 cursor-pointer"
+              className="ttl-login__link ttl-forgot__help"
             >
               <MessageCircle size={13} />
               Cần Admin hỗ trợ? Chat Zalo Admin

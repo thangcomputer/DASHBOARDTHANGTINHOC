@@ -284,6 +284,24 @@ test('Registration OTP service supports Gmail & phone SMS and creates new studen
     assert.equal(mailVerified.data.user.mustChangePassword, false);
     assert.equal(createdPayloads[1].email, 'newbie@gmail.com');
 
+    // 2b. Production: không gửi được mã thì báo lỗi rõ và không giữ phiên chờ
+    const origNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await assert.rejects(
+        () => freePortalOtp.sendRegisterOtp({
+          name: 'Khong Nhan Ma',
+          age: 20,
+          identifier: '0912345679',
+          password: 'Password!3',
+        }),
+        (err) => err.status === 503 && err.code === 'OTP_DELIVERY_FAILED',
+      );
+      assert.equal(freePortalOtp._pendingRegistrationsForTest.has('0912345679'), false);
+    } finally {
+      process.env.NODE_ENV = origNodeEnv;
+    }
+
     // 3. Existing student rejects with 409 ACCOUNT_ALREADY_EXISTS
     Student.findOne = async () => ({ _id: 'existing-1', freePortal: true });
     await assert.rejects(

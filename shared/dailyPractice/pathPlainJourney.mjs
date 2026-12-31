@@ -1,4 +1,4 @@
-/** Bố cục lộ trình lượn sóng hình chữ S chuẩn DewSkill (tỷ lệ % đồng bộ web + mobile). */
+/** Bố cục lộ trình lượn sóng hình chữ S chuẩn GiaSuTinHoc24h (tỷ lệ % đồng bộ web + mobile). */
 export const PATH_PLAIN = {
   sCurveCycle: [52, 65, 53, 42],
   yStart: 10,
@@ -8,7 +8,7 @@ export const PATH_PLAIN = {
 };
 
 /** Mốc lộ trình lượn sóng chữ S - tọa độ % trong khung chặng. */
-export function dewSkillPlainAnchorsForCount(nodeCount) {
+export function giaSuTinHoc24hPlainAnchorsForCount(nodeCount) {
   const count = Math.max(0, Number(nodeCount) || 0);
   if (!count) return [];
 

@@ -184,7 +184,7 @@ function isExpired(student, now = new Date()) {
 }
 
 /**
- * Gói Meet còn hiệu lực - tài khoản DewSkill/miễn phí đã mua gói Meet HOẶC sở hữu khóa học còn hạn có kèm Meet.
+ * Gói Meet còn hiệu lực - tài khoản GiaSuTinHoc24h/miễn phí đã mua gói Meet HOẶC sở hữu khóa học còn hạn có kèm Meet.
  * HV trung tâm (không freePortal) dùng lịch trung tâm riêng, không thuộc nhóm Meet online.
  */
 function hasMeetAccess(student, now = new Date(), ownedClassSummary = null) {
@@ -202,8 +202,8 @@ async function hasMeetAccessWithCourses(student, now = new Date()) {
   if (hasMeetAccess(student, now)) return true;
   const sid = student._id || student.id;
   if (!sid) return false;
-  const dewskillClassService = require('./dewskillClassService');
-  const summary = await dewskillClassService.getStudentOwnedClassXpSummary(sid, now).catch(() => null);
+  const giaSuTinHoc24hClassService = require('./giaSuTinHoc24hClassService');
+  const summary = await giaSuTinHoc24hClassService.getStudentOwnedClassXpSummary(sid, now).catch(() => null);
   return Boolean(summary?.hasOwnedClass && summary?.includesMeet !== false);
 }
 
@@ -553,13 +553,13 @@ async function planCatalog() {
 async function myOverview(studentId) {
   const student = await Student.findById(studentId).select('name subscription freePortal').lean();
   if (!student) throw httpError(404, 'Không tìm thấy học viên');
-  const dewskillClassService = require('./dewskillClassService');
+  const giaSuTinHoc24hClassService = require('./giaSuTinHoc24hClassService');
   const [plans, history, xpPurchases, xpConfig, ownedClassSummary] = await Promise.all([
     planCatalog(),
     SubscriptionLog.find({ studentId }).sort({ createdAt: -1 }).limit(20).lean(),
     xpPurchaseHistory(studentId),
     getXpConfig(),
-    dewskillClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
+    giaSuTinHoc24hClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
   ]);
   return {
     subscription: statusOf(student, new Date(), xpConfig, ownedClassSummary),
@@ -854,8 +854,8 @@ async function adminSetSubscription(studentId, { mode = 'extend', plan = '', exp
 const MAX_MEET_CLASS_STUDENTS = 100;
 
 async function listMeetEligibleStudents(scopeFilter = {}, { limit = MAX_MEET_CLASS_STUDENTS } = {}) {
-  const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
-  const DewskillClass = require('../models/DewskillClass');
+  const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
+  const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
   const query = { accountLocked: { $ne: true }, freePortal: true, ...(scopeFilter || {}) };
   const now = new Date();
   const [rows, xpConfig, meetClasses] = await Promise.all([
@@ -865,11 +865,11 @@ async function listMeetEligibleStudents(scopeFilter = {}, { limit = MAX_MEET_CLA
       .limit(3000)
       .lean(),
     getXpConfig(),
-    DewskillClass.find({ isActive: true, includesMeet: { $ne: false } }).select('_id name dailyXpAllowance includesMeet').lean(),
+    GiaSuTinHoc24hClass.find({ isActive: true, includesMeet: { $ne: false } }).select('_id name dailyXpAllowance includesMeet').lean(),
   ]);
   const meetClassMap = new Map(meetClasses.map((c) => [String(c._id), c]));
   const accessRows = meetClasses.length
-    ? await StudentDewskillClassAccess.find({
+    ? await StudentGiaSuTinHoc24hClassAccess.find({
       classId: { $in: meetClasses.map((c) => c._id) },
       isVisible: true,
       accessLevel: 'full',

@@ -19,7 +19,7 @@ import type { DpSummary, DpTopicPath } from '../../services/dailyPracticeApi';
 
 export function PracticeFinishOverlay({
   summary,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   pathTopics = [],
   play,
   visible,
@@ -27,9 +27,10 @@ export function PracticeFinishOverlay({
   onContinue,
   onReplay,
   onRelatedVideo,
+  inlineOverlay = false,
 }: {
   summary: DpSummary;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   pathTopics?: DpTopicPath[];
   play: (s: GameSound) => void;
   visible: boolean;
@@ -37,6 +38,8 @@ export function PracticeFinishOverlay({
   onContinue: () => void;
   onReplay?: () => void;
   onRelatedVideo?: () => void;
+  /** Hiện như lớp phủ thường khi màn cha đã nằm trong Modal (tránh Modal lồng nhau trên iOS). */
+  inlineOverlay?: boolean;
 }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [shareData, setShareData] = useState<ShareAchievementData | null>(null);
@@ -50,7 +53,7 @@ export function PracticeFinishOverlay({
     let alive = true;
     setQueueIdx(0);
 
-    if (!isDewSkill) {
+    if (!isGiaSuTinHoc24h) {
       setCelebrationQueue([{ type: 'completion' }]);
       return () => { alive = false; };
     }
@@ -80,7 +83,7 @@ export function PracticeFinishOverlay({
       });
 
     return () => { alive = false; };
-  }, [visible, isDewSkill, summary, pathTopics]);
+  }, [visible, isGiaSuTinHoc24h, summary, pathTopics]);
 
   const currentStep = celebrationQueue[queueIdx] || { type: 'completion' as const };
 
@@ -92,67 +95,97 @@ export function PracticeFinishOverlay({
     onContinue();
   };
 
+  const body = (
+    <View style={[styles.backdrop, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        {isGiaSuTinHoc24h && currentStep.type === 'stage_unlock' ? (
+          <StageUnlockBadgeModal
+            currentStageTitle={currentStep.currentStageTitle}
+            nextStageTitle={currentStep.nextStageTitle}
+            badgeTitle={currentStep.badgeTitle}
+            xpReward={currentStep.xpReward}
+            topicCompleted={currentStep.topicCompleted}
+            showInlineStreak={currentStep.showInlineStreak}
+            streakDays={currentStep.streakDays}
+            todayKey={currentStep.todayKey}
+            summary={summary}
+            play={play}
+            onEnterNextStage={handleAdvanceQueue}
+            onShare={(data) => setShareData(data)}
+            onClose={onDismiss}
+          />
+        ) : isGiaSuTinHoc24h && currentStep.type === 'streak' ? (
+          <StreakCelebrationModal
+            streakDays={currentStep.streakDays}
+            week={currentStep.week}
+            todayKey={currentStep.todayKey}
+            play={play}
+            onContinue={handleAdvanceQueue}
+            onClose={onDismiss}
+          />
+        ) : (
+          <Celebration
+            summary={summary}
+            isGiaSuTinHoc24h={isGiaSuTinHoc24h}
+            play={play}
+            onDone={handleAdvanceQueue}
+            onClose={onDismiss}
+            onReviewResults={() => setReviewOpen(true)}
+            onReplay={onReplay}
+            onShare={(data) => setShareData(data)}
+          />
+        )}
+      </ScrollView>
+      <PracticeReviewModal
+        review={reviewItems}
+        visible={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        inlineOverlay
+      />
+      <ShareAchievementModal
+        visible={Boolean(shareData)}
+        onClose={() => setShareData(null)}
+        data={shareData}
+        inlineOverlay
+      />
+    </View>
+  );
+
+  if (inlineOverlay) {
+    return visible ? <View style={[StyleSheet.absoluteFill, styles.inlineLayer]}>{body}</View> : null;
+  }
+
   return (
     <>
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
-        <View style={[styles.backdrop, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
-          <ScrollView
-            contentContainerStyle={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {isDewSkill && currentStep.type === 'stage_unlock' ? (
-              <StageUnlockBadgeModal
-                currentStageTitle={currentStep.currentStageTitle}
-                nextStageTitle={currentStep.nextStageTitle}
-                badgeTitle={currentStep.badgeTitle}
-                xpReward={currentStep.xpReward}
-                topicCompleted={currentStep.topicCompleted}
-                showInlineStreak={currentStep.showInlineStreak}
-                streakDays={currentStep.streakDays}
-                todayKey={currentStep.todayKey}
-                summary={summary}
-                play={play}
-                onEnterNextStage={handleAdvanceQueue}
-                onShare={(data) => setShareData(data)}
-                onClose={onDismiss}
-              />
-            ) : isDewSkill && currentStep.type === 'streak' ? (
-              <StreakCelebrationModal
-                streakDays={currentStep.streakDays}
-                week={currentStep.week}
-                todayKey={currentStep.todayKey}
-                play={play}
-                onContinue={handleAdvanceQueue}
-                onClose={onDismiss}
-              />
-            ) : (
-              <Celebration
-                summary={summary}
-                isDewSkill={isDewSkill}
-                play={play}
-                onDone={handleAdvanceQueue}
-                onClose={onDismiss}
-                onReviewResults={() => setReviewOpen(true)}
-                onReplay={onReplay}
-                onShare={(data) => setShareData(data)}
-              />
-            )}
-          </ScrollView>
-          <ShareAchievementModal
-            visible={Boolean(shareData)}
-            onClose={() => setShareData(null)}
-            data={shareData}
-            inlineOverlay
-          />
-        </View>
+      <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (reviewOpen) {
+            setReviewOpen(false);
+            return;
+          }
+          if (shareData) {
+            setShareData(null);
+            return;
+          }
+          onDismiss();
+        }}
+      >
+        {body}
       </Modal>
-      <PracticeReviewModal review={reviewItems} visible={reviewOpen} onClose={() => setReviewOpen(false)} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  inlineLayer: { zIndex: 95 },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 6, 23, 0.68)',

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import {
   ActivityIndicator, Alert, BackHandler, DeviceEventEmitter, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
@@ -10,12 +11,13 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../app/AuthContext';
-import { DewButton } from '../components/dewskill/DewButton';
-import { DewCard } from '../components/dewskill/DewCard';
-import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
+import { useGameSounds } from '../components/dailyPractice/useGameSounds';
+import { DewButton } from '../components/giasutinhoc24h/DewButton';
+import { DewCard } from '../components/giasutinhoc24h/DewCard';
+import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
+import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
 import { isFreePortalLocked } from '../utils/freePortalHelper';
-import { useIsDewSkillAccount } from '../utils/dewskillTheme';
+import { useIsGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 import { AppHeader, AppScreen, Card, ChromeScrollView, EmptyState } from '../components/ui';
 import {
   getStudentQuizForExam, submitStudentQuiz,
@@ -25,7 +27,7 @@ import { quizService } from '../services/mockService';
 import { getStudentCertExamScores, type CertExamScore } from '../services/studentApi';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../components/ShareAchievementModal';
 import { buildExamShareData } from '../../../shared/dailyPractice/shareAchievement.mjs';
-import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
@@ -67,7 +69,8 @@ function shuffleList<T>(list: T[]): T[] {
 
 export function StudentExamScreen() {
   const { user } = useAuth();
-  const isDewStudent = useIsDewSkillAccount();
+  const playSound = useGameSounds();
+  const isDewStudent = useIsGiaSuTinHoc24hAccount();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<AppStackParamList, 'StudentExam'>>();
   const { width } = useWindowDimensions();
@@ -153,14 +156,17 @@ export function StudentExamScreen() {
         const origIdx = (q as { originalIndex?: number }).originalIndex ?? displayIdx;
         payload[origIdx] = forfeit ? null : answers[displayIdx] ?? null;
       });
-      setResult(await submitStudentQuiz(user, quizDetail.id, payload, { forfeit, exitReason }));
+      const graded = await submitStudentQuiz(user, quizDetail.id, payload, { forfeit, exitReason });
+      setResult(graded);
+      // Chỉ báo đạt/chưa đạt sau khi máy chủ đã chấm.
+      if (!forfeit) playSound(graded.status === 'passed' || graded.score >= 70 ? 'win' : 'sad');
     } catch (submitError) {
       Alert.alert('Không thể nộp bài', submitError instanceof Error ? submitError.message : 'Vui lòng thử lại.');
       submitLock.current = false;
     } finally {
       setSubmitting(false);
     }
-  }, [answers, quizDetail, result, user]);
+  }, [answers, playSound, quizDetail, result, user]);
 
   useEffect(() => {
     if (!quizDetail || result || submitting) return undefined;
@@ -292,8 +298,8 @@ export function StudentExamScreen() {
   }> = [
       {
         key: 'quiz',
-        title: 'Bài kiểm tra chặng',
-        subtitle: 'Ôn tập tổng hợp theo từng chặng',
+        title: 'Bài kiểm tra chủ đề',
+        subtitle: 'Ôn tập tổng hợp theo từng chủ đề',
         Icon: Trophy,
         colors: ['#1E293B', '#0F172A'],
       },
@@ -359,20 +365,17 @@ export function StudentExamScreen() {
                 </View>
               </View>
               {result.exitReason ? <Text style={styles.resultExitReason}>{result.exitReason}</Text> : null}
-              <View style={{ flexDirection: 'row', gap: 8, width: '100%' }}>
+              <View style={{ flexDirection: 'column-reverse', gap: 8, width: '100%' }}>
                 {!result.forfeit ? (
                   <ShareTriggerButton
                     onPress={() => setShareOpen(true)}
                     label="Chia sẻ kết quả"
-                    style={{ borderRadius: 12, minHeight: 40, paddingHorizontal: 14 }}
                   />
                 ) : null}
                 <DewButton
                   variant="primary"
-                  size="sm"
                   label="Quay lại danh sách"
                   onPress={closeQuiz}
-                  style={{ flex: 1 }}
                 />
               </View>
             </Card>
@@ -483,7 +486,10 @@ export function StudentExamScreen() {
                         return (
                           <Pressable
                             key={`${question.id}-${index}`}
-                            onPress={() => setAnswers((previous) => ({ ...previous, [currentQuestion]: index }))}
+                            onPress={() => {
+                              playSound('pick');
+                              setAnswers((previous) => ({ ...previous, [currentQuestion]: index }));
+                            }}
                             style={[styles.option, selected && styles.optionSelected]}
                             accessibilityRole="radio"
                             accessibilityState={{ selected }}
@@ -501,11 +507,11 @@ export function StudentExamScreen() {
                         style={[styles.secondaryButton, currentQuestion === 0 && styles.disabledButton]}
                         accessibilityRole="button"
                       >
-                        <ChevronLeft size={17} color={colors.surface} /><Text style={styles.secondaryButtonText}>Câu trước</Text>
+                        <ChevronLeft size={18} color={colors.surface} /><Text style={styles.secondaryButtonText}>Câu trước</Text>
                       </Pressable>
                       {currentQuestion < quizDetail.questions.length - 1 ? (
                         <Pressable onPress={() => setCurrentQuestion((index) => index + 1)} style={styles.nextButton} accessibilityRole="button">
-                          <Text style={styles.nextButtonText}>Câu tiếp</Text><ChevronRight size={17} color="#082F49" />
+                          <Text style={styles.nextButtonText}>Câu tiếp</Text><ChevronRight size={18} color={fixedColor('#082F49')} />
                         </Pressable>
                       ) : (
                         <Pressable onPress={askSubmit} disabled={submitting} style={styles.primaryButton} accessibilityRole="button">
@@ -517,7 +523,7 @@ export function StudentExamScreen() {
                 ) : <Text style={styles.examMuted}>Bài thi chưa có câu hỏi.</Text>}
               </View>
               <Card style={styles.questionGridPanel}>
-                <View style={styles.gridHeading}><LayoutGrid size={17} color="#38BDF8" /><Text style={styles.gridHeadingText}>Danh sách câu hỏi</Text></View>
+                <View style={styles.gridHeading}><LayoutGrid size={18} color="#38BDF8" /><Text style={styles.gridHeadingText}>Danh sách câu hỏi</Text></View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.questionGrid}>
                     {quizDetail.questions.map((item, index) => {
@@ -603,7 +609,7 @@ export function StudentExamScreen() {
         <View style={styles.examLockedWrap}>
           <View style={styles.examLockedCard}>
             <View style={styles.examLockedIconCircle}>
-              <Lock size={34} color="#D97706" strokeWidth={2.4} />
+              <Lock size={34} color="#D97706" strokeWidth={2} />
             </View>
             <Text style={styles.examLockedTitle}>Phòng thi đang khóa</Text>
             <Text style={styles.examLockedDesc}>
@@ -614,7 +620,7 @@ export function StudentExamScreen() {
               size="md"
               fullWidth
               icon={<Sparkles size={16} color="#FFFFFF" />}
-              label="Đăng ký gói khóa học để mở khóa"
+              label="Đăng ký gói để mở khóa"
               onPress={() => DeviceEventEmitter.emit('mobile:open-free-lock-modal')}
             />
           </View>
@@ -661,7 +667,7 @@ export function StudentExamScreen() {
                     <Text style={styles.dewExamCardTitle}>{title}</Text>
                     <Text style={styles.dewExamCardSub}>{subtitle}</Text>
                   </View>
-                  <ChevronRight size={19} color="#64748B" />
+                  <ChevronRight size={20} color="#64748B" />
                 </DewCard>
               </Pressable>
             ))}
@@ -705,7 +711,7 @@ export function StudentExamScreen() {
                           </View>
                         ) : null}
                       </View>
-                      <ChevronRight size={19} color="#64748B" />
+                      <ChevronRight size={20} color="#64748B" />
                     </DewCard>
                   </Pressable>
                 </View>
@@ -757,10 +763,10 @@ export function StudentExamScreen() {
                       {hasSubmitted ? <Text style={[styles.statusPill, isPassed ? styles.statusPassed : styles.statusFailed]}>{submission?.forfeit ? 'Rớt · thoát' : isPassed ? 'Đạt' : 'Chưa đạt'}</Text> : null}
                     </View>
                     <Text style={styles.quizTitle}>{quiz.title}</Text>
-                    <View style={styles.quizMeta}><Clock size={13} color={colors.muted} /><Text style={styles.metaText}>{quiz.timeLimitMinutes} phút</Text></View>
-                    <View style={styles.quizMeta}><HelpCircle size={13} color={colors.muted} /><Text style={styles.metaText}>{quiz.questionsCount} câu hỏi</Text></View>
-                    <View style={styles.quizMeta}><User size={13} color={colors.muted} /><Text numberOfLines={1} style={styles.metaText}>GV: {quiz.teacherName}</Text></View>
-                    {countdown ? <View style={styles.quizMeta}><AlertCircle size={13} color={expired || notYetOpen ? '#D97706' : colors.blue} /><Text style={[styles.metaText, (expired || notYetOpen) && styles.warningText]}>{countdown}</Text></View> : null}
+                    <View style={styles.quizMeta}><Clock size={14} color={colors.muted} /><Text style={styles.metaText}>{quiz.timeLimitMinutes} phút</Text></View>
+                    <View style={styles.quizMeta}><HelpCircle size={14} color={colors.muted} /><Text style={styles.metaText}>{quiz.questionsCount} câu hỏi</Text></View>
+                    <View style={styles.quizMeta}><User size={14} color={colors.muted} /><Text numberOfLines={1} style={styles.metaText}>GV: {quiz.teacherName}</Text></View>
+                    {countdown ? <View style={styles.quizMeta}><AlertCircle size={14} color={expired || notYetOpen ? '#D97706' : colors.blue} /><Text style={[styles.metaText, (expired || notYetOpen) && styles.warningText]}>{countdown}</Text></View> : null}
                     {hasSubmitted ? (
                       <View style={[styles.scoreStrip, submission?.forfeit && styles.forfeitStrip]}>
                         <Text style={styles.metaText}>{submission?.forfeit ? 'Rớt do thoát giữa giờ' : 'Kết quả đã nộp:'}</Text>
@@ -774,7 +780,7 @@ export function StudentExamScreen() {
                         style={[styles.quizAction, styles.reviewAction]}
                         accessibilityRole="button"
                       >
-                        <CheckCircle size={15} color="#FFFFFF" />
+                        <CheckCircle size={16} color="#FFFFFF" />
                         <Text style={styles.quizActionText}>{`Xem lại bài thi (${submission?.score ?? 0}%)`}</Text>
                       </Pressable>
                     ) : expired || notYetOpen ? (
@@ -783,7 +789,7 @@ export function StudentExamScreen() {
                         style={[styles.quizAction, styles.lockedAction]}
                         accessibilityRole="button"
                       >
-                        <Clock size={15} color="#475569" />
+                        <Clock size={16} color="#475569" />
                         <Text style={[styles.quizActionText, styles.lockedActionText]}>
                           {notYetOpen ? 'Chưa đến giờ' : 'Đã hết hạn'}
                         </Text>
@@ -794,7 +800,7 @@ export function StudentExamScreen() {
                         size="sm"
                         fullWidth
                         disabled={isPreview}
-                        icon={<Play size={15} color="#FFFFFF" />}
+                        icon={<Play size={16} color="#FFFFFF" />}
                         label="Bắt đầu thi trắc nghiệm"
                         onPress={() => void openQuiz(quiz)}
                       />
@@ -876,7 +882,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  tabCardActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
+  tabCardActive: { borderColor: brandScale[600], backgroundColor: '#FEF2F2' },
   tabCardDisabled: { opacity: 0.68 },
   tabIcon: {
     width: 48,
@@ -929,14 +935,14 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizGrid: { gap: spacing.md },
   quizGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
   quizCard: { gap: spacing.sm },
-  notificationQuizCard: { borderColor: '#DC2626', borderWidth: 2, backgroundColor: '#FEF2F2' },
+  notificationQuizCard: { borderColor: brandScale[600], borderWidth: 2, backgroundColor: '#FEF2F2' },
   notificationQuizLabel: { color: colors.brand, fontSize: typography.micro, fontWeight: '900' },
   quizCardWide: { width: '48%' },
   quizCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
   coursePill: { color: '#4338CA', backgroundColor: '#EEF2FF', borderColor: '#E0E7FF', borderWidth: 1, borderRadius: 7, paddingVertical: 3, paddingHorizontal: 7, fontSize: typography.micro, fontWeight: '900', flexShrink: 1, overflow: 'hidden' },
   statusPill: { borderWidth: 1, borderRadius: 7, paddingVertical: 3, paddingHorizontal: 7, fontSize: typography.micro, fontWeight: '900', overflow: 'hidden' },
   statusPassed: { color: '#15803D', backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
-  statusFailed: { color: '#B91C1C', backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  statusFailed: { color: brandScale[700], backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
   quizTitle: { color: '#0F172A', fontSize: typography.small, fontWeight: '900', lineHeight: 21 },
   quizMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaText: { color: colors.muted, fontSize: typography.micro, fontWeight: '700', flexShrink: 1 },
@@ -983,14 +989,14 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   option: { minHeight: 44, borderRadius: radius.sm, backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#334155', paddingVertical: 6, paddingHorizontal: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   optionSelected: { backgroundColor: '#0C4A6E', borderColor: '#38BDF8' },
   optionLetter: { width: 28, height: 28, textAlign: 'center', textAlignVertical: 'center', color: '#94A3B8', backgroundColor: '#0F172A', borderRadius: 14, overflow: 'hidden', fontWeight: '900', paddingTop: 5 },
-  optionLetterSelected: { color: '#082F49', backgroundColor: '#7DD3FC' },
+  optionLetterSelected: { color: fixedColor('#082F49'), backgroundColor: '#7DD3FC' },
   optionText: { flex: 1, color: '#CBD5E1', fontSize: typography.caption, lineHeight: 18 },
   optionTextSelected: { color: '#F0F9FF', fontWeight: '800' },
   questionNavigation: { marginTop: spacing.md, flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   secondaryButton: { backgroundColor: '#334155', borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 4 },
   secondaryButtonText: { color: colors.surface, fontSize: typography.micro, fontWeight: '900' },
   nextButton: { backgroundColor: '#38BDF8', borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  nextButtonText: { color: '#082F49', fontSize: typography.micro, fontWeight: '900' },
+  nextButtonText: { color: fixedColor('#082F49'), fontSize: typography.micro, fontWeight: '900' },
   disabledButton: { opacity: 0.45 },
   questionGridPanel: { padding: spacing.sm, backgroundColor: '#0E1420', borderColor: '#263244', gap: spacing.sm },
   gridHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -1030,7 +1036,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   resultMetric: { width: '48%', minHeight: 48, backgroundColor: '#F1F5F9', borderRadius: radius.sm, padding: spacing.sm, justifyContent: 'center' },
   metricLabel: { color: '#64748B', fontSize: typography.micro, fontWeight: '700' },
   metricValue: { color: '#0F172A', fontSize: typography.caption, fontWeight: '900', marginTop: 2 },
-  resultExitReason: { color: '#B91C1C', fontSize: typography.caption, fontWeight: '700' },
+  resultExitReason: { color: brandScale[700], fontSize: typography.caption, fontWeight: '700' },
   resultBackButton: { minHeight: 40, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, backgroundColor: colors.brand, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   reviewList: { gap: spacing.sm },
   reviewToggleBtn: {
@@ -1094,7 +1100,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   examLockedIconCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   examLockedTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A', marginBottom: 6, textAlign: 'center' },
   examLockedDesc: { fontSize: 12.5, lineHeight: 19, color: '#64748B', textAlign: 'center', marginBottom: 16 },
-  examLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 12, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  examLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 12, backgroundColor: brandScale[600], borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   examLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   dewExamListWrap: {
     gap: 12,

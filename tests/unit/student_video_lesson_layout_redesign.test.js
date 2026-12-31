@@ -8,7 +8,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '../..');
 const read = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 
-test('Center and DewSkill student video lesson pages use 1-column flow with question pill bar, 2-column options grid, and pinned footer', () => {
+test('Center and GiaSuTinHoc24h student video lesson pages use 1-column flow with question pill bar, 2-column options grid, and pinned footer', () => {
   const centerSrc = read('client/src/components/student/lessonPractice/LessonPracticeCatalogPage.jsx');
   const dewSrc = read('client/src/components/student/dailyPractice/VideoLessonWorkspace.jsx');
 

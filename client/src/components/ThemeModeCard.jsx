@@ -53,7 +53,7 @@ export default function ThemeModeCard({
               >
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active
-                      ? 'bg-[#DC2626] text-white'
+                      ? 'bg-red-600 text-white'
                       : 'bg-white text-slate-500 dark:bg-slate-700 dark:text-slate-300'
                     }`}
                 >
@@ -104,7 +104,7 @@ export default function ThemeModeCard({
             ? 'w-[28px] h-[26px] rounded-[7px]'
             : 'rounded-full px-2.5 py-1'
         } ${!isDark
-            ? 'bg-[#DC2626] text-white'
+            ? 'bg-red-600 text-white'
             : 'text-amber-300 hover:bg-white/10'
           }`}
       >
@@ -121,7 +121,7 @@ export default function ThemeModeCard({
             ? 'w-[28px] h-[26px] rounded-[7px]'
             : 'rounded-full px-2.5 py-1'
         } ${isDark
-            ? 'bg-[#DC2626] text-white'
+            ? 'bg-red-600 text-white'
             : 'text-[#475569] hover:bg-slate-200/60'
           }`}
       >

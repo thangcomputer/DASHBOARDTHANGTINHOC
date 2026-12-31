@@ -2,7 +2,7 @@
   --overview-ink: #0f172a;
   --overview-muted: #475569;
   --overview-line: #e2e8f0;
-  --overview-brand: #dc2626;
+  --overview-brand: var(--brand-600);
 }
 
 .th-dashboard-overview__header {

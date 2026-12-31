@@ -1,5 +1,5 @@
 /**
- * 3 câu hỏi cực dễ (30s) dùng thử ngay trước khi đăng ký tài khoản DewSkill.
+ * 3 câu hỏi cực dễ (30s) dùng thử ngay trước khi đăng ký tài khoản GiaSuTinHoc24h.
  * Học viên trả lời xong sẽ có tối đa +15 XP chờ lưu khi tạo tài khoản mới.
  */
 

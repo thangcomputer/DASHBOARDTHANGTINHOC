@@ -19,7 +19,7 @@ import WelcomeHero from '../WelcomeHero';
 import DashboardAdBannerCarousel from '../DashboardAdBannerCarousel';
 import SeasonalBannerDecor from '../SeasonalBannerDecor';
 import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
-import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './dailyPractice/GiaSuTinHoc24hMascotAvatar';
 import api, { resolveMediaUrl } from '../../services/api';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../../services/dailyPracticeApi';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
@@ -749,7 +749,7 @@ export default function StudentOverviewTab({
       const lessonTitle = pathTopic?.next?.unitTitle || activePathUnit?.title || topicName;
       const stepLabel = pathTopic?.next?.stepLabel
         ? `${pathTopicNextLinePrefix(pathTopic)} · ${pathTopic.next.stepLabel}`
-        : `Chặng ${activePathUnit?.index || 1}`;
+        : `Chủ đề ${activePathUnit?.index || 1}`;
       return {
         kind: 'daily_practice',
         courseTitle: topicName,
@@ -1130,7 +1130,7 @@ export default function StudentOverviewTab({
   const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
   const seasonalTheme = useSeasonalBannerTheme({
     previewHoliday,
-    isDewSkill: freePortalUi,
+    isGiaSuTinHoc24h: freePortalUi,
     role: 'student',
   });
   const mobileArtworkSrc = resolveMediaUrl(seasonalTheme.customImageUrl)
@@ -1338,7 +1338,7 @@ export default function StudentOverviewTab({
           overviewMetrics={overviewHeroMetrics}
           quickAction={overviewQuickAction}
         />
-        <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
+        <DashboardAdBannerCarousel role="student" isGiaSuTinHoc24h={freePortalUi} />
       </header>
 
       <div className="lg:hidden pt-1 space-y-3.5 min-w-0">
@@ -1368,7 +1368,7 @@ export default function StudentOverviewTab({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     style={seasonalTheme.id === 'noel'
-                      ? { backgroundColor: '#DC2626', color: '#FFFFFF', borderColor: '#DC2626' }
+                      ? { backgroundColor: '#C62828', color: '#FFFFFF', borderColor: '#C62828' }
                       : {
                         background: seasonalTheme.holidayPillBg || seasonalTheme.badgeBg,
                         color: seasonalTheme.holidayPillTextColor || seasonalTheme.badgeTextColor,
@@ -1436,7 +1436,7 @@ export default function StudentOverviewTab({
                   className="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)] pointer-events-none"
                 />
               ) : (
-                <DewSkillMascotAvatar
+                <GiaSuTinHoc24hMascotAvatar
                   size={56}
                   blendOnLight
                   className="pointer-events-none w-14 h-14 drop-shadow-[0_6px_10px_rgba(15,23,42,0.12)]"
@@ -1496,9 +1496,9 @@ export default function StudentOverviewTab({
           </div>
         </section>
 
-        <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
+        <DashboardAdBannerCarousel role="student" isGiaSuTinHoc24h={freePortalUi} />
 
-        {/* 2. Thẻ HỌC TIẾP 1 CHẠM nổi bật (Mobile DewSkill) */}
+        {/* 2. Thẻ HỌC TIẾP 1 CHẠM nổi bật (Mobile GiaSuTinHoc24h) */}
         {freePortalUi && effectiveLastStudy ? (
           <section className="rounded-[24px] bg-white border border-slate-200/90 p-4 text-slate-900 shadow-sm relative overflow-hidden space-y-3">
             <div className="relative z-10 flex items-center justify-between gap-2">
@@ -1657,7 +1657,7 @@ export default function StudentOverviewTab({
                         Chào mừng bạn đến với GiaSuTinHoc24h!
                       </p>
                       <p className="text-xs font-medium text-slate-600">
-                        Chọn lớp học phù hợp để mở lộ trình từng chặng hoặc học thử Chặng 1 miễn phí ngay.
+                        Chọn lớp học phù hợp để mở lộ trình từng chủ đề hoặc học thử Chủ đề 1 miễn phí ngay.
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
@@ -1674,7 +1674,7 @@ export default function StudentOverviewTab({
                         className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold cursor-pointer"
                       >
                         <Play size={13} fill="currentColor" aria-hidden="true" />
-                        <span>Học thử Chặng 1</span>
+                        <span>Học thử Chủ đề 1</span>
                       </button>
                     </div>
                   </div>

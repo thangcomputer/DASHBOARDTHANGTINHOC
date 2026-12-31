@@ -40,7 +40,7 @@ test('Zero raw native JSX <select> elements remain under client/src/components',
   assert.deepEqual(offenders, [], `Found raw <select> elements in: ${offenders.join(', ')}`);
 });
 
-test('CmsSelect uses frosted-glass Leaf-Green DewSkill styling without blue highlights', () => {
+test('CmsSelect uses frosted-glass Leaf-Green GiaSuTinHoc24h styling without blue highlights', () => {
   const src = fs.readFileSync(path.join(rootDir, 'client/src/components/ui/CmsSelect.jsx'), 'utf8');
 
   assert.match(src, /rounded-2xl/);

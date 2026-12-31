@@ -1500,7 +1500,7 @@ export default function AdminTrainingTab({ section }) {
               <h3 className="font-bold text-lg sm:text-xl flex items-center gap-2 sm:gap-3 min-w-0">
                 <GraduationCap size={22} className="shrink-0 text-slate-600" /> {erGvForm.id ? 'Chỉnh sửa kết quả' : 'Thêm kết quả thi Giảng viên'}
               </h3>
-              <button type="button" onClick={() => setErGvForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-10 min-h-10 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 rounded-full transition"><X size={20} /></button>
+              <button aria-label="Đóng" type="button" onClick={() => setErGvForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-10 min-h-10 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 rounded-full transition"><X size={20} /></button>
             </div>
             <div className="p-4 sm:p-8 space-y-5 max-h-[75vh] overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

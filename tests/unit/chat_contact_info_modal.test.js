@@ -164,7 +164,11 @@ test('Mobile and Web Chat Contact / Student Info Modal contracts match clean red
   // Course scoping wired on Mobile
   assert.match(mobileStudentApi, /getStudentChatCard\(studentId: string, teacherId\?: string\)/);
   assert.match(mobileStudentApi, /resolveStudentChatInfo/);
-  assert.match(mobileMessages, /getStudentChatCard\(studentId,\s*user\.id\)/);
+  assert.match(mobileStudentApi, /courseNames/);
+  assert.match(mobileStudentApi, /normalized !== 'tài khoản miễn phí'/);
+  assert.match(mobileStudentApi, /rootCourse/);
+  assert.match(mobileMessages, /resolvedConversationName/);
+  assert.match(mobileMessages, /getStudentChatCard\(studentId,\s*(?:user\?\.id|role === 'teacher' \? user\?\.id : undefined)\)/);
 
   // Mobile modal slice: inspect showInfo block up to reportTarget modal
   const mobileModalStart = mobileMessages.indexOf('<Modal visible={showInfo}');
@@ -174,9 +178,10 @@ test('Mobile and Web Chat Contact / Student Info Modal contracts match clean red
 
   assert.doesNotMatch(mobileShowInfoSlice, /dewModalTopBar/);
   assert.doesNotMatch(mobileShowInfoSlice, /label="Đóng"/);
-  assert.match(mobileShowInfoSlice, /Khóa học/);
   assert.match(mobileShowInfoSlice, /Độ tuổi/);
-  assert.match(mobileShowInfoSlice, /Buổi còn lại/);
+  assert.match(mobileShowInfoSlice, /Khóa đã đăng ký/);
+  assert.match(mobileShowInfoSlice, /Trạng thái đăng ký/);
+  assert.match(mobileShowInfoSlice, /Chưa đăng ký khóa học/);
   assert.match(mobileShowInfoSlice, /Ghi chú/);
   assert.match(mobileShowInfoSlice, /Xếp lịch tuần/);
   assert.match(mobileShowInfoSlice, /variant="inline"/);
@@ -197,8 +202,11 @@ test('Mobile and Web Chat Contact / Student Info Modal contracts match clean red
   assert.match(webInbox, /resolveStudentChatInfo\(/);
   assert.match(webInbox, /max-w-\[380px\].*rounded-\[28px\].*bg-white\/\[0\.98\]/);
   assert.match(webInbox, /CommunicationPreferences role=\{currentUserRole\} variant="inline"/);
-  assert.match(webInbox, /Buổi còn lại/);
+  assert.match(webInbox, /Khóa đã đăng ký/);
+  assert.match(webInbox, /Trạng thái đăng ký/);
+  assert.match(webInbox, /Chưa đăng ký khóa học/);
   assert.match(webInbox, /Báo cáo/);
+  assert.match(webInbox, /pinnedIsAiSupportMessage/);
   assert.match(webInbox, /Chặn/);
   assert.match(webApi, /getBlockedUsers:/);
   assert.match(webApi, /blockUser:/);

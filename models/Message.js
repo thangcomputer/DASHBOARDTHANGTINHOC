@@ -64,13 +64,13 @@ const messageSchema = new mongoose.Schema({
   fileExpiredAt: { type: Date },
   /** Metadata tùy chọn (vd. xếp lịch: scheduleId, date, course…). */
   payload: { type: mongoose.Schema.Types.Mixed, default: null },
-  /** Nguồn gửi: human (người dùng), ai (DewSkill AI Auto-Reply), system. */
+  /** Nguồn gửi: human (người dùng), ai (GiaSuTinHoc24h AI Auto-Reply), system. */
   senderType: {
     type: String,
     enum: ['human', 'ai', 'system'],
     default: 'human',
   },
-  /** Metadata tin nhắn DewSkill AI Auto-Reply (source, trigger, triggeringMessageId, idempotencyKey, knowledgeReferences...). */
+  /** Metadata tin nhắn GiaSuTinHoc24h AI Auto-Reply (source, trigger, triggeringMessageId, idempotencyKey, knowledgeReferences...). */
   aiMetadata: { type: mongoose.Schema.Types.Mixed, default: null },
   /** Số lượt ảnh AI còn lại sau tin này (chỉ tin ảnh gửi Trợ lý AI). */
   aiImageRemaining: { type: Number, default: null },
@@ -78,6 +78,8 @@ const messageSchema = new mongoose.Schema({
   // Trạng thái Read & Recall
   isRead:     { type: Boolean, default: false },
   readAt:     { type: Date },
+  /** Danh sách userId đã đọc (dùng cho nhóm chat để không mất trạng thái chưa đọc của thành viên khác). */
+  readBy:     { type: [{ type: String }], default: [] },
   isRecalled: { type: Boolean, default: false },
   isPinned: { type: Boolean, default: false },
   recipientRejected: { type: Boolean, default: false },

@@ -8,6 +8,8 @@ const dailyPracticeTopicSchema = new mongoose.Schema({
   color: { type: String, default: 'red' },
   sortOrder: { type: Number, default: 0 },
   active: { type: Boolean, default: true },
+  /** 'sequential' = mặc định chờ hoàn thành chủ đề trước; 'open' = mở sẵn không chờ; 'locked' = admin khóa. */
+  unlockMode: { type: String, enum: ['sequential', 'open', 'locked'], default: 'sequential' },
   /** true = khóa toàn bộ môn đối với tài khoản miễn phí/hết hạn (bắt buộc mua gói mới mở). */
   requireSubscription: { type: Boolean, default: false },
   /** Môn video bài giảng khớp với chủ đề; lessonUnitIds rỗng = cả môn. */

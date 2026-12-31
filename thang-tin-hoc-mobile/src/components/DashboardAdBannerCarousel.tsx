@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import { DeviceEventEmitter, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { SOCKET_EVENTS } from '../services/socketService';
@@ -14,16 +15,16 @@ function canOpenLink(url: string) {
  */
 export function DashboardAdBannerCarousel({
   role = 'student',
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
 }: {
   role?: 'student' | 'teacher';
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
 }) {
   const [banners, setBanners] = useState<DashboardBanner[]>([]);
   const [speedSec, setSpeedSec] = useState(5);
   const [activeIdx, setActiveIdx] = useState(0);
 
-  const audience = role === 'teacher' ? 'all' : (isDewSkill ? 'dewskill' : 'center');
+  const audience = role === 'teacher' ? 'all' : (isGiaSuTinHoc24h ? 'dewskill' : 'center');
 
   const loadBanners = useCallback(async (forceRefresh = false) => {
     try {
@@ -86,7 +87,7 @@ export function DashboardAdBannerCarousel({
               accessibilityRole="button"
               accessibilityLabel="Banner trước"
             >
-              <ChevronLeft size={15} color="#FFFFFF" />
+              <ChevronLeft size={16} color="#FFFFFF" />
             </Pressable>
             <Pressable
               onPress={() => setActiveIdx((prev) => (prev + 1) % banners.length)}
@@ -95,7 +96,7 @@ export function DashboardAdBannerCarousel({
               accessibilityRole="button"
               accessibilityLabel="Banner tiếp theo"
             >
-              <ChevronRight size={15} color="#FFFFFF" />
+              <ChevronRight size={16} color="#FFFFFF" />
             </Pressable>
             <View style={styles.dots}>
               {banners.map((_, idx) => (
@@ -167,6 +168,6 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: fixedColor('#FFFFFF'),
   },
 });

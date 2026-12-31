@@ -205,6 +205,17 @@ describe('Admin System Logs Coverage Verification', () => {
     assert.ok(isVisibleSystemLogAction(res.action));
   });
 
+  it('11b. Practice topic deletion records what was lost; other practice deletes stay out of the log', () => {
+    const res = describeAction('DELETE', '/api/daily-practice/topics/6aeb392ea7cbf38e1cb15cec', {}, {
+      success: true, data: { name: 'Windows cơ bản', deletedQuestions: 34, deletedUnits: 6, deletedProgress: 2 },
+    });
+    assert.equal(res.action, 'XÓA CHỦ ĐỀ LUYỆN TẬP');
+    assert.match(res.desc, /"Windows cơ bản": mất 34 câu hỏi, 6 bài học, 2 tiến độ học viên/);
+    assert.ok(isVisibleSystemLogAction(res.action));
+    assert.ok(describeAction('PUT', '/api/daily-practice/topics/abc', {}, {}).skip);
+    assert.ok(describeAction('DELETE', '/api/daily-practice/questions/abc', {}, {}).skip);
+  });
+
   it('12. Revenue Report Export is recognized in SYSTEM_LOG_VISIBLE_ACTIONS', () => {
     assert.ok(isVisibleSystemLogAction('TẢI BÁO CÁO DOANH THU'));
     assert.ok(isVisibleSystemLogAction('TẢI BÁO CÁO TÀI CHÍNH'));

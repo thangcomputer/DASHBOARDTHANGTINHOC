@@ -268,14 +268,14 @@
 }
 
 .quiz-result-card__button--primary {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: var(--brand-600);
+  border-color: var(--brand-600);
   color: #fff;
 }
 
 .quiz-result-card__button--primary:hover {
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: var(--brand-700);
+  border-color: var(--brand-700);
 }
 
 .quiz-wrong-review {
@@ -494,5 +494,16 @@
   .quiz-confetti__piece {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Ô vừa chọn sai ở bài trung tâm: dùng lại nhịp rung dew-shake của bài theo chặng. */
+.lesson-option-shake {
+  animation: dew-shake 340ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-option-shake {
+    animation: none;
   }
 }

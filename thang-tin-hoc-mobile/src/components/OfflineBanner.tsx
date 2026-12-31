@@ -3,17 +3,27 @@
  * Hiển thị thanh thông báo khi mất kết nối mạng / server unreachable.
  * Đồng bộ với OfflineBanner.jsx trên web app.
  */
-import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { DeviceEventEmitter, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WifiOff } from 'lucide-react-native';
+import { MOBILE_NETWORK_STATUS_EVENT } from '../services/apiClient';
+import { SOCKET_EVENTS } from '../services/socketService';
 import { typography } from '../theme/tokens';
 
 export const OfflineBanner = React.memo(function OfflineBanner() {
   const insets = useSafeAreaInsets();
   const [isOffline, setIsOffline] = useState(false);
+  const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const clearDisconnectTimer = () => {
+      if (disconnectTimerRef.current) {
+        clearTimeout(disconnectTimerRef.current);
+        disconnectTimerRef.current = null;
+      }
+    };
+
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const handleOnline = () => setIsOffline(false);
       const handleOffline = () => setIsOffline(true);
@@ -28,6 +38,32 @@ export const OfflineBanner = React.memo(function OfflineBanner() {
         window.removeEventListener('offline', handleOffline);
       };
     }
+
+    const netSub = DeviceEventEmitter.addListener(
+      MOBILE_NETWORK_STATUS_EVENT,
+      (payload?: { online?: boolean }) => {
+        clearDisconnectTimer();
+        setIsOffline(payload?.online === false);
+      },
+    );
+    const connectedSub = DeviceEventEmitter.addListener(SOCKET_EVENTS.CONNECTED, () => {
+      clearDisconnectTimer();
+      setIsOffline(false);
+    });
+    const disconnectedSub = DeviceEventEmitter.addListener(SOCKET_EVENTS.DISCONNECTED, () => {
+      clearDisconnectTimer();
+      disconnectTimerRef.current = setTimeout(() => {
+        disconnectTimerRef.current = null;
+        setIsOffline(true);
+      }, 2500);
+    });
+
+    return () => {
+      clearDisconnectTimer();
+      netSub.remove();
+      connectedSub.remove();
+      disconnectedSub.remove();
+    };
   }, []);
 
   if (!isOffline) return null;

@@ -365,7 +365,7 @@ export default function WelcomeCelebrationOverlay({
             </p>
             <h2
               id="video-purchase-celebration-title"
-              className="relative mt-3 text-2xl sm:text-[1.75rem] font-black tracking-tight leading-tight"
+              className="relative mt-3 text-2xl sm:text-[1.75rem] font-black tracking-tight leading-tight text-white"
             >
               Chúc mừng đã mua khóa học!
             </h2>
@@ -392,7 +392,7 @@ export default function WelcomeCelebrationOverlay({
 
         <canvas
           ref={canvasRef}
-          className="pointer-events-none absolute inset-0 z-20"
+          className="pointer-events-none absolute inset-0 z-[5]"
           aria-hidden="true"
         />
       </div>
@@ -497,7 +497,7 @@ export default function WelcomeCelebrationOverlay({
 
         <canvas
           ref={canvasRef}
-          className="pointer-events-none absolute inset-0 z-20"
+          className="pointer-events-none absolute inset-0 z-[5]"
           aria-hidden="true"
         />
       </div>
@@ -561,7 +561,7 @@ export default function WelcomeCelebrationOverlay({
           <p className="relative text-[10px] font-bold tracking-[0.22em] text-amber-100/95 sm:text-[11px] sm:tracking-[0.28em]">
             Trung tâm Tin học Thắng Tin Học
           </p>
-          <h2 id="welcome-celebration-title" className="relative mt-2 text-xl font-black tracking-tight leading-tight sm:mt-3 sm:text-[1.7rem]">
+          <h2 id="welcome-celebration-title" className="relative mt-2 text-xl font-black text-white tracking-tight leading-tight sm:mt-3 sm:text-[1.7rem]">
             {title}
           </h2>
           {name ? (
@@ -577,13 +577,13 @@ export default function WelcomeCelebrationOverlay({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 text-center space-y-3 sm:px-8 sm:py-7 sm:space-y-4">
           <p className="text-xs leading-relaxed text-slate-600 sm:text-[15px]">{body}</p>
 
-          <blockquote className="rounded-2xl border border-amber-100 bg-gradient-to-b from-amber-50/80 to-white px-3.5 py-3 sm:px-4 sm:py-4">
+          <blockquote className="rounded-2xl border border-amber-100 bg-gradient-to-b from-amber-50/80 to-white dark:border-amber-400/30 dark:from-slate-800 dark:to-slate-800 px-3.5 py-3 sm:px-4 sm:py-4">
             <div className="space-y-1 text-xs italic leading-relaxed text-slate-700 sm:space-y-1.5 sm:text-[14px]">
               {poemLines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
-            <p className="mt-2 text-[10px] font-bold tracking-wider text-amber-700/80 sm:mt-3 sm:text-[11px]">
+            <p className="mt-2 text-[10px] font-bold tracking-wider text-amber-700/80 dark:text-amber-300 sm:mt-3 sm:text-[11px]">
               Học đều · Luyện tập · Kiên trì
             </p>
           </blockquote>
@@ -596,8 +596,8 @@ export default function WelcomeCelebrationOverlay({
             <div className="flex flex-col sm:flex-row gap-2">
               <ShareTriggerButton
                 onClick={() => setShareOpen(true)}
-                label="SHARE"
-                className="sm:w-auto w-full !rounded-xl !py-3"
+                label="Chia sẻ"
+                className="sm:w-auto w-full"
               />
               <button
                 type="button"
@@ -628,10 +628,10 @@ export default function WelcomeCelebrationOverlay({
         </div>
       </div>
 
-      {/* 3. Pháo hoa TRÊN cùng - không chặn click */}
+      {/* 3. Pháo hoa bay sau thẻ chữ để không che nội dung */}
       <canvas
         ref={canvasRef}
-        className="pointer-events-none absolute inset-0 z-20"
+        className="pointer-events-none absolute inset-0 z-[5]"
         aria-hidden="true"
       />
     </div>

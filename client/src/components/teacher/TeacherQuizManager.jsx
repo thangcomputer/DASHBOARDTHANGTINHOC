@@ -520,7 +520,7 @@ export default function TeacherQuizManager({
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 ml-10">Soạn nội dung trắc nghiệm và giao cho học viên.</p>
               </div>
-              <button
+              <button aria-label="Đóng"
                 type="button"
                 onClick={closeCreateModal}
                 className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors"
@@ -809,7 +809,7 @@ export default function TeacherQuizManager({
                               onClick={() => {
                                 setQuestions(prev => prev.map((item, idx) => (idx === qIdx ? { ...item, correctAnswer: optIdx } : item)));
                               }}
-                              className={`w-7 h-7 rounded-lg border text-xs font-bold shrink-0 flex items-center justify-center ${q.correctAnswer === optIdx ? 'bg-red-50 border border-red-200 text-red-700 border-slate-200' : 'bg-white text-slate-400 border-slate-200'
+                              className={`w-7 h-7 rounded-lg border text-xs font-bold shrink-0 flex items-center justify-center ${q.correctAnswer === optIdx ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-white text-slate-400 border-slate-200'
                                 }`}
                               title="Bấm để chọn đáp án đúng"
                             >
@@ -879,7 +879,7 @@ export default function TeacherQuizManager({
                 <h3 className="font-bold text-slate-900 text-base">{selectedDetailQuiz.title}</h3>
                 <p className="text-xs text-slate-500">Kết quả làm bài của học viên ({selectedDetailQuiz.submissions?.length || 0} bài)</p>
               </div>
-              <button
+              <button aria-label="Đóng"
                 type="button"
                 onClick={() => setSelectedDetailQuiz(null)}
                 className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100"

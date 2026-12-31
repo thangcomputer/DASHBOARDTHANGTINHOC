@@ -97,7 +97,7 @@ test('Web and Mobile finish popups wire Mascot emotion and pass/fail sounds clea
   assert.match(webModal, /resolvePracticeFinishState/);
   assert.match(webModal, /GameSoundManager\.play\(soundKey\)/);
   assert.match(webModal, /<Mascot[\s\S]*mood=\{webMascotMood\}/);
-  assert.doesNotMatch(webModal, /<DewSkillMascotAvatar/);
+  assert.doesNotMatch(webModal, /<GiaSuTinHoc24hMascotAvatar/);
 
   const dewSoundSrc = fs.readFileSync(path.join(rootDir, 'client/src/utils/dewSound.js'), 'utf8');
   assert.match(dewSoundSrc, /sad\(\)/);
@@ -113,12 +113,12 @@ test('Web and Mobile finish popups wire Mascot emotion and pass/fail sounds clea
   );
   assert.match(mobilePopup, /resolvePracticeFinishState/);
   assert.match(mobilePopup, /<Mascot mood=\{mascotMood\}/);
-  assert.doesNotMatch(mobilePopup, /<DewSkillMascotAvatar/);
+  assert.doesNotMatch(mobilePopup, /<GiaSuTinHoc24hMascotAvatar/);
 });
 
-test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and Mobile without affecting Center', () => {
+test('GiaSuTinHoc24h finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and Mobile without affecting Center', () => {
   const tokensCss = fs.readFileSync(
-    path.join(rootDir, 'client/src/styles/dewskill-tokens.css'),
+    path.join(rootDir, 'client/src/styles/giasutinhoc24h-tokens.css'),
     'utf8',
   );
   for (const keyframe of ['dewTearRain', 'dewSadSway', 'dewHappyBounce', 'dewWinkEye']) {
@@ -127,13 +127,13 @@ test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and
   for (const cls of ['.dew-tear-drop', '.dew-sad-body', '.dew-happy-body', '.dew-wink-eye']) {
     assert.match(
       tokensCss,
-      new RegExp(`\\[data-theme="dewskill"\\]\\s*\\${cls}`),
-      `Missing scoped [data-theme="dewskill"] ${cls}`,
+      new RegExp(`\\[data-theme="giasutinhoc24h"\\]\\s*\\${cls}`),
+      `Missing scoped [data-theme="giasutinhoc24h"] ${cls}`,
     );
   }
 
   const webSvg = fs.readFileSync(
-    path.join(rootDir, 'client/src/components/dewskill/DewFinishMascotSvg.jsx'),
+    path.join(rootDir, 'client/src/components/giasutinhoc24h/DewFinishMascotSvg.jsx'),
     'utf8',
   );
   assert.doesNotMatch(webSvg, /\.gif/i);
@@ -146,7 +146,7 @@ test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and
   assert.equal(webTearMatches.length, 6, 'Web SVG mascot must render 6 staggered teardrops');
 
   const mobileSvg = fs.readFileSync(
-    path.join(rootDir, 'thang-tin-hoc-mobile/src/components/dewskill/DewFinishMascotSvg.tsx'),
+    path.join(rootDir, 'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewFinishMascotSvg.tsx'),
     'utf8',
   );
   assert.doesNotMatch(mobileSvg, /\.gif/i);
@@ -160,7 +160,7 @@ test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and
     path.join(rootDir, 'client/src/components/student/dailyPractice/PracticeCompletionModal.jsx'),
     'utf8',
   );
-  assert.match(webModal, /if\s*\(isDewSkill\)/);
+  assert.match(webModal, /if\s*\(isGiaSuTinHoc24h\)/);
   assert.match(webModal, /<DewFinishMascotSvg\s+passed=\{passed\}/);
   assert.match(webModal, /Cố lên nhé, chưa đạt rồi!/);
   assert.match(webModal, /Xuất sắc! Vượt qua rồi!/);
@@ -173,7 +173,7 @@ test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and
     path.join(rootDir, 'thang-tin-hoc-mobile/src/components/dailyPractice/AchievementPopup.tsx'),
     'utf8',
   );
-  assert.match(mobilePopup, /if\s*\(isDewSkill\)/);
+  assert.match(mobilePopup, /if\s*\(isGiaSuTinHoc24h\)/);
   assert.match(mobilePopup, /<DewFinishMascotSvg\s+passed=\{passed\}/);
   assert.match(mobilePopup, /Cố lên nhé, chưa đạt rồi!/);
   assert.match(mobilePopup, /Xuất sắc! Vượt qua rồi!/);

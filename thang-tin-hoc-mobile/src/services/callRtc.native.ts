@@ -15,7 +15,15 @@ type WebRtcModule = typeof import('react-native-webrtc');
 let webRtcModule: WebRtcModule | undefined;
 
 function getWebRtcModule(): WebRtcModule {
-  webRtcModule ??= require('react-native-webrtc') as WebRtcModule;
+  if (!webRtcModule) {
+    try {
+      webRtcModule = require('react-native-webrtc') as WebRtcModule;
+    } catch {
+      throw new Error(
+        'Tính năng gọi thoại cần bản app đã cài đặt module WebRTC. Expo Go chưa hỗ trợ cuộc gọi thoại. Vui lòng dùng bản Development Build hoặc bản APK/EAS mới.',
+      );
+    }
+  }
   return webRtcModule;
 }
 

@@ -29,7 +29,18 @@ module.exports = ({ config }) => {
     googleServicesFile = config.android?.googleServicesFile;
   }
 
-  const nextAndroid = { ...config.android };
+  const nativeIapEnabled = process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
+  const baseBlocked = Array.isArray(config.android?.blockedPermissions)
+    ? config.android.blockedPermissions
+    : [];
+  const nextBlockedPermissions = nativeIapEnabled
+    ? baseBlocked.filter((perm) => perm !== 'com.android.vending.BILLING')
+    : Array.from(new Set([...baseBlocked, 'com.android.vending.BILLING']));
+
+  const nextAndroid = {
+    ...config.android,
+    blockedPermissions: nextBlockedPermissions,
+  };
   if (googleServicesFile) {
     nextAndroid.googleServicesFile = googleServicesFile;
   } else {

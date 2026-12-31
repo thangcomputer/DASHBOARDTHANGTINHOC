@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
 const PaymentSession = require('../models/PaymentSession');
-const DewskillClassPurchaseLog = require('../models/DewskillClassPurchaseLog');
+const GiaSuTinHoc24hClassPurchaseLog = require('../models/GiaSuTinHoc24hClassPurchaseLog');
 const SystemSettings = require('../models/SystemSettings');
 const { settlePayment } = require('./ledgerService');
 const { emitFinanceEvent } = require('../utils/realtimeEmit');
@@ -413,14 +413,14 @@ async function fulfillAiPackagePurchase({ session, amount = 0, grantedBy = 'sepa
   const aiPlanStatus = formatAiPlanStatus(updatedStudent || { aiPlan: { plan: planDef.id, isUnlimited: true, activatedAt: now, expiresAt: nextExpiry } });
 
   const existingPurchaseLog = session.sessionId
-    ? await DewskillClassPurchaseLog.findOne({ sessionId: session.sessionId, purchaseType: 'ai_package' }).lean()
+    ? await GiaSuTinHoc24hClassPurchaseLog.findOne({ sessionId: session.sessionId, purchaseType: 'ai_package' }).lean()
     : null;
   if (!existingPurchaseLog) {
     const aiMonths = { '1d': 0, '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
     const discountNote = Number(session.referralDiscountVnd) > 0
       ? ` · Giảm mã giới thiệu ${Number(session.referralDiscountVnd).toLocaleString('vi-VN')}đ`
       : '';
-    await DewskillClassPurchaseLog.create({
+    await GiaSuTinHoc24hClassPurchaseLog.create({
       purchaseType: 'ai_package',
       studentId: student._id,
       classId: null,

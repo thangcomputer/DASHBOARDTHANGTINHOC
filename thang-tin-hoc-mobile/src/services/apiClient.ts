@@ -2,6 +2,7 @@ import { DeviceEventEmitter, Platform, type ImageSourcePropType } from 'react-na
 import * as SecureStore from 'expo-secure-store';
 import { clearAllRequestCaches } from '../utils/requestCache';
 import { getMobileDeviceAuthFields } from '../utils/deviceRegistry';
+import { syncServerClock } from '../utils/meetJoin';
 
 export type MobileApiTokens = {
   accessToken: string;
@@ -56,8 +57,11 @@ export class MobileApiError extends Error {
   }
 }
 
+export const MOBILE_NETWORK_STATUS_EVENT = 'mobile:network-status';
+const DEFAULT_PRODUCTION_API_BASE_URL = 'https://dashboard.giasutinhoc24h.com';
 const sessionStorageKey = 'thang-tin-hoc.mobile-session.v1';
 const API_REQUEST_TIMEOUT_MS = 20_000;
+let lastNetworkOnline = true;
 let tokens: MobileApiTokens | null = null;
 let csrfToken: string | null = null;
 let csrfInflight: Promise<string> | null = null;
@@ -130,6 +134,7 @@ export function getMobileApiBaseUrl() {
     return `http://${webHost || 'localhost'}:5000`;
   }
   if (configuredBaseUrl) return configuredBaseUrl;
+  if (!__DEV__) return DEFAULT_PRODUCTION_API_BASE_URL;
   throw new Error('Chưa cấu hình EXPO_PUBLIC_MOBILE_API_BASE_URL cho ứng dụng mobile.');
 }
 
@@ -234,13 +239,32 @@ function apiUrl(path: string) {
 async function fetchWithTimeout(url: string, init: RequestInit) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS);
+  const reqStartMs = Date.now();
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    if (!lastNetworkOnline) {
+      lastNetworkOnline = true;
+      DeviceEventEmitter.emit(MOBILE_NETWORK_STATUS_EVENT, { online: true });
+    }
+    const serverTimeHeader = response.headers?.get?.('X-Server-Time');
+    const serverMs = serverTimeHeader ? Number(serverTimeHeader) : Date.parse(response.headers?.get?.('Date') || '');
+    if (Number.isFinite(serverMs)) {
+      syncServerClock(serverMs, Date.now() - reqStartMs);
+    }
+    return response;
   } catch (error) {
     if (controller.signal.aborted) {
+      if (lastNetworkOnline) {
+        lastNetworkOnline = false;
+        DeviceEventEmitter.emit(MOBILE_NETWORK_STATUS_EVENT, { online: false });
+      }
       throw new MobileApiError('Máy chủ phản hồi quá lâu. Vui lòng thử lại.', 0, 'NETWORK_TIMEOUT');
     }
     if (error instanceof TypeError) {
+      if (lastNetworkOnline) {
+        lastNetworkOnline = false;
+        DeviceEventEmitter.emit(MOBILE_NETWORK_STATUS_EVENT, { online: false });
+      }
       throw new MobileApiError(
         'Không thể kết nối máy chủ. Hãy kiểm tra Internet và thử lại.',
         0,

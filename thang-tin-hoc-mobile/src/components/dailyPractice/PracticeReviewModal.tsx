@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Sparkles, X } from 'lucide-react-native';
 import type { DpSummary } from '../../services/dailyPracticeApi';
 import { reviewItemFollowUpLine } from '../../../../shared/dailyPractice/reviewDisplay.mjs';
@@ -8,32 +8,32 @@ export function PracticeReviewModal({
   review,
   visible,
   onClose,
+  inlineOverlay = false,
 }: {
   review: DpSummary['review'];
   visible: boolean;
   onClose: () => void;
+  inlineOverlay?: boolean;
 }) {
   const items = review || [];
   if (!visible) return null;
 
-  if (!items.length) {
-    return (
-      <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-        <View style={styles.backdrop}>
-          <View style={[styles.card, { padding: 20, maxHeight: undefined }]}>
-            <Text style={styles.headTitle}>Chưa có dữ liệu xem lại cho lượt này.</Text>
-            <Pressable onPress={onClose} style={[styles.closeBtn, { alignSelf: 'center', marginTop: 12 }]}>
-              <Text style={styles.headTitle}>Đóng</Text>
-            </Pressable>
-          </View>
+  const overlayContent = (
+    <View style={[styles.backdrop, inlineOverlay && styles.inlineBackdrop]}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Đóng"
+      />
+      {!items.length ? (
+        <View style={[styles.card, { padding: 20, maxHeight: undefined }]}>
+          <Text style={styles.headTitle}>Chưa có dữ liệu xem lại cho lượt này.</Text>
+          <Pressable onPress={onClose} style={[styles.closeBtn, { alignSelf: 'center', marginTop: 12, width: 'auto', paddingHorizontal: 18 }]}>
+            <Text style={styles.headTitle}>Đóng</Text>
+          </Pressable>
         </View>
-      </Modal>
-    );
-  }
-
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      ) : (
         <View style={styles.card}>
           <View style={styles.head}>
             <View style={styles.headTitleRow}>
@@ -42,10 +42,10 @@ export function PracticeReviewModal({
               <Text style={styles.headCount}>{`(${items.length})`}</Text>
             </View>
             <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Đóng">
-              <X size={17} color="#64748B" />
+              <X size={18} color="#64748B" />
             </Pressable>
           </View>
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+          <ScrollView style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator>
             {items.map((item, idx) => {
               const answerText = String(item.correctAnswer?.text || '').trim();
               const followUp = reviewItemFollowUpLine(item);
@@ -65,7 +65,17 @@ export function PracticeReviewModal({
             })}
           </ScrollView>
         </View>
-      </View>
+      )}
+    </View>
+  );
+
+  if (inlineOverlay) {
+    return overlayContent;
+  }
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      {overlayContent}
     </Modal>
   );
 }
@@ -76,6 +86,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 14,
     backgroundColor: 'rgba(15, 23, 42, 0.5)',
+  },
+  inlineBackdrop: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 60,
+    ...(Platform.OS === 'android' ? { elevation: 60 } : null),
   },
   card: {
     maxHeight: '78%',
@@ -96,11 +111,11 @@ const styles = StyleSheet.create({
   },
   headTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   headTitle: { fontSize: 14, fontWeight: '900', color: '#0F172A' },
-  headCount: { fontSize: 12, fontWeight: '700', color: '#94A3B8' },
+  headCount: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     alignItems: 'center',
@@ -127,7 +142,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   prompt: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  answer: { marginTop: 6, fontSize: 13, fontWeight: '700', color: '#16A34A' },
+  answer: { marginTop: 6, fontSize: 13, fontWeight: '700', color: '#15803D' },
   explainMain: { marginTop: 6, fontSize: 13, fontWeight: '600', color: '#475569' },
   explain: { marginTop: 4, fontSize: 12, color: '#64748B' },
 });

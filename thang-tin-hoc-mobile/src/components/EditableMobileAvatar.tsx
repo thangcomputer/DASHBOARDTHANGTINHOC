@@ -240,7 +240,7 @@ export function EditableMobileAvatar({
                     <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
                     <View style={styles.hoverOverlayContent}>
-                      <Camera size={overlayIconSize} color="#FFFFFF" strokeWidth={2.2} />
+                      <Camera size={overlayIconSize} color="#FFFFFF" strokeWidth={2} />
                       <Text
                         numberOfLines={1}
                         style={[styles.hoverOverlayText, { fontSize: overlayLabelSize }]}

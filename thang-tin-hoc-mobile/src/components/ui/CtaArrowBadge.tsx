@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -24,7 +25,7 @@ const TONE_MAP: Record<CtaArrowBadgeTone, { bg: string; fg: string }> = {
   emerald: { bg: '#16A34A', fg: '#FFFFFF' },
   'emerald-soft': { bg: 'rgba(22, 163, 74, 0.16)', fg: '#15803D' },
   amber: { bg: 'rgba(120, 53, 15, 0.24)', fg: '#FFFFFF' },
-  red: { bg: 'rgba(220, 38, 38, 0.14)', fg: '#B91C1C' },
+  red: { bg: 'rgba(198, 40, 40, 0.14)', fg: brandScale[700] },
   sky: { bg: 'rgba(2, 132, 199, 0.16)', fg: '#0369A1' },
   slate: { bg: 'rgba(15, 23, 42, 0.10)', fg: '#334155' },
 };

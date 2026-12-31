@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Check, GripVertical, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import CategorySortQuestion from './CategorySortQuestion';
 import { DewRippleRing, DewSplashParticles, DewXpDeltaBadge } from './DewFeedbackFx';
 import FillBlankQuestionCard from './FillBlankQuestionCard';
@@ -17,7 +17,7 @@ function ResultMark({ ok }) {
 }
 
 /**
- * QuizAnswerOption - Ô đáp án trắc nghiệm chuẩn Game UI DewSkill:
+ * QuizAnswerOption - Ô đáp án trắc nghiệm chuẩn Game UI GiaSuTinHoc24h:
  * - Khi đúng: nền xanh lá nhạt (#ECFDF5), viền xanh đậm (#10B981), chữ cái A nền xanh lá chữ trắng,
  *   dấu tích xanh tròn bên phải hiệu ứng pop (200-300ms), 3 tia sáng xanh góc trái trên, scale nhẹ 0.98 -> 1.
  * - Khi sai: nền đỏ nhạt, viền đỏ, chữ cái A nền đỏ, icon X tròn bên phải, rung ngang nhẹ 1 lần (dp-shake).
@@ -61,7 +61,7 @@ export function TrueFalseQuestion({ result, chosen, xpDelta = 0, wrongPenaltyXp 
           'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 hover:ring-4 hover:ring-emerald-100/70';
         if (isCorrect) {
           cardClass =
-            'dew-animate-pop border-emerald-400 bg-emerald-50 ring-4 ring-emerald-200/70 text-emerald-900';
+            'dew-animate-pop border-emerald-400 !opacity-100 bg-emerald-50 ring-4 ring-emerald-200/70 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-100';
         } else if (isWrongPick) {
           cardClass =
             'dew-animate-shake border-rose-400 bg-rose-50 ring-4 ring-rose-100 text-rose-900';
@@ -77,7 +77,7 @@ export function TrueFalseQuestion({ result, chosen, xpDelta = 0, wrongPenaltyXp 
             type="button"
             disabled={locked}
             onClick={() => {
-              gameSounds.tap();
+              gameSounds.submitTap();
               onSubmit({ value });
             }}
             data-option-state={isCorrect ? 'correct' : isWrongPick ? 'wrong' : 'idle'}
@@ -269,7 +269,7 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
           'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-slate-50';
         if (locked) {
           cardClass = ok
-            ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900'
+            ? 'dew-animate-pop border-emerald-400 !opacity-100 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-100'
             : 'dew-animate-shake border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-900';
         } else if (isLocked) {
           cardClass = 'border-amber-300 bg-amber-50/95 text-amber-900';
@@ -343,7 +343,7 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
       {draggingRow
         ? createPortal(
           <div
-            data-theme={getDewSkillThemeAttr()}
+            data-theme={getGiaSuTinHoc24hThemeAttr()}
             className="scale-[1.03] rotate-[1deg] flex items-center gap-2.5 rounded-[22px] border-2 border-emerald-400 bg-gradient-to-b from-white to-[#ECFDF5] px-4 py-3 text-sm font-extrabold text-emerald-950 ring-2 ring-emerald-400 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4)]"
             style={{
               position: 'fixed',

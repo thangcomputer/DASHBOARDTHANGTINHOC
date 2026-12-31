@@ -1,7 +1,9 @@
 /**
- * Hệ thống 3 âm thanh thông báo Giọt Nước tổng hợp bằng Web Audio API cho riêng tài khoản DewSkill.
+ * Hệ thống 3 âm thanh thông báo Giọt Nước tổng hợp bằng Web Audio API cho riêng tài khoản GiaSuTinHoc24h.
  * Không cần tải file âm thanh ngoài, tự mở khóa AudioContext an toàn nếu đang suspended.
  */
+
+import { getAudioContext, getEffectOutput } from './audioEngine.js';
 
 export const DEW_NOTIF_SOUND_ID_KEY = 'dew_notif_sound_id';
 export const DEW_NOTIF_SOUND_ENABLED_KEY = 'dew_notif_sound_enabled';
@@ -31,22 +33,11 @@ export const DEW_NOTIFICATION_SOUNDS = Object.freeze([
 
 const VALID_SOUND_IDS = new Set(DEW_NOTIFICATION_SOUNDS.map((item) => item.id));
 
-let sharedAudioCtx = null;
 let lastAutoPlayAt = 0;
 
 function normalizeSoundId(raw) {
   const id = String(raw || '').trim();
   return VALID_SOUND_IDS.has(id) ? id : DEFAULT_DEW_NOTIF_SOUND_ID;
-}
-
-function getAudioContext() {
-  if (typeof window === 'undefined') return null;
-  const Ctor = window.AudioContext || window.webkitAudioContext;
-  if (!Ctor) return null;
-  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
-    sharedAudioCtx = new Ctor();
-  }
-  return sharedAudioCtx;
 }
 
 export function getSelectedNotifSoundId() {
@@ -112,7 +103,7 @@ function schedulePitchDrop(ctx, startAt, startFreq, endFreq, sweepSec, peakGain,
   gain.gain.exponentialRampToValueAtTime(0.0001, startAt + fadeEndSec);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getEffectOutput(ctx));
   osc.start(startAt);
   osc.stop(startAt + fadeEndSec + 0.015);
 }
@@ -128,7 +119,7 @@ function scheduleCrystalHarmonic(ctx, startAt, freq, peakGain, fadeSec) {
   gain.gain.exponentialRampToValueAtTime(0.0001, startAt + fadeSec);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getEffectOutput(ctx));
   osc.start(startAt);
   osc.stop(startAt + fadeSec + 0.015);
 }
@@ -138,27 +129,27 @@ function renderSound(ctx, soundId) {
 
   if (soundId === 'dew_pure') {
     // 1 tiếng giọt nước tinh khiết: 480Hz -> 1150Hz trong 0.09s, gain 0.18, tắt êm ở 0.13s
-    schedulePitchDrop(ctx, base, 480, 1150, 0.09, 0.18, 0.13);
+    schedulePitchDrop(ctx, base, 480, 1150, 0.09, 0.28, 0.13);
     return;
   }
 
   if (soundId === 'dew_crystal') {
     // Giọt nước chính (t=0s): 580Hz -> 1380Hz trong 0.09s (gain 0.16)
     // Hòa âm pha lê (t=0.06s): 1760Hz (A6), gain 0.09 tắt dần êm ái trong 0.22s
-    schedulePitchDrop(ctx, base, 580, 1380, 0.09, 0.16, 0.125);
-    scheduleCrystalHarmonic(ctx, base + 0.06, 1760, 0.09, 0.22);
+    schedulePitchDrop(ctx, base, 580, 1380, 0.09, 0.26, 0.125);
+    scheduleCrystalHarmonic(ctx, base + 0.06, 1760, 0.14, 0.22);
     return;
   }
 
   // Mặc định: dew_double ("Giọt Nước Kép" - vui tai kiểu "tinh-tong")
   // Nhịp 1 (t=0s): 520Hz -> 1080Hz trong 0.08s (gain 0.16)
   // Nhịp 2 (t=0.095s): 680Hz -> 1420Hz trong 0.10s (gain 0.18)
-  schedulePitchDrop(ctx, base, 520, 1080, 0.08, 0.16, 0.115);
-  schedulePitchDrop(ctx, base + 0.095, 680, 1420, 0.10, 0.18, 0.14);
+  schedulePitchDrop(ctx, base, 520, 1080, 0.08, 0.26, 0.115);
+  schedulePitchDrop(ctx, base + 0.095, 680, 1420, 0.10, 0.28, 0.14);
 }
 
 /**
- * Phát âm thanh giọt nước DewSkill.
+ * Phát âm thanh giọt nước GiaSuTinHoc24h.
  * - Khi không truyền overrideId: kiểm tra isNotifSoundEnabled() và chống dội 450ms.
  * - Khi truyền overrideId (bấm nghe thử): phát ngay âm thanh được chọn.
  */
@@ -173,7 +164,7 @@ export function playDewNotificationSound(overrideId) {
     }
 
     const soundId = isPreview ? normalizeSoundId(overrideId) : getSelectedNotifSoundId();
-    const ctx = getAudioContext();
+    const ctx = getAudioContext({ requireGesture: false });
     if (!ctx) return false;
 
     const trigger = () => {

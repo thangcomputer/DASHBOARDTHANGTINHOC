@@ -1,6 +1,7 @@
 import type { DemoFeedPost } from '../types';
 import { Platform } from 'react-native';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import { appendMobileFormDataFile } from '../utils/mobileFormData';
 
 type Raw = Record<string, any>;
 
@@ -110,17 +111,17 @@ export async function uploadFeedImages(files: Array<{ uri: string; name: string;
   if (!files.length) return [];
   if (files.length > maxImages) throw new Error(`Chỉ được tải lên tối đa ${maxImages} ảnh.`);
   const formData = new FormData();
-  files.forEach((file) => {
-    if (Platform.OS === 'web' && !file.file) {
+  for (const file of files) {
+    if (Platform.OS === 'web' && !file.file && !file.uri) {
       throw new Error('Không đọc được ảnh đã chọn trên trình duyệt. Vui lòng chọn lại ảnh.');
     }
-    const filePart = Platform.OS === 'web' ? file.file : {
+    await appendMobileFormDataFile(formData, 'images', {
       uri: file.uri,
       name: file.name,
-      type: file.mimeType || 'image/jpeg',
-    };
-    formData.append('images', filePart as unknown as Blob);
-  });
+      mimeType: file.mimeType || 'image/jpeg',
+      file: file.file,
+    });
+  }
   const response = await mobileApiRequest<{ urls?: string[]; message?: string }>('/feed/upload', {
     method: 'POST',
     body: formData,

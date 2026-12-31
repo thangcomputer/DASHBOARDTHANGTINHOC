@@ -8,7 +8,7 @@ import {
   Trophy,
 } from 'lucide-react';
 
-export const EMPTY_MASCOT_URL = '/mascot/doc-sach.gif';
+export const EMPTY_MASCOT_URL = '/mascot/doc-sach.webp';
 
 export const TIER_PILLS = [
   { id: 'all', label: 'Tất cả' },
@@ -62,7 +62,7 @@ export const TIER_STYLES = {
     label: 'Học & Luyện thi MOS',
     shortLabel: 'MOS',
     cardTag: 'MOS',
-    tagline: 'Tách rõ 3 chặng Học từ gốc → Luyện bộ đề sát → Thi thử 50 phút chuẩn thang điểm 1000 Certiport / IIG.',
+    tagline: 'Tách rõ 3 chủ đề Học từ gốc → Luyện bộ đề sát → Thi thử 50 phút chuẩn thang điểm 1000 Certiport / IIG.',
     curriculum: 'Chứng chỉ Quốc tế Certiport',
     Icon: Trophy,
     gradient: 'linear-gradient(145deg, #FBBF24 0%, #F59E0B 58%, #D97706 100%)',
@@ -128,10 +128,10 @@ export const CURRICULUM_LABELS = {
 export const HERO_SLIDES = [
   {
     id: 'trial-stage-1',
-    title: 'Học thử miễn phí Chặng 1',
+    title: 'Học thử miễn phí Chủ đề 1',
     description: 'Trải nghiệm bài giảng ngắn, bài tập thực hành và chấm điểm trực tiếp',
     ctaLabel: 'Khám phá ngay',
-    mascotUrl: '/mascot/wor-excel-powerpoint-mascot.gif',
+    mascotUrl: '/mascot/wor-excel-powerpoint-mascot.webp',
     showOfficeBadges: true,
     gradient: 'linear-gradient(135deg, #22C55E 0%, #16A34A 58%, #15803D 100%)',
     action: { type: 'scroll' },
@@ -141,7 +141,7 @@ export const HERO_SLIDES = [
     title: 'Luyện thi MOS chuẩn Certiport',
     description: 'Ôn luyện từng kỹ năng Word, Excel, PowerPoint với phòng thi mô phỏng 50 phút sát đề thật',
     ctaLabel: 'Xem lớp MOS',
-    mascotUrl: '/mascot/tot-nghiep-vui-ve.gif',
+    mascotUrl: '/mascot/tot-nghiep-vui-ve.webp',
     showOfficeBadges: false,
     gradient: 'linear-gradient(120deg, #38BDF8 0%, #0EA5E9 56%, #0284C7 100%)',
     action: { type: 'tier', tier: 'mos' },
@@ -151,7 +151,7 @@ export const HERO_SLIDES = [
     title: 'Tin học SGK Kết nối tri thức',
     description: 'Lộ trình Cấp 1–2–3 bám sát chương trình học, thực hành tương tác và tích lũy XP mỗi ngày',
     ctaLabel: 'Học ngay hôm nay',
-    mascotUrl: '/mascot/nang-dong.gif',
+    mascotUrl: '/mascot/nang-dong.webp',
     showOfficeBadges: true,
     gradient: 'linear-gradient(135deg, #4ADE80 0%, #22C55E 52%, #16A34A 100%)',
     action: { type: 'tier', tier: 'cap-1' },
@@ -246,7 +246,7 @@ export const PROMO_BANNERS = [
   {
     id: 'promo-trial',
     titleLine1: 'Học thử 0đ',
-    titleLine2: 'Chặng đầu tiên',
+    titleLine2: 'Chủ đề đầu tiên',
     gradient: 'linear-gradient(135deg, #22C55E 0%, #16A34A 58%, #15803D 100%)',
     action: 'trial',
     orbStyle: 'emerald',
@@ -274,7 +274,7 @@ export const FEATURED_MALL_BANNER = {
   titleLine2: 'CHỌN LỌC',
   subtitle: 'Lộ trình học thực hành bài bản cho mọi đối tượng',
   ctaLabel: 'Nhận tư vấn lộ trình',
-  mascotUrl: '/mascot/cam-xuc-vui.gif',
+  mascotUrl: '/mascot/cam-xuc-vui.webp',
 };
 
 export const FEATURED_PROMISES = [

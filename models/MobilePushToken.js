@@ -8,6 +8,8 @@ const DEFAULT_NOTIFICATION_PREFERENCES = {
   adminAnnouncements: true,
   assignmentsAndQuizzes: true,
   financeAndCourses: true,
+  promotions: false,
+  showMessagePreview: true,
   reminderOffsetsMinutes: [1440, 60, 15],
 };
 
@@ -19,6 +21,8 @@ const notificationPreferencesSchema = new mongoose.Schema({
   adminAnnouncements: { type: Boolean, default: true },
   assignmentsAndQuizzes: { type: Boolean, default: true },
   financeAndCourses: { type: Boolean, default: true },
+  promotions: { type: Boolean, default: false },
+  showMessagePreview: { type: Boolean, default: true },
   reminderOffsetsMinutes: {
     type: [Number],
     default: () => [1440, 60, 15],

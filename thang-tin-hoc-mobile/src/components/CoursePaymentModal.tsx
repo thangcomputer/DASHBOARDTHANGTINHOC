@@ -9,9 +9,10 @@ import {
   restoreViaNativeStore,
   type NativeStoreProductInfo,
 } from '../services/nativeIapService';
+import { navigationRef } from '../navigation/navigationRef';
 import type { MobileBillingVerifyRequest } from '../services/subscriptionApi';
 import { triggerDewHaptic } from '../utils/dewHaptics';
-import { colors, radius, spacing, typography } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography } from '../theme/tokens';
 
 const STORE_TERMS_URL = process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://dashboard.giasutinhoc24h.com/terms-of-service';
 const STORE_PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://dashboard.giasutinhoc24h.com/privacy-policy';
@@ -91,7 +92,7 @@ export function CoursePaymentModal({
     setRestoring(true);
     try {
       const res = await restoreViaNativeStore();
-      Alert.alert('Khôi phục giao dịch mua', res.message);
+      Alert.alert(companionReadOnly ? 'Đồng bộ quyền truy cập' : 'Khôi phục giao dịch mua', res.message);
       if (
         res.data.reconciledCount > 0
         || (res.data.verifiedFromStoreCount || 0) > 0
@@ -102,10 +103,20 @@ export function CoursePaymentModal({
       }
     } catch (error) {
       triggerDewHaptic('wrong');
-      Alert.alert('Không thể khôi phục', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+      Alert.alert(
+        companionReadOnly ? 'Không thể đồng bộ quyền học' : 'Không thể khôi phục',
+        error instanceof Error ? error.message : 'Vui lòng thử lại.',
+      );
     } finally {
       setRestoring(false);
     }
+  };
+
+  const handleContactSupport = () => {
+    onClose();
+    requestAnimationFrame(() => {
+      if (navigationRef.isReady()) navigationRef.navigate('Support');
+    });
   };
 
   const handleNativePurchase = async () => {
@@ -167,13 +178,14 @@ export function CoursePaymentModal({
           {companionReadOnly ? (
             <View style={styles.companionBox}>
               <Text style={styles.companionText}>
-                Quyền truy cập khóa học được đồng bộ trực tiếp theo tài khoản học viên của bạn.
-              </Text>
-              <Text style={styles.muted}>
-                Nếu bạn đã có quyền truy cập hợp lệ trên tài khoản học viên, bấm nút bên dưới để đồng bộ lại khóa học và gói của bạn.
+                Quyền khóa học được đồng bộ theo tài khoản của bạn.
               </Text>
               <PrimaryButton
-                title={restoring ? 'Đang khôi phục…' : 'Khôi phục giao dịch mua'}
+                title="Liên hệ hỗ trợ"
+                onPress={handleContactSupport}
+              />
+              <PrimaryButton
+                title={restoring ? 'Đang đồng bộ…' : 'Đồng bộ quyền đã có'}
                 onPress={() => { void handleRestorePurchases(); }}
                 loading={restoring}
               />
@@ -204,7 +216,7 @@ export function CoursePaymentModal({
                 <Text style={styles.nativePriceValue}>{storePriceLabel}</Text>
               </View>
               <View style={styles.nativeSafeRow}>
-                <ShieldCheck size={15} color={colors.brand} />
+                <ShieldCheck size={16} color={colors.brand} />
                 <Text style={styles.nativeSafeText}>
                   {`Thanh toán an toàn trực tiếp qua ${storeBrand.shortName}. Quyền học được đồng bộ ngay sau khi cửa hàng xác nhận.`}
                 </Text>
@@ -282,9 +294,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   close: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F8FAFC',
@@ -356,7 +368,7 @@ const styles = StyleSheet.create({
   },
   nativeError: {
     fontSize: 12,
-    color: '#DC2626',
+    color: brandScale[600],
     fontWeight: '600',
   },
   storeLegalBox: {

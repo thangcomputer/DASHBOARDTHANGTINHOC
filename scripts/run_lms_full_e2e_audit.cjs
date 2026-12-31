@@ -19,8 +19,8 @@ const Message = require('../models/Message');
 const Invoice = require('../models/Invoice');
 const LedgerEntry = require('../models/LedgerEntry');
 const PaymentSession = require('../models/PaymentSession');
-const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
-const DewskillClassPurchaseLog = require('../models/DewskillClassPurchaseLog');
+const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
+const GiaSuTinHoc24hClassPurchaseLog = require('../models/GiaSuTinHoc24hClassPurchaseLog');
 const TeacherAssignmentSegment = require('../models/TeacherAssignmentSegment');
 const { buildConversationId } = require('../utils/chatConversationId');
 
@@ -160,7 +160,7 @@ async function main() {
     });
 
     // ── MODULE 2: COURSES & DEWSKILL VS CENTER ISOLATION ───────────────────────
-    await check('Courses', 'Center /api/courses and DewSkill /api/dewskill-classes strict separation', async () => {
+    await check('Courses', 'Center /api/courses and GiaSuTinHoc24h /api/dewskill-classes strict separation', async () => {
       const cRes = await api('/courses?status=published', { token: tokens.superAdmin });
       assert.equal(cRes.status, 200);
       const cNames = (cRes.json.data || []).map((c) => c.name);
@@ -177,18 +177,18 @@ async function main() {
       assert.equal(s4Vis.status, 200);
       const s4List = Array.isArray(s4Vis.json.data) ? s4Vis.json.data : [];
       const fullClasses = s4List.filter((c) => c.accessLevel === 'full');
-      assert.equal(fullClasses.length, 2, 'STUDENT_04 must own 2 full DewSkill classes');
+      assert.equal(fullClasses.length, 2, 'STUDENT_04 must own 2 full GiaSuTinHoc24h classes');
 
       const s5Vis = await api('/dewskill-classes/my-visible', { token: tokens.STUDENT_05 });
       assert.equal(s5Vis.status, 200);
       const s5List = Array.isArray(s5Vis.json.data) ? s5Vis.json.data : [];
       const s5Full = s5List.filter((c) => c.accessLevel === 'full');
-      assert.equal(s5Full.length, 0, 'STUDENT_05 must have 0 full DewSkill classes');
-      return '3 Center courses + 3 DewSkill classes isolated';
+      assert.equal(s5Full.length, 0, 'STUDENT_05 must have 0 full GiaSuTinHoc24h classes');
+      return '3 Center courses + 3 GiaSuTinHoc24h classes isolated';
     });
 
     // ── MODULE 3: ENROLLMENT & DEWSKILL REGISTRATION FLOWS ───────────────────
-    await check('Enrollment', 'DewSkill self-register -> login -> checkout -> simulate-paid -> auto-unlock & Ledger dewskill', async () => {
+    await check('Enrollment', 'GiaSuTinHoc24h self-register -> login -> checkout -> simulate-paid -> auto-unlock & Ledger dewskill', async () => {
       const reg = await api('/auth/register-free', {
         method: 'POST',
         body: { name: 'PROBE DEWSKILL E2E', age: 20, phone: '0988990001', password: 'ProbePass@1' },
@@ -217,15 +217,15 @@ async function main() {
         assert.equal(sim.status, 200);
 
         const meAfter = await api('/auth/me', { token: probeToken });
-        assert.equal(meAfter.json.data?.freeUnlocked, true, 'DewSkill student unlocked after class purchase');
+        assert.equal(meAfter.json.data?.freeUnlocked, true, 'GiaSuTinHoc24h student unlocked after class purchase');
         const led = await LedgerEntry.findOne({ studentId: probeId, status: 'posted' }).lean();
-        assert.equal(led?.ecosystem, 'dewskill', 'Purchase must post to DewSkill ecosystem');
+        assert.equal(led?.ecosystem, 'dewskill', 'Purchase must post to GiaSuTinHoc24h ecosystem');
         assert.equal(led?.businessLine, 'dewskill_class');
-        return 'DewSkill online register -> login -> checkout -> simulate -> unlocked + DewSkill ledger';
+        return 'GiaSuTinHoc24h online register -> login -> checkout -> simulate -> unlocked + GiaSuTinHoc24h ledger';
       } finally {
         if (probeId && mongoose.Types.ObjectId.isValid(probeId)) {
-          await StudentDewskillClassAccess.deleteMany({ studentId: probeId });
-          await DewskillClassPurchaseLog.deleteMany({ studentId: probeId });
+          await StudentGiaSuTinHoc24hClassAccess.deleteMany({ studentId: probeId });
+          await GiaSuTinHoc24hClassPurchaseLog.deleteMany({ studentId: probeId });
           await PaymentSession.deleteMany({ studentId: probeId });
           await LedgerEntry.deleteMany({ studentId: probeId });
           await Student.deleteOne({ _id: probeId });
@@ -391,7 +391,7 @@ async function main() {
     });
 
     // ── MODULE 5: FINANCE & ACCOUNTING PARITY ────────────────────────────────
-    await check('Finance', 'Summary API strictly separates Center vs DewSkill + excludes voided/cancelled', async () => {
+    await check('Finance', 'Summary API strictly separates Center vs GiaSuTinHoc24h + excludes voided/cancelled', async () => {
       const [cSum, dSum, aSum] = await Promise.all([
         api('/finance/summary?ecosystem=center', { token: tokens.superAdmin }),
         api('/finance/summary?ecosystem=dewskill', { token: tokens.superAdmin }),
@@ -411,7 +411,7 @@ async function main() {
       assert.equal(aSum.json.data.net, 9300000);
       assert.equal(aSum.json.data.costs, 1200000);
       assert.equal(aSum.json.data.profit, 8100000);
-      return 'Center net=7.2M/profit=6.2M; DewSkill net=2.1M/profit=1.9M';
+      return 'Center net=7.2M/profit=6.2M; GiaSuTinHoc24h net=2.1M/profit=1.9M';
     });
 
     await check('Finance', 'Student Finance Cards exact partial payment, refund, cancel & debt parity', async () => {
@@ -435,7 +435,7 @@ async function main() {
       return 'Debts S01=0, S02=2.4M, S03=1.8M (Total=4.2M)';
     });
 
-    await check('Finance', 'Analytics & BI exclude DewSkill students from Center metrics + 4-way reconciliation', async () => {
+    await check('Finance', 'Analytics & BI exclude GiaSuTinHoc24h students from Center metrics + 4-way reconciliation', async () => {
       const [rev, bi, fourWay] = await Promise.all([
         api('/analytics/revenue?period=1m&ecosystem=center', { token: tokens.superAdmin }),
         api('/bi/overview?period=1m&ecosystem=center', { token: tokens.superAdmin }),
@@ -445,7 +445,7 @@ async function main() {
       assert.equal(rev.json.data.newStudentsCount, 3, 'Only 3 Center students counted in Center analytics');
       assert.equal(rev.json.data.totalRevenue, 7200000);
       assert.equal(bi.status, 200);
-      assert.equal(bi.json.data.kpis.studentsTotal, 3, 'BI Center KPIs must exclude 2 DewSkill students');
+      assert.equal(bi.json.data.kpis.studentsTotal, 3, 'BI Center KPIs must exclude 2 GiaSuTinHoc24h students');
       assert.equal(bi.json.data.kpis.revenuePeriod, 7200000);
       assert.equal(fourWay.status, 200);
       return `Analytics newStudentsCount=${rev.json.data.newStudentsCount}, BI total=${bi.json.data.kpis.studentsTotal}`;
@@ -491,15 +491,15 @@ async function main() {
     });
 
     // ── MODULE 7: MESSAGING, PERMISSIONS & REALTIME SOCKET.IO ────────────────
-    await check('Messaging', 'RBAC contacts matrix + locked DewSkill 403 + group isolation', async () => {
+    await check('Messaging', 'RBAC contacts matrix + locked GiaSuTinHoc24h 403 + group isolation', async () => {
       const s4Contacts = await api('/messages/contacts', { token: tokens.STUDENT_04 });
       assert.equal(s4Contacts.status, 200);
       const s4Ids = new Set((s4Contacts.json.data || []).map((c) => String(c.id || c._id)));
-      assert.ok(!s4Ids.has('6a8a8168f87563fa48d4a0ae'), 'DewSkill STUDENT_04 must NOT see STAFF online');
+      assert.ok(!s4Ids.has('6a8a8168f87563fa48d4a0ae'), 'GiaSuTinHoc24h STUDENT_04 must NOT see STAFF online');
       assert.ok(!s4Ids.has('6a8a8109f87563fa48d4a0a1'), 'Student must NOT see HIGH_ADMIN');
 
       const s5Contacts = await api('/messages/contacts', { token: tokens.STUDENT_05 });
-      assert.equal(s5Contacts.status, 403, 'Locked DewSkill STUDENT_05 must get 403 on contacts');
+      assert.equal(s5Contacts.status, 403, 'Locked GiaSuTinHoc24h STUDENT_05 must get 403 on contacts');
 
       const s1Contacts = await api('/messages/contacts', { token: tokens.STUDENT_01 });
       assert.equal(s1Contacts.status, 200);
@@ -526,7 +526,7 @@ async function main() {
         method: 'POST',
         token: tokens.superAdmin,
         body: {
-          name: 'Probe Mixed DewSkill Group',
+          name: 'Probe Mixed GiaSuTinHoc24h Group',
           groupType: 'dewskill_class',
           dewskillClassId: seedData.dewskillClasses[0].id,
           participants: [
@@ -592,7 +592,7 @@ async function main() {
     });
 
     // ── MODULE 8: CROSS-ECOSYSTEM & INTEGRITY EDGE CASES (PHASE 10) ──────────
-    await check('Integrity', 'Cross-ecosystem endpoint isolation (DewSkill /schedules 403, Center /meet-classes locked)', async () => {
+    await check('Integrity', 'Cross-ecosystem endpoint isolation (GiaSuTinHoc24h /schedules 403, Center /meet-classes locked)', async () => {
       const dewSched = await api(`/schedules/student/${s4.id}`, { token: tokens.STUDENT_04 });
       assert.equal(dewSched.status, 403);
       const ctrMeet = await api('/meet-classes/mine', { token: tokens.STUDENT_01 });
@@ -602,7 +602,7 @@ async function main() {
       const dewMeet = await api('/meet-classes/mine', { token: tokens.STUDENT_04 });
       assert.equal(dewMeet.status, 200);
       assert.equal((dewMeet.json.data || []).length, 1);
-      return 'DewSkill /schedules=403; Center /meet-classes meetAccess=false & data=[]; DewSkill /meet-classes=1';
+      return 'GiaSuTinHoc24h /schedules=403; Center /meet-classes meetAccess=false & data=[]; GiaSuTinHoc24h /meet-classes=1';
     });
 
     await check('Integrity', 'Specialization check + Teacher reassignment preserves historical completed schedules + Lock check', async () => {

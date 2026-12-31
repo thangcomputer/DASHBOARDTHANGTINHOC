@@ -5,7 +5,7 @@ export type CallHistoryEntry = {
   conversationId: string;
   direction: 'incoming' | 'outgoing';
   participantId: string;
-  participantRole: 'student' | 'teacher';
+  participantRole: 'student' | 'teacher' | 'staff';
   participantName: string;
   status: 'ringing' | 'active' | 'missed' | 'rejected' | 'completed' | 'busy' | 'cancelled' | 'failed';
   startedAt: string;
@@ -40,7 +40,7 @@ export function isRedCallEvent(call?: CallLike | null): boolean {
 
 export function formatCallStatusText(call: Pick<CallHistoryEntry, 'status' | 'direction'>): string {
   if (call.status === 'missed') return call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Không có người trả lời';
-  if (call.status === 'rejected') return call.direction === 'incoming' ? 'Bạn đã từ chối cuộc gọi' : 'Cuộc gọi bị từ chối';
+  if (call.status === 'rejected') return call.direction === 'incoming' ? 'Bạn đã từ chối cuộc gọi' : 'Người nhận đã từ chối cuộc gọi';
   if (call.status === 'busy') return 'Máy bận';
   if (call.status === 'cancelled') return call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Đã hủy cuộc gọi';
   if (call.status === 'completed') return 'Cuộc gọi đã kết thúc';

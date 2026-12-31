@@ -1,6 +1,6 @@
 import { apiFetch, keepalivePost } from './api';
 import { LEARNING_GOAL_CHANGED_EVENT } from '../utils/learningGoal';
-import { setDewSkillMascotState } from '../utils/dewMascotAccessory';
+import { setGiaSuTinHoc24hMascotState } from '../utils/dewMascotAccessory';
 import { emitAiQuotaUpdated } from '../components/ui/AiUsageIndicator';
 
 export const DAILY_PRACTICE_STATS_EVENT = 'cms:daily-practice-stats';
@@ -80,7 +80,7 @@ async function parse(res, emitStats = false, extraStatsMeta = null) {
           ? statsPatch.equippedMascotId
           : (typeof statsPatch.equippedMascotAccessory === 'string' ? statsPatch.equippedMascotAccessory : null)));
     if (ownedList !== null || equipped !== null) {
-      setDewSkillMascotState({
+      setGiaSuTinHoc24hMascotState({
         ...(ownedList !== null ? { ownedMascotIds: ownedList } : {}),
         ...(equipped !== null ? { equippedMascotId: equipped } : {}),
       });
@@ -199,6 +199,7 @@ const dailyPracticeApi = {
     updateQuestion: async (id, body) => parse(await apiFetch(`/daily-practice/questions/${id}`, json('PUT', body))),
     deleteQuestion: async (id) => parse(await apiFetch(`/daily-practice/questions/${id}`, { method: 'DELETE' })),
     aiGenerate: async (body) => parse(await apiFetch('/daily-practice/questions/ai-generate', json('POST', body))),
+    curriculumOutlineFromDocument: async (body) => parse(await apiFetch('/daily-practice/curriculum/outline-from-document', json('POST', body))),
     testGradeExercise: async (body) => parse(await apiFetch('/daily-practice/exercises/test-grade', json('POST', body))),
     units: async (topicId) => parse(await apiFetch(`/daily-practice/topics/${topicId}/units`)),
     createUnit: async (topicId, body) => parse(await apiFetch(`/daily-practice/topics/${topicId}/units`, json('POST', body))),

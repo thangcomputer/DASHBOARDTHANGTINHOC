@@ -10,16 +10,16 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 test('account theme is selected correctly and water-drop button effects are flattened for both themes', () => {
   const layout = read('client/src/components/DashboardLayout.jsx');
-  assert.match(layout, /document\.body\.setAttribute\('data-theme',\s*isFreePortalStudent\s*\?\s*'dewskill'\s*:\s*'center'\)/);
-  assert.match(layout, /data-theme=\{isFreePortalStudent\s*\?\s*'dewskill'\s*:\s*'center'\}/);
+  assert.match(layout, /document\.body\.setAttribute\('data-theme',\s*isFreePortalStudent\s*\?\s*'giasutinhoc24h'\s*:\s*'center'\)/);
+  assert.match(layout, /data-theme=\{isFreePortalStudent\s*\?\s*'giasutinhoc24h'\s*:\s*'center'\}/);
 
   const styles = read('client/src/styles/darkMode.css');
-  assert.match(styles, /:is\(\[data-theme="center"\],\s*\[data-theme="dewskill"\]\)/);
+  assert.match(styles, /:is\(\[data-theme="center"\],\s*\[data-theme="giasutinhoc24h"\]\)/);
   assert.match(styles, /\.dew-btn-droplet-primary/);
   assert.match(styles, /box-shadow:\s*none\s*!important/);
   assert.match(styles, /content:\s*none\s*!important/);
 
-  const mobileButton = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
+  const mobileButton = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewButton.tsx');
   assert.match(mobileButton, /flat = true/);
   assert.match(mobileButton, /boxShadow:\s*flat\s*\?\s*'none'/);
 

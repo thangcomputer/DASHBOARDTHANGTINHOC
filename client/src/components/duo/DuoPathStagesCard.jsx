@@ -14,7 +14,7 @@ export function DuoPathStagesCard({ pathTopic, loading = false, onPathRefresh })
   if (loading) {
     return (
       <section className="duo-card flex flex-col gap-2.5 p-3.5" aria-busy="true">
-        <p className="text-sm font-black text-slate-900">Các chặng</p>
+        <p className="text-sm font-black text-slate-900">Các chủ đề</p>
         <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
         <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
       </section>
@@ -24,8 +24,8 @@ export function DuoPathStagesCard({ pathTopic, loading = false, onPathRefresh })
   if (!units.length) {
     return (
       <section className="duo-card flex flex-col gap-2.5 p-3.5">
-        <p className="text-sm font-black text-slate-900">Lộ trình chặng</p>
-        <p className="text-xs text-slate-500">Chưa có chặng học - vào Luyện tập để tải lộ trình.</p>
+        <p className="text-sm font-black text-slate-900">Lộ trình chủ đề</p>
+        <p className="text-xs text-slate-500">Chưa có chủ đề học - vào Luyện tập để tải lộ trình.</p>
         <DuoButton
           variant="primary"
           size="sm"
@@ -50,7 +50,7 @@ export function DuoPathStagesCard({ pathTopic, loading = false, onPathRefresh })
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
           <Route size={16} className="text-emerald-600" aria-hidden="true" />
-          Các chặng
+          Các chủ đề
           {pathTopic?.topic?.name ? (
             <span className="truncate text-xs font-semibold text-slate-500">· {pathTopic.topic.name}</span>
           ) : null}

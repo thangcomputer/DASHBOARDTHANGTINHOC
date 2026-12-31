@@ -15,8 +15,8 @@ Không có mục P0 đã chứng minh (mất tiền, lộ dữ liệu đã khai 
 ## Làm khi duyệt giao diện
 
 4. Dock không che nút Soạn (SYS-RSP-001).
-5. Một accent cho trung tâm, giữ theme DewSkill (SYS-DS-001).
-6. Tách cỡ xl/lg DewSkill (SYS-DS-002).
+5. Một accent cho trung tâm, giữ theme GiaSuTinHoc24h (SYS-DS-001).
+6. Tách cỡ xl/lg GiaSuTinHoc24h (SYS-DS-002).
 
 ## Không làm nếu chưa đổi quyết định sản phẩm
 
@@ -24,12 +24,12 @@ Không có mục P0 đã chứng minh (mất tiền, lộ dữ liệu đã khai 
 - Gộp ba kho nội dung khóa.
 - Đổi công thức XP, SePay, hai thiết bị.
 - Xóa cây `modules/`.
-- Gộp màu DewSkill vào màu trung tâm.
+- Gộp màu GiaSuTinHoc24h vào màu trung tâm.
 
 ## Lộ trình chất lượng
 
 1. Bản sao staging, cùng mã, database không phải bản đang dạy.
-2. Ba tài khoản test: học viên trung tâm, học viên DewSkill, giảng viên được gán đúng một phía. Đối chiếu danh bạ, lịch, học phí, lương buổi.
+2. Ba tài khoản test: học viên trung tâm, học viên GiaSuTinHoc24h, giảng viên được gán đúng một phía. Đối chiếu danh bạ, lịch, học phí, lương buổi.
 3. Chạy test đối soát tài chính đã có trong repo và lưu log vào `TEST_RESULTS`.
 4. Sau khi số khớp, mới chuẩn hóa token và component.
 5. Rồi mới tính đến siết publish hoặc gộp nội dung khóa.

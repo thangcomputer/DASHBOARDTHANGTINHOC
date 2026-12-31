@@ -591,9 +591,10 @@ function toStudentResult(session, questions) {
   const correctCount = session.correctCount != null
     ? Number(session.correctCount)
     : review.filter((row) => row.isCorrect).length;
-  const answeredCount = session.answeredCount != null
-    ? Number(session.answeredCount)
-    : review.filter((row) => row.answered).length;
+  // Đếm lại từ bài làm: số đã lưu ở các lượt cũ thiếu câu dạng bảng Đúng/Sai.
+  const answeredCount = review.length
+    ? review.filter((row) => row.answered).length
+    : Number(session.answeredCount) || 0;
   const unansweredCount = Math.max(0, totalQuestions - answeredCount);
   const incorrectCount = Math.max(0, answeredCount - correctCount);
   return {
@@ -1337,7 +1338,7 @@ async function scoreAndClose(session, questions, now = new Date()) {
   let answered = 0;
   for (const q of questions) {
     const value = answersByQ.get(String(q._id || q.id));
-    if (isStudentAnswered(q.type, value)) answered += 1;
+    if (isStudentAnswered(q.type, value, q)) answered += 1;
     if (gradeQuestion(q, value)) correct += 1;
   }
   const total = snapshot.length;
@@ -1493,7 +1494,7 @@ async function ensureQuestionSnapshot(session) {
     let answered = 0;
     for (const q of snapshot) {
       const value = answersByQ.get(String(q.id));
-      if (isStudentAnswered(q.type, value)) answered += 1;
+      if (isStudentAnswered(q.type, value, q)) answered += 1;
       if (gradeQuestion(q, value)) correct += 1;
     }
     if (session.correctCount == null) session.correctCount = correct;

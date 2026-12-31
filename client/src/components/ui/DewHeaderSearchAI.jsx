@@ -9,7 +9,7 @@ function detectMacPlatform() {
 }
 
 /**
- * Cụm Tìm kiếm + AI dùng chung trên Header Web App (áp dụng cho cả Trung tâm & DewSkill):
+ * Cụm Tìm kiếm + AI dùng chung trên Header Web App (áp dụng cho cả Trung tâm & GiaSuTinHoc24h):
  * - Mobile (< 1024px): Mẫu 2 - Viên thuốc gọn 1 khối ([🔍 | AI])
  * - Desktop (>= 1024px): Mẫu 3 - Thanh Tìm kiếm AI ([🔍 Tìm bài học, khóa học hoặc hỏi AI... | Hỏi AI | Ctrl K])
  */
@@ -55,15 +55,15 @@ export default function DewHeaderSearchAI({
   return (
     <div className={`inline-flex min-w-0 max-w-full items-center shrink ${className}`.trim()}>
       {/* ── MOBILE (< 1024px) - MẪU 2: VIÊN THUỐC GỌN 1 KHỐI ── */}
-      <div className="lg:hidden inline-flex items-center h-9 p-1 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs">
+      <div className="lg:hidden inline-flex items-center h-11 p-1 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs">
         <button
           type="button"
           onClick={handleOpenSearch}
           aria-label={tr('Tìm kiếm')}
           title={`${tr('Tìm kiếm')} (${shortcutLabel})`}
-          className="w-8 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
         >
-          <Search size={17} strokeWidth={2.2} aria-hidden="true" />
+          <Search size={20} strokeWidth={2.2} aria-hidden="true" />
         </button>
 
         <span className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" aria-hidden="true" />
@@ -73,7 +73,7 @@ export default function DewHeaderSearchAI({
           onClick={handleOpenAI}
           aria-label={tr('Mở Trợ lý AI GiaSuTinHoc24h')}
           title={tr('Mở Trợ lý AI')}
-          className="h-7 px-3 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
+          className="h-9 px-3.5 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white text-sm font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
         >
           AI
         </button>

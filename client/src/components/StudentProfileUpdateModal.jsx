@@ -79,7 +79,7 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
           <h3 className="font-black flex items-center gap-2 text-red-800">
             <User size={18} /> Cập nhật Hồ sơ Cá nhân
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-red-600 bg-white rounded-full p-1.5 shadow-sm transition">
+          <button aria-label="Đóng" onClick={onClose} className="text-gray-400 hover:text-red-600 bg-white rounded-full p-1.5 shadow-sm transition">
             <X size={16} />
           </button>
         </div>

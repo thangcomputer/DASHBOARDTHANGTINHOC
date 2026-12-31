@@ -4,7 +4,7 @@
 /**
  * scripts/evaluate-ai-scope-upgrade.cjs
  *
- * Benchmark danh gia nghiep vu DewSkill AI Scope Upgrade (>= 100 cau hoi doc lap)
+ * Benchmark danh gia nghiep vu GiaSuTinHoc24h AI Scope Upgrade (>= 100 cau hoi doc lap)
  * - Offline BEFORE vs AFTER (doi chieu truc tiep voi baseline git HEAD truoc khi sua):
  *     * Ty le tu choi nham (False Rejection Rate)
  *     * Ty le lot ngoai pham vi / tan cong bao mat (False Acceptance Rate)

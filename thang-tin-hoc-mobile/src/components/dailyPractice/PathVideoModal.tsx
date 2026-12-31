@@ -8,6 +8,7 @@ import { Bot, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Clapperboard, 
 import { VideoPlayerFrame, type VideoPlayerApi, type VideoPlayerProgress } from '../../screens/VideoPlayerFrame';
 import { PathLessonAiAssistantPanel, VideoTimelineNotesPanel } from './PathVideoPanels';
 import { VideoCheckpointQuizCard } from './VideoCheckpointQuizCard';
+import { QuizCorrectBurstOverlay } from './QuizCorrectBurstOverlay';
 import { resolveMobilePublicUrl } from '../../services/apiClient';
 import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../../utils/videoSource';
 import {
@@ -121,6 +122,14 @@ export function PathVideoModal({
   const [walletXp, setWalletXp] = useState<number | null>(typeof xpTotal === 'number' ? xpTotal : null);
   const [missed, setMissed] = useState(false);
   const [cheer, setCheer] = useState(false);
+  const [cheerBurstKey, setCheerBurstKey] = useState(0);
+  const prevCheerRef = useRef(false);
+  useEffect(() => {
+    if (cheer && !prevCheerRef.current) {
+      setCheerBurstKey(Date.now());
+    }
+    prevCheerRef.current = cheer;
+  }, [cheer]);
   const [grading, setGrading] = useState(false);
   const [markingWatched, setMarkingWatched] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -208,7 +217,7 @@ export function PathVideoModal({
       .catch((err: unknown) => {
         if (!active) return;
         if (!silent || !dataRef.current) {
-          setError(err instanceof Error ? err.message : 'Không tải được video của chặng');
+          setError(err instanceof Error ? err.message : 'Không tải được video của chủ đề');
         }
       });
     return () => { active = false; };
@@ -374,9 +383,9 @@ export function PathVideoModal({
         unitId: String(unit.id),
         unitTitle: unit.title || '',
         lessonId: String(current.id),
-        lessonTitle: current.title || unit.title || 'Video chặng GiaSuTinHoc24h',
+        lessonTitle: current.title || unit.title || 'Video chủ đề GiaSuTinHoc24h',
         sectionId: 'video',
-        sectionLabel: `Chặng ${unit.index || 1} · Video bài học`,
+        sectionLabel: `Chủ đề ${unit.index || 1} · Video bài học`,
         atSec: Math.floor(getVideoCurrentTime()),
         progressPct: null,
         href: '/student/daily-practice?watch=stage',
@@ -565,11 +574,12 @@ export function PathVideoModal({
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        quality: 0.72,
+        quality: 0.55,
         base64: true,
       });
       if (result.canceled || !result.assets?.[0]?.base64) return;
-      const mime = result.assets[0].mimeType || 'image/jpeg';
+      const rawMime = result.assets[0].mimeType || 'image/jpeg';
+      const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
       await submitCheck(`data:${mime};base64,${result.assets[0].base64}`);
     } catch (err: unknown) {
       setCheckError(err instanceof Error ? err.message : 'Không tải được ảnh');
@@ -777,7 +787,7 @@ export function PathVideoModal({
         ) : !current ? (
           <View style={styles.startOverlay}>
             <Lock size={22} color="rgba(255,255,255,0.75)" />
-            <Text style={styles.startLabel}>{lesson?.locked ? lesson.message : 'Chặng này chưa có video.'}</Text>
+            <Text style={styles.startLabel}>{lesson?.locked ? lesson.message : 'Chủ đề này chưa có video.'}</Text>
           </View>
         ) : playable ? (
           <VideoPlayerFrame
@@ -799,6 +809,17 @@ export function PathVideoModal({
               setFullscreen(next);
             }}
             playerApiRef={playerApiRef}
+            checkpointGateModal={({ isFullscreen }) => (
+              cheer ? (
+                <QuizCorrectBurstOverlay
+                  visible
+                  burstKey={cheerBurstKey}
+                  title={!frameless && !effectiveReview ? `Chính xác! +${VIDEO_CHECK_ANSWER_XP} XP` : 'Chính xác!'}
+                  subtitle="Đang tiếp tục video…"
+                  compact={!isFullscreen}
+                />
+              ) : null
+            )}
             onProgress={(progress: VideoPlayerProgress) => {
               noteStudyMediaProgress(progress.playing);
               onMediaTick(progress.currentTime);
@@ -907,7 +928,7 @@ export function PathVideoModal({
                       ? `Bài giảng · ${lesson?.title || ''}`
                       : (video as DpPathVideo).stepLabel
                         ? `${(video as DpPathVideo).stepLabel} · Video cấp`
-                        : 'Video chặng'}
+                        : 'Video chủ đề'}
                   </Text>
                 </View>
                 {done ? <CheckCircle2 size={16} color="#16A34A" /> : null}
@@ -954,9 +975,9 @@ export function PathVideoModal({
                   <Text numberOfLines={1} style={styles.accordionTitle}>{label}</Text>
                 </View>
                 {open ? (
-                  <ChevronUp size={15} color="#94A3B8" />
+                  <ChevronUp size={16} color="#94A3B8" />
                 ) : (
-                  <ChevronDown size={15} color="#94A3B8" />
+                  <ChevronDown size={16} color="#94A3B8" />
                 )}
               </Pressable>
             ))}
@@ -1017,7 +1038,7 @@ export function PathVideoModal({
       <View style={[styles.card, styles.embeddedCard]}>
         <View style={[styles.header, styles.headerCompact]}>
           <View style={styles.headerTitleWrap}>
-            <Clapperboard size={15} color="#16A34A" />
+            <Clapperboard size={16} color="#16A34A" />
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.embeddedEyebrow}>VIDEO HƯỚNG DẪN TƯƠNG TÁC</Text>
               <Text numberOfLines={1} style={[styles.headerVideoTitle, styles.headerVideoTitleCompact]}>
@@ -1069,7 +1090,7 @@ export function PathVideoModal({
           <View style={[styles.header, isCompact && styles.headerCompact]}>
             <View style={styles.headerTitleWrap}>
               <Clapperboard size={isCompact ? 14 : 16} color="#16A34A" />
-              <Text numberOfLines={isCompact ? 1 : 2} style={[styles.headerVideoTitle, isCompact && styles.headerVideoTitleCompact]}>{current?.title || 'Video của chặng'}</Text>
+              <Text numberOfLines={isCompact ? 1 : 2} style={[styles.headerVideoTitle, isCompact && styles.headerVideoTitleCompact]}>{current?.title || 'Video của chủ đề'}</Text>
             </View>
             <DuoButton variant="danger" size="sm" text="Đóng" onPress={onClose} accessibilityLabel="Đóng video" />
           </View>

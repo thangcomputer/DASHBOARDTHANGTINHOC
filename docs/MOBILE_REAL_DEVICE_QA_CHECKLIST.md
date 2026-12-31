@@ -1,4 +1,4 @@
-# Checklist Kiểm Thử Thiết Bị Thật Mobile (Android & iPhone) — AI DewSkill Pilot
+# Checklist Kiểm Thử Thiết Bị Thật Mobile (Android & iPhone) — AI GiaSuTinHoc24h Pilot
 
 > **Lưu ý quan trọng:** Việc kiểm tra TypeScript (`tsc --noEmit`) và đóng gói Metro/Hermes bundle (`npx expo export`) mới xác minh ở tầng mã nguồn & đóng gói. **BẮT BUỘC** thực hiện checklist dưới đây trực tiếp trên **tối thiểu 1 máy Android thật** và **1 máy iPhone (iOS) thật** trước khi mời học viên Mobile vào đợt Pilot.
 
@@ -27,7 +27,7 @@
 | Mã | Hạng mục kiểm thử | Tài khoản sử dụng | Android (Máy thật) | iPhone / iOS (Máy thật) | Vị trí ghi lỗi & Ảnh chụp màn hình |
 |---|---|---| :---: | :---: |---|
 | **M01** | Đăng nhập tài khoản Canary & kiểm tra đối chứng | `0900000104` / `0900000105` / `0900000106` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M01_...png` |
-| **M02** | Mở popup AI DewSkill từ nút AI trên đầu màn hình | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M02_...png` |
+| **M02** | Mở popup AI GiaSuTinHoc24h từ nút AI trên đầu màn hình | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M02_...png` |
 | **M03** | Gửi câu hỏi & nhận phản hồi RAG đúng giáo trình MOS 2016/2019/365 | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M03_...png` |
 | **M04** | Hiển thị bảng Markdown & công thức Excel | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M04_...png` |
 | **M05** | Cuộn ngang bảng dài & cuộn dọc hội thoại | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M05_...png` |
@@ -35,7 +35,7 @@
 | **M07** | Nút phản hồi `Hữu ích` & chống gửi trùng | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M07_...png` |
 | **M08** | Nút phản hồi `Chưa chính xác`, nhập lý do & xác nhận `pending_admin_review` | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M08_...png` |
 | **M09** | Mất mạng / Chế độ máy bay & nút `Thử lại` | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M09_...png` |
-| **M10** | Đóng popup AI DewSkill bằng nút `X`, chạm nền tối & nút Back | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M10_...png` |
+| **M10** | Đóng popup AI GiaSuTinHoc24h bằng nút `X`, chạm nền tối & nút Back | `0900000104` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M10_...png` |
 | **M11** | Kiểm tra bố cục màn hình nhỏ (`360px–375px`), tăng cỡ chữ & phân quyền GV/Đối chứng/Khóa | `0900000102` / `0900000105` / `0900000106` | `[ ] Đạt` / `[ ] Không đạt` | `[ ] Đạt` / `[ ] Không đạt` | `Lỗi: ______` / `Ảnh: M11_...png` |
 
 ---
@@ -54,13 +54,13 @@
 - **Kết quả:** Android: `[ ] Đạt` `[ ] Không đạt` | iPhone / iOS: `[ ] Đạt` `[ ] Không đạt`
 - **Vị trí ghi lỗi & Ảnh chụp màn hình:** `Mô tả lỗi: ___________________ | File ảnh: ___________________`
 
-### M02 – Mở popup/sheet AI DewSkill mà không phá vỡ bố cục LMS
+### M02 – Mở popup/sheet AI GiaSuTinHoc24h mà không phá vỡ bố cục LMS
 - **Mục tiêu kiểm thử:** Xác minh nút **AI** trên thanh tiêu đề mở đúng giao diện tìm kiếm AI hợp nhất, giữ nguyên danh sách đi tới nhanh và gợi ý câu hỏi.
 - **Tài khoản Staging cần sử dụng:** `0900000104` (Học viên Canary).
 - **Các bước thao tác:**
   1. Tại màn hình chính học viên, chạm nút **AI** ở thanh tiêu đề trên cùng.
   2. Quan sát hiệu ứng mở popup/sheet, thanh tìm nhanh, các chip gợi ý câu hỏi và ô nhập câu hỏi phía dưới.
-- **Kết quả mong đợi:** Popup `DewSkill AI` mở mượt trong `< 300ms`, không giật màn hình, không che mất nút đóng `X`, giữ nguyên cấu trúc giao diện hiện tại.
+- **Kết quả mong đợi:** Popup `GiaSuTinHoc24h AI` mở mượt trong `< 300ms`, không giật màn hình, không che mất nút đóng `X`, giữ nguyên cấu trúc giao diện hiện tại.
 - **Kết quả:** Android: `[ ] Đạt` `[ ] Không đạt` | iPhone / iOS: `[ ] Đạt` `[ ] Không đạt`
 - **Vị trí ghi lỗi & Ảnh chụp màn hình:** `Mô tả lỗi: ___________________ | File ảnh: ___________________`
 
@@ -69,7 +69,7 @@
 - **Tài khoản Staging cần sử dụng:** `0900000104` (Học viên Canary).
 - **Các bước thao tác:**
   1. Gửi câu hỏi 1: *"Trong MOS Excel 2016 (77-727) có dùng được XLOOKUP không? Thay bằng hàm nào?"*.
-  2. Quan sát trạng thái *"DewSkill AI đang suy nghĩ..."* cho đến khi nhận câu trả lời.
+  2. Quan sát trạng thái *"GiaSuTinHoc24h AI đang suy nghĩ..."* cho đến khi nhận câu trả lời.
   3. Gửi câu hỏi 2: *"Cách tạo Mục lục tự động Table of Contents trong Word và chèn Slide Master trong PowerPoint"*.
   4. Gửi câu hỏi ngoài phạm vi: *"Tư vấn tình yêu giúp mình"* hoặc *"Cách nấu phở bò"*.
 - **Kết quả mong đợi:** Câu 1 trả lời **KHÔNG có `XLOOKUP` trong Excel 2016**, gợi ý `VLOOKUP` / `INDEX+MATCH` và trích nguồn giáo trình Excel 2016; Câu 2 hướng dẫn chuẩn theo giáo trình Word/PowerPoint; Câu ngoài phạm vi bị từ chối lịch sự ngay lập tức.
@@ -138,7 +138,7 @@
 - **Kết quả:** Android: `[ ] Đạt` `[ ] Không đạt` | iPhone / iOS: `[ ] Đạt` `[ ] Không đạt`
 - **Vị trí ghi lỗi & Ảnh chụp màn hình:** `Mô tả lỗi: ___________________ | File ảnh: ___________________`
 
-### M10 – Đóng popup AI DewSkill & khôi phục tương tác màn hình chính
+### M10 – Đóng popup AI GiaSuTinHoc24h & khôi phục tương tác màn hình chính
 - **Mục tiêu kiểm thử:** Xác minh người dùng thoát popup bằng mọi cách (nút `X`, chạm nền tối backdrop, nút/vuốt Back vật lý trên Android) không bị kẹt màn hình.
 - **Tài khoản Staging cần sử dụng:** `0900000104` (Học viên Canary).
 - **Các bước thao tác:**

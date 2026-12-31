@@ -738,7 +738,7 @@ async function main() {
     fs.writeFileSync(OUT_JSON, JSON.stringify(report, null, 2), 'utf8');
 
     const md = [
-      '# Báo Cáo Điều Kiện Triển Khai Pilot AI DewSkill (Giai Đoạn 7)',
+      '# Báo Cáo Điều Kiện Triển Khai Pilot AI GiaSuTinHoc24h (Giai Đoạn 7)',
       '',
       `- **Thời điểm thực thi:** ${report.completedAt}`,
       `- **MongoDB vận hành (\`127.0.0.1:27017\`):** \`${prodDbName}\` v\`${prodBefore.mongoVersion}\`, \`auth=${prodBefore.authSecurityMode}\`, không sửa cấu hình, **0 thay đổi dữ liệu** (\`totalDocs: ${prodBefore.totalDocs} -> ${prodAfter.totalDocs}\`, \`untouchedZeroWrites=${zeroOperationalDbWrites}\`)`,

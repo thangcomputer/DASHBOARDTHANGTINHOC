@@ -10,6 +10,7 @@ const { policyShadowQuizAdminRead } = require('../middleware/policyShadowQuizAdm
 const { policyShadowQuiz } = require('../middleware/policyShadowQuiz');
 const { quizzesCutoverGate } = require('../middleware/quizzesCutoverGate');
 const { scheduleQuizAssignedNotify } = require('../services/quizAssignedNotifier');
+const { studentMatchesTeacher } = require('../services/enrollmentService');
 const learningGoalService = require('../services/learningGoalService');
 const {
   studentAssignedToQuiz,
@@ -30,6 +31,12 @@ function quizzesAdminGuard() {
   return [policyShadowQuizAdminRead(), quizzesCutoverGate('admin_read')];
 }
 
+/** Chỉ giảng viên và Admin được soạn đề; học viên, Hỗ trợ và nhân viên chi nhánh không có chức năng này. */
+function quizAuthorOnly(req, res, next) {
+  if (['teacher', 'admin'].includes(String(req.user?.role || '').toLowerCase())) return next();
+  return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo bài trắc nghiệm' });
+}
+
 // ── GET /api/quizzes/teacher: Lấy danh sách trắc nghiệm do giảng viên tạo ─────
 router.get('/teacher', [authMiddleware, ...quizzesGuard('teacher_list')], async (req, res) => {
   try {
@@ -45,7 +52,7 @@ router.get('/teacher', [authMiddleware, ...quizzesGuard('teacher_list')], async 
 });
 
 // ── POST /api/quizzes/create: Giảng viên tạo bài trắc nghiệm mới ──────────────
-router.post('/create', [authMiddleware, ...quizzesGuard('create')], async (req, res) => {
+router.post('/create', [authMiddleware, quizAuthorOnly, ...quizzesGuard('create')], async (req, res) => {
   try {
     const teacherId = req.user.id || req.user._id;
     const teacherName = req.user.name || 'Giảng viên';
@@ -53,6 +60,17 @@ router.post('/create', [authMiddleware, ...quizzesGuard('create')], async (req, 
 
     if (!title || !questions || !Array.isArray(questions) || questions.length === 0) {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập tên bài thi và ít nhất 1 câu hỏi' });
+    }
+
+    const targetIds = [...new Set((Array.isArray(targetStudentIds) ? targetStudentIds : []).map(String))];
+    if (req.user.role === 'teacher' && targetIds.length) {
+      if (targetIds.some((id) => !/^[a-f\d]{24}$/i.test(id))) {
+        return res.status(400).json({ success: false, message: 'Danh sách học viên không hợp lệ' });
+      }
+      const targets = await Student.find({ _id: { $in: targetIds } }).select('teacherId enrollments').lean();
+      if (targets.length !== targetIds.length || targets.some((student) => !studentMatchesTeacher(student, teacherId))) {
+        return res.status(403).json({ success: false, message: 'Bạn chỉ được giao bài cho học viên được phân công' });
+      }
     }
 
     const quiz = await LessonQuiz.create({
@@ -90,7 +108,7 @@ router.post('/create', [authMiddleware, ...quizzesGuard('create')], async (req, 
 });
 
 // ── POST /api/quizzes/generate-ai: Gemini sinh câu hỏi, GV duyệt trước khi tạo ─
-router.post('/generate-ai', [authMiddleware, ...quizzesGuard('generate_ai')], async (req, res) => {
+router.post('/generate-ai', [authMiddleware, quizAuthorOnly, ...quizzesGuard('generate_ai')], async (req, res) => {
   try {
     const { topic, courseName, count, difficulty } = req.body || {};
     const data = await quizGenerator.generateForTeacher({
@@ -176,8 +194,9 @@ router.get('/student', [authMiddleware, ...quizzesGuard('student_list')], async 
         ...q,
         questionsCount: q.questions?.length || 0,
         mySubmission: mySub || null,
-        // Giấu đáp án đúng khi gửi danh sách
+        // Giấu đáp án đúng và bài làm của học viên khác khi gửi danh sách
         questions: undefined,
+        submissions: undefined,
       };
     });
 
@@ -238,7 +257,8 @@ router.get('/:id', [authMiddleware, ...quizzesGuard('get')], async (req, res) =>
         timeLimitMinutes: quiz.timeLimitMinutes,
         questions: safeQuestions,
         mySubmission: mySub || null,
-        detailedReview: mySub?.forfeit
+        // Chưa nộp thì học viên không được nhận đáp án
+        detailedReview: mySub?.forfeit || (isStudent && !mySub)
           ? []
           : buildQuizDetailedReview(quiz.questions, mySub?.answers),
       },

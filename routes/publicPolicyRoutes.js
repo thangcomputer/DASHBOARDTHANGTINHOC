@@ -60,7 +60,7 @@ function renderPolicyPage({ title, updatedAt = '20/12/2026', bodyHtml, scriptHtm
     .field { margin-bottom: 14px; }
     label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
     input, select, textarea { width: 100%; border: 1px solid #CBD5E1; border-radius: 10px; padding: 10px 12px; font: inherit; background: #F8FAFC; }
-    button { border: 0; border-radius: 10px; background: #DC2626; color: #FFFFFF; font: inherit; font-weight: 800; padding: 12px 18px; cursor: pointer; }
+    button { border: 0; border-radius: 10px; background: #C62828; color: #FFFFFF; font: inherit; font-weight: 800; padding: 12px 18px; cursor: pointer; }
     .status { margin-top: 14px; font-size: 14px; font-weight: 700; }
     .warn { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 12px 14px; border-radius: 12px; font-size: 14px; margin: 16px 0; }
   </style>
@@ -126,8 +126,8 @@ router.get('/terms-of-service', (req, res) => {
       </ul>
       <h2>2. Nội dung người dùng & quy tắc ứng xử</h2>
       <ul>
-        <li>Nghiêm cấm gửi nội dung quấy rối, lừa đảo, vi phạm pháp luật hoặc phản cảm trong tin nhắn và bảng tin.</li>
-        <li>Người dùng có thể báo cáo tin nhắn/bài đăng vi phạm hoặc chặn người dùng ngay trong ứng dụng; quản trị viên có quyền xử lý và khóa tài khoản vi phạm.</li>
+        <li>Chúng tôi áp dụng chính sách <strong>không khoan nhượng (zero-tolerance)</strong> đối với mọi hành vi quấy rối, lừa đảo, nội dung thù ghét, vi phạm pháp luật hoặc phản cảm trong tin nhắn và bảng tin.</li>
+        <li>Người dùng có thể báo cáo tin nhắn/bài đăng vi phạm hoặc chặn người dùng ngay trong ứng dụng; đội ngũ kiểm duyệt cam kết rà soát và <strong>xử lý trong vòng 24 giờ</strong>, bao gồm gỡ bỏ nội dung vi phạm và khóa tài khoản tái phạm.</li>
       </ul>
       <h2>3. Thanh toán và hoàn tiền</h2>
       <p>Các khóa học số, gói thuê bao hoặc dịch vụ đào tạo tuân thủ quy định thanh toán của Apple App Store, Google Play và quy chế học phí công khai của GiaSuTinHoc24h.</p>

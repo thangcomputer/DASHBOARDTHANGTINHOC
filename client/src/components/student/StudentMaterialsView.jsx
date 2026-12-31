@@ -3,10 +3,10 @@ import { PlayCircle, FileText, BookOpen, HelpCircle, Download, Lock, Search, Che
 import { htmlToPlainText } from '../../utils/htmlContent';
 import StudentQuizList from './StudentQuizList';
 import { buildMediaDownloadUrl } from '../../services/api';
-import { isDewSkillAccount } from '../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../utils/giaSuTinHoc24hTheme';
 
 export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignment }) => {
-  const isDewSkill = isDewSkillAccount();
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
   const [activeTab, setActiveTab] = useState(() => {
     return sessionStorage.getItem('pending_quiz_start') ? 'quizzes' : 'videos';
   });
@@ -59,7 +59,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
 
       <div className="flex flex-col md:flex-row gap-4 items-center">
         {/* Tab bar */}
-        <div className={isDewSkill ? 'dew-card rounded-2xl p-2 flex-1 w-full relative z-10' : 'cms-table-wrap rounded-[20px] p-2 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 flex-1 w-full relative z-10'}>
+        <div className={isGiaSuTinHoc24h ? 'dew-card rounded-2xl p-2 flex-1 w-full relative z-10' : 'cms-table-wrap rounded-[20px] p-2 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 flex-1 w-full relative z-10'}>
           <div className="flex gap-2 min-w-max w-full">
             {tabs.map(tab => {
               const Icon = tab.icon;
@@ -75,7 +75,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
                     }`}>
                   <Icon size={16} className={iconCls} />
                   {tab.label}
-                  <span className={`text-xs px-2 py-0.5 rounded-full tabular-nums ml-1 ${isDewSkill ? 'font-bold' : 'font-black'} ${badgeCls}`}>{
+                  <span className={`text-xs px-2 py-0.5 rounded-full tabular-nums ml-1 ${isGiaSuTinHoc24h ? 'font-bold' : 'font-black'} ${badgeCls}`}>{
                       tab.key === 'questions'
                         ? (studentQuestions?.length || 0)
                         : (trainingData?.[tab.key]?.length || 0)
@@ -96,7 +96,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={`Tìm ${tabs.find(t => t.key === activeTab)?.label.toLowerCase()}...`}
-            className={isDewSkill
+            className={isGiaSuTinHoc24h
               ? 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-200 rounded-2xl shadow-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 font-medium text-[13px] transition-all'
               : 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-100 rounded-[20px] shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100 font-medium text-[13px] transition-all'}
           />

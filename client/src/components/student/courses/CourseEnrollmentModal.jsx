@@ -16,7 +16,7 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
+import giaSuTinHoc24hClassApi, { giaSuTinHoc24hClassErrorMessage } from '../../../services/giaSuTinHoc24hClassApi';
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { aiSupportAPI, settingsAPI } from '../../../services/api';
 import { generateVietQRUrl } from '../../bankSelectUtils';
@@ -25,7 +25,7 @@ import { useData } from '../../../context/DataContext';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { useToast } from '../../../utils/useToast';
 import { ADMIN_ZALO_PHONE } from '../../../utils/adminZaloContact';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { dewSound } from '../../../utils/dewSound';
 import { triggerDewHaptic } from '../../../utils/dewHaptics';
 import { DewSplashParticles } from '../dailyPractice/DewFeedbackFx';
@@ -87,7 +87,7 @@ function CourseBadge3D({ course }) {
   );
 }
 
-/** Modal kích hoạt khóa học hoặc Gói Hỏi AI Không Giới Hạn (tự nhận theme DewSkill / Trung tâm). */
+/** Modal kích hoạt khóa học hoặc Gói Hỏi AI Không Giới Hạn (tự nhận theme GiaSuTinHoc24h / Trung tâm). */
 export default function CourseEnrollmentModal({
   open,
   course = null,
@@ -105,7 +105,7 @@ export default function CourseEnrollmentModal({
   const { markCourseEnrolled, setActiveCourseId } = useActiveCourse();
 
   const effectiveUser = user || currentUser || {};
-  const isDewSkill = isDewSkillAccount(effectiveUser);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(effectiveUser);
   const isAiPackageMode = Boolean(aiPackage);
   const aiPackageId = String(aiPackage?.id || '').trim().toLowerCase();
   const courseId = String(course?._id || course?.id || '').trim();
@@ -272,7 +272,7 @@ export default function CourseEnrollmentModal({
     try {
       const res = isAiPackageMode
         ? await aiSupportAPI.checkoutPackage(aiPackageId)
-        : await dewskillClassApi.checkoutClass(courseId);
+        : await giaSuTinHoc24hClassApi.checkoutClass(courseId);
       if (runId !== initRunIdRef.current || activatedHandledRef.current) return;
       const data = res?.data || res || {};
       if (!isAiPackageMode && data.owned) {
@@ -285,7 +285,7 @@ export default function CourseEnrollmentModal({
         setSessionError(
           isAiPackageMode
             ? (err?.message || 'Không tạo được mã chuyển khoản gói Hỏi AI')
-            : dewskillClassErrorMessage(err, 'Không tạo được mã chuyển khoản tự động'),
+            : giaSuTinHoc24hClassErrorMessage(err, 'Không tạo được mã chuyển khoản tự động'),
         );
       }
     } finally {
@@ -295,7 +295,14 @@ export default function CourseEnrollmentModal({
 
   useEffect(() => {
     if (!open || !targetKey) {
+      if (!open) {
+        activatedHandledRef.current = false;
+        setActivated(false);
+      }
       initRunIdRef.current += 1;
+      return undefined;
+    }
+    if (activatedHandledRef.current) {
       return undefined;
     }
     activatedHandledRef.current = false;
@@ -365,7 +372,7 @@ export default function CourseEnrollmentModal({
     try {
       const res = isAiPackageMode
         ? await aiSupportAPI.getPackageSession(sid)
-        : await dewskillClassApi.getPaymentSession(sid);
+        : await giaSuTinHoc24hClassApi.getPaymentSession(sid);
       if (activatedHandledRef.current) return true;
       const data = res?.data || res || {};
       setPaymentSession((prev) => (prev ? { ...prev, ...data } : data));
@@ -511,13 +518,13 @@ export default function CourseEnrollmentModal({
     try {
       const simRes = isAiPackageMode
         ? await aiSupportAPI.simulatePackagePaid(paymentSession.sessionId)
-        : await dewskillClassApi.simulateClassPaid(paymentSession.sessionId);
+        : await giaSuTinHoc24hClassApi.simulateClassPaid(paymentSession.sessionId);
       handleActivationSuccess(true, simRes?.data || simRes);
     } catch (err) {
       toast.error(
         isAiPackageMode
           ? (err?.message || 'Không giả lập được thanh toán')
-          : dewskillClassErrorMessage(err, 'Không giả lập được thanh toán'),
+          : giaSuTinHoc24hClassErrorMessage(err, 'Không giả lập được thanh toán'),
       );
     } finally {
       setSimulating(false);
@@ -538,10 +545,10 @@ export default function CourseEnrollmentModal({
     setCodeError('');
     setRedeeming(true);
     try {
-      const redeemRes = await dewskillClassApi.redeemClassCode(courseId, cleaned);
+      const redeemRes = await giaSuTinHoc24hClassApi.redeemClassCode(courseId, cleaned);
       handleActivationSuccess(true, redeemRes?.data || redeemRes);
     } catch (err) {
-      setCodeError(dewskillClassErrorMessage(err, 'Mã kích hoạt không hợp lệ hoặc đã được sử dụng.'));
+      setCodeError(giaSuTinHoc24hClassErrorMessage(err, 'Mã kích hoạt không hợp lệ hoặc đã được sử dụng.'));
     } finally {
       setRedeeming(false);
     }
@@ -566,7 +573,7 @@ export default function CourseEnrollmentModal({
 
   const modal = (
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="dew-backdrop-in fixed inset-0 z-[9700] bg-slate-900/45 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"
@@ -576,8 +583,8 @@ export default function CourseEnrollmentModal({
       }}
     >
       <div className="relative w-full max-w-[94vw] sm:max-w-lg md:max-w-2xl lg:max-w-[740px]">
-        {/* Giọt nước 3D trang trí chỉ hiển thị cho học viên DewSkill */}
-        {isDewSkill ? (
+        {/* Giọt nước 3D trang trí chỉ hiển thị cho học viên GiaSuTinHoc24h */}
+        {isGiaSuTinHoc24h ? (
           <>
             <span
               aria-hidden="true"
@@ -618,15 +625,15 @@ export default function CourseEnrollmentModal({
 
           {activated ? (
             /* 3. TRẠNG THÁI KÍCH HOẠT THÀNH CÔNG */
-            <div className={`relative flex flex-col items-center justify-center gap-3 overflow-y-auto p-5 text-center sm:p-7 ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7]/90 via-white to-[#F0FDF4]/85' : 'bg-gradient-to-b from-[#ECFDF5]/85 via-white to-[#E0F2FE]/70'}`}>
+            <div className={`relative flex flex-col items-center justify-center gap-3 overflow-y-auto p-5 text-center sm:p-7 ${isGiaSuTinHoc24h ? 'bg-gradient-to-b from-[#F7FEE7]/90 via-white to-[#F0FDF4]/85' : 'bg-gradient-to-b from-[#ECFDF5]/85 via-white to-[#E0F2FE]/70'}`}>
               <DewSplashParticles active variant="crown" className="left-1/2 top-12" />
-              {isDewSkill ? (
+              {isGiaSuTinHoc24h ? (
                 <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-[#DCFCE7] to-[#BBF7D0] shadow-[0_18px_36px_-10px_rgba(22,163,74,0.38),inset_0_3px_6px_rgba(255,255,255,0.85)]">
                   <img
-                    src="/mascot/thanh-toan-thanh-cong.gif"
+                    src="/mascot/thanh-toan-thanh-cong.webp"
                     alt="Mascot GiaSuTinHoc24h chúc mừng mở khóa thành công"
                     onError={(e) => {
-                      e.currentTarget.src = '/mascot/tot-nghiep-vui-ve.gif';
+                      e.currentTarget.src = '/mascot/tot-nghiep-vui-ve.webp';
                     }}
                     className="h-20 w-20 sm:h-24 sm:w-24 object-contain drop-shadow"
                   />
@@ -724,10 +731,10 @@ export default function CourseEnrollmentModal({
                 <div className="space-y-3">
                   {/* Hàng tiêu đề gọn: Mascot orb + Badge + Tên khóa học */}
                   <div className="flex items-center gap-3">
-                    {isDewSkill ? (
+                    {isGiaSuTinHoc24h ? (
                       <div className="dew-mascot-orb flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-1.5">
                         <img
-                          src="/mascot/nang-dong.gif"
+                          src="/mascot/nang-dong.webp"
                           alt="Mascot GiaSuTinHoc24h"
                           className="h-9 w-9 object-contain"
                         />

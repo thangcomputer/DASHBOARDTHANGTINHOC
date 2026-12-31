@@ -118,7 +118,7 @@ test('aiSupportService: học viên kích hoạt gói AI Không Giới Hạn kh�
   assert.equal(saved, true);
 });
 
-test('Frontend & Backend: cấu hình aiPackagesData, theme isolation DewSkill/Trung tâm và tích hợp CourseEnrollmentModal', async () => {
+test('Frontend & Backend: cấu hình aiPackagesData, theme isolation GiaSuTinHoc24h/Trung tâm và tích hợp CourseEnrollmentModal', async () => {
   const {
     AI_PACKAGES,
     AI_PACKAGE_CARDS,
@@ -143,11 +143,11 @@ test('Frontend & Backend: cấu hình aiPackagesData, theme isolation DewSkill/T
   const webhookCode = read('routes/webhookRoutes.js');
   const pkgSvcCode = read('services/aiPackageService.js');
 
-  // Cô lập theme: dùng helper getDewSkillThemeAttr thay vì gán cứng JSX attribute data-theme="dewskill"
+  // Cô lập theme: dùng helper getGiaSuTinHoc24hThemeAttr thay vì gán cứng JSX attribute data-theme="giasutinhoc24h"
   for (const code of [packagesViewCode, meterCode, outModalCode, enrollCode]) {
-    assert.ok(code.includes('getDewSkillThemeAttr'));
+    assert.ok(code.includes('getGiaSuTinHoc24hThemeAttr'));
     assert.ok(code.includes('data-theme={'));
-    assert.equal(code.includes('data-theme="dewskill"') && !code.includes('[data-theme="dewskill"]'), false);
+    assert.equal(code.includes('data-theme="giasutinhoc24h"') && !code.includes('[data-theme="giasutinhoc24h"]'), false);
   }
 
   assert.ok(packagesViewCode.includes('Áp dụng cho tất cả tài khoản GiaSuTinHoc24h'));
@@ -171,7 +171,7 @@ test('Frontend & Backend: cấu hình aiPackagesData, theme isolation DewSkill/T
   assert.ok(webhookCode.includes("'ai_package'"));
 });
 
-test('SidebarAIPlanCard & AppSidebar: hiển thị đúng 4 trạng thái gói AI và cô lập theme DewSkill/Trung tâm', async () => {
+test('SidebarAIPlanCard & AppSidebar: hiển thị đúng 4 trạng thái gói AI và cô lập theme GiaSuTinHoc24h/Trung tâm', async () => {
   const { deriveSidebarAiPlan } = await import('../../client/src/utils/sidebarAiPlan.js');
 
   const nowMs = new Date('2026-11-28T10:00:00.000Z').getTime();
@@ -239,9 +239,9 @@ test('SidebarAIPlanCard & AppSidebar: hiển thị đúng 4 trạng thái gói A
   const sidebarCode = read('client/src/components/AppSidebar.jsx');
   const dewCssCode = read('client/src/styles/dewdropStudentTheme.css');
 
-  assert.ok(cardCode.includes('getDewSkillThemeAttr'));
+  assert.ok(cardCode.includes('getGiaSuTinHoc24hThemeAttr'));
   assert.ok(cardCode.includes('data-theme={'));
-  assert.equal(cardCode.includes('data-theme="dewskill"') && !cardCode.includes('[data-theme="dewskill"]'), false);
+  assert.equal(cardCode.includes('data-theme="giasutinhoc24h"') && !cardCode.includes('[data-theme="giasutinhoc24h"]'), false);
 
   for (const text of [
     'Không giới hạn',
@@ -259,7 +259,7 @@ test('SidebarAIPlanCard & AppSidebar: hiển thị đúng 4 trạng thái gói A
   assert.ok(sidebarCode.includes('SidebarAIPlanCard'));
   assert.ok(sidebarCode.includes('useAIQuota'));
   assert.ok(sidebarCode.includes('deriveSidebarAiPlan'));
-  assert.ok(dewCssCode.includes('[data-theme="dewskill"].dew-sidebar-ai-card'));
+  assert.ok(dewCssCode.includes('[data-theme="giasutinhoc24h"].dew-sidebar-ai-card'));
 });
 
 test('Hồ sơ & Luyện tập: chuyển Gói học Meet/Ví XP sang Gói hỗ trợ AI và giữ nguyên XP Học tập', () => {
@@ -294,7 +294,7 @@ test('Hồ sơ & Luyện tập: chuyển Gói học Meet/Ví XP sang Gói hỗ t
   }
 });
 
-test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùng nút phẳng cô lập [data-theme="dewskill"]', () => {
+test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùng nút phẳng cô lập [data-theme="giasutinhoc24h"]', () => {
   const layoutCode = read('client/src/components/DashboardLayout.jsx');
   const pinCode = read('client/src/components/pinLock/PinLockSettingsModal.jsx');
   const profileCode = read('client/src/components/student/StudentProfileTab.jsx');
@@ -302,14 +302,14 @@ test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùn
 
   assert.ok(layoutCode.includes('dew-btn-primary'));
   for (const code of [pinCode, inboxCode]) {
-    assert.ok(code.includes('getDewSkillThemeAttr'));
+    assert.ok(code.includes('getGiaSuTinHoc24hThemeAttr'));
     assert.ok(code.includes('data-theme={'));
-    assert.equal(code.includes('data-theme="dewskill"'), false);
+    assert.equal(code.includes('data-theme="giasutinhoc24h"'), false);
     assert.ok(code.includes('dew-btn-primary'));
     assert.ok(code.includes('dew-btn-white'));
   }
-  assert.ok(profileCode.includes('getDewSkillThemeAttr'));
-  assert.ok(profileCode.includes('data-theme="dewskill"'));
+  assert.ok(profileCode.includes('getGiaSuTinHoc24hThemeAttr'));
+  assert.ok(profileCode.includes('data-theme="giasutinhoc24h"'));
   assert.ok(profileCode.includes('data-account-theme={themeAttr}'));
   assert.ok(profileCode.includes('dew-btn-primary'));
   assert.ok(profileCode.includes('dew-btn-white'));

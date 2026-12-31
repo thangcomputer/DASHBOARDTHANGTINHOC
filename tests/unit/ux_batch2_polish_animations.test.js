@@ -9,8 +9,8 @@ const ROOT = path.resolve(__dirname, '../..');
 const readClient = (relPath) =>
   fs.readFileSync(path.join(ROOT, 'client', 'src', relPath), 'utf8').replace(/\r\n/g, '\n');
 
-test('dewskill-dewdrop.css defines Batch 2 motion keyframes and disables them under prefers-reduced-motion', () => {
-  const css = readClient('styles/dewskill-dewdrop.css');
+test('giasutinhoc24h-dewdrop.css defines Batch 2 motion keyframes and disables them under prefers-reduced-motion', () => {
+  const css = readClient('styles/giasutinhoc24h-dewdrop.css');
   for (const keyframe of [
     '@keyframes dew-checkpoint-glow',
     '@keyframes dew-xp-fly-badge',

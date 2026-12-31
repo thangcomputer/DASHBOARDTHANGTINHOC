@@ -183,7 +183,7 @@ export const PinLockGate = React.memo(function PinLockGate({
               accessibilityRole="button"
               accessibilityLabel="Quên mã PIN, đăng xuất để đăng nhập lại"
             >
-              <LogOut size={15} color="#E2E8F0" />
+              <LogOut size={16} color="#E2E8F0" />
               <Text style={styles.signOutText}>Đăng xuất để đăng nhập lại</Text>
             </Pressable>
           </View>
@@ -196,11 +196,11 @@ export const PinLockGate = React.memo(function PinLockGate({
 const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: '#0B1220' },
   card: { width: '100%', maxWidth: 380, alignItems: 'center', gap: 10 },
-  icon: { width: 60, height: 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, boxShadow: '0px 8px 24px rgba(220, 38, 38, 0.32)' },
+  icon: { width: 60, height: 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, boxShadow: '0px 8px 24px rgba(198, 40, 40, 0.32)' },
   title: { marginTop: 6, color: '#FFFFFF', fontSize: 20, fontWeight: '800' },
   subtitle: { marginBottom: 8, color: '#CBD5E1', fontSize: 14, textAlign: 'center' },
   forgot: { width: '100%', alignItems: 'center', gap: 10, marginTop: 6, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
-  forgotText: { color: '#94A3B8', fontSize: 12, fontWeight: '500' },
+  forgotText: { color: '#64748B', fontSize: 12, fontWeight: '500' },
   signOut: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(255,255,255,0.05)' },
   signOutPressed: { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.3)' },
   signOutText: { color: '#E2E8F0', fontSize: 14, fontWeight: '600' },

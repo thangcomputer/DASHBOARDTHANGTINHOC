@@ -16,11 +16,47 @@ function isIncomingMissedCall(call, outgoing) {
   return !outgoing && MISSED_STATUS_LIST.includes(call?.status);
 }
 
+function reconcileStaleCallRecord(call, activeCallSessions, nowMs = Date.now()) {
+  if (!call || !['ringing', 'active'].includes(call.status)) {
+    return { call, staleUpdate: null };
+  }
+  if (!(activeCallSessions instanceof Map) || activeCallSessions.has(call.callId)) {
+    return { call, staleUpdate: null };
+  }
+  const startedMs = new Date(call.startedAt).getTime();
+  if (!Number.isFinite(startedMs) || (nowMs - startedMs) <= 5000) {
+    return { call, staleUpdate: null };
+  }
+  const reconciledStatus = call.status === 'ringing' ? 'missed' : 'completed';
+  const endedAt = new Date(nowMs);
+  const answeredMs = call.answeredAt ? new Date(call.answeredAt).getTime() : NaN;
+  const durationSeconds = reconciledStatus === 'completed' && Number.isFinite(answeredMs)
+    ? Math.max(0, Math.round((nowMs - answeredMs) / 1000))
+    : 0;
+  const reason = 'stale_reconciled';
+  return {
+    call: {
+      ...call,
+      status: reconciledStatus,
+      endedAt,
+      durationSeconds,
+      reason,
+    },
+    staleUpdate: {
+      callId: call.callId,
+      status: reconciledStatus,
+      endedAt,
+      durationSeconds,
+      reason,
+    },
+  };
+}
+
 router.get('/history', async (req, res) => {
   const userId = String(req.user?.id || req.user?._id || '');
   const role = getMessagingRole(req.user);
-  if (!userId || !['student', 'teacher'].includes(role)) {
-    return res.status(403).json({ success: false, message: 'Chỉ giảng viên và học viên có thể xem lịch sử cuộc gọi.' });
+  if (!userId || !['student', 'teacher', 'staff'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Chỉ giảng viên, học viên và chuyên viên hỗ trợ có thể xem lịch sử cuộc gọi.' });
   }
 
   const requestedLimit = Number.parseInt(String(req.query.limit || ''), 10);
@@ -43,9 +79,32 @@ router.get('/history', async (req, res) => {
       .limit(limit)
       .lean();
 
+    const activeCallSessions = req.app?.get?.('activeCallSessions');
+    const staleUpdates = [];
+    const reconciledCalls = calls.map((call) => {
+      const result = reconcileStaleCallRecord(call, activeCallSessions);
+      if (result.staleUpdate) staleUpdates.push(result.staleUpdate);
+      return result.call;
+    });
+    if (staleUpdates.length) {
+      await Promise.allSettled(
+        staleUpdates.map((item) => CallHistory.updateOne(
+          { callId: item.callId, status: { $in: ['ringing', 'active'] } },
+          {
+            $set: {
+              status: item.status,
+              endedAt: item.endedAt,
+              durationSeconds: item.durationSeconds,
+              reason: item.reason,
+            },
+          },
+        ).exec()),
+      );
+    }
+
     return res.json({
       success: true,
-      data: calls.map((call) => {
+      data: reconciledCalls.map((call) => {
         const outgoing = call.callerId === userId && call.callerRole === role;
         const missed = isIncomingMissedCall(call, outgoing);
         return {
@@ -73,8 +132,8 @@ router.get('/history', async (req, res) => {
 router.post('/seen', async (req, res) => {
   const userId = String(req.user?.id || req.user?._id || '');
   const role = getMessagingRole(req.user);
-  if (!userId || !['student', 'teacher'].includes(role)) {
-    return res.status(403).json({ success: false, message: 'Chỉ giảng viên và học viên có thể cập nhật trạng thái cuộc gọi.' });
+  if (!userId || !['student', 'teacher', 'staff'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Chỉ giảng viên, học viên và chuyên viên hỗ trợ có thể cập nhật trạng thái cuộc gọi.' });
   }
 
   const conversationId = String(req.body?.conversationId || '').trim();
@@ -120,4 +179,5 @@ router.post('/seen', async (req, res) => {
   }
 });
 
+router.reconcileStaleCallRecord = reconcileStaleCallRecord;
 module.exports = router;

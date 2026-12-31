@@ -1,8 +1,9 @@
+import { brandScale } from '../../theme/tokens';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Search, Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 
 type Props = {
   onPress: () => void;
@@ -37,7 +38,7 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
           pressed && (isDark ? styles.searchBtnPressedDark : styles.searchBtnPressed),
         ]}
       >
-        <Search size={16} strokeWidth={2.3} color={isDark ? '#E2E8F0' : '#475569'} />
+        <Search size={20} strokeWidth={2} color={isDark ? '#E2E8F0' : '#475569'} />
       </Pressable>
 
       <Pressable
@@ -51,9 +52,11 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
           pressed && styles.aiBtnPressed,
         ]}
       >
-        <DewGradientFill colors={['#EF4444', '#DC2626', '#B91C1C']} direction="diagonal" borderRadius={999} />
-        <Sparkles size={13} strokeWidth={2.4} color="#FFFFFF" />
-        <Text style={styles.aiBtnText}>AI</Text>
+        <DewGradientFill colors={['#EF4444', brandScale[600], brandScale[700]]} direction="diagonal" borderRadius={999} />
+        <View pointerEvents="none" style={styles.aiBtnContent}>
+          <Sparkles size={16} strokeWidth={2} color="#FFFFFF" fill="#FFFFFF" />
+          <Text style={styles.aiBtnText}>AI</Text>
+        </View>
       </Pressable>
     </View>
   );
@@ -61,7 +64,7 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
 
 const styles = StyleSheet.create({
   controlGroup: {
-    height: 38,
+    height: 44,
     padding: 3,
     gap: 2,
     borderRadius: 999,
@@ -81,8 +84,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.28)',
   },
   searchBtn: {
-    width: 30,
-    height: 30,
+    width: 36,
+    height: 36,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
@@ -96,22 +99,29 @@ const styles = StyleSheet.create({
   aiBtn: {
     position: 'relative',
     overflow: 'hidden',
-    height: 30,
-    minWidth: 52,
+    height: 36,
+    minWidth: 60,
     paddingHorizontal: 10,
-    borderRadius: 15,
+    borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
+  },
+  aiBtnContent: {
+    zIndex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   aiBtnPressed: {
     opacity: 0.85,
   },
   aiBtnText: {
     color: '#FFFFFF',
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '800',
     letterSpacing: 0.3,
   },

@@ -210,7 +210,7 @@ export function hasRealCourseEnrollment(student) {
   });
 }
 
-/** HV đăng ký cổng miễn phí - giao diện DewSkill xanh như mobile. */
+/** HV đăng ký cổng miễn phí - giao diện GiaSuTinHoc24h xanh như mobile. */
 export function isFreePortalSelfRegistrationStudent(student) {
   if (!student) return false;
   if (student.role && student.role !== 'student') return false;

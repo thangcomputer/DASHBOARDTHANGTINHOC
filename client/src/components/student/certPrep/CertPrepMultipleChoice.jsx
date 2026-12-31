@@ -1,10 +1,11 @@
 import { resolveMediaUrl } from '../../../services/api';
+import { PICKED_EXAM_BADGE_CLASS, PICKED_EXAM_OPTION_CLASS, PICKED_OPTION_CLASS } from '../../../utils/quizPickedOption';
 
 function optionTone({ showFeedback, isCorrectOpt, isSelected, wrongSelected, exam }) {
   if (exam) {
     if (!showFeedback) {
       return isSelected
-        ? 'border-emerald-500 bg-emerald-500/20 text-white shadow-md shadow-emerald-900/20'
+        ? PICKED_EXAM_OPTION_CLASS
         : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-300';
     }
     if (isCorrectOpt) return 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300 font-bold';
@@ -13,7 +14,7 @@ function optionTone({ showFeedback, isCorrectOpt, isSelected, wrongSelected, exa
   }
   if (!showFeedback) {
     return isSelected
-      ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-200'
+      ? PICKED_OPTION_CLASS
       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50';
   }
   if (isCorrectOpt) return 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-200';
@@ -59,12 +60,12 @@ export default function CertPrepMultipleChoice({
               checked={checked}
               disabled={disabled}
               onChange={() => toggle(i)}
-              className={`mt-1 ${exam ? 'accent-emerald-500' : 'accent-emerald-600'}`}
+              className={`mt-1 ${exam ? 'accent-sky-500' : 'accent-sky-600'}`}
             />
             <span className="min-w-0 flex-1">
               <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full border text-xs font-black mr-2 align-middle ${
                 exam
-                  ? (checked ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-white/20 text-slate-400')
+                  ? (checked ? PICKED_EXAM_BADGE_CLASS : 'border-white/20 text-slate-400')
                   : 'bg-slate-900/5 text-slate-700'
               }`}
               >

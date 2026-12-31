@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useAppTheme } from '../theme/ThemeContext';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 
 /**
@@ -16,13 +17,15 @@ export function SeasonalBannerDecor({
   ringFill?: string;
   isLight?: boolean;
 }) {
+  // Nền tối: mặt vòng tròn chỉ hơi sáng để không che câu trích dẫn nằm đè lên.
+  const discFill = useAppTheme().theme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : ringFill;
   const flakeColor = isLight ? '#64748B' : '#FFFFFF';
   return (
     <View pointerEvents="none" style={styles.layer}>
       <Svg width="100%" height="100%" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice">
         {/* Vòng tròn đồng tâm mềm mại phía sau hình minh họa */}
         <Circle cx="308" cy="94" r="68" fill="none" stroke={ringColor} strokeWidth="10" />
-        <Circle cx="308" cy="94" r="46" fill={ringFill} stroke={ringColor} strokeWidth="1.5" />
+        <Circle cx="308" cy="94" r="46" fill={discFill} stroke={ringColor} strokeWidth="1.5" />
 
         {patternType === 'normal' ? (
           <G>

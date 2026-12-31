@@ -32,7 +32,7 @@ export function MobileHomeWidgetCard({
     <View style={styles.widgetCard}>
       <View style={styles.topRow}>
         <View style={styles.eyebrowRow}>
-          <Smartphone size={13} color="#15803D" />
+          <Smartphone size={14} color="#15803D" />
           <Text style={styles.eyebrowText}>WIDGET MÀN HÌNH CHÍNH</Text>
         </View>
         <View style={styles.syncPill}>
@@ -48,7 +48,7 @@ export function MobileHomeWidgetCard({
               <Flame size={16} color={playedToday ? '#EA580C' : '#64748B'} />
             </View>
             <View style={styles.xpPill}>
-              <Zap size={11} color="#15803D" />
+              <Zap size={12} color="#15803D" />
               <Text style={styles.xpPillText}>+{todayXp} XP</Text>
             </View>
           </View>
@@ -74,11 +74,11 @@ export function MobileHomeWidgetCard({
 
       <View style={styles.quickFooter}>
         <Pressable onPress={onPressPractice} style={styles.quickActionPill} accessibilityRole="button">
-          <Gamepad2 size={13} color="#15803D" />
+          <Gamepad2 size={14} color="#15803D" />
           <Text style={styles.quickActionText}>Luyện 5 phút</Text>
         </Pressable>
         <Pressable onPress={onPressOffline} style={styles.quickActionPill} accessibilityRole="button">
-          <WifiOff size={13} color="#334155" />
+          <WifiOff size={14} color="#334155" />
           <Text style={styles.quickActionText}>Video offline ({offlineVideosCount})</Text>
         </Pressable>
       </View>

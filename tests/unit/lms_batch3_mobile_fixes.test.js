@@ -145,7 +145,7 @@ test('Goal cache invalidation, leaderboard crash guard, center heartbeat, locked
   const lessonTabs = readMobile('screens/VideoLessonTabs.tsx');
   assert.ok(lessonTabs.includes('copiedTimerRef'));
 
-  const dewModal = readMobile('components/dewskill/DewCourseEnrollmentModal.tsx');
+  const dewModal = readMobile('components/giasutinhoc24h/DewCourseEnrollmentModal.tsx');
   assert.ok(dewModal.includes('restoreViaNativeStore'));
   assert.equal(dewModal.includes('buildVietQrUrl'), false);
 });
@@ -169,7 +169,7 @@ test('No Batch 3 edited mobile file introduces unguarded useNativeDriver: true',
     'components/CoursePaymentModal.tsx',
     'components/LmsProgressCard.tsx',
     'screens/VideoLessonTabs.tsx',
-    'components/dewskill/DewCourseEnrollmentModal.tsx',
+    'components/giasutinhoc24h/DewCourseEnrollmentModal.tsx',
   ];
   for (const rel of editedFiles) {
     const src = readMobile(rel);

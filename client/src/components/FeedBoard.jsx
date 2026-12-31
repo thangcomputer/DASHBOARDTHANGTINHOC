@@ -1129,10 +1129,10 @@ export default function FeedBoard({ session, role }) {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 onPaste={handlePastePost}
-                rows={3}
+                rows={2}
                 maxLength={5000}
                 placeholder="Bạn muốn hỏi gì hoặc chia sẻ điều gì?"
-                className="w-full text-sm text-slate-800 placeholder:text-slate-400 border-0 focus:ring-0 focus:outline-none resize-none p-1"
+                className="w-full min-h-16 max-h-24 rounded-2xl bg-slate-50 px-4 py-3 text-[15px] leading-5 text-slate-800 placeholder:text-slate-400 border-0 focus:ring-0 focus:outline-none resize-none"
               />
 
               {previews.length > 0 && (
@@ -1749,7 +1749,7 @@ export default function FeedBoard({ session, role }) {
                 <Edit3 size={18} className="text-indigo-600" />
                 Chỉnh sửa bài viết
               </h3>
-              <button
+              <button aria-label="Đóng"
                 type="button"
                 onClick={() => setEditingPost(null)}
                 className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
@@ -1891,7 +1891,7 @@ export default function FeedBoard({ session, role }) {
                 <Heart size={18} className="text-rose-600 fill-rose-600" />
                 Người đã thả cảm xúc ({reactionModalPost.reactionsCount || reactionModalPost.likesCount || 0})
               </h3>
-              <button
+              <button aria-label="Đóng"
                 type="button"
                 onClick={() => setReactionModalPost(null)}
                 className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"

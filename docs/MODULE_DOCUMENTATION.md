@@ -17,7 +17,7 @@ Mỗi dòng là module đang phục vụ người dùng. Cột route là file tr
 | Thông báo | `notificationRoutes.js` | `Notification` | notification center | cùng API |
 | Tệp | `fileRoutes.js` | `FileAsset` | upload trong `api.js` | picker + `apiClient` |
 | Cài đặt | `settingsRoutes.js` | `SystemSettings` | `SystemSettingsTab` | `webSettingsApi.ts` |
-| DewSkill | `dewskillClassRoutes.js`, `dewskillStudentRoutes.js`, `aiSupportRoutes.js` | `DewskillClass`, `AiSupportSession` | AI center | `aiSupportApi.ts` |
+| GiaSuTinHoc24h | `giaSuTinHoc24hClassRoutes.js`, `giaSuTinHoc24hStudentRoutes.js`, `aiSupportRoutes.js` | `DewskillClass`, `AiSupportSession` | AI center | `aiSupportApi.ts` |
 
 ## Sửa một chức năng
 

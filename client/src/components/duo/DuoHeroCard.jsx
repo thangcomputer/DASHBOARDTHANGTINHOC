@@ -6,7 +6,7 @@ import { DuoButton } from './DuoButton';
 export function DuoHeroCard({
   playedToday = false,
   streak = 0,
-  stageTitle = 'Chặng 1: Windows & Tin học căn bản',
+  stageTitle = 'Chủ đề 1: Windows & Tin học căn bản',
   stageSubtitle,
   lessonSubtitle,
   progressPercent,

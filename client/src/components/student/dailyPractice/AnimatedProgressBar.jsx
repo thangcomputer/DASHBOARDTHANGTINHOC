@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
-import { DEWSKILL_ANIMATION, useReducedMotion } from './animationConstants';
+import { GIASUTINHOC24H_ANIMATION, useReducedMotion } from './animationConstants';
 
 /**
- * AnimatedProgressBar / QuizProgressBar - Thanh tiến độ bài học mượt mà chuẩn thương hiệu DewSkill:
+ * AnimatedProgressBar / QuizProgressBar - Thanh tiến độ bài học mượt mà chuẩn thương hiệu GiaSuTinHoc24h:
  * - Chuyển động màu đỏ thương hiệu.
  * - Hiển thị huy hiệu +XP kèm tia sáng nhỏ phía trên thanh tiến độ khi trả lời đúng được xác nhận.
  * - Khi đạt 100%, hiển thị hiệu ứng hoàn thành hữu hạn (không chạy lặp vô hạn tốn CPU).
@@ -80,7 +80,7 @@ export function QuizProgressBar({
 
       <div
         className={`relative h-3 overflow-hidden rounded-full bg-slate-100 p-0.5 ring-1 ring-inset transition-shadow ${
-          isComplete ? 'ring-red-300 shadow-[0_0_12px_rgba(220,38,38,0.28)]' : 'ring-slate-200/80'
+          isComplete ? 'ring-red-300 shadow-[0_0_12px_rgba(198,40,40,0.28)]' : 'ring-slate-200/80'
         }`}
         role="progressbar"
         aria-valuenow={clamped}
@@ -93,7 +93,7 @@ export function QuizProgressBar({
             width: `${clamped}%`,
             transition: reducedMotion
               ? 'none'
-              : `width ${DEWSKILL_ANIMATION.PROGRESS_MS}ms ${DEWSKILL_ANIMATION.EASE_OUT}`,
+              : `width ${GIASUTINHOC24H_ANIMATION.PROGRESS_MS}ms ${GIASUTINHOC24H_ANIMATION.EASE_OUT}`,
           }}
         >
           {/* Ánh sáng bóng 3D phía trên thanh tiến độ */}

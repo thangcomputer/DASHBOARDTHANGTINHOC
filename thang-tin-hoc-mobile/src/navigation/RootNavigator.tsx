@@ -4,6 +4,7 @@ import {
   useWindowDimensions, View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -19,6 +20,7 @@ import {
   setMobileBadgeCount,
   type MobileNotificationResponse,
 } from '../services/mobilePushNotifications';
+import { fixedColor } from '../theme/darkAdapt';
 import { openDeepLinkInApp } from './linking';
 import {
   BookOpen, Building2, CalendarDays, CheckSquare, FileBox, FileText, Gamepad2, GraduationCap,
@@ -34,12 +36,15 @@ import { selectTeacherTodaySchedules } from '../../../shared/schedule/dedupeToda
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
 import { emit, SOCKET_EVENTS } from '../services/socketService';
-import { colors, darkColors, droplet, radius, spacing, typography } from '../theme/tokens';
-import { dewColors, dewShadows } from '../theme/dewskillTokens';
+import { sendQuickReplyMessage } from '../services/messageApi';
+import { InAppMessageBanner } from '../components/InAppMessageBanner';
+import { brandScale, colors, darkColors, droplet, radius, spacing, typography } from '../theme/tokens';
+import { dewColors, dewShadows } from '../theme/giaSuTinHoc24hTokens';
 import { getMobileSoundEnabled, setMobileSoundEnabled, subscribeToMobileSoundPreference } from '../services/soundPreferences';
 import { useMobileFocusMode, setMobileFocusMode } from '../utils/focusMode';
 import { useMobilePracticeSessionActive, setMobilePracticeSessionActive } from '../utils/practiceSessionMode';
 import { triggerMobileHaptic } from '../components/dailyPractice/useGameSounds';
+import { useReducedMotion } from '../i18n/reactNativeMotion';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
 import { messageService, notificationService, scheduleService, teacherFinanceService } from '../services/mockService';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -51,15 +56,16 @@ import { OfflineBanner } from '../components/OfflineBanner';
 import { ForcePasswordResetModal } from '../components/ForcePasswordResetModal';
 import { MobileSoundEffects } from '../components/MobileSoundEffects';
 import { MeetStartAlert } from '../components/MeetStartAlert';
+import { vnScheduleClock } from '../utils/meetJoin';
 import { PinLockGate } from '../components/pinLock/PinLockGate';
 import { TeacherPaymentNoticeModal } from '../components/TeacherPaymentNoticeModal';
 import { LearningGoalHost } from '../components/LearningGoalModal';
 import { FreeFeatureLockModal, FreeSurveyModal, isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
-import { DewAiPlanCard } from '../components/dewskill/DewAiPlanCard';
-import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/dewskill/DewMobileSplashLoader';
-import { DewPremiere } from '../components/dewskill/DewPremiere';
-import { DewRewardHost } from '../components/dewskill/DewRewardHost';
+import { DewAiPlanCard } from '../components/giasutinhoc24h/DewAiPlanCard';
+import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
+import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/giasutinhoc24h/DewMobileSplashLoader';
+import { DewPremiere } from '../components/giasutinhoc24h/DewPremiere';
+import { DewRewardHost } from '../components/giasutinhoc24h/DewRewardHost';
 import {
   DEW_PREMIERE_EVENT,
   getDewPremiereSeen,
@@ -71,7 +77,7 @@ import { OPEN_AI_PACKAGES_EVENT, openAiPackagesModal } from '../services/aiSuppo
 import { OPEN_XP_SHOP_EVENT, openXpShopModal } from '../services/dailyPracticeApi';
 import { setMobileOverlay } from '../utils/mobileOverlayGate';
 import { playDewNotificationSound } from '../utils/dewNotificationSounds';
-import { dewGradients } from '../theme/dewskillTokens';
+import { dewGradients } from '../theme/giaSuTinHoc24hTokens';
 import { KineticDotsLoader } from '../components/KineticDotsLoader';
 import { MobilePopupBanner } from '../components/MobilePopupBanner';
 import { StreakHonorPopup } from '../components/StreakHonorPopup';
@@ -85,8 +91,9 @@ import type { DemoUser } from '../types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
 const Tab = createBottomTabNavigator<MainTabsParamList>();
+const FREE_SURVEY_SKIPPED_PREFIX = 'dewskill_free_survey_skipped:';
 const MOBILE_OPEN_FREE_LOCK_MODAL_EVENT = 'mobile:open-free-lock-modal';
-const FREE_LOCKED_DESTINATIONS = new Set<string>(['Schedule', 'Messages', 'Feed', 'Assignments', 'Materials', 'StudentExam', 'Support']);
+const FREE_LOCKED_DESTINATIONS = new Set<string>(['Schedule', 'Feed', 'Assignments', 'Materials', 'StudentExam']);
 
 function noteUserActivity() {
   notePinActivity();
@@ -97,10 +104,10 @@ const TAB_ICON_TONES: Record<string, string> = {
   Schedule: '#2563EB',
   Messages: '#7C3AED',
   Feed: '#D97706',
-  Home: '#DC2626',
-  Finance: '#DC2626',
+  Home: brandScale[600],
+  Finance: brandScale[600],
   CourseVideos: '#0891B2',
-  DailyPractice: '#DC2626',
+  DailyPractice: brandScale[600],
   Support: '#0891B2',
   Profile: '#4F46E5',
 };
@@ -250,7 +257,7 @@ const DewAiPackagesOverlayHost = React.memo(function DewAiPackagesOverlayHost() 
   }, []);
 
   if (!state.open) return null;
-  const { DewAiPackagesModal } = require('../components/dewskill/DewAiPackagesModal') as typeof import('../components/dewskill/DewAiPackagesModal');
+  const { DewAiPackagesModal } = require('../components/giasutinhoc24h/DewAiPackagesModal') as typeof import('../components/giasutinhoc24h/DewAiPackagesModal');
   return (
     <DewAiPackagesModal
       open
@@ -260,7 +267,7 @@ const DewAiPackagesOverlayHost = React.memo(function DewAiPackagesOverlayHost() 
   );
 });
 
-const DewSkillXpShopOverlayHost = React.memo(function DewSkillXpShopOverlayHost({
+const GiaSuTinHoc24hXpShopOverlayHost = React.memo(function GiaSuTinHoc24hXpShopOverlayHost({
   user,
 }: {
   user: DemoUser | null;
@@ -276,9 +283,9 @@ const DewSkillXpShopOverlayHost = React.memo(function DewSkillXpShopOverlayHost(
   }, [canUseXpShop]);
 
   if (!open || !canUseXpShop) return null;
-  const { DewSkillXPShopModal } = require('../components/dailyPractice/DewSkillXPShopModal') as typeof import('../components/dailyPractice/DewSkillXPShopModal');
+  const { GiaSuTinHoc24hXPShopModal } = require('../components/dailyPractice/GiaSuTinHoc24hXPShopModal') as typeof import('../components/dailyPractice/GiaSuTinHoc24hXPShopModal');
   return (
-    <DewSkillXPShopModal
+    <GiaSuTinHoc24hXPShopModal
       visible
       userId={user?.id}
       onClose={() => setOpen(false)}
@@ -300,13 +307,15 @@ function createLazySyncedScreen<P extends object>(
   displayName: string,
 ): React.ComponentType<P> {
   let Resolved: React.ComponentType<P> | null = null;
+  // Dựng lại màn khi đổi sáng/tối để cả phần đã ghi nhớ cũng đổi màu. Giữ nguyên màn đang chứa công tắc và màn đang làm bài.
+  const keepsState = /^(Feed|Evaluations|Assignments|TeacherQuizzes|SupportEntry|TeacherTraining|Attendance|Profile|DailyPractice|StudentExam|CertPrepPlayer|LearningLesson|Conversation|Call)Screen$/.test(displayName);
   function LazyThemeSyncedScreen(props: P) {
-    useAppTheme();
+    const { theme: mode } = useAppTheme();
     if (!Resolved) {
       Resolved = loader();
     }
     const Comp = Resolved;
-    return <Comp {...props} />;
+    return <Comp key={keepsState ? undefined : mode} {...props} />;
   }
   LazyThemeSyncedScreen.displayName = `ThemeSynced(${displayName})`;
   return React.memo(LazyThemeSyncedScreen) as unknown as React.ComponentType<P>;
@@ -351,10 +360,20 @@ const SyncedTeacherTrainingScreen = createLazySyncedScreen(() => (require('../sc
 
 const MainStackScreens = React.memo(function MainStackScreens({ isStudent }: { isStudent: boolean }) {
   const { isDark } = useAppTheme();
+  const practiceSessionActive = useMobilePracticeSessionActive();
+  const reducedMotion = useReducedMotion();
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? darkColors.canvas : colors.canvas }, animation: 'slide_from_right' }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: isDark ? darkColors.canvas : colors.canvas },
+        animation: reducedMotion ? 'none' : 'slide_from_right',
+        gestureEnabled: !practiceSessionActive,
+        fullScreenGestureEnabled: false,
+      }}
+    >
       <>
-        <Stack.Screen name="MainTabs" component={MainTabs} />
+        <Stack.Screen name="MainTabs" component={MainTabs} options={{ gestureEnabled: !practiceSessionActive }} />
         <Stack.Screen name="Assignments" component={isStudent ? SyncedStudentResourcesScreen : SyncedAssignmentsScreen} />
         <Stack.Screen name="NotificationCenter" component={SyncedNotificationsScreen} />
         <Stack.Screen name="Conversation" component={SyncedConversationScreen} />
@@ -369,7 +388,7 @@ const MainStackScreens = React.memo(function MainStackScreens({ isStudent }: { i
         <Stack.Screen name="LegalDocument" component={SyncedLegalDocumentScreen} />
         {isStudent ? (
           <>
-            <Stack.Screen name="CourseVideos" component={SyncedDailyPracticeScreen} />
+            <Stack.Screen name="CourseVideos" component={SyncedDailyPracticeScreen} options={{ gestureEnabled: !practiceSessionActive }} />
             <Stack.Screen name="Materials" component={SyncedMaterialsScreen} />
             <Stack.Screen name="Grades" component={SyncedGradesScreen} />
             <Stack.Screen name="StudentLearning" component={SyncedStudentLearningScreen} />
@@ -380,9 +399,9 @@ const MainStackScreens = React.memo(function MainStackScreens({ isStudent }: { i
             <Stack.Screen name="CertPrepCatalog" component={SyncedCertPrepCatalogScreen} />
             <Stack.Screen name="StudentCourses" component={SyncedStudentCoursesScreen} />
             <Stack.Screen name="CertPrepLevel" component={SyncedCertPrepLevelScreen} />
-            <Stack.Screen name="CertPrepPlayer" component={SyncedCertPrepPlayerScreen} />
+            <Stack.Screen name="CertPrepPlayer" component={SyncedCertPrepPlayerScreen} options={{ gestureEnabled: false }} />
             <Stack.Screen name="CertPrepResult" component={SyncedCertPrepResultScreen} />
-            <Stack.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} />
+            <Stack.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} options={{ gestureEnabled: !practiceSessionActive }} />
             <Stack.Screen name="Support" component={SyncedSupportEntryScreen} />
           </>
         ) : null}
@@ -403,10 +422,12 @@ const MainStackScreens = React.memo(function MainStackScreens({ isStudent }: { i
 export function RootNavigator() {
   const { user, isRestoringSession, signOut, subscription, refreshUser, refreshSubscription, markPasswordChanged } = useAuth();
   const { isDark } = useAppTheme();
+  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { focusMode } = useMobileFocusMode();
   const practiceSessionActive = useMobilePracticeSessionActive();
   const [surveyDismissed, setSurveyDismissed] = useState(false);
+  const [surveySkipLoadedFor, setSurveySkipLoadedFor] = useState('');
   const [recordingQuiet, setRecordingQuiet] = useState(false);
   const [premiereVisible, setPremiereVisible] = useState(false);
   const unreadNotificationCountRef = useRef(0);
@@ -518,17 +539,68 @@ export function RootNavigator() {
         const conversationId = typeof data.conversationId === 'string' ? data.conversationId : '';
         const callerId = typeof caller?.id === 'string' ? caller.id : '';
         const callerRole = typeof caller?.role === 'string' ? caller.role : '';
+        const callerName = typeof caller?.name === 'string' ? caller.name : 'Người gọi';
         const rolesMatch = (user.role === 'student' && callerRole === 'teacher')
-          || (user.role === 'teacher' && callerRole === 'student');
+          || (user.role === 'teacher' && callerRole === 'student')
+          || (user.role === 'student' && callerRole === 'staff');
         if (callId && conversationId && callerId && rolesMatch) {
+          if (actionId === MOBILE_NOTIFICATION_ACTIONS.REJECT_CALL) {
+            setIncomingCall(null);
+            emit('call:reject', { callId, conversationId });
+            return;
+          }
+          if (actionId === MOBILE_NOTIFICATION_ACTIONS.ACCEPT_CALL) {
+            setIncomingCall(null);
+            const isExpoGo = String(Constants.appOwnership || '').toLowerCase() === 'expo'
+              || String(Constants.executionEnvironment || '').toLowerCase().includes('store');
+            if (isExpoGo) {
+              emit('call:reject', { callId, conversationId });
+              Alert.alert(
+                'Chưa hỗ trợ gọi thoại trong Expo Go',
+                'Cuộc gọi cần bản app Development Build hoặc APK đã cài module WebRTC.',
+              );
+              return;
+            }
+            navigationRef.navigate('Call', {
+              callId,
+              conversationId,
+              conversationName: callerName,
+              participantId: callerId,
+              participantRole: callerRole,
+              participantName: callerName,
+              direction: 'incoming',
+            });
+            return;
+          }
           setIncomingCall({
             callId,
             conversationId,
             callerId,
             callerRole,
-            callerName: typeof caller?.name === 'string' ? caller.name : 'Người gọi',
+            callerName,
           });
           return;
+        }
+      }
+
+      if (actionId === MOBILE_NOTIFICATION_ACTIONS.QUICK_REPLY) {
+        const replyText = String((pendingPushResponse as { userText?: unknown }).userText || '').trim();
+        const cid = typeof data.conversationId === 'string' ? data.conversationId : '';
+        if (replyText && cid) {
+          try {
+            const sent = await sendQuickReplyMessage({
+              conversationId: cid,
+              receiverId: typeof data.senderId === 'string' ? data.senderId : '',
+              receiverRole: typeof data.senderRole === 'string' ? data.senderRole : '',
+              receiverName: typeof data.senderName === 'string' ? data.senderName : '',
+              isGroup: Boolean(data.isGroup),
+              groupId: typeof data.groupId === 'string' ? data.groupId : '',
+              content: replyText,
+            });
+            if (sent) return;
+          } catch {
+            // Fall through to open the conversation when quick-reply fails
+          }
         }
       }
 
@@ -560,12 +632,7 @@ export function RootNavigator() {
         return;
       }
       if (actionId === MOBILE_NOTIFICATION_ACTIONS.OPEN_PROMO || category === 'promo') {
-        const promoUrl = typeof data.promoUrl === 'string' ? data.promoUrl : '';
-        if (promoUrl && promoUrl.startsWith('http')) {
-          await Linking.openURL(promoUrl).catch(() => undefined);
-          return;
-        }
-        navigationRef.navigate('Tuition');
+        navigationRef.navigate('NotificationCenter');
         return;
       }
       if (deepLinkUrl) {
@@ -704,7 +771,8 @@ export function RootNavigator() {
       const participantId = String(caller.id);
       const participantRole = String(caller.role);
       const rolesMatch = (user.role === 'student' && caller.role === 'teacher')
-        || (user.role === 'teacher' && caller.role === 'student');
+        || (user.role === 'teacher' && caller.role === 'student')
+        || (user.role === 'student' && caller.role === 'staff');
       if (!rolesMatch) {
         emit('call:reject', { callId, conversationId });
         return;
@@ -764,6 +832,20 @@ export function RootNavigator() {
     const call = incomingCall;
     setIncomingCall(null);
     if (!call) return;
+    const isExpoGo = String(Constants.appOwnership || '').toLowerCase() === 'expo'
+      || String(Constants.executionEnvironment || '').toLowerCase().includes('store');
+    if (isExpoGo) {
+      if (accept) {
+        emit('call:reject', { callId: call.callId, conversationId: call.conversationId });
+        Alert.alert(
+          'Chưa hỗ trợ gọi thoại trong Expo Go',
+          'Cuộc gọi cần bản app Development Build hoặc APK đã cài module WebRTC. Bản này chỉ có thể xem thông báo.',
+        );
+      } else {
+        emit('call:reject', { callId: call.callId, conversationId: call.conversationId });
+      }
+      return;
+    }
     if (accept) {
       navigationRef.navigate('Call', {
         callId: call.callId,
@@ -876,8 +958,20 @@ export function RootNavigator() {
   const handleViewFinance = useCallback(() => {
     if (navigationRef.isReady()) navigationRef.navigate('MainTabs', { screen: 'Finance' });
   }, []);
+  // Đã bấm "Bỏ qua" thì không hỏi lại mỗi lần mở app (cùng quy tắc với bản web).
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) return undefined;
+    let alive = true;
+    AsyncStorage.getItem(`${FREE_SURVEY_SKIPPED_PREFIX}${userId}`)
+      .then((value) => { if (alive) setSurveyDismissed(value === '1'); })
+      .catch(() => { if (alive) setSurveyDismissed(false); })
+      .finally(() => { if (alive) setSurveySkipLoadedFor(userId); });
+    return () => { alive = false; };
+  }, [user?.id]);
   const handleFreeSurveyDone = useCallback(() => {
     setSurveyDismissed(true);
+    if (user?.id) void AsyncStorage.setItem(`${FREE_SURVEY_SKIPPED_PREFIX}${user.id}`, '1').catch(() => undefined);
     void markDewPremiereSeen(user?.id);
     void refreshUser();
   }, [refreshUser, user?.id]);
@@ -920,7 +1014,7 @@ export function RootNavigator() {
             onUnlocked={handleUnlocked}
           />
           <FreeSurveyModal
-            visible={Boolean(!recordingQuiet && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed)}
+            visible={Boolean(!recordingQuiet && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed && surveySkipLoadedFor === user.id)}
             userName={user.name}
             onDone={handleFreeSurveyDone}
           />
@@ -965,14 +1059,18 @@ export function RootNavigator() {
           accessibilityRole="button"
           accessibilityLabel="Thoát chế độ tập trung"
         >
-          <Minimize2 size={15} color={isDark ? '#F87171' : '#B91C1C'} />
+          <Minimize2 size={16} color={isDark ? '#F87171' : brandScale[700]} />
           <Text style={[styles.focusExitText, isDark && styles.focusExitTextDark]}>Thoát tập trung</Text>
         </Pressable>
       ) : null}
       <NotificationOverlayHost />
+      <InAppMessageBanner
+        user={user}
+        suppressed={Boolean(incomingCall || examRoomActive || recordingQuiet)}
+      />
       <QuickAiOverlayHost user={user} />
       <DewAiPackagesOverlayHost />
-      <DewSkillXpShopOverlayHost user={user} />
+      <GiaSuTinHoc24hXpShopOverlayHost user={user} />
       {!recordingQuiet ? <MobilePopupBanner role={user?.role || 'student'} /> : null}
       {!recordingQuiet ? <StreakHonorPopup user={user} /> : null}
       <DewRewardHost enabled={Boolean(user.role === 'student' && isFreePortalMenu(user))} />
@@ -991,12 +1089,25 @@ export function RootNavigator() {
         >
           <View style={styles.incomingCallBackdrop}>
             <View style={[styles.incomingCallCard, isDark && styles.incomingCallCardDark]}>
-              <View style={styles.incomingCallIcon}>
-                <Phone size={24} color="#FFFFFF" />
+              <View style={styles.incomingCallBrandWrap}>
+                <Image
+                  source={require('../../assets/logo.png')}
+                  style={styles.incomingCallLogo}
+                  resizeMode="contain"
+                />
+                <View style={styles.incomingCallBrandPill}>
+                  <Text style={styles.incomingCallBrandPillText}>TRUNG TÂM THẮNG TIN HỌC</Text>
+                </View>
               </View>
               <Text style={[styles.incomingCallTitle, isDark && styles.incomingCallTextDark]}>Cuộc gọi đến</Text>
               <Text style={[styles.incomingCallName, isDark && styles.incomingCallTextDark]}>{incomingCall?.callerName}</Text>
-              <Text style={[styles.incomingCallSubtitle, isDark && styles.incomingCallSubDark]}>đang gọi thoại cho bạn</Text>
+              <Text style={[styles.incomingCallSubtitle, isDark && styles.incomingCallSubDark]}>
+                {incomingCall.callerRole === 'staff'
+                  ? 'Chuyên viên hỗ trợ đang gọi cho bạn'
+                  : incomingCall.callerRole === 'teacher'
+                    ? 'Giảng viên đang gọi thoại cho bạn'
+                    : 'đang gọi thoại cho bạn'}
+              </Text>
               <View style={styles.incomingCallActions}>
                 <Pressable
                   onPress={() => dismissIncomingCall(false)}
@@ -1024,7 +1135,7 @@ export function RootNavigator() {
       <DewMobileSplashLoader user={user} />
     </View>
   ) : (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? darkColors.canvas : colors.canvas }, animation: 'slide_from_right' }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? darkColors.canvas : colors.canvas }, animation: reducedMotion ? 'none' : 'slide_from_right' }}>
       <Stack.Screen name="Login" component={LoginScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="LegalDocument" component={SyncedLegalDocumentScreen} />
     </Stack.Navigator>
@@ -1084,13 +1195,13 @@ function NavTabContent({
         ]}
       >
         <Icon
-          size={isHome ? 26 : dewdropStyle ? 21 : 20}
+          size={isHome ? 32 : dewdropStyle ? 24 : 23}
           color={isHome ? '#FFFFFF' : dewdropStyle ? (selected ? (isDark ? '#F87171' : dewColors.primary600) : (isDark ? '#94A3B8' : dewColors.text2)) : selected ? '#FFFFFF' : tone}
           strokeWidth={isHome || selected ? 2.4 : dewdropStyle ? 1.9 : 2}
         />
         {locked ? (
           <View style={styles.navLockBadge}>
-            <Lock size={10} color="#FBBF24" strokeWidth={2.5} />
+            <Lock size={10} color="#FBBF24" strokeWidth={2} />
           </View>
         ) : badgeCount > 0 ? (
           <Text style={[styles.persistentTabBadge, isBrandStudent && styles.persistentTabBadgeBrand]}>
@@ -1375,14 +1486,14 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
                   !isHome && isDark && styles.studentDewDropletDark,
                   Platform.OS === 'web' && (isHome
                     ? ({
-                      backgroundColor: '#DC2626',
+                      backgroundColor: brandScale[600],
                       backgroundImage: 'none',
                       borderColor: '#FFFFFF',
                       borderWidth: 2,
                       boxShadow: 'none',
                     } as never)
                     : ({
-                      backgroundColor: isDark ? 'rgba(220, 38, 38, 0.18)' : '#FEF2F2',
+                      backgroundColor: isDark ? 'rgba(198, 40, 40, 0.18)' : '#FEF2F2',
                       borderColor: isDark ? 'rgba(248, 113, 113, 0.35)' : '#FECACA',
                       borderWidth: 1,
                       boxShadow: 'none',
@@ -1390,8 +1501,8 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
                 ]}
               >
                 <Icon
-                  size={isHome ? 21 : 19}
-                  color={isHome ? '#FFFFFF' : isDark ? '#F87171' : '#DC2626'}
+                  size={isHome ? 32 : 28}
+                  color={isHome ? '#FFFFFF' : isDark ? '#F87171' : brandScale[600]}
                   strokeWidth={isHome ? 2.4 : 2.2}
                 />
                 {selected && !isHome ? (
@@ -1399,7 +1510,7 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
                     pointerEvents="none"
                     style={[
                       styles.studentDewDropletDot,
-                      { backgroundColor: '#DC2626' },
+                      { backgroundColor: brandScale[600] },
                     ]}
                   />
                 ) : null}
@@ -1412,7 +1523,7 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
             ) : (
               <View style={styles.studentCapsuleIconWrap}>
                 <Icon
-                  size={19}
+                  size={28}
                   color={isDark ? '#94A3B8' : '#64748B'}
                   strokeWidth={1.95}
                 />
@@ -1892,8 +2003,8 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                 accessibilityState={{ checked: soundEnabled }}
               >
                 {soundEnabled
-                  ? <Volume2 size={14} color={dewdropStyle ? '#DC2626' : '#F87171'} strokeWidth={2.2} />
-                  : <VolumeX size={14} color={dewdropStyle ? '#64748B' : '#94A3B8'} strokeWidth={2.2} />}
+                  ? <Volume2 size={14} color={dewdropStyle ? '#C62828' : '#F87171'} strokeWidth={2} />
+                  : <VolumeX size={14} color={dewdropStyle ? '#64748B' : '#94A3B8'} strokeWidth={2} />}
                 <Text
                   numberOfLines={1}
                   style={[
@@ -1902,7 +2013,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                     !soundEnabled && styles.drawerFooterSoundTextMuted,
                   ]}
                 >
-                  {soundEnabled ? 'Bật âm' : 'Tắt âm'}
+                  {soundEnabled ? 'Bật' : 'Tắt'}
                 </Text>
               </Pressable>
             </View>
@@ -1919,8 +2030,8 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                 accessibilityState={{ selected: activeDestination === 'Profile' }}
               >
                 <UserRound
-                  size={15}
-                  strokeWidth={2.2}
+                  size={16}
+                  strokeWidth={2}
                   color={activeDestination === 'Profile' ? '#FFFFFF' : (dewdropStyle ? '#334155' : '#CBD5E1')}
                 />
                 <Text
@@ -1944,7 +2055,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                 accessibilityRole="button"
                 accessibilityLabel="Đăng xuất"
               >
-                <LogOut size={15} strokeWidth={2.2} color={dewdropStyle ? '#DC2626' : '#FCA5A5'} />
+                <LogOut size={16} strokeWidth={2} color={dewdropStyle ? '#C62828' : '#FCA5A5'} />
                 <Text
                   numberOfLines={1}
                   style={[
@@ -2021,7 +2132,7 @@ const _FloatingSupportButtonLegacy = React.memo(function _FloatingSupportButtonL
         accessibilityLabel="Mở hỗ trợ"
       >
         <View style={[styles.floatingSupportIcon, !isGreenTone && styles.floatingSupportIconBrand]}>
-          <Headphones size={22} color="#FFFFFF" strokeWidth={2.5} />
+          <Headphones size={22} color="#FFFFFF" strokeWidth={2} />
         </View>
         <View style={styles.floatingSupportLabel}>
           <Text style={styles.floatingSupportLabelText}>Hỗ trợ</Text>
@@ -2098,14 +2209,7 @@ const MainTabs = React.memo(function MainTabs() {
     }
 
     if (schedulesResult.status === 'fulfilled') {
-      const dateParts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Ho_Chi_Minh',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).formatToParts(new Date());
-      const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-      const todayKey = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+      const todayKey = vnScheduleClock().day;
       const count = isTeacher
         ? selectTeacherTodaySchedules(schedulesResult.value).length
         : schedulesResult.value.filter((item) => (
@@ -2327,6 +2431,10 @@ const styles = StyleSheet.create({
   incomingCallCard: { width: '100%', maxWidth: 340, alignItems: 'center', padding: 16, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   incomingCallCardDark: { backgroundColor: darkColors.surface, borderColor: darkColors.line },
   incomingCallIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: '#16A34A', marginBottom: spacing.sm },
+  incomingCallBrandWrap: { width: '100%', alignItems: 'center', marginBottom: spacing.sm },
+  incomingCallLogo: { width: 116, height: 116, borderRadius: 24, backgroundColor: fixedColor('#FFFFFF') },
+  incomingCallBrandPill: { marginTop: -6, borderRadius: 999, borderWidth: 1, borderColor: '#FECACA', backgroundColor: '#FEF2F2', paddingHorizontal: 10, paddingVertical: 4 },
+  incomingCallBrandPillText: { color: brandScale[700], fontSize: 9.5, fontWeight: '900', letterSpacing: 0.8 },
   incomingCallTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '800' },
   incomingCallName: { color: colors.ink, fontSize: typography.title, fontWeight: '700', marginTop: spacing.sm },
   incomingCallSubtitle: { color: colors.muted, fontSize: typography.body, marginTop: spacing.xs },
@@ -2334,7 +2442,7 @@ const styles = StyleSheet.create({
   incomingCallSubDark: { color: darkColors.muted },
   incomingCallActions: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: spacing.md, marginTop: spacing.xl },
   incomingCallButton: { minWidth: 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.sm },
-  rejectCallButton: { backgroundColor: '#DC2626' },
+  rejectCallButton: { backgroundColor: brandScale[600] },
   acceptCallButton: { backgroundColor: '#16A34A' },
   incomingCallButtonText: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '700' },
   persistentTabBar: { position: 'absolute', zIndex: 15, left: 6, right: 6, bottom: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-around', paddingHorizontal: 2, paddingTop: spacing.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.65)', boxShadow: droplet.navBar },
@@ -2410,9 +2518,9 @@ const styles = StyleSheet.create({
   },
   studentDewDroplet: {
     position: 'relative',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: 'rgba(254, 242, 242, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.95)',
@@ -2420,10 +2528,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   studentCapsuleHome: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#DC2626',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: brandScale[600],
     borderWidth: 2,
     borderColor: '#FFFFFF',
   },
@@ -2443,12 +2551,12 @@ const styles = StyleSheet.create({
   },
   studentDewDropletDot: {
     position: 'absolute',
-    bottom: -1,
-    right: -1,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#DC2626',
+    bottom: 3,
+    alignSelf: 'center',
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: brandScale[600],
   },
   studentCapsuleIconWrap: {
     position: 'relative',
@@ -2517,13 +2625,13 @@ const styles = StyleSheet.create({
   navItemActive: { borderColor: 'rgba(254, 202, 202,0.8)', backgroundColor: 'rgba(254,242,242,0.9)', backgroundImage: 'none', boxShadow: droplet.navItemActive },
   navItemActiveBrand: { borderColor: 'rgba(254, 202, 202,0.8)', backgroundColor: 'rgba(254,242,242,0.9)', backgroundImage: 'none', boxShadow: droplet.navItemActive },
   navTile: { position: 'relative', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 9999, backgroundColor: '#FFFFFF' },
-  navTileDewClean: { width: 38, height: 30, borderWidth: 0, borderBottomWidth: 0, borderColor: 'transparent', borderRadius: 9999, backgroundColor: 'transparent', backgroundImage: 'none' },
+  navTileDewClean: { width: 42, height: 34, borderWidth: 0, borderBottomWidth: 0, borderColor: 'transparent', borderRadius: 9999, backgroundColor: 'transparent', backgroundImage: 'none' },
   navTileDewActive: { backgroundColor: dewColors.primarySoft },
   navTileDewActiveDark: { backgroundColor: 'rgba(239, 68, 68, 0.2)' },
   navTileActive: { borderColor: 'rgba(255, 255, 255, 0.4)', borderWidth: 1, backgroundColor: '#EF4444' },
   navTileActiveBrand: { borderColor: 'rgba(255, 255, 255, 0.4)', borderWidth: 1, backgroundColor: '#EF4444' },
   navItemHome: { gap: 0, paddingVertical: 0 },
-  navTileHome: { width: 54, height: 54, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 27, backgroundColor: '#DC2626' },
+  navTileHome: { width: 54, height: 54, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 27, backgroundColor: brandScale[600] },
   navTileHomeDew: {
     width: 54,
     height: 54,
@@ -2533,17 +2641,17 @@ const styles = StyleSheet.create({
     backgroundColor: dewColors.primary500,
     backgroundImage: 'none',
   },
-  navTileHomeBrand: { width: 54, height: 54, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 27, backgroundColor: '#DC2626' },
+  navTileHomeBrand: { width: 54, height: 54, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 27, backgroundColor: brandScale[600] },
   navLabel: { maxWidth: '100%', color: colors.muted, fontSize: 8.5, lineHeight: 11.5, letterSpacing: -0.3, fontWeight: '700', textAlign: 'center' },
   navLabelRoomy: { fontSize: 10.5, lineHeight: 15.5, letterSpacing: -0.1 },
   navLabelDew: { fontSize: 11, lineHeight: 16, letterSpacing: 0, fontWeight: '600', color: dewColors.text2, paddingBottom: 2 },
   navLabelDewDark: { color: '#94A3B8' },
   navLabelDewActive: { color: dewColors.primary600, fontWeight: '800' },
   navLabelDewActiveDark: { color: '#F87171', fontWeight: '800' },
-  navLabelActive: { color: '#B91C1C', fontWeight: '900' },
-  navLabelActiveBrand: { color: '#DC2626', fontWeight: '900' },
+  navLabelActive: { color: brandScale[700], fontWeight: '900' },
+  navLabelActiveBrand: { color: brandScale[600], fontWeight: '900' },
   persistentTabBadge: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, overflow: 'hidden', borderRadius: 9, backgroundColor: colors.brand, color: '#FFFFFF', fontSize: 10, lineHeight: 18, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
-  persistentTabBadgeBrand: { backgroundColor: '#DC2626' },
+  persistentTabBadgeBrand: { backgroundColor: brandScale[600] },
   navLockBadge: { position: 'absolute', top: -6, right: -6, width: 17, height: 17, borderRadius: 9, backgroundColor: '#64748B', alignItems: 'center', justifyContent: 'center' },
   floatingSupportHandle: { position: 'absolute', right: 0, zIndex: 19 },
   floatingSupportButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3, paddingLeft: 4, paddingRight: 14, borderWidth: 2, borderRightWidth: 0, borderColor: '#F59E0B', borderTopLeftRadius: 999, borderBottomLeftRadius: 999, backgroundColor: '#FFF8EB', backgroundImage: 'linear-gradient(145deg, #FFF8EB 0%, #FFFFFF 100%)', boxShadow: 'inset 2px 2px 5px rgba(120, 53, 15, 0.16), inset -2px -2px 5px rgba(255, 255, 255, 0.98), 0px 2px 5px rgba(15, 23, 42, 0.08)' },
@@ -2551,15 +2659,15 @@ const styles = StyleSheet.create({
   floatingSupportButtonPressed: { transform: [{ translateY: 1 }], boxShadow: 'inset 3px 3px 8px rgba(120, 53, 15, 0.24), inset -2px -2px 5px rgba(255, 255, 255, 0.88)' },
   floatingSupportLabel: { paddingHorizontal: 2 },
   floatingSupportLabelText: { color: colors.ink, fontSize: typography.micro, fontWeight: '800' },
-  floatingSupportIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21, backgroundColor: colors.brand, boxShadow: 'inset 2px 2px 4px rgba(153, 27, 27, 0.24), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' },
-  floatingSupportIconBrand: { backgroundColor: '#DC2626', boxShadow: 'inset 2px 2px 4px rgba(185, 28, 28, 0.24), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' } as never,
+  floatingSupportIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21, backgroundColor: colors.brand, boxShadow: 'inset 2px 2px 4px rgba(139, 26, 26, 0.24), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' },
+  floatingSupportIconBrand: { backgroundColor: brandScale[600], boxShadow: 'inset 2px 2px 4px rgba(166, 30, 30, 0.24), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' } as never,
   drawerOverlayRoot: { ...StyleSheet.absoluteFill, zIndex: 90 },
   drawerOverlayHidden: { display: 'none' },
   drawerOverlay: { flex: 1, flexDirection: 'row' },
   drawerBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(2, 6, 23, 0.64)' },
   drawerDismiss: { ...StyleSheet.absoluteFill },
   drawer: { width: '82%', maxWidth: 292, height: '100%', backgroundColor: 'rgba(13, 21, 36, 0.9)', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRightColor: 'rgba(103,232,249,0.45)', borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden', shadowColor: '#22D3EE', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 3, height: 0 }, elevation: 18 },
-  drawerFastSurface: { backgroundColor: 'rgba(11, 18, 32, 0.96)' },
+  drawerFastSurface: { backgroundColor: '#0B1220' },
   drawerDew: { backgroundColor: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.98)', borderRightColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.10 },
   drawerGlassBackground: { ...StyleSheet.absoluteFill, borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
   drawerGlassTint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8, 15, 28, 0.52)', borderTopRightRadius: 26, borderBottomRightRadius: 26 },
@@ -2609,21 +2717,21 @@ const styles = StyleSheet.create({
   drawerSectionItems: { gap: 4 },
   drawerItem: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, borderWidth: 1, borderColor: 'transparent', borderRadius: 12 },
   drawerItemDew: { borderRadius: 9999, overflow: 'hidden' },
-  drawerItemActive: { borderColor: 'rgba(220, 38, 38, 0.28)', borderWidth: 1, backgroundColor: '#DC2626' },
-  drawerItemActiveBrand: { borderColor: 'rgba(220, 38, 38, 0.28)', borderWidth: 1, backgroundColor: '#DC2626' },
-  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(220, 38, 38, 0.28)', backgroundColor: '#DC2626' },
+  drawerItemActive: { borderColor: 'rgba(198, 40, 40, 0.28)', borderWidth: 1, backgroundColor: brandScale[600] },
+  drawerItemActiveBrand: { borderColor: 'rgba(198, 40, 40, 0.28)', borderWidth: 1, backgroundColor: brandScale[600] },
+  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(198, 40, 40, 0.28)', backgroundColor: brandScale[600] },
   drawerItemPressed: { backgroundColor: 'rgba(255,255,255,0.12)' },
   drawerItemPressedDew: { backgroundColor: '#F1F5F9' },
   drawerItemIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.06)' },
   drawerItemIconDew: { borderRadius: 9999, backgroundColor: '#F1F5F9' },
   drawerLogoutIconDew: { borderRadius: 9999, backgroundColor: '#FEF2F2' },
-  drawerItemIconActive: { backgroundColor: '#DC2626' },
-  drawerItemIconActiveBrand: { backgroundColor: '#DC2626' },
+  drawerItemIconActive: { backgroundColor: brandScale[600] },
+  drawerItemIconActiveBrand: { backgroundColor: brandScale[600] },
   drawerItemIconActiveDew: { borderRadius: 9999, backgroundColor: 'rgba(255,255,255,0.24)' },
   drawerItemText: { flex: 1, color: '#D5DCE7', fontSize: typography.body, fontWeight: '700' },
   drawerItemTextDew: { color: '#0F172A' },
   drawerLogoutText: { color: '#F87171' },
-  drawerLogoutTextDew: { color: '#DC2626' },
+  drawerLogoutTextDew: { color: brandScale[600] },
   drawerItemTextActive: { color: '#FFFFFF', fontWeight: '900' },
   drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F87171' },
   drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F87171' },
@@ -2644,14 +2752,14 @@ const styles = StyleSheet.create({
   drawerFooterActionBtn: { flex: 1, minWidth: 0, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1 },
   drawerFooterProfileBtnDew: { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' },
   drawerFooterProfileBtnDark: { backgroundColor: 'rgba(255, 255, 255, 0.06)', borderColor: 'rgba(255, 255, 255, 0.12)' },
-  drawerFooterProfileBtnActive: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
+  drawerFooterProfileBtnActive: { backgroundColor: brandScale[600], borderColor: brandScale[600] },
   drawerFooterLogoutBtnDew: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
   drawerFooterLogoutBtnDark: { backgroundColor: 'rgba(239, 68, 68, 0.14)', borderColor: 'rgba(248, 113, 113, 0.3)' },
   drawerFooterActionText: { fontSize: 12.5, fontWeight: '700', flexShrink: 1 },
   drawerFooterProfileTextDew: { color: '#0F172A' },
   drawerFooterProfileTextDark: { color: '#E2E8F0' },
   drawerFooterProfileTextActive: { color: '#FFFFFF', fontWeight: '800' },
-  drawerFooterLogoutTextDew: { color: '#DC2626' },
+  drawerFooterLogoutTextDew: { color: brandScale[600] },
   drawerFooterLogoutTextDark: { color: '#FCA5A5' },
   homeArcButton: {
     width: 58,
@@ -2662,7 +2770,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     borderRadius: 29,
     backgroundColor: colors.brand,
-    shadowColor: '#991B1B',
+    shadowColor: brandScale[800],
     shadowOpacity: 0.28,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },

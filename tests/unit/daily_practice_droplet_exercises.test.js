@@ -11,13 +11,11 @@ const grader = require('../../services/dailyPracticeExerciseGrader');
 const ROOT = path.join(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-test('MAX_DROPLETS_PER_UNIT = 6: chấp nhận tối đa 6 hạt nước và chặn hạt thứ 7', () => {
-  assert.equal(pathService.MAX_DROPLETS_PER_UNIT, 6);
-
-  const sixNodes = Array.from({ length: 6 }, (_, i) => ({
+test('pathNodesInput accepts an arbitrary number of water drops', () => {
+  const nodes = Array.from({ length: 12 }, (_, i) => ({
     key: `hat-${i + 1}`,
     label: `Hạt nước ${i + 1}`,
-    icon: i === 5 ? 'crown' : i === 3 ? 'clipboard' : 'book',
+    icon: i === 11 ? 'crown' : i === 3 ? 'clipboard' : 'book',
     sortOrder: i,
     exercises: i === 3 ? [{
       title: 'Bài tập SUM',
@@ -27,15 +25,10 @@ test('MAX_DROPLETS_PER_UNIT = 6: chấp nhận tối đa 6 hạt nước và ch�
     }] : [],
   }));
 
-  const parsed = pathService.pathNodesInput(sixNodes);
-  assert.equal(parsed.length, 6);
+  const parsed = pathService.pathNodesInput(nodes);
+  assert.equal(parsed.length, 12);
   assert.equal(parsed[3].exercises.length, 1);
-
-  const sevenNodes = [...sixNodes, { key: 'hat-7', label: 'Hạt 7', icon: 'book' }];
-  assert.throws(
-    () => pathService.pathNodesInput(sevenNodes),
-    (err) => err?.status === 400 && /6 hạt nước/.test(err.message),
-  );
+  assert.equal(parsed[11].key, 'hat-12');
 });
 
 test('matchAutoAnswer: khớp công thức Excel, số học, hoa/thường và tùy chọn bỏ dấu', () => {
@@ -146,14 +139,20 @@ test('mapExercises & computeUnits: ẩn đáp án chuẩn và tiêu chí AI kh�
   assert.equal(studentUnitDone.pathNodes[0].exercises[0].explanation, 'Hàm SUM dùng để cộng tổng vùng ô');
 });
 
-test('UI Admin giữ nguyên cô lập theme (không gắn data-theme="dewskill") & cấu trúc gọn theo 3 điểm chốt', () => {
+test('UI Admin giữ nguyên cô lập theme (không gắn data-theme="giasutinhoc24h") & cấu trúc gọn theo 3 điểm chốt', () => {
   const adminTab = read('client/src/components/admin/tabs/AdminDailyPracticeTab.jsx');
   const adminEditor = read('client/src/components/admin/tabs/AdminMilestoneEditor.jsx');
   const adminEx = read('client/src/components/admin/tabs/AdminDropletExerciseEditor.jsx');
   for (const code of [adminTab, adminEditor, adminEx]) {
-    assert.ok(!code.includes('data-theme="dewskill"'), 'Admin không được gắn data-theme="dewskill"');
+    assert.ok(!code.includes('data-theme="giasutinhoc24h"'), 'Admin không được gắn data-theme="giasutinhoc24h"');
   }
-  assert.ok(adminTab.includes('MAX_DROPLETS_PER_UNIT = 6'));
+  assert.ok(!adminTab.includes('MAX_DROPLETS_PER_UNIT'));
+  assert.ok(!adminTab.includes('DROPLET_PRESETS'));
+  assert.ok(adminTab.includes("tr('Các bài trong chủ đề')"));
+  assert.ok(adminTab.includes("tr('Soạn bài')"));
+  assert.ok(adminTab.includes('setEditingUnitId(unit.id)'));
+  assert.ok(adminTab.includes('unit={editingUnit}'));
+  assert.ok(adminTab.includes('return list.map((lesson, index) =>'));
   assert.ok(adminTab.includes('<UnitsManager'));
   assert.ok(adminTab.includes('<UnitPathNodesPanel'));
   assert.ok(!adminTab.includes('<UnitTestOutPanel'));
@@ -354,11 +353,11 @@ test('Không cho vượt chặng khi chưa xong đủ các phần trước và h
   assert.ok(!mobileCode.includes('unitStageTestOutText'), 'Mobile không còn nút Kiểm tra vượt nhảy cóc');
 });
 
-test('CoursePreviewModal nâng cấp Giọt Nước 3D cô lập [data-theme="dewskill"] và gắn vào danh mục khóa học', () => {
+test('CoursePreviewModal nâng cấp Giọt Nước 3D cô lập [data-theme="giasutinhoc24h"] và gắn vào danh mục khóa học', () => {
   const modalCode = read('client/src/components/student/courses/CoursePreviewModal.jsx');
   const catalogCode = read('client/src/components/student/courses/StudentCoursesCatalogPage.jsx');
 
-  assert.ok(modalCode.includes('data-theme={getDewSkillThemeAttr(effectiveUser)}'));
+  assert.ok(modalCode.includes('data-theme={getGiaSuTinHoc24hThemeAttr(effectiveUser)}'));
   assert.ok(modalCode.includes('dew-modal'));
   assert.ok(modalCode.includes('dew-btn-orange'));
   assert.ok(modalCode.includes('dew-btn-primary'));
@@ -412,8 +411,8 @@ test('StudentCoursesCatalogPage sắp xếp 3 tầng Banner -> Bộ lọc -> KH�
   assert.deepEqual(combo.map((c) => c._id), ['3']);
 
   const catalogCode = read('client/src/components/student/courses/StudentCoursesCatalogPage.jsx');
-  assert.ok(catalogCode.includes('getDewSkillThemeAttr'));
-  assert.equal(catalogCode.includes('data-theme="dewskill"'), false);
+  assert.ok(catalogCode.includes('getGiaSuTinHoc24hThemeAttr'));
+  assert.equal(catalogCode.includes('data-theme="giasutinhoc24h"'), false);
   assert.equal(catalogCode.includes('KHÓA HỌC CỦA TÔI ('), false);
 
   const idxBanner = catalogCode.indexOf('TẦNG 1 - CỤM BANNER QUẢNG CÁO TRÊN CÙNG');

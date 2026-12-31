@@ -26,8 +26,8 @@ test('Web & Mobile Language/Theme switchers and Header AI pill apply DewDrop sty
   const webAi = read('client/src/components/ui/AiSearchPillButton.jsx');
   const webSidebar = read('client/src/components/AppSidebar.jsx');
 
-  assert.match(webLang, /bg-\[#DC2626\] text-white/);
-  assert.match(webTheme, /bg-\[#DC2626\] text-white/);
+  assert.match(webLang, /bg-red-600 text-white/);
+  assert.match(webTheme, /bg-red-600 text-white/);
   assert.match(webAi, /ai-search-pill-btn__badge dew-btn-primary/);
   assert.ok(webSidebar.includes('AppSidebar') || webSidebar.includes('data-theme'));
 
@@ -42,10 +42,10 @@ test('Web & Mobile Language/Theme switchers and Header AI pill apply DewDrop sty
   assert.doesNotMatch(mobTheme, /backgroundColor:\s*'#059669'/);
   assert.match(mobAi, /<DewGradientFill/);
   assert.match(mobNav, /drawerRoleBadgeDew/);
-  assert.match(mobNav, /drawerLogoutTextDew:\s*\{\s*color:\s*'#DC2626'\s*\}/);
+  assert.match(mobNav, /drawerLogoutTextDew:\s*\{\s*color:\s*brandScale\[600\]\s*\}/);
 });
 
-test('Mobile Screen backdrop, Schedule Diary DewButtons, and Exam Hub DewCard sync across Center & DewSkill', () => {
+test('Mobile Screen backdrop, Schedule Diary DewButtons, and Exam Hub DewCard sync across Center & GiaSuTinHoc24h', () => {
   const mobUi = read('thang-tin-hoc-mobile/src/components/ui.tsx');
   const mobFeatures = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
   const mobExam = read('thang-tin-hoc-mobile/src/screens/StudentExamScreen.tsx');
@@ -58,7 +58,7 @@ test('Mobile Screen backdrop, Schedule Diary DewButtons, and Exam Hub DewCard sy
   assert.match(mobGoal, /<DewButton[\s\S]*?label="Đặt mục tiêu"/);
 });
 
-test('Mobile Center and DewSkill core files use unified Leaf-Green DewDrop palette without legacy teal/emerald hexes', () => {
+test('Mobile Center and GiaSuTinHoc24h core files use unified Leaf-Green DewDrop palette without legacy teal/emerald hexes', () => {
   const legacyHexRe = /#(eaf9f5|ecfdf5|d1fae5|a7f3d0|6ee7b7|34d399|10b981|059669|047857|065f46|064e3b|0faf9f|0d9488|14b8a6|0f766e)\b/i;
   const targets = [
     'thang-tin-hoc-mobile/src/theme/tokens.ts',

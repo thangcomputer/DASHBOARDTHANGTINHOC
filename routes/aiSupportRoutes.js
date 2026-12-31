@@ -118,7 +118,7 @@ router.get('/status', authMiddleware, async (req, res) => {
   });
 });
 
-// ── Gói Hỏi AI Không Giới Hạn (áp dụng chung cho Học viên DewSkill & Học viên Trung tâm) ──
+// ── Gói Hỏi AI Không Giới Hạn (áp dụng chung cho Học viên GiaSuTinHoc24h & Học viên Trung tâm) ──
 router.get('/packages', authMiddleware, async (req, res) => {
   try {
     const role = getMessagingRole(req.user);

@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import dewskillClassApi from '../services/dewskillClassApi';
+import giaSuTinHoc24hClassApi from '../services/giaSuTinHoc24hClassApi';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../services/dailyPracticeApi';
 import { isFreePortalSelfRegistrationStudent } from '../utils/enrollments';
 import { getActiveLoginOverlayIds, setLoginOverlay, subscribeLoginOverlays } from '../utils/loginOverlayGate';
 import CourseOnboardingModal from '../components/student/courses/CourseOnboardingModal';
+import { computeCourseProgress } from '../../../shared/dailyPractice/courseProgress.mjs';
 
 const DEFAULT_CONTEXT = {
-  isDewskillStudent: false,
+  isGiaSuTinHoc24hStudent: false,
   enrolledCourses: [],
   allVisibleClasses: [],
   activeCourseId: '',
@@ -75,76 +76,11 @@ function cleanShortTitle(name) {
   return String(name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || String(name || 'Khóa học');
 }
 
-function computeCourseProgress(cls, pathTopics = []) {
-  const topicIds = (cls?.dailyPracticeTopicIds || [])
-    .map((t) => String(t?._id || t?.id || t || '').trim())
-    .filter(Boolean);
-  const topicNames = (cls?.dailyPracticeTopicIds || [])
-    .map((t) => String(t?.name || '').trim())
-    .filter(Boolean);
-  const topicSet = new Set(topicIds);
-
-  const matchedTopics = topicSet.size > 0
-    ? (pathTopics || []).filter((pt) => topicSet.has(String(pt?.topic?.id || '')))
-    : [];
-
-  let doneSteps = 0;
-  let totalSteps = 0;
-  let doneUnits = 0;
-  let totalUnits = 0;
-  let activeUnitIndex = 1;
-  let foundActive = false;
-
-  matchedTopics.forEach((pt) => {
-    totalUnits += Number(pt?.totalUnits) || (pt?.units?.length || 0);
-    doneUnits += Number(pt?.completedUnits) || 0;
-    (pt?.units || []).forEach((unit) => {
-      if (!foundActive && unit.state === 'active') {
-        activeUnitIndex = unit.index || 1;
-        foundActive = true;
-      }
-      const steps = Array.isArray(unit.steps) ? unit.steps : [];
-      totalSteps += steps.length;
-      doneSteps += steps.filter((s) => s.state === 'completed').length;
-    });
-  });
-
-  if (!foundActive && matchedTopics.length > 0 && doneUnits >= totalUnits && totalUnits > 0) {
-    activeUnitIndex = totalUnits;
-  }
-
-  let progress = 0;
-  if (totalSteps > 0) {
-    progress = Math.min(100, Math.round((doneSteps / totalSteps) * 100));
-  } else if (totalUnits > 0) {
-    progress = Math.min(100, Math.round((doneUnits / totalUnits) * 100));
-  }
-
-  const isOwned = cls?.accessLevel === 'full';
-  let currentStage;
-  if (progress >= 100) {
-    currentStage = `Chặng ${activeUnitIndex} · Đã hoàn thành 100%`;
-  } else if (progress > 0) {
-    currentStage = `Chặng ${activeUnitIndex} · Đã hoàn thành ${progress}%`;
-  } else if (!isOwned) {
-    currentStage = 'Chặng khởi động · Học thử 0%';
-  } else {
-    currentStage = 'Chặng khởi động · Mới mở 0%';
-  }
-
-  return {
-    progress,
-    currentStage,
-    topicIds,
-    topicNames,
-  };
-}
-
 export function ActiveCourseProvider({ session, children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const studentId = String(session?.id || session?._id || '').trim();
-  const isDewskillStudent = Boolean(
+  const isGiaSuTinHoc24hStudent = Boolean(
     session?.role === 'student'
     && (
       session?.freePortal === true
@@ -199,7 +135,7 @@ export function ActiveCourseProvider({ session, children }) {
   }, []);
 
   const refreshCourses = useCallback(async () => {
-    if (!isDewskillStudent) {
+    if (!isGiaSuTinHoc24hStudent) {
       setAllVisibleClasses([]);
       setPathTopics([]);
       return;
@@ -211,7 +147,7 @@ export function ActiveCourseProvider({ session, children }) {
       setLoading(true);
       try {
         const [clsRes, pathRes] = await Promise.allSettled([
-          dewskillClassApi.myVisible(),
+          giaSuTinHoc24hClassApi.myVisible(),
           dailyPracticeApi.student.pathSummary(),
         ]);
         if (clsRes.status === 'fulfilled' && Array.isArray(clsRes.value?.data)) {
@@ -227,11 +163,11 @@ export function ActiveCourseProvider({ session, children }) {
     })();
     refreshInFlightRef.current = run;
     return run;
-  }, [isDewskillStudent]);
+  }, [isGiaSuTinHoc24hStudent]);
 
   useEffect(() => {
     refreshCourses();
-    if (!isDewskillStudent) return undefined;
+    if (!isGiaSuTinHoc24hStudent) return undefined;
     const onRefresh = () => refreshCourses();
     const onStatsRefresh = (event) => {
       if (event?.detail?._fromOverviewRead) return;
@@ -247,10 +183,10 @@ export function ActiveCourseProvider({ session, children }) {
       window.removeEventListener('cms:part-completed', onRefresh);
       window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsRefresh);
     };
-  }, [isDewskillStudent, refreshCourses]);
+  }, [isGiaSuTinHoc24hStudent, refreshCourses]);
 
   const enrolledCourses = useMemo(() => {
-    if (!isDewskillStudent || !allVisibleClasses.length) return [];
+    if (!isGiaSuTinHoc24hStudent || !allVisibleClasses.length) return [];
     const trialSet = new Set(trialIds);
     return allVisibleClasses
       .filter((cls) => cls?.accessLevel === 'full' || trialSet.has(String(cls?._id || '')))
@@ -279,7 +215,7 @@ export function ActiveCourseProvider({ session, children }) {
           rawClass: cls,
         };
       });
-  }, [isDewskillStudent, allVisibleClasses, trialIds, pathTopics]);
+  }, [isGiaSuTinHoc24hStudent, allVisibleClasses, trialIds, pathTopics]);
 
   const setActiveCourseId = useCallback((nextId) => {
     const cleanId = String(nextId || '').trim();
@@ -389,7 +325,7 @@ export function ActiveCourseProvider({ session, children }) {
   }, [navigate]);
 
   const waitingFreeSurvey = Boolean(
-    isDewskillStudent
+    isGiaSuTinHoc24hStudent
     && session?.freePortal === true
     && session?.needsFreeSurvey !== false
     && !surveyDismissed,
@@ -398,7 +334,7 @@ export function ActiveCourseProvider({ session, children }) {
 
   const isExemptOnboardingPath = /^\/student\/(support|courses)(\/|$)/.test(location.pathname || '');
   const showOnboardingModal = Boolean(
-    isDewskillStudent
+    isGiaSuTinHoc24hStudent
     && !loading
     && !hasCompletedOnboarding
     && !isExemptOnboardingPath
@@ -413,7 +349,7 @@ export function ActiveCourseProvider({ session, children }) {
   }, [showOnboardingModal]);
 
   const value = useMemo(() => ({
-    isDewskillStudent,
+    isGiaSuTinHoc24hStudent,
     enrolledCourses,
     allVisibleClasses,
     activeCourseId: activeCourse?.id || activeCourseIdState || '',
@@ -427,7 +363,7 @@ export function ActiveCourseProvider({ session, children }) {
     completeOnboarding,
     refreshCourses,
   }), [
-    isDewskillStudent,
+    isGiaSuTinHoc24hStudent,
     enrolledCourses,
     allVisibleClasses,
     activeCourse,

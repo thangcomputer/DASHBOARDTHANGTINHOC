@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import {
   ArrowLeft,
   BookOpen,
@@ -331,7 +331,7 @@ export default function MilestoneHubModal({
       lessonId: String(node.key),
       lessonTitle: node.label || unit.title || 'Bài học GiaSuTinHoc24h',
       sectionId: `${activeDiff}:${activeSection || 'hub'}`,
-      sectionLabel: `Chặng ${unit.index || 1} · ${currentTabMeta.label}`,
+      sectionLabel: `Chủ đề ${unit.index || 1} · ${currentTabMeta.label}`,
       progressPct,
       href: '/student/daily-practice',
     });
@@ -445,7 +445,7 @@ export default function MilestoneHubModal({
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[9100] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-4"
       role="presentation"
       onClick={(e) => {
@@ -760,7 +760,7 @@ export default function MilestoneHubModal({
                 {doneCount === totalCount && totalCount > 0 ? (
                   <ShareTriggerButton
                     onClick={() => setShareOpen(true)}
-                    label="SHARE"
+                    label="Chia sẻ"
                     size="sm"
                   />
                 ) : null}

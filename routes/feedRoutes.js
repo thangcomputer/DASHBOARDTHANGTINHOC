@@ -501,7 +501,7 @@ async function canStudentPostFeed(user) {
   const dbStudent = await Student.findById(user.id || user._id).lean();
   if (!dbStudent) return false;
   if (hasRealCourseEnrollment(dbStudent)) return true;
-  const { getStudentOwnedClassXpSummary } = require('../services/dewskillClassService');
+  const { getStudentOwnedClassXpSummary } = require('../services/giaSuTinHoc24hClassService');
   const ownedClassSummary = await getStudentOwnedClassXpSummary(dbStudent._id).catch(() => null);
   const status = statusOf(dbStudent, new Date(), null, ownedClassSummary);
   if (status.state === 'course' || status.hasOwnedClass === true) return true;

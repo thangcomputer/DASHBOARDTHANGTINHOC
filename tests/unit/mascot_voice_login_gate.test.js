@@ -10,7 +10,7 @@ const { resolveFirstLoginSession } = require('../../utils/firstLoginSession');
 const ROOT = path.join(__dirname, '../..');
 const readRel = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('resolveFirstLoginSession detects brand-new vs returning Center & DewSkill accounts', () => {
+test('resolveFirstLoginSession detects brand-new vs returning Center & GiaSuTinHoc24h accounts', () => {
   // 1. Brand-new Center student (never logged in)
   assert.equal(resolveFirstLoginSession({
     accountType: 'center',
@@ -22,7 +22,7 @@ test('resolveFirstLoginSession detects brand-new vs returning Center & DewSkill 
     welcomeCelebrationSeen: false,
   }), true);
 
-  // 2. Brand-new DewSkill student (never logged in)
+  // 2. Brand-new GiaSuTinHoc24h student (never logged in)
   assert.equal(resolveFirstLoginSession({
     accountType: 'dewskill',
     freePortal: true,
@@ -52,7 +52,7 @@ test('resolveFirstLoginSession detects brand-new vs returning Center & DewSkill 
     welcomeCelebrationSeen: true,
   }), false);
 
-  // 5. Returning DewSkill student (completed first login previously)
+  // 5. Returning GiaSuTinHoc24h student (completed first login previously)
   assert.equal(resolveFirstLoginSession({
     accountType: 'dewskill',
     freePortal: true,
@@ -92,14 +92,14 @@ test('Web loginOverlayGate separates pending checks from active overlays without
 });
 
 test('Web & Mobile DewMascotCoach enforce startup overlay gate and first-login suppression', () => {
-  const webCoach = readRel('client/src/components/dewskill/DewMascotCoach.jsx');
+  const webCoach = readRel('client/src/components/giasutinhoc24h/DewMascotCoach.jsx');
   assert.match(webCoach, /hasAnyBlockingStartupOverlay/);
   assert.match(webCoach, /subscribeLoginOverlays/);
   assert.match(webCoach, /isFirstLoginSession\s*===\s*true/);
   assert.match(webCoach, /isFirstLogin\s*===\s*true/);
   assert.match(webCoach, /suppressFirstLogin/);
 
-  const mobileCoach = readRel('thang-tin-hoc-mobile/src/components/dewskill/DewMascotCoach.tsx');
+  const mobileCoach = readRel('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewMascotCoach.tsx');
   assert.match(mobileCoach, /hasAnyMobileOverlayOrCheck/);
   assert.match(mobileCoach, /subscribeMobileOverlays/);
   assert.match(mobileCoach, /isFirstLoginSession\s*===\s*true/);

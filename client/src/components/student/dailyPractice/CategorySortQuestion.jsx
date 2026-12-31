@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, GripVertical, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 
 const GROUP_THEMES = {
   sky: {
@@ -461,7 +461,7 @@ export default function CategorySortQuestion({
       {dragState && portalHost
         ? createPortal(
           <div
-            data-theme={getDewSkillThemeAttr()}
+            data-theme={getGiaSuTinHoc24hThemeAttr()}
             className="scale-105 rotate-[2deg] rounded-full bg-gradient-to-b from-white to-[#ECFDF5] border-2 border-slate-200 ring-2 ring-emerald-400/80 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_#fff] inline-flex items-center gap-2 whitespace-nowrap"
             style={{
               position: 'fixed',

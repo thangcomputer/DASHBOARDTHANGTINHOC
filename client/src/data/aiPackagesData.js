@@ -1,6 +1,6 @@
 /**
  * Cấu hình 5 mốc giá & 3 nhóm gói Hỏi AI Không Giới Hạn (dễ dàng chỉnh giá về sau).
- * Áp dụng chung cho Học viên DewSkill và Học viên Trung tâm.
+ * Áp dụng chung cho Học viên GiaSuTinHoc24h và Học viên Trung tâm.
  */
 
 export const AI_PACKAGES = {

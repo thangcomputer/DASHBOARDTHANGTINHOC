@@ -301,7 +301,7 @@ const StudentSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    /** Phân loại tài khoản theo hệ sinh thái: 'center' (Thắng Tin Học) hoặc 'dewskill' (DewSkill). */
+    /** Phân loại tài khoản theo hệ sinh thái: 'center' (Thắng Tin Học) hoặc 'dewskill' (GiaSuTinHoc24h). */
     accountType: { type: String, enum: ['center', 'dewskill'], default: 'center', index: true },
     /** Tự đăng ký ở /DANGNHAPMIENPHI. Học viên trung tâm không có field này. */
     freePortal: { type: Boolean, default: false },
@@ -361,7 +361,7 @@ const StudentSchema = new mongoose.Schema(
       /** Mốc nhắc đã gửi cho kỳ hạn hiện tại, ví dụ "2026-12-01:7". */
       remindedFor: { type: [String], default: [] },
     },
-    /** Gói Hỏi AI Không Giới Hạn (dùng chung DewSkill & Trung tâm). */
+    /** Gói Hỏi AI Không Giới Hạn (dùng chung GiaSuTinHoc24h & Trung tâm). */
     aiPlan: {
       plan: { type: String, enum: ['', '1d', '1m', '3m', '6m', '12m'], default: '' },
       isUnlimited: { type: Boolean, default: false },

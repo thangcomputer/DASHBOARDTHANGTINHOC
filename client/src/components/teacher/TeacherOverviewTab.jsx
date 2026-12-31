@@ -273,12 +273,28 @@ export default function TeacherOverviewTab({
   const todoItems = [];
   if (unmarkedToday.length) {
     const first = unmarkedToday[0];
+    const firstStudentId = scheduleStudentId(first);
+    const firstCourseKey = normalizeCourseKey(first.course || first.courseName);
+    const scheduleStudent = typeof first.studentId === 'object' ? first.studentId : null;
+    const matchedStudent = (firstCourseKey
+      ? studentLookup.byIdCourse.get(`${firstStudentId}::${firstCourseKey}`)
+      : null)
+      || studentLookup.byId.get(firstStudentId)
+      || scheduleStudent
+      || {};
+    const studentName = first.studentName || matchedStudent.name || 'Học viên';
     todoItems.push({
       key: 'attendance',
       icon: UserCheck,
-      tone: 'bg-gradient-to-b from-slate-50 to-white',
+      avatar: resolveAvatarUrl({
+        avatar: matchedStudent.avatar || scheduleStudent?.avatar,
+        name: studentName,
+        role: 'student',
+        gender: matchedStudent.gender || scheduleStudent?.gender,
+      }),
+      avatarName: studentName,
       title: `Ca chưa điểm danh (${unmarkedToday.length})`,
-      sub: `${first.studentName || 'Học viên'} · ${first.startTime || ''}${first.endTime ? `–${first.endTime}` : ''}`,
+      sub: `${studentName} · ${first.startTime || ''}${first.endTime ? `–${first.endTime}` : ''}`,
       cta: 'Điểm danh',
       action: () => openStudentAttendance(first),
     });
@@ -315,16 +331,31 @@ export default function TeacherOverviewTab({
           <h3 className="flex items-center gap-2 font-bold text-sm lg:text-base text-slate-800">
             <Zap size={16} className="text-amber-500 shrink-0" aria-hidden="true" /> Cần xử lý
           </h3>
-          {todoItems.length ? todoItems.map(({ key, icon: Icon, tone, title, sub, cta, action }) => (
+          {todoItems.length ? todoItems.map(({ key, icon: Icon, tone, avatar, avatarName, title, sub, cta, action }) => (
             <button
               key={key}
               type="button"
               onClick={action}
               className="group flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-slate-200 hover:bg-slate-100/40"
             >
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
-                <Icon size={19} aria-hidden="true" />
-              </span>
+              {avatar ? (
+                <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-amber-200 bg-amber-50 shadow-sm" aria-hidden="true">
+                  <img
+                    src={avatar}
+                    alt=""
+                    onError={(e) => {
+                      if (e.currentTarget.dataset.fallbackApplied) return;
+                      e.currentTarget.dataset.fallbackApplied = '1';
+                      e.currentTarget.src = resolveAvatarUrl({ name: avatarName || 'Học viên' });
+                    }}
+                    className="h-full w-full object-cover"
+                  />
+                </span>
+              ) : (
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
+                  <Icon size={19} aria-hidden="true" />
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-black text-slate-900">{title}</span>
                 {sub && <span className="block truncate text-xs text-slate-500">{sub}</span>}
@@ -437,7 +468,7 @@ export default function TeacherOverviewTab({
                   type="button"
                   key={enrollmentKey}
                   onClick={openStudent}
-                  className="w-full text-left bg-[#F7F9FC] rounded-xl p-2.5 sm:p-3 border border-slate-100 flex items-center gap-2.5 sm:gap-3 hover:bg-slate-100/60 hover:border-slate-200 transition group cursor-pointer"
+                  className="w-full text-left bg-[#F7F9FC] dark:bg-slate-800 rounded-xl p-2.5 sm:p-3 border border-slate-100 flex items-center gap-2.5 sm:gap-3 hover:bg-slate-100/60 hover:border-slate-200 transition group cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 bg-white shadow-sm border border-slate-200">
                     <img

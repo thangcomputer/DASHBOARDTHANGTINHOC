@@ -9,7 +9,7 @@ import {
   parseTeacherPaymentNotice,
   type TeacherPaymentNotice,
 } from '../services/teacherPaymentNoticeApi';
-import { colors, radius, spacing } from '../theme/tokens';
+import { brandScale, colors, radius, spacing } from '../theme/tokens';
 import { setMobileOverlay } from '../utils/mobileOverlayGate';
 import type { DemoUser } from '../types';
 
@@ -174,16 +174,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     zIndex: 2,
   },
   badgeWrap: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
-  drop: { position: 'absolute', top: 0, marginLeft: -6, color: '#16A34A', fontSize: 18, fontWeight: '900' },
+  drop: { position: 'absolute', top: 0, marginLeft: -6, color: '#15803D', fontSize: 18, fontWeight: '900' },
   badge: {
     width: 104,
     height: 104,
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     borderColor: '#BBF7D0',
     boxShadow: '0px 10px 22px rgba(34, 197, 94, 0.18), inset 0px 3px 4px rgba(255, 255, 255, 1)',
   },
-  eyebrow: { marginTop: spacing.lg, color: '#16A34A', fontSize: 11, fontWeight: '800', letterSpacing: 2.2 },
+  eyebrow: { marginTop: spacing.lg, color: '#15803D', fontSize: 11, fontWeight: '800', letterSpacing: 2.2 },
   amount: { marginTop: spacing.xs, color: colors.ink, fontSize: 24, fontWeight: '900' },
   subtitle: { marginTop: spacing.sm, color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   remaining: { marginTop: spacing.sm, color: '#15803D', fontSize: 12, fontWeight: '800', textAlign: 'center' },
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     boxShadow: '0px 1px 2px rgba(15, 23, 42, 0.08)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },

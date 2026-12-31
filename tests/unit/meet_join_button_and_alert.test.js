@@ -8,28 +8,27 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '../..');
 const readUtf8 = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 
-test('meetJoin & shared meetStartAlert timing: disabled before startTime, popup 1m early, red/live at startTime', async () => {
-  const { isMeetLiveNow, isMeetJoinWindow, isMeetEnded } = await import('../../client/src/utils/meetJoin.js');
+test('meetJoin & shared meetStartAlert timing: disabled and no popup before startTime, red/live at exact startTime', async () => {
+  const { isMeetLiveNow, isMeetJoinWindow, isMeetEnded, MEET_JOIN_EARLY_MINUTES } = await import('../../client/src/utils/meetJoin.js');
   const { meetAlertKicker, minutesUntilMeetStart } = await import('../../shared/meetStartAlert.mjs');
+
+  assert.equal(MEET_JOIN_EARLY_MINUTES, 0);
 
   // 16:57 before 19:00–21:00
   const m1657 = 16 * 60 + 57;
   assert.equal(isMeetLiveNow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1657 }), false);
-  assert.equal(isMeetJoinWindow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1657, earlyMinutes: 1 }), false);
+  assert.equal(isMeetJoinWindow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1657 }), false);
 
-  // 18:59 -> 1 minute before 19:00: popup opens, main join button still disabled until 19:00
+  // 18:59 -> 1 minute before 19:00: no popup yet (strict exact start time)
   const m1859 = 18 * 60 + 59;
   assert.equal(isMeetLiveNow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1859 }), false);
-  assert.equal(isMeetJoinWindow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1859, earlyMinutes: 1 }), true);
+  assert.equal(isMeetJoinWindow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1859 }), false);
   assert.equal(minutesUntilMeetStart('19:00', m1859), 1);
-  assert.equal(
-    meetAlertKicker({ isLive: false, isTeacher: false, minutesUntilStart: 1 }),
-    '⏰ SẮP ĐẾN GIỜ VÀO HỌC (CÒN 1 PHÚT)',
-  );
 
-  // 19:00 -> class time: live & red join button enabled
+  // 19:00 -> exact class start time: popup opens & live red join button enabled
   const m1900 = 19 * 60;
   assert.equal(isMeetLiveNow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1900 }), true);
+  assert.equal(isMeetJoinWindow({ day: '2026-11-17', startTime: '19:00', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1900 }), true);
   assert.equal(isMeetEnded({ day: '2026-11-17', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m1900 }), false);
   assert.equal(
     meetAlertKicker({ isLive: true, isTeacher: false, minutesUntilStart: 0 }),
@@ -67,7 +66,7 @@ test('Mobile HomeScreen & schedule CTAs always label scheduled classes "Vào h�
 test('Web overview, DuoScheduleCard, StudentDiaryLog & CSS use red live "Vào học" and disabled pre-start button', () => {
   const css = readUtf8('client/src/index.css');
   assert.ok(css.includes('@keyframes duo-meet-live-red-glow'), 'adds red glow keyframes without removing duo-meet-glow');
-  assert.ok(css.includes('background: #ef4444;') && css.includes('border-bottom-color: #b91c1c;'), 'styles .duo-btn--meet-live in red');
+  assert.ok(css.includes('background: #ef4444;') && css.includes('border-bottom-color: var(--brand-700);'), 'styles .duo-btn--meet-live in red');
 
   const overview = readUtf8('client/src/components/student/StudentOverviewTab.jsx');
   assert.ok(overview.includes('variant="danger"'), 'Web StudentOverviewTab uses red danger variant when joinable');
@@ -83,26 +82,73 @@ test('Web overview, DuoScheduleCard, StudentDiaryLog & CSS use red live "Vào h�
   assert.ok(diary.includes('dew-btn-danger') || diary.includes('bg-red-500 hover:bg-red-600'), 'Web StudentDiaryLog uses red CTA when ongoing');
 });
 
-test('Server cron and Web/Mobile MeetStartAlert enforce 1-minute pre-class reminder window without 60-minute popups', () => {
+test('Server cron and Web/Mobile MeetStartAlert enforce exact VN start-time reminder window without early popups', () => {
   const server = readUtf8('server.js');
   assert.ok(server.includes("const MeetClass = require('./models/MeetClass');"), 'server cron imports MeetClass');
-  assert.ok(server.includes('todayMeetClasses'), 'server cron checks MeetClass 1 minute before startTime');
-  assert.ok(server.includes('nowMinutes >= startMinutes - 1 && nowMinutes < endMinutes'), 'server cron triggers 1 minute before start');
+  assert.ok(server.includes('todayMeetClasses'), 'server cron checks MeetClass at exact startTime');
+  assert.ok(server.includes('nowMinutes >= startMinutes && nowMinutes < endMinutes'), 'server cron triggers at exact startTime');
   assert.equal(server.includes('ADVANCE_REMINDER_OFFSETS'), false, 'server cron no longer emits 1440/60/15-minute advance reminder popups');
 
   const socketCtx = readUtf8('client/src/context/SocketContext.jsx');
-  assert.ok(socketCtx.includes('Number(reminder.offsetMinutes) > 1'), 'SocketContext skips advance reminders > 1 minute');
+  assert.ok(socketCtx.includes('Number(reminder.offsetMinutes) > 0'), 'SocketContext skips advance reminders (> 0 minute)');
 
   const webAlert = readUtf8('client/src/components/student/MeetStartAlert.jsx');
-  assert.ok(webAlert.includes('Number(reminder.offsetMinutes) > 1'), 'Web MeetStartAlert skips advance reminders > 1 minute');
-  assert.ok((webAlert.match(/earlyMinutes:\s*1\b/g) || []).length >= 3, 'Web MeetStartAlert enforces earlyMinutes: 1');
+  assert.ok(webAlert.includes('Number(reminder.offsetMinutes) > 0'), 'Web MeetStartAlert skips advance reminders (> 0 minute)');
+  assert.ok((webAlert.match(/earlyMinutes:\s*0\b/g) || []).length >= 3, 'Web MeetStartAlert enforces earlyMinutes: 0');
 
   const mobileAlert = readUtf8('thang-tin-hoc-mobile/src/components/MeetStartAlert.tsx');
-  assert.ok(mobileAlert.includes('Number(data.offsetMinutes) > 1'), 'Mobile MeetStartAlert skips advance reminders > 1 minute');
+  assert.ok(mobileAlert.includes('Number(data.offsetMinutes) > 0'), 'Mobile MeetStartAlert skips advance reminders (> 0 minute)');
   assert.ok(mobileAlert.includes('function resolveScheduleFallbackLink'), 'Mobile MeetStartAlert ports Web link fallback helper');
   assert.ok(mobileAlert.includes('if (!incoming.linkHoc)'), 'Mobile MeetStartAlert refetches when socket reminder lacks link');
   assert.ok(mobileAlert.includes('tickRef.current?.()'), 'Mobile MeetStartAlert calls tickRef');
   assert.ok(mobileAlert.includes('SOCKET_EVENTS.SCHEDULE_NEW'), 'Mobile MeetStartAlert refreshes on schedule:new');
-  assert.ok(mobileAlert.includes('15000'), 'Mobile MeetStartAlert polls every 15s for 1-minute pre-class accuracy');
-  assert.ok((mobileAlert.match(/earlyMinutes:\s*1\b/g) || []).length >= 3, 'Mobile MeetStartAlert uses 1-minute pre-class window across socket & polling');
+  assert.ok(mobileAlert.includes('15000'), 'Mobile MeetStartAlert polls every 15s plus exact start timer');
+  assert.ok((mobileAlert.match(/earlyMinutes:\s*0\b/g) || []).length >= 3, 'Mobile MeetStartAlert uses exact start-time window across socket & polling');
+});
+
+test('MeetStartAlert & freePortalSession skip /api/schedules for GiaSuTinHoc24h students without Center enrollment', async () => {
+  const { isStudentSchedulesApiBlocked } = await import('../../client/src/utils/freePortalSession.js');
+
+  assert.equal(
+    isStudentSchedulesApiBlocked({
+      role: 'student',
+      freePortal: true,
+      freeUnlocked: true,
+      hasOwnedClass: true,
+      enrollments: [],
+    }),
+    true,
+    'paid GiaSuTinHoc24h student without Center enrollment must not poll /api/schedules',
+  );
+  assert.equal(
+    isStudentSchedulesApiBlocked({
+      role: 'student',
+      accountType: 'dewskill',
+      freePortal: false,
+      enrollments: [],
+    }),
+    true,
+    'accountType=dewskill without Center enrollment must not poll /api/schedules',
+  );
+  assert.equal(
+    isStudentSchedulesApiBlocked({
+      role: 'student',
+      freePortal: true,
+      enrollments: [{ courseName: 'Tin học văn phòng', status: 'active', completedSessions: 0, totalSessions: 12 }],
+    }),
+    false,
+    'student with real Center enrollment keeps /api/schedules access',
+  );
+  assert.equal(
+    isStudentSchedulesApiBlocked({ role: 'teacher' }),
+    false,
+    'teacher keeps /api/schedules access',
+  );
+
+  const webAlert = readUtf8('client/src/components/student/MeetStartAlert.jsx');
+  const mobileAlert = readUtf8('thang-tin-hoc-mobile/src/components/MeetStartAlert.tsx');
+  assert.equal(webAlert.includes('hasPaidCourseAccess'), false);
+  assert.ok(webAlert.includes('isStudentSchedulesApiBlocked') && webAlert.includes('hasRealCourseEnrollment'));
+  assert.equal(mobileAlert.includes('hasPaidCourseAccess'), false);
+  assert.ok(mobileAlert.includes('hasRealCourseEnrollment'));
 });

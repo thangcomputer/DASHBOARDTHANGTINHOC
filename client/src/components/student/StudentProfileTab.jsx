@@ -12,13 +12,13 @@ import api from '../../services/api';
 import EditableAvatar from '../EditableAvatar';
 import { openPinLockSettings } from '../../utils/pinLock';
 import { openLearningGoal } from '../../utils/learningGoal';
-import dewskillClassApi from '../../services/dewskillClassApi';
+import giaSuTinHoc24hClassApi from '../../services/giaSuTinHoc24hClassApi';
 import dailyPracticeApi from '../../services/dailyPracticeApi';
 import { useStudentSubscription } from './subscription/subscriptionContext';
 import useAIQuota from '../../hooks/useAIQuota';
 import { deriveSidebarAiPlan } from '../../utils/sidebarAiPlan';
 import { formatAiPlanExpiry } from '../../data/aiPackagesData';
-import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../utils/giaSuTinHoc24hTheme';
 import { formatCourseExpiryDate, getCourseTimeRemaining } from '../../utils/courseAccessTime';
 import { formatVnd } from '../../utils/subscription';
 import { useData } from '../../context/DataContext';
@@ -32,9 +32,9 @@ import {
   getLearnerCallName,
   hasRealLearnerName,
 } from '../../utils/dewMascotVoice';
-import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
-import { useDewSkillMascotState } from '../../utils/dewMascotAccessory';
-import { getDewSkillMascotById } from '../../constants/dewskillMascots';
+import GiaSuTinHoc24hMascotAvatar from './dailyPractice/GiaSuTinHoc24hMascotAvatar';
+import { useGiaSuTinHoc24hMascotState } from '../../utils/dewMascotAccessory';
+import { getGiaSuTinHoc24hMascotById } from '../../constants/giaSuTinHoc24hMascots';
 
 function openChangePassword() {
   window.dispatchEvent(new CustomEvent('open-change-password-modal'));
@@ -53,7 +53,7 @@ export default function StudentProfileTab({
   const { onLogout } = useData();
   const subCtx = useStudentSubscription();
   const aiQuota = useAIQuota({ autoFetch: true });
-  const themeAttr = getDewSkillThemeAttr(studentData ? { ...studentData, role: 'student' } : null);
+  const themeAttr = getGiaSuTinHoc24hThemeAttr(studentData ? { ...studentData, role: 'student' } : null);
   const history = subCtx?.overview?.history || [];
 
   const [openSections, setOpenSections] = useState({
@@ -73,8 +73,8 @@ export default function StudentProfileTab({
       try { return JSON.parse(localStorage.getItem('student_user') || '{}').id; } catch { return ''; }
     })(),
   );
-  const { equippedMascotId } = useDewSkillMascotState(studentId);
-  const equippedMascot = getDewSkillMascotById(equippedMascotId);
+  const { equippedMascotId } = useGiaSuTinHoc24hMascotState(studentId);
+  const equippedMascot = getGiaSuTinHoc24hMascotById(equippedMascotId);
 
   useEffect(() => {
     dailyPracticeApi.student.overview().catch(() => {});
@@ -85,7 +85,7 @@ export default function StudentProfileTab({
     let cancelled = false;
     const loadPurchaseHistory = async () => {
       try {
-        const res = await dewskillClassApi.myPurchaseHistory();
+        const res = await giaSuTinHoc24hClassApi.myPurchaseHistory();
         if (!cancelled && Array.isArray(res?.data)) {
           setCoursePurchases(res.data);
         }
@@ -177,8 +177,8 @@ export default function StudentProfileTab({
     }
     : aiPlanCard.quotaPercent <= 0
       ? {
-        iconBg: 'bg-gradient-to-br from-[#EF4444] to-[#DC2626]',
-        text: 'text-[#DC2626]',
+        iconBg: 'bg-gradient-to-br from-[#EF4444] to-red-600',
+        text: 'text-red-600',
       }
       : aiPlanCard.quotaPercent <= 20
         ? {
@@ -191,7 +191,7 @@ export default function StudentProfileTab({
         };
 
   return (
-    <div data-theme="dewskill" data-account-theme={themeAttr} className="w-full max-w-6xl lg:max-w-none mx-auto space-y-4 sm:space-y-5 lg:space-y-6 py-2 sm:py-4 lg:py-0 px-1 sm:px-2 lg:px-0 animate-in fade-in duration-300">
+    <div data-theme="giasutinhoc24h" data-account-theme={themeAttr} className="w-full max-w-6xl lg:max-w-none mx-auto space-y-4 sm:space-y-5 lg:space-y-6 py-2 sm:py-4 lg:py-0 px-1 sm:px-2 lg:px-0 animate-in fade-in duration-300">
       {/* ── 1. Thẻ Hero hồ sơ cá nhân (Đồng bộ 100% Mobile App + Responsive Desktop) ── */}
       <div
         data-dewskill-profile-mascot="true"
@@ -230,7 +230,7 @@ export default function StudentProfileTab({
             onClick={() => navigate('/student/xp-shop')}
             className="inline-flex min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left shadow-2xs transition hover:border-slate-300 hover:bg-white cursor-pointer"
           >
-            <DewSkillMascotAvatar size={40} framed />
+            <GiaSuTinHoc24hMascotAvatar size={40} framed />
             <div className="min-w-0">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-600 whitespace-nowrap">Bạn đồng hành</p>
               <p className="max-w-[140px] truncate text-xs font-black text-slate-900">{equippedMascot.name}</p>

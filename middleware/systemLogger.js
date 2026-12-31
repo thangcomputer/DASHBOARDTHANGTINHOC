@@ -352,6 +352,20 @@ function describeAction(method, path, body, responseBody) {
     }
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. LUYỆN TẬP HẰNG NGÀY
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Xóa chủ đề kéo theo toàn bộ câu hỏi, bài học và tiến độ nên phải truy được người xóa.
+  if (m === 'DELETE' && /\/daily-practice\/topics\/[^/?]+\/?(\?|$)/.test(p)) {
+    const removed = responseBody?.data || {};
+    return {
+      action: 'XÓA CHỦ ĐỀ LUYỆN TẬP',
+      category: 'training',
+      desc: `Xóa chủ đề luyện tập${removed.name ? ` "${removed.name}"` : ''}: mất ${removed.deletedQuestions || 0} câu hỏi, ${removed.deletedUnits || 0} bài học, ${removed.deletedProgress || 0} tiến độ học viên`,
+      amount: 0,
+    };
+  }
+
   return { skip: true };
 }
 

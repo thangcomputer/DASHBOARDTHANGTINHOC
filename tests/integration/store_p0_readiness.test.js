@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const read = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 
 test('P0-1: native companion mode hides dead-end upgrade/buy/VND promo CTAs and fixes XP routing', () => {
-  const aiPlanCard = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPlanCard.tsx');
+  const aiPlanCard = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPlanCard.tsx');
   assert.ok(aiPlanCard.includes('isNativeCompanionMode()'));
   assert.ok(aiPlanCard.includes('Làm mới lúc 00:00'));
 
@@ -67,13 +67,13 @@ test('P0-3: Apple 3.1.2 disclosure, payment source mapping, visible account dele
   const iapService = read('thang-tin-hoc-mobile/src/services/nativeIapService.ts');
   assert.equal(iapService.includes('Development Build'), false);
 
-  const enrollment = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
+  const enrollment = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewCourseEnrollmentModal.tsx');
   assert.equal(enrollment.includes('Giá dự kiến:'), false);
 
   for (const rel of [
-    'thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx',
+    'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewCourseEnrollmentModal.tsx',
     'thang-tin-hoc-mobile/src/components/CoursePaymentModal.tsx',
-    'thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx',
+    'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPackagesModal.tsx',
     'thang-tin-hoc-mobile/src/components/subscription/SubscriptionRenew.tsx',
     'thang-tin-hoc-mobile/src/services/nativeIapService.ts',
   ]) {

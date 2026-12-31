@@ -1,4 +1,5 @@
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import { appendMobileFormDataFile, normalizeAvatarUploadMeta } from '../utils/mobileFormData';
 
 export type AvatarUpload = {
   uri: string;
@@ -16,17 +17,18 @@ export async function uploadAndUpdateAvatar(image: AvatarUpload) {
     throw new Error('Vui lòng chọn tệp hình ảnh JPG, PNG hoặc WEBP.');
   }
 
+  const meta = normalizeAvatarUploadMeta({
+    name: image.name,
+    mimeType: image.mimeType,
+  });
+
   const formData = new FormData();
-  if (image.file) {
-    formData.append('file', image.file, image.name);
-  } else {
-    const filePart = {
-      uri: image.uri,
-      name: image.name,
-      type: image.mimeType || 'image/jpeg',
-    } as unknown as Blob;
-    formData.append('file', filePart);
-  }
+  await appendMobileFormDataFile(formData, 'file', {
+    uri: image.uri,
+    name: meta.name,
+    mimeType: meta.mimeType,
+    file: image.file,
+  });
   const upload = await mobileApiRequest<{
     success?: boolean;
     data?: { url?: string; fileUrl?: string };

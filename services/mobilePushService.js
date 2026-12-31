@@ -14,6 +14,24 @@ const ROOM_ROLES = {
   ALL_SUPPORT: [],
 };
 
+function isPromotionNotification(data = {}) {
+  const type = String(data.type || '').toUpperCase();
+  return type === 'PROMO'
+    || data.payload?.kind === 'promotion'
+    || data.payload?.isPromotion === true;
+}
+
+function parseBranchReceiver(key) {
+  const match = /^ALL_(STUDENT|TEACHER)_(.+)$/.exec(String(key || '').trim());
+  if (!match) return null;
+  const branchKey = match[2].trim();
+  if (!branchKey) return null;
+  return {
+    role: match[1] === 'STUDENT' ? 'student' : 'teacher',
+    branchKey,
+  };
+}
+
 function pruneDedupCache(now = Date.now()) {
   if (DEDUP_CACHE.size < DEDUP_MAX_SIZE) return;
   for (const [key, expiresAt] of DEDUP_CACHE.entries()) {
@@ -82,7 +100,15 @@ function buildEventNotification(eventName, data = {}) {
         return { title: 'Lịch học sau 15 phút', body: 'Hãy chuẩn bị vào lớp, buổi học bắt đầu sau 15 phút.', channelId: 'schedule' };
       }
       if (data.isLive) {
-        return { title: 'Buổi học đang bắt đầu', body: 'Đã đến giờ vào lớp học trực tuyến.', channelId: 'schedule' };
+        const courseName = String(data.course || '').trim();
+        const startLabel = String(data.startTime || '').trim();
+        return {
+          title: 'Buổi học đang bắt đầu',
+          body: courseName
+            ? `Đã đến giờ vào lớp ${courseName.slice(0, 80)}${startLabel ? ` (${startLabel})` : ''}.`
+            : 'Đã đến giờ vào lớp học trực tuyến.',
+          channelId: 'schedule',
+        };
       }
       return { title: 'Nhắc lịch học', body: 'Bạn sắp có lịch học.', channelId: 'default' };
     }
@@ -94,6 +120,13 @@ function buildEventNotification(eventName, data = {}) {
     case 'notification': {
       const type = String(data.type || '').toUpperCase();
       if (type === 'MESSAGE') return null;
+      if (isPromotionNotification(data)) {
+        return {
+          title: String(data.title || 'Ưu đãi & Sự kiện từ GiaSuTinHoc24h').slice(0, 100),
+          body: String(data.content || 'Xem ngay ưu đãi mới dành cho bạn.').slice(0, 240),
+          channelId: 'promo',
+        };
+      }
       if (data.payload?.kind === 'feed_interaction') {
         return {
           title: String(data.title || 'Thông báo mới').slice(0, 100),
@@ -101,25 +134,34 @@ function buildEventNotification(eventName, data = {}) {
           channelId: 'default',
         };
       }
-      if (type === 'SYSTEM' && (data.title || data.content)) {
+      if (type === 'FINANCE') {
         return {
-          title: String(data.title || 'Thông báo từ trung tâm').slice(0, 100),
-          body: String(data.content || 'Bạn có thông báo từ quản trị viên.').slice(0, 240),
+          title: 'Thông báo tài chính',
+          body: 'Bạn có thông báo mới.',
           channelId: 'default',
         };
       }
       const titles = {
+        SYSTEM: 'Thông báo từ trung tâm',
         SCHEDULE: 'Cập nhật lịch học',
         QUIZ: 'Bài kiểm tra mới',
-        FINANCE: 'Thông báo tài chính',
+        ASSIGNMENT: 'Thông báo bài tập',
         COURSE: 'Thông báo khóa học',
         EVALUATION: 'Thông báo đánh giá',
         EXAM: 'Thông báo kỳ thi',
       };
+      const channelId = type === 'SCHEDULE' ? 'schedule' : 'default';
+      if (data.title || data.content) {
+        return {
+          title: String(data.title || titles[type] || 'Thông báo mới').slice(0, 100),
+          body: String(data.content || 'Bạn có thông báo mới.').slice(0, 240),
+          channelId,
+        };
+      }
       return {
         title: titles[type] || 'Thông báo mới',
         body: 'Bạn có thông báo mới.',
-        channelId: 'default',
+        channelId,
       };
     }
     default:
@@ -147,6 +189,7 @@ function preferenceKeyForEvent(eventName, data = {}) {
     case 'assignment:graded':
       return 'assignmentsAndQuizzes';
     case 'notification': {
+      if (isPromotionNotification(data)) return 'promotions';
       const type = String(data.type || '').toUpperCase();
       if (type === 'SCHEDULE') return 'scheduleChanges';
       if (type === 'FINANCE' || type === 'COURSE') return 'financeAndCourses';
@@ -159,9 +202,13 @@ function preferenceKeyForEvent(eventName, data = {}) {
 }
 
 function shouldDeliverToDevice(device, eventName, data = {}) {
-  const prefs = device?.preferences;
-  if (!prefs || typeof prefs !== 'object') return true;
   const prefKey = preferenceKeyForEvent(eventName, data);
+  const prefs = device?.preferences;
+  // Apple Guideline 4.5.4: promotional push requires explicit opt-in
+  if (prefKey === 'promotions') {
+    return Boolean(prefs?.promotions === true);
+  }
+  if (!prefs || typeof prefs !== 'object') return true;
   if (prefKey && prefs[prefKey] === false) {
     return false;
   }
@@ -176,6 +223,18 @@ function shouldDeliverToDevice(device, eventName, data = {}) {
 
 function resolveNotificationCategoryAndLink(eventName, data = {}) {
   const type = String(data.type || '').toUpperCase();
+  if (isPromotionNotification(data)) {
+    return {
+      category: 'promo',
+      deepLink: String(data.payload?.deepLink || 'thangtinhoc://notifications'),
+    };
+  }
+  if (data.payload?.kind === 'admin_broadcast') {
+    return {
+      category: 'message',
+      deepLink: String(data.payload?.deepLink || 'thangtinhoc://messages'),
+    };
+  }
   if (eventName === 'call:incoming' || eventName === 'call:missed') {
     return { category: 'calls', deepLink: 'thangtinhoc://notifications' };
   }
@@ -259,6 +318,21 @@ async function postMessages(messages) {
   }
 }
 
+function formatMessagePreviewBody(data = {}) {
+  const msgType = String(data.messageType || '').toLowerCase();
+  if (msgType === 'image') return '📷 Đã gửi một hình ảnh';
+  if (msgType === 'file') {
+    const fileName = String(data.fileName || '').trim();
+    return fileName
+      ? `📎 Đã gửi tệp: ${fileName.slice(0, 80)}`
+      : '📎 Đã gửi một tệp đính kèm';
+  }
+  if (msgType === 'sticker') return '😊 Đã gửi một nhãn dán';
+  if (msgType === 'gif') return '🎞️ Đã gửi một ảnh động';
+  const text = String(data.content || '').replace(/\s+/g, ' ').trim();
+  return text ? text.slice(0, 160) : 'Bạn vừa nhận được tin nhắn mới.';
+}
+
 function makePushMessage(device, notification, eventName, data = {}) {
   const { category, deepLink } = resolveNotificationCategoryAndLink(eventName, data);
   const pushData = {
@@ -273,22 +347,69 @@ function makePushMessage(device, notification, eventName, data = {}) {
   if (data.quizId || data.payload?.quizId) pushData.quizId = String(data.quizId || data.payload?.quizId);
   if (data.offsetMinutes != null) pushData.offsetMinutes = Number(data.offsetMinutes);
 
-  if (eventName === 'call:incoming') {
+  let title = notification.title;
+  let body = notification.body;
+  let effectiveChannel = notification.channelId;
+  let categoryId;
+  let ttl;
+
+  if (eventName === 'message:receive') {
+    effectiveChannel = 'message';
+    categoryId = 'message';
+    const conversationId = String(data.conversationId || '');
+    const senderName = String(data.senderName || '').trim();
+    const groupName = String(data.groupName || '').trim();
+    const isGroup = Boolean(data.isGroup || conversationId.startsWith('group_'));
+    if (data.senderId) pushData.senderId = String(data.senderId);
+    if (data.senderRole) pushData.senderRole = String(data.senderRole);
+    if (senderName) pushData.senderName = senderName.slice(0, 80);
+    pushData.isGroup = isGroup;
+    if (data.groupId) pushData.groupId = String(data.groupId);
+    if (groupName) pushData.groupName = groupName.slice(0, 80);
+    if (conversationId) pushData.threadId = conversationId;
+
+    if (device?.preferences?.showMessagePreview !== false) {
+      if (senderName) {
+        title = groupName
+          ? `${senderName.slice(0, 50)} · ${groupName.slice(0, 40)}`
+          : senderName.slice(0, 80);
+      }
+      body = formatMessagePreviewBody(data);
+    }
+  } else if (eventName === 'call:incoming') {
+    effectiveChannel = 'calls';
+    categoryId = 'calls';
+    ttl = 45;
     pushData.callId = String(data.callId || '');
     pushData.conversationId = String(data.conversationId || '');
+    const callerName = String(data.caller?.name || '').trim();
     pushData.caller = {
       id: String(data.caller?.id || ''),
       role: String(data.caller?.role || ''),
-      name: String(data.caller?.name || 'Người gọi').slice(0, 100),
+      name: (callerName || 'Người gọi').slice(0, 100),
     };
+    if (callerName) {
+      body = `${callerName.slice(0, 80)} đang gọi thoại cho bạn`;
+    }
+  } else if (eventName === 'call:missed') {
+    effectiveChannel = 'calls';
+    const callerName = String(data.caller?.name || '').trim();
+    if (callerName) {
+      body = `Bạn có cuộc gọi nhỡ từ ${callerName.slice(0, 80)}.`;
+    }
+  } else if (category === 'schedule' || category === 'promo') {
+    categoryId = category;
   }
+
   const message = {
     to: device.token,
-    title: notification.title,
-    body: notification.body,
+    title,
+    body,
     priority: notification.priority || 'high',
-    channelId: device.soundEnabled ? notification.channelId : 'silent',
+    channelId: device.soundEnabled ? effectiveChannel : 'silent',
     data: pushData,
+    ...(categoryId ? { categoryId } : {}),
+    ...(ttl ? { ttl } : {}),
   };
   if (typeof data.badge === 'number' && Number.isFinite(data.badge) && data.badge >= 0) {
     message.badge = data.badge;
@@ -324,12 +445,36 @@ function dispatchToUser(role, userId, eventName, data = {}) {
     });
 }
 
+async function resolveBranchReceiverUserIds(branchReceivers) {
+  if (!branchReceivers.length) return [];
+  const mongoose = require('mongoose');
+  const Student = require('../models/Student');
+  const Teacher = require('../models/Teacher');
+  const resolved = [];
+  for (const { role, branchKey } of branchReceivers) {
+    const conds = [{ branchCode: branchKey }];
+    if (mongoose.Types.ObjectId.isValid(branchKey)) {
+      conds.push({ branchId: branchKey });
+    }
+    const query = conds.length > 1 ? { $or: conds } : conds[0];
+    const Model = role === 'student' ? Student : Teacher;
+    const docs = await Model.find(role === 'teacher' ? { role: 'teacher', ...query } : query)
+      .select('_id')
+      .lean();
+    for (const doc of docs) {
+      if (doc?._id) resolved.push(String(doc._id));
+    }
+  }
+  return resolved;
+}
+
 function dispatchToReceivers(receivers, notificationData = {}) {
   const notification = buildEventNotification('notification', notificationData);
   if (!notification) return;
   const receiversList = Array.isArray(receivers) ? receivers : [receivers];
   const userIds = new Set();
   const roles = new Set();
+  const branchReceivers = [];
 
   for (const receiver of receiversList) {
     const key = String(receiver || '');
@@ -339,21 +484,39 @@ function dispatchToReceivers(receivers, notificationData = {}) {
       roles.add('teacher');
     } else if (ROOM_ROLES[key]) {
       ROOM_ROLES[key].forEach((role) => roles.add(role));
-    } else if (!key.startsWith('ALL_')) {
-      userIds.add(key);
+    } else {
+      const branch = parseBranchReceiver(key);
+      if (branch) {
+        branchReceivers.push(branch);
+      } else if (!key.startsWith('ALL_')) {
+        userIds.add(key);
+      }
     }
   }
-  const targets = [];
-  if (userIds.size) targets.push({ userId: { $in: [...userIds] } });
-  if (roles.size) targets.push({ role: { $in: [...roles] } });
-  if (!targets.length) return;
+  if (!userIds.size && !roles.size && !branchReceivers.length) return;
 
-  const dedupKey = buildDedupKey([...userIds, ...roles].sort().join(','), 'notification', notificationData);
+  const branchKeyParts = branchReceivers.map((b) => `branch:${b.role}:${b.branchKey}`);
+  const dedupKey = buildDedupKey([...userIds, ...roles, ...branchKeyParts].sort().join(','), 'notification', notificationData);
   if (dedupKey && shouldDeduplicate(dedupKey, 20_000)) return;
 
-  MobilePushToken.find({ enabled: true, $or: targets })
-    .lean()
-    .then((devices) => sendToDevices(devices, notification, 'notification', notificationData))
+  Promise.resolve()
+    .then(async () => {
+      if (branchReceivers.length) {
+        const branchIds = await resolveBranchReceiverUserIds(branchReceivers);
+        branchIds.forEach((id) => userIds.add(id));
+      }
+      const targets = [];
+      if (userIds.size) targets.push({ userId: { $in: [...userIds] } });
+      if (roles.size) targets.push({ role: { $in: [...roles] } });
+      if (!targets.length) return [];
+      return MobilePushToken.find({ enabled: true, $or: targets }).lean();
+    })
+    .then((devices) => {
+      if (devices.length) {
+        return sendToDevices(devices, notification, 'notification', notificationData);
+      }
+      return undefined;
+    })
     .catch((error) => logDispatchError(error, 'notification'));
 }
 
@@ -378,7 +541,10 @@ module.exports = {
   buildEventNotification,
   dispatchToReceivers,
   dispatchToUser,
+  formatMessagePreviewBody,
+  isPromotionNotification,
   makePushMessage,
+  parseBranchReceiver,
   preferenceKeyForEvent,
   revokeScheduleReminders,
   shouldDeliverToDevice,

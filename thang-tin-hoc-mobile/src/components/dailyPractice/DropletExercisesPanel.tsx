@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -27,9 +28,9 @@ import {
 } from 'lucide-react-native';
 import { resolveMobileProtectedUrl } from '../../services/apiClient';
 import { dailyPracticeApi, type DpNodeExercise } from '../../services/dailyPracticeApi';
-import { DewButton } from '../dewskill/DewButton';
-import { DewCard } from '../dewskill/DewCard';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewCard } from '../giasutinhoc24h/DewCard';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 import { Mascot } from './Mascot';
 import type { GameSound } from './useGameSounds';
 
@@ -40,7 +41,7 @@ const MODE_META = {
 } as const;
 
 /**
- * Khối làm Đề bài tập tự nhập đáp án (Tự khớp / AI chấm) trong từng Hạt nước DewSkill.
+ * Khối làm Đề bài tập tự nhập đáp án (Tự khớp / AI chấm) trong từng Hạt nước GiaSuTinHoc24h.
  * Đồng bộ 100% Web client/src/components/student/dailyPractice/DropletExercisesPanel.jsx:
  * - Nút "Gợi ý" -> sau khi bấm chuyển thành "Bỏ qua làm sau" để sang bài tiếp theo.
  * - Thanh "Qua chặng" luôn khả dụng; nếu còn câu chưa làm xong sẽ bật popup cảnh báo
@@ -55,7 +56,7 @@ export function DropletExercisesPanel({
   onExercisePassed,
   onAdvanceStage,
   onCloseWorkspace,
-  advanceStageLabel = 'Qua chặng',
+  advanceStageLabel = 'Qua chủ đề',
   play,
 }: {
   unitId: string;
@@ -257,7 +258,7 @@ export function DropletExercisesPanel({
       await onAdvanceStage?.();
     } catch (err) {
       setStageConfirmOpen(false);
-      setErrorMsg(err instanceof Error && err.message ? err.message : 'Chưa thể chuyển chặng lúc này, vui lòng thử lại.');
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Chưa thể chuyển chủ đề lúc này, vui lòng thử lại.');
     } finally {
       setSkippingStage(false);
     }
@@ -316,7 +317,7 @@ export function DropletExercisesPanel({
                   {done ? (
                     <CheckCircle2 size={12} color={selected ? '#FFFFFF' : '#15803D'} />
                   ) : skipped ? (
-                    <FastForward size={11} color={selected ? '#FFFFFF' : '#B45309'} />
+                    <FastForward size={12} color={selected ? '#FFFFFF' : '#B45309'} />
                   ) : null}
                   <Text
                     style={[
@@ -350,7 +351,7 @@ export function DropletExercisesPanel({
               </View>
               {isPassed ? (
                 <View style={styles.passedBadge}>
-                  <CheckCircle2 size={11} color="#FFFFFF" />
+                  <CheckCircle2 size={12} color="#FFFFFF" />
                   <Text style={styles.passedBadgeText}>Đã đạt</Text>
                 </View>
               ) : (
@@ -373,7 +374,7 @@ export function DropletExercisesPanel({
               style={styles.fileBtn}
               accessibilityRole="button"
             >
-              <FileText size={13} color="#0369A1" />
+              <FileText size={14} color="#0369A1" />
               <Text numberOfLines={1} style={styles.fileBtnText}>
                 {current.fileName || current.attachmentName || 'Xem / tải file đề bài'}
               </Text>
@@ -402,11 +403,11 @@ export function DropletExercisesPanel({
             <View style={[styles.resultBox, currentResult.correct ? styles.resultOk : styles.resultBad]}>
               <View style={styles.resultHeadRow}>
                 {currentResult.correct ? (
-                  <CheckCircle2 size={15} color="#16A34A" />
+                  <CheckCircle2 size={16} color="#16A34A" />
                 ) : (
-                  <XCircle size={15} color="#DC2626" />
+                  <XCircle size={16} color={brandScale[600]} />
                 )}
-                <Text style={[styles.resultTitle, { color: currentResult.correct ? '#15803D' : '#B91C1C' }]}>
+                <Text style={[styles.resultTitle, { color: currentResult.correct ? '#15803D' : brandScale[700] }]}>
                   {currentResult.correct
                     ? `Chính xác!${currentResult.xpDelta ? ` (+${currentResult.xpDelta} XP)` : ''}`
                     : 'Chưa chính xác - hãy kiểm tra lại nhé'}
@@ -442,7 +443,7 @@ export function DropletExercisesPanel({
                   style={[styles.skipLaterBtn, submitting && styles.disabledBtn]}
                   accessibilityRole="button"
                 >
-                  <FastForward size={13} color="#B45309" />
+                  <FastForward size={14} color="#B45309" />
                   <Text style={styles.skipLaterBtnText}>Bỏ qua làm sau</Text>
                 </Pressable>
               )
@@ -457,7 +458,7 @@ export function DropletExercisesPanel({
                 accessibilityRole="button"
               >
                 <Text style={styles.nextExBtnText}>{`Sang Bài ${activeIdx + 2}`}</Text>
-                <ArrowRight size={13} color="#15803D" />
+                <ArrowRight size={14} color="#15803D" />
               </Pressable>
             ) : null}
 
@@ -468,7 +469,7 @@ export function DropletExercisesPanel({
                 fullWidth
                 loading={submitting}
                 disabled={submitting || !String(currentAnswer || '').trim()}
-                icon={<Send size={13} color="#FFFFFF" />}
+                icon={<Send size={14} color="#FFFFFF" />}
                 label={submitting ? 'Đang chấm...' : isPassed ? 'Kiểm tra lại' : 'Kiểm tra đáp án'}
                 onPress={() => { void handleSubmit(); }}
               />
@@ -490,7 +491,7 @@ export function DropletExercisesPanel({
             <Text style={[styles.stageBarText, unfinishedCount === 0 ? styles.stageBarTextDone : styles.stageBarTextPending]}>
               {unfinishedCount === 0
                 ? 'Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.'
-                : `Đã đạt ${doneCount}/${list.length} bài · Còn ${unfinishedCount} câu chưa làm xong (vẫn có thể qua chặng).`}
+                : `Đã đạt ${doneCount}/${list.length} bài · Còn ${unfinishedCount} câu chưa làm xong (vẫn có thể qua chủ đề).`}
             </Text>
             <View style={styles.stageBarActions}>
               {onCloseWorkspace ? (
@@ -508,7 +509,7 @@ export function DropletExercisesPanel({
                     size="xs"
                     fullWidth
                     label={advanceStageLabel}
-                    rightIcon={<ArrowRight size={13} color="#FFFFFF" />}
+                    rightIcon={<ArrowRight size={14} color="#FFFFFF" />}
                     onPress={handleClickAdvanceStage}
                   />
                 </View>
@@ -768,7 +769,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#DC2626',
+    color: brandScale[600],
   },
   resultBox: {
     borderRadius: 14,
@@ -813,7 +814,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 38,
+    minHeight: 40,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#FDE68A',
@@ -831,7 +832,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 38,
+    minHeight: 40,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#FCD34D',
@@ -849,7 +850,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 38,
+    minHeight: 40,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#BBF7D0',
@@ -966,7 +967,7 @@ const styles = StyleSheet.create({
   modalSkipBtn: {
     minHeight: 44,
     width: '100%',
-    borderRadius: 999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#FCD34D',
     backgroundColor: '#FFFBEB',

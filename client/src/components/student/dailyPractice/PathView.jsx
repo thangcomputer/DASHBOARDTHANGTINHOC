@@ -2,11 +2,27 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
-  Award, BookOpen, Check, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Loader2, Lock, Paperclip, Play, PlayCircle, Route, Sparkles, Star, Trophy, X,
+  Award, BookOpen, Check, ChevronDown, ChevronUp, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Loader2, Lock, Paperclip, Play, PlayCircle, Route, Sparkles, Star, Trophy, X,
 } from 'lucide-react';
 import {
   pickActivePathTopic as pickActivePathTopicShared,
 } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
+import {
+  findUnitAndTopic,
+  formatTopicBannerTitle,
+  getTopicLockReason,
+  isEntireCourseCompleted,
+  isTopicCompletedItem,
+  resolveDisplayUnitForTopic,
+  resolveLessonCardPalette,
+  resolveTopicThemesForList,
+  resolveUpgradeCourse,
+} from '../../../../../shared/dailyPractice/pathTopicsAccordion.mjs';
+import {
+  resolveStageBannerPalette,
+  resolveUnitBannerMascot,
+} from '../../../../../shared/dailyPractice/stageBannerTheme.mjs';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 import { pathNodeMapLabel, pathNodeStartBubbleLabel } from '../../../../../shared/dailyPractice/pathNodeNudge.mjs';
 import { resolvePathNodeDisplay } from '../../../../../shared/dailyPractice/pathNodeDisplay.mjs';
 import { resolveNodeExerciseProgress } from '../../../../../shared/dailyPractice/nodeExerciseProgress.mjs';
@@ -152,7 +168,7 @@ function buildUnitStages(unit, unitLocked = false, practiceStats = null) {
       hasSkippedIncomplete: isSkippedIncomplete,
       heading: isLesson ? `Vòng ${index + 1}: ${firstLesson?.title || unit?.title || title}` : `Vòng ${index + 1}: ${title}`,
       subtitle: isLesson
-        ? ([hasVideo ? 'Video bài giảng' : null, hasTheory ? 'Lý thuyết & File' : null, exercisesTotalCount > 0 ? `${exercisesTotalCount} đề bài tập` : null].filter(Boolean).join(' · ') || 'Bài giảng trọng tâm của chặng')
+        ? ([hasVideo ? 'Video bài giảng' : null, hasTheory ? 'Lý thuyết & File' : null, exercisesTotalCount > 0 ? `${exercisesTotalCount} đề bài tập` : null].filter(Boolean).join(' · ') || 'Bài giảng trọng tâm của chủ đề')
         : '',
       checklist: isLesson
         ? [
@@ -436,13 +452,13 @@ function StudyHubPopover({ node, unit, color, onClose, onOpenLesson, onStartPrac
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-black leading-tight sm:text-[17px]">{node.label}</p>
-          <p className="text-[10px] font-semibold text-white/85">Bài học chặng</p>
+          <p className="text-[10px] font-semibold text-white/85">Bài học chủ đề</p>
         </div>
       </div>
 
       {!lessons.length ? (
         <p className="mt-2.5 rounded-xl border border-white/20 bg-black/10 px-2.5 py-2 text-[11px] font-semibold text-white/90">
-          Chặng này chưa gắn bài học. Bạn có thể sang nút Luyện tập.
+          Chủ đề này chưa gắn bài học. Bạn có thể sang nút Luyện tập.
         </p>
       ) : single ? (
         <div className="mt-2.5 space-y-2">
@@ -590,15 +606,15 @@ function StepPopover({ unit, step, testOut, canTestOut, color, starting, onClose
     <div className="dp-pop relative w-full max-w-xs rounded-2xl p-4 text-left text-white shadow-lg" style={{ background: `linear-gradient(160deg, ${color.from}, ${color.to})` }}>
       <span data-pop-arrow className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45" style={{ background: color.from }} />
       <button type="button" onClick={onClose} aria-label="Đóng" className="absolute right-2 top-2 rounded-full p-1 text-white/80 hover:bg-white/15 !shadow-none"><X size={16} /></button>
-      <p className="text-lg font-black">{testOut ? 'Kiểm tra vượt chặng' : step.label}</p>
+      <p className="text-lg font-black">{testOut ? 'Kiểm tra vượt chủ đề' : step.label}</p>
       <p className="text-xs font-semibold text-white/85">
-        {testOut ? `Chặng ${unit.index} · Đạt ${step.passPercent}% để vượt chặng` : `Bước ${order}/${unit.steps.length} · Cần đúng ${step.passPercent}%`}
+        {testOut ? `Chủ đề ${unit.index} · Đạt ${step.passPercent}% để vượt chủ đề` : `Bước ${order}/${unit.steps.length} · Cần đúng ${step.passPercent}%`}
       </p>
       <p className="mt-1 text-xs text-white/80">
         {testOut
           ? (!canTestOut
-            ? 'Đặc quyền chỉ dành cho học viên đã đăng ký khóa học. Học viên miễn phí chưa thể thi vượt chặng.'
-            : `Đạt thì được ${TEST_OUT_XP} XP và vượt chặng. Không đạt hoặc thoát thì mất ${TEST_OUT_XP} XP.`)
+            ? 'Đặc quyền chỉ dành cho học viên đã đăng ký khóa học. Học viên miễn phí chưa thể thi vượt chủ đề.'
+            : `Đạt thì được ${TEST_OUT_XP} XP và vượt chủ đề. Không đạt hoặc thoát thì mất ${TEST_OUT_XP} XP.`)
           : step.state === 'completed'
             ? 'Ôn lại miễn phí: làm sai không trừ XP, thoát giữa chừng không mất XP.'
             : `${QUESTION_STAKE_XP} XP/câu · Đạt % yêu cầu nhận +${QUESTION_STAKE_XP} XP/câu đúng (ôn lại không mất XP).`}
@@ -719,14 +735,14 @@ function CourseTrophyCeremonyModal({ topicName, completedUnits, totalUnits, isCo
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm font-normal leading-relaxed text-[#475569]">
           {isCompleted
-            ? 'Chứng nhận bạn đã hoàn thành xuất sắc tất cả chặng thử thách của lộ trình. Hãy tự hào về hành trình kiên trì mỗi ngày của bạn!'
-            : `Bạn đang trên chặng đường rước Cúp (${completedUnits}/${totalUnits} chặng đã xong). Cố gắng hoàn thành nốt các chặng còn lại nhé!`}
+            ? 'Chứng nhận bạn đã hoàn thành xuất sắc tất cả chủ đề thử thách của lộ trình. Hãy tự hào về hành trình kiên trì mỗi ngày của bạn!'
+            : `Bạn đang trên chặng đường rước Cúp (${completedUnits}/${totalUnits} chủ đề đã xong). Cố gắng hoàn thành nốt các chủ đề còn lại nhé!`}
         </p>
 
         <div className="mt-5 grid grid-cols-3 gap-2.5">
           <div className="rounded-2xl border border-amber-200 bg-white/90 p-3 shadow-sm">
             <p className="text-lg font-bold text-slate-900 tabular-nums">{completedUnits}/{totalUnits}</p>
-            <p className="text-[11px] font-medium text-slate-500">Chặng đạt</p>
+            <p className="text-[11px] font-medium text-slate-500">Chủ đề đạt</p>
           </div>
           <div className="rounded-2xl border border-emerald-200 bg-white/90 p-3 shadow-sm">
             <p className="text-lg font-bold text-emerald-600">Cúp Vàng</p>
@@ -976,31 +992,15 @@ export function pickActivePathTopic(path, initialTopicId = '', savedTopicId = ''
   return pickActivePathTopicShared(path, initialTopicId, saved);
 }
 
-/** Chọn khóa học DewSkill phù hợp với chủ đề đang mở để bật modal kích hoạt. */
-export function resolveUpgradeCourse(allVisibleClasses = [], activeCourse = null, currentTopicId = '') {
-  const classes = Array.isArray(allVisibleClasses) ? allVisibleClasses : [];
-  const tid = String(currentTopicId || '').trim();
-  if (tid) {
-    const matching = classes.filter((cls) => (cls?.dailyPracticeTopicIds || []).some(
-      (item) => String(item?._id || item?.id || item || '').trim() === tid,
-    ));
-    if (matching.length) {
-      return matching.find((cls) => cls?.accessLevel !== 'full') || matching[0];
-    }
-  }
-  const activeId = String(activeCourse?.id || activeCourse?._id || '').trim();
-  const activeRaw = activeCourse?.rawClass
-    || (activeId ? classes.find((cls) => String(cls?._id || cls?.id || '').trim() === activeId) : null)
-    || (activeCourse?._id ? activeCourse : null);
-  if (activeRaw && activeRaw.accessLevel !== 'full') return activeRaw;
-  return classes.find((cls) => cls?.accessLevel !== 'full') || activeRaw || classes[0] || null;
-}
+/** Chọn khóa học GiaSuTinHoc24h phù hợp để bật modal thanh toán/kích hoạt. */
+export { resolveUpgradeCourse };
 
 /** Lộ trình luyện tập: chủ đề → chặng → Học / Luyện / Thử thách / Kiểm tra chặng (mở khóa tuần tự). */
 export default function PathView({
   path, practiceStats, loading, error, starting, initialTopicId = '', activeTopicId = '',
   onTopicChange, onStartStep, onPathChanged, layout: _layout = 'default', showSubjectBar = true,
   continueVideo = false, onContinueVideoOpened, requestedLesson = null, onRequestedLessonOpened,
+  lockedTopicIds = null, previewTopicId = '', previewTopicSeq = 0,
 }) {
   const { t, tr } = useLanguage();
   const { activeCourse, allVisibleClasses, loading: coursesLoading, refreshCourses } = useActiveCourse();
@@ -1028,20 +1028,47 @@ export default function PathView({
   const [milestoneOpen, setMilestoneOpen] = useState(null);
   const [welcomeLesson, setWelcomeLesson] = useState(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const openUpgradeModal = useCallback(() => {
+  const [upgradeTopicId, setUpgradeTopicId] = useState('');
+  const [lockedUpgradeCourse, setLockedUpgradeCourse] = useState(null);
+  const openUpgradeModal = useCallback((targetTopicId = '') => {
+    const cleanTopicId = String(targetTopicId || '').trim();
+    const candidate = resolveUpgradeCourse(allVisibleClasses, activeCourse, cleanTopicId || topicId);
     setPopover(null);
+    setUpgradeTopicId(cleanTopicId);
+    setLockedUpgradeCourse(candidate || null);
     setUpgradeOpen(true);
     if (!allVisibleClasses.length) {
       refreshCourses?.();
     }
-  }, [allVisibleClasses.length, refreshCourses]);
+  }, [allVisibleClasses, activeCourse, topicId, refreshCourses]);
   const [trophyModalOpen, setTrophyModalOpen] = useState(false);
   const [expandedLockedIds, setExpandedLockedIds] = useState({});
+  const [expandedTopicIds, setExpandedTopicIds] = useState({});
   const hubAnchorRef = useRef(null);
   const isDewdrop = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student');
   const toggleLockedPreview = useCallback((unitId) => {
     setExpandedLockedIds((prev) => ({ ...prev, [unitId]: !prev[unitId] }));
   }, []);
+  const toggleTopicExpanded = useCallback((topicItem, topicLocked) => {
+    gameSounds.tap();
+    const id = topicItem?.topic?.id;
+    if (!id) return;
+    setExpandedTopicIds((prev) => {
+      const willExpand = !prev[id];
+      if (!topicLocked && willExpand) {
+        setTopicId(id);
+      }
+      return { ...prev, [id]: willExpand };
+    });
+  }, []);
+  useEffect(() => {
+    if (!topicId) return;
+    setExpandedTopicIds((prev) => (prev[topicId] ? prev : { ...prev, [topicId]: true }));
+  }, [topicId]);
+  useEffect(() => {
+    if (!previewTopicId || !previewTopicSeq) return;
+    setExpandedTopicIds((prev) => ({ ...prev, [previewTopicId]: true }));
+  }, [previewTopicId, previewTopicSeq]);
   const testOutAnchorRef = useRef(null);
   const continueOpenedRef = useRef(false);
   const onContinueOpenedRef = useRef(onContinueVideoOpened);
@@ -1191,15 +1218,20 @@ export default function PathView({
   }, [popover, videoOpen, lessonOpen]);
 
   const current = topics.find((item) => item.topic.id === topicId) || null;
-  const upgradeCourse = useMemo(
-    () => resolveUpgradeCourse(allVisibleClasses, activeCourse, current?.topic?.id || topicId),
-    [allVisibleClasses, activeCourse, current?.topic?.id, topicId],
+  const resolvedUpgradeCourse = useMemo(
+    () => resolveUpgradeCourse(allVisibleClasses, activeCourse, upgradeTopicId || current?.topic?.id || topicId),
+    [allVisibleClasses, activeCourse, upgradeTopicId, current?.topic?.id, topicId],
   );
   useEffect(() => {
-    if (upgradeOpen && !coursesLoading && !upgradeCourse) {
+    if (!upgradeOpen) return;
+    if (!lockedUpgradeCourse && resolvedUpgradeCourse) {
+      setLockedUpgradeCourse(resolvedUpgradeCourse);
+      return;
+    }
+    if (!coursesLoading && !lockedUpgradeCourse && !resolvedUpgradeCourse) {
       setUpgradeOpen(false);
     }
-  }, [upgradeOpen, coursesLoading, upgradeCourse]);
+  }, [upgradeOpen, coursesLoading, lockedUpgradeCourse, resolvedUpgradeCourse]);
   const newlyUnlockedUnitId = useNewlyUnlockedUnit(current?.units || []);
   const newlyUnlockedUnit = useMemo(
     () => (newlyUnlockedUnitId ? current?.units?.find((u) => u.id === newlyUnlockedUnitId) || null : null),
@@ -1239,24 +1271,27 @@ export default function PathView({
     return () => window.removeEventListener('dp-focus-current-lesson', onFocus);
   }, [markUnitStarted]);
   const openHub = useMemo(() => {
-    if (!popover || popover.testOut || !current) return null;
-    const unit = current.units.find((item) => item.id === popover.unitId);
-    if (!unit) return null;
+    if (!popover || popover.testOut) return null;
+    const match = findUnitAndTopic(topics, popover.unitId, lockedTopicIds);
+    if (!match) return null;
+    const { unit, topicItem } = match;
     const node = (unit.pathNodes || []).find((item) => item.key === popover.nodeKey);
     if (!node) return null;
     const stages = buildUnitStages(unit, unit.state === 'locked', practiceStats);
     const activeStage = stages.find((s) => s.nodeKey === node.key) || stages[0] || null;
-    return { unit, node, stages, activeStage, tone: unitColor(unit.index) };
-  }, [popover, current, practiceStats]);
+    return { unit, node, stages, activeStage, tone: unitColor(unit.index), topicId: topicItem?.topic?.id || '' };
+  }, [popover, topics, lockedTopicIds, practiceStats]);
   const openTestOut = useMemo(() => {
-    if (!popover?.testOut || !current) return null;
-    const unit = current.units.find((item) => item.id === popover.unitId);
-    if (!unit) return null;
+    if (!popover?.testOut) return null;
+    const match = findUnitAndTopic(topics, popover.unitId, lockedTopicIds);
+    if (!match) return null;
+    const { unit, topicItem } = match;
     const step = unit.pathNodes?.flatMap((n) => n.levels || []).find((level) => level.key === 'challenge')
       || unit.steps.find((s) => s.key === 'challenge');
     if (!step) return null;
-    return { unit, step };
-  }, [popover, current]);
+    return { unit, step, topicId: topicItem?.topic?.id || '' };
+  }, [popover, topics, lockedTopicIds]);
+  const topicThemes = useMemo(() => resolveTopicThemesForList(topics, lockedTopicIds), [topics, lockedTopicIds]);
   const errorBanner = error ? <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{error}</p> : null;
 
   if (loading && !path) {
@@ -1286,11 +1321,11 @@ export default function PathView({
     const node = idx >= 0 ? nodes[idx] : null;
     return Boolean(node && (idx === 0 || node.kind === 'study' || node.icon === 'book' || node.icon === 'clipboard'));
   };
-  const toggleHub = (unit, nodeKey) => {
+  const toggleHub = (unit, nodeKey, ownerTopicId = '') => {
     gameSounds.tap();
     if (unit?.id) markUnitStarted(unit.id);
     if (unit?.state === 'locked' && unit?.requiresSubscription) {
-      openUpgradeModal();
+      openUpgradeModal(ownerTopicId || '');
       return;
     }
     const node = (unit?.pathNodes || []).find((n) => n.key === nodeKey);
@@ -1303,14 +1338,19 @@ export default function PathView({
       ? null
       : { unitId: unit.id, nodeKey, testOut: false }));
   };
-  const openUnitStageAction = (unit, isNextUnit) => {
+  const openUnitStageAction = (unit, isNextUnit, ownerTopic = null) => {
     gameSounds.tap();
     markUnitStarted(unit.id);
+    if (unit?.state === 'locked' && unit?.requiresSubscription) {
+      openUpgradeModal(ownerTopic?.topic?.id || '');
+      return;
+    }
+    const topicRef = ownerTopic || current;
     let nodeKey = 'study';
     if (unit.state === 'completed') {
       nodeKey = unit.pathNodes?.[0]?.key || 'study';
-    } else if (isNextUnit && current?.next?.unitId === unit.id && current.next.nodeKey) {
-      nodeKey = current.next.nodeKey;
+    } else if (isNextUnit && topicRef?.next?.unitId === unit.id && topicRef.next.nodeKey) {
+      nodeKey = topicRef.next.nodeKey;
     } else {
       const active = unit.pathNodes?.find((n) => n.state === 'active');
       nodeKey = active?.key || unit.pathNodes?.[0]?.key || 'study';
@@ -1323,6 +1363,164 @@ export default function PathView({
     }
     setPopover({ unitId: unit.id, nodeKey, testOut: false });
   };
+
+  const allCourseDone = isEntireCourseCompleted(topics, lockedTopicIds);
+  const showTopicAccordion = topics.length >= 1;
+  const renderTopicUnits = (topicItem, topicLockReason) => (
+    <div className="dp-dew-path-lane relative space-y-5 overflow-visible">
+      {topicItem.units.map((rawUnit) => {
+        const unit = resolveDisplayUnitForTopic(rawUnit, topicLockReason);
+        const tone = unitColor(unit.index);
+        const locked = unit.state === 'locked';
+        const testOutOpen = popover?.unitId === unit.id && popover.testOut;
+        const isNextUnit = !topicLockReason && topicItem.next?.unitId === unit.id;
+        const pathItems = buildUnitPathItems(unit);
+        const unitVideos = collectUnitVideos(unit);
+        const hasVideo = Boolean(unit.lesson) || unitVideos.length > 0;
+        const nextIdx = pathItems.findIndex((item) => (
+          !topicLockReason
+          && topicItem.next?.unitId === unit.id
+          && (topicItem.next.nodeKey ? topicItem.next.nodeKey === item.node?.key : item.node?.key === 'study')
+        ));
+        const isLockedExpanded = Boolean(expandedLockedIds[unit.id]);
+        const showJourney = !isDewdrop || !locked || isLockedExpanded;
+        const unitSteps = Array.isArray(unit.steps) ? unit.steps : [];
+        const unitDone = unit.state === 'completed';
+        const unitStarted = !locked && (unitSteps.some((s) => s.state === 'completed') || startedUnitIds.includes(unit.id));
+        const lessonPalette = resolveLessonCardPalette(unit, {
+          locked,
+          done: unitDone,
+          activeAndStarted: unitStarted,
+        });
+        return (
+          <article key={unit.id} className="dp-path-unit-stage relative z-[2] w-full">
+            <div
+              className={showJourney
+                ? 'overflow-visible rounded-2xl border bg-white shadow-[0_6px_20px_-14px_rgba(15,23,42,0.16)]'
+                : 'space-y-0'}
+              style={showJourney ? { borderColor: lessonPalette.borderColor } : undefined}
+            >
+              <div className="relative z-20">
+                <UnitStageHeader
+                  unit={unit}
+                  color={tone}
+                  highlight={isNextUnit}
+                  hasVideo={hasVideo}
+                  attachedBottom={showJourney}
+                  isStarted={startedUnitIds.includes(unit.id)}
+                  isLockedExpanded={isLockedExpanded}
+                  onTogglePreview={isDewdrop && locked ? () => {
+                    gameSounds.tap();
+                    toggleLockedPreview(unit.id);
+                  } : undefined}
+                  onStartUnit={() => openUnitStageAction(unit, isNextUnit, topicItem)}
+                  onStageAction={() => openUnitStageAction(unit, isNextUnit, topicItem)}
+                  showRoadmap={!isDewdrop}
+                  onTestOut={() => toggle(unit, 'challenge', true)}
+                  onUpgrade={() => {
+                    gameSounds.tap();
+                    openUpgradeModal(topicItem.topic?.id);
+                  }}
+                  onRoadmap={() => {
+                    gameSounds.tap();
+                    if (isDewdrop) return;
+                    if (unit.requiresSubscription) {
+                      openUpgradeModal(topicItem.topic?.id);
+                      return;
+                    }
+                    setPopover(null);
+                    setRoadmapOpen({ unit });
+                  }}
+                  testOutButtonRef={testOutOpen ? testOutAnchorRef : undefined}
+                />
+              </div>
+
+              {showJourney ? (
+                <>
+                  <div
+                    data-lesson-divider="true"
+                    aria-hidden="true"
+                    className="flex items-center gap-2.5 bg-gradient-to-b from-white to-[#F3FAFF] px-4 py-0"
+                  >
+                    <span
+                      className="h-px flex-1"
+                      style={{ background: `linear-gradient(90deg, transparent 0%, ${lessonPalette.borderColor} 100%)` }}
+                    />
+                    <span className="flex items-center gap-1.5 py-0.5">
+                      <span
+                        className="h-1 w-1 rounded-full opacity-75"
+                        style={{ backgroundColor: lessonPalette.progressDot }}
+                      />
+                      <span
+                        className="h-1.5 w-1.5 rotate-45 rounded-[1px]"
+                        style={{ backgroundColor: lessonPalette.progressDot }}
+                      />
+                      <span
+                        className="h-1 w-1 rounded-full opacity-75"
+                        style={{ backgroundColor: lessonPalette.progressDot }}
+                      />
+                    </span>
+                    <span
+                      className="h-px flex-1"
+                      style={{ background: `linear-gradient(90deg, ${lessonPalette.borderColor} 0%, transparent 100%)` }}
+                    />
+                  </div>
+                  <div className="dp-path-unit-stage__journey relative z-30 w-full">
+                    <DewdropHorizontalJourney
+                      unit={unit}
+                      topicName={topicItem.topic?.name || ''}
+                      pathItems={pathItems}
+                      nextIdx={nextIdx}
+                      attachedTop
+                      hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? popover.nodeKey : ''}
+                      locked={locked}
+                      hubAnchorRef={hubAnchorRef}
+                      onSelectNode={(nodeKey) => toggleHub(unit, nodeKey, topicItem.topic?.id)}
+                      onOpenLessonPill={(pill) => {
+                        gameSounds.tap();
+                        if (locked) {
+                          if (unit.requiresSubscription) openUpgradeModal(topicItem.topic?.id);
+                          return;
+                        }
+                        const firstNodeKey = unit.pathNodes?.[0]?.key || 'study';
+                        if (pill?.nodeKey === firstNodeKey && isStudyFirstNode(unit, firstNodeKey)) {
+                          setPopover(null);
+                          setMilestoneOpen({ unitId: unit.id, nodeKey: firstNodeKey });
+                          return;
+                        }
+                        if (pill?.lesson && pill.lesson.state !== 'locked') {
+                          setPopover(null);
+                          setMilestoneOpen({ unitId: unit.id, nodeKey: pill?.nodeKey || firstNodeKey });
+                          return;
+                        }
+                        if (pill?.action === 'roadmap') {
+                          setPopover(null);
+                          if (isDewdrop) return;
+                          setRoadmapOpen({ unit });
+                          return;
+                        }
+                        toggleHub(unit, pill?.nodeKey || firstNodeKey, topicItem.topic?.id);
+                      }}
+                    />
+                  </div>
+                </>
+              ) : null}
+            </div>
+
+            {showJourney && unit.state === 'completed' ? (
+              <div className="dp-path-unit-footer relative z-[2] mt-3 flex w-full justify-center px-1">
+                <UnitStageChest
+                  unit={unit}
+                  variant="chip"
+                  onClaimed={() => onPathChanged?.()}
+                />
+              </div>
+            ) : null}
+          </article>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -1357,131 +1555,287 @@ export default function PathView({
         </div>
       ) : null}
 
-      {current && (
-        <>
-          {newlyUnlockedUnit && (
-            <LevelUnlockEffect unlockedUnit={newlyUnlockedUnit} active />
-          )}
+      {newlyUnlockedUnit ? (
+        <LevelUnlockEffect unlockedUnit={newlyUnlockedUnit} active />
+      ) : null}
 
-          <div className="dp-dew-path-lane relative space-y-5 overflow-visible">
-            {current.units.map((unit, unitIndex) => {
-              const tone = unitColor(unit.index);
-              const locked = unit.state === 'locked';
-              const testOutOpen = popover?.unitId === unit.id && popover.testOut;
-              const isNextUnit = current.next?.unitId === unit.id;
-              const pathItems = buildUnitPathItems(unit);
-              const unitVideos = collectUnitVideos(unit);
-              const hasVideo = Boolean(unit.lesson) || unitVideos.length > 0;
-              const nextIdx = pathItems.findIndex((item) => (
-                current.next?.unitId === unit.id
-                && (current.next.nodeKey ? current.next.nodeKey === item.node?.key : item.node?.key === 'study')
-              ));
-              const isLast = unitIndex === current.units.length - 1;
-              const courseDone = !current.next && current.totalUnits > 0 && current.completedUnits >= current.totalUnits;
-              const isLockedExpanded = Boolean(expandedLockedIds[unit.id]);
-              const showJourney = !isDewdrop || !locked || isLockedExpanded;
-              return (
-                <article key={unit.id} className="dp-path-unit-stage relative z-[2] w-full">
-                  <div className="space-y-3">
-                    <div className="relative z-20">
-                      <UnitStageHeader
-                        unit={unit}
-                        color={tone}
-                        highlight={isNextUnit}
-                        hasVideo={hasVideo}
-                        isStarted={startedUnitIds.includes(unit.id)}
-                        isLockedExpanded={isLockedExpanded}
-                        onTogglePreview={isDewdrop && locked ? () => {
-                          gameSounds.tap();
-                          toggleLockedPreview(unit.id);
-                        } : undefined}
-                        onStartUnit={() => openUnitStageAction(unit, isNextUnit)}
-                        onStageAction={() => openUnitStageAction(unit, isNextUnit)}
-                        showRoadmap={!isDewdrop}
-                        onTestOut={() => toggle(unit, 'challenge', true)}
-                        onUpgrade={() => {
-                          gameSounds.tap();
-                          openUpgradeModal();
-                        }}
-                        onRoadmap={() => {
-                          gameSounds.tap();
-                          if (isDewdrop) return;
-                          if (unit.requiresSubscription) {
-                            openUpgradeModal();
-                            return;
-                          }
-                          setPopover(null);
-                          setRoadmapOpen({ unit });
-                        }}
-                        testOutButtonRef={testOutOpen ? testOutAnchorRef : undefined}
-                      />
-                    </div>
+      {showTopicAccordion ? (
+        <div className="space-y-4">
+          {topics.map((topicItem, topicIdx) => {
+            const topicLockReason = getTopicLockReason(topicItem, lockedTopicIds);
+            const topicLocked = Boolean(topicLockReason);
+            const topicDone = isTopicCompletedItem(topicItem, topicLocked);
+            const previousTopicName = tr(topicItem.topic?.previousTopicName || '') || t('chủ đề trước', 'the previous topic');
+            const isExpanded = Boolean(expandedTopicIds[topicItem.topic.id]);
+            const isActiveTopic = !topicLocked && topicItem.topic.id === topicId;
+            const prevExpanded = topicIdx > 0 && Boolean(expandedTopicIds[topics[topicIdx - 1].topic.id]);
+            const pct = topicItem.totalUnits > 0
+              ? Math.round(((topicItem.completedUnits || 0) / topicItem.totalUnits) * 100)
+              : 0;
+            const hasStartedUnit = !topicLocked && (topicItem.units || []).some(
+              (u) => startedUnitIds.includes(u.id) || (u.steps || []).some((s) => s.state === 'completed'),
+            );
+            const showInProgress = !topicLocked && !topicDone && (isActiveTopic || hasStartedUnit);
+            const topicTheme = topicThemes[topicIdx];
+            const heroPalette = topicTheme.hero;
+            const shell = topicTheme.shell;
+            const topicMascot = resolveUnitBannerMascot(topicItem.units?.[0]);
+            const sparkleColor = heroPalette.isLightBg ? '#D97706' : '#FACC15';
+            const heroPillStyle = topicDone
+              ? { backgroundColor: 'rgba(34, 197, 94, 0.2)', borderColor: 'rgba(74, 222, 128, 0.45)', color: '#86EFAC' }
+              : showInProgress
+                ? { backgroundColor: 'rgba(255, 255, 255, 0.16)', borderColor: heroPalette.progressDot, color: '#FFFFFF' }
+                : { backgroundColor: heroPalette.pillBg, borderColor: heroPalette.pillBorder, color: heroPalette.pillText };
+            const badgeText = topicLockReason === 'subscription'
+              ? t('Cần đăng ký', 'Enrollment required')
+              : topicLockReason === 'sequential'
+                ? t('Chưa mở', 'Not unlocked')
+                : topicLockReason === 'admin'
+                  ? t('Đã khóa', 'Locked')
+                  : topicDone
+                    ? t('Hoàn thành', 'Completed')
+                    : showInProgress
+                      ? t('Đang học', 'In progress')
+                      : t('Đã sẵn sàng', 'Ready');
+            const topicDesc = tr(topicItem.topic.description)
+              || (topicLockReason === 'sequential'
+                ? t(`Hoàn thành ${previousTopicName} để mở khóa chủ đề này`, `Complete ${previousTopicName} to unlock this topic`)
+                : topicLockReason === 'admin'
+                  ? t('Chủ đề này đang được quản trị viên khóa', 'This topic is currently locked by an administrator')
+                  : topicLocked
+                    ? t('Bấm để xem danh sách bài trong chủ đề này', 'Tap to preview lessons in this topic')
+                    : '');
 
-                    {showJourney ? (
-                      <div className="dp-path-unit-stage__journey relative z-30 w-full space-y-3">
-                        <DewdropHorizontalJourney
-                          unit={unit}
-                          topicName={current.topic?.name || ''}
-                          pathItems={pathItems}
-                          nextIdx={nextIdx}
-                          hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? popover.nodeKey : ''}
-                          locked={locked}
-                          hubAnchorRef={hubAnchorRef}
-                          onSelectNode={(nodeKey) => toggleHub(unit, nodeKey)}
-                          onOpenLessonPill={(pill) => {
-                            gameSounds.tap();
-                            if (locked) {
-                              if (unit.requiresSubscription) openUpgradeModal();
-                              return;
-                            }
-                            const firstNodeKey = unit.pathNodes?.[0]?.key || 'study';
-                            if (pill?.nodeKey === firstNodeKey && isStudyFirstNode(unit, firstNodeKey)) {
-                              setPopover(null);
-                              setMilestoneOpen({ unitId: unit.id, nodeKey: firstNodeKey });
-                              return;
-                            }
-                            if (pill?.lesson && pill.lesson.state !== 'locked') {
-                              setPopover(null);
-                              setMilestoneOpen({ unitId: unit.id, nodeKey: pill?.nodeKey || firstNodeKey });
-                              return;
-                            }
-                            if (pill?.action === 'roadmap') {
-                              setPopover(null);
-                              if (isDewdrop) return;
-                              setRoadmapOpen({ unit });
-                              return;
-                            }
-                            toggleHub(unit, pill?.nodeKey || firstNodeKey);
+            return (
+              <section key={topicItem.topic.id} className="space-y-3">
+                {prevExpanded ? (
+                  <div className="flex items-center gap-2.5 pt-1">
+                    <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
+                        topicLockReason === 'sequential'
+                          ? 'border-slate-200 bg-slate-100 text-slate-600'
+                          : topicLocked
+                            ? 'border-amber-200 bg-amber-50 text-amber-700'
+                            : 'border-sky-200 bg-sky-50 text-sky-700'
+                      }`}
+                    >
+                      {topicLocked
+                        ? <Lock size={12} aria-hidden="true" />
+                        : <ChevronDown size={12} aria-hidden="true" />}
+                      {topicLockReason === 'sequential'
+                        ? t('Chủ đề tiếp theo · Chưa mở', 'Next Topic · Not unlocked')
+                        : topicLocked
+                          ? t('Chủ đề tiếp theo · Đã khóa', 'Next Topic · Locked')
+                          : t('Chủ đề tiếp theo', 'Next Topic')}
+                    </span>
+                    <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+                  </div>
+                ) : null}
+
+                <div
+                  className={isExpanded
+                    ? 'space-y-3 rounded-[24px] border-[1.5px] p-2.5 sm:p-3.5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.18)] transition-colors'
+                    : 'rounded-[22px] border p-1.5 transition-colors'}
+                  style={{
+                    background: `linear-gradient(180deg, ${shell.bg} 0%, ${shell.bgEnd} 100%)`,
+                    borderColor: shell.borderColor,
+                    borderStyle: shell.dashed ? 'dashed' : 'solid',
+                  }}
+                >
+                <button
+                  type="button"
+                  onClick={() => toggleTopicExpanded(topicItem, topicLocked)}
+                  aria-expanded={isExpanded}
+                  className="relative w-full overflow-hidden rounded-[20px] border px-3.5 py-3 sm:px-4 sm:py-3.5 text-left shadow-[0_12px_28px_-14px_rgba(8,22,43,0.48)] transition hover:brightness-[1.03] cursor-pointer"
+                  style={{
+                    background: `linear-gradient(128deg, ${heroPalette.from} 0%, ${heroPalette.mid} 54%, ${heroPalette.to} 100%)`,
+                    borderColor: heroPalette.borderColor,
+                    color: heroPalette.textColor,
+                  }}
+                >
+                  <span
+                    className="pointer-events-none absolute -right-12 -top-16 h-48 w-64 rounded-[999px] rotate-[-14deg]"
+                    style={{ background: heroPalette.waveBg }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="pointer-events-none absolute right-10 -bottom-20 h-44 w-56 rounded-[999px] rotate-[10deg]"
+                    style={{ background: heroPalette.waveSecondaryBg }}
+                    aria-hidden="true"
+                  />
+
+                  <span className="relative z-10 block space-y-2.5 sm:space-y-3">
+                    <span className="flex items-start gap-3">
+                      <span className="relative mt-0.5 shrink-0">
+                        {!topicLocked ? (
+                          <span className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 flex items-end gap-1" aria-hidden="true">
+                            <span className="block h-2 w-[2px] rounded-full -rotate-[18deg]" style={{ backgroundColor: sparkleColor }} />
+                            <span className="block h-2.5 w-[2px] rounded-full rotate-[14deg]" style={{ backgroundColor: sparkleColor }} />
+                          </span>
+                        ) : null}
+                        <span
+                          className="relative flex h-12 w-12 sm:h-[52px] sm:w-[52px] items-center justify-center rounded-[15px] border backdrop-blur-xs"
+                          style={{
+                            backgroundColor: heroPalette.glassBg,
+                            borderColor: heroPalette.glassBorder,
+                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16)',
                           }}
-                        />
+                        >
+                          <GiaSuTinHoc24hMascotAvatar
+                            size={38}
+                            mascotId={topicMascot.mascotId}
+                            customUrl={topicMascot.customUrl}
+                            framed
+                            className={topicLocked ? 'opacity-65 grayscale-[20%]' : ''}
+                          />
+                          {topicLocked ? (
+                            <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-white/30 bg-slate-900/80 text-white shadow-xs">
+                              <Lock size={10} strokeWidth={2.4} aria-hidden="true" />
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
 
-                        {unit.state === 'completed' ? (
-                          <div className="dp-path-unit-footer relative z-[2] mt-3 flex w-full justify-center px-1">
-                            <UnitStageChest
-                              unit={unit}
-                              variant="chip"
-                              onClaimed={() => onPathChanged?.()}
-                            />
-                          </div>
-                        ) : null}
+                      <span
+                        className="mt-1 block h-9 sm:h-10 w-px shrink-0"
+                        style={{ backgroundColor: heroPalette.dividerColor }}
+                        aria-hidden="true"
+                      />
 
-                        {isLast && courseDone ? (
-                          <div className="relative z-[2] mt-2 flex w-full flex-col items-center pb-2">
-                            <CourseFinaleCup
-                              courseDone
-                              onCelebrate={() => setTrophyModalOpen(true)}
-                            />
-                          </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-2">
+                          <span
+                            className="min-w-0 flex-1 text-[17px] sm:text-[19px] font-extrabold leading-snug tracking-tight"
+                            style={{ color: heroPalette.textColor }}
+                          >
+                            {tr(formatTopicBannerTitle(topicItem, topicIdx))}
+                          </span>
+                          <span
+                            className="mt-0.5 inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 sm:px-2.5 text-[9.5px] sm:text-[10.5px] font-extrabold uppercase tracking-wider whitespace-nowrap"
+                            style={heroPillStyle}
+                          >
+                            {topicLocked ? <Lock size={10} aria-hidden="true" /> : null}
+                            {topicDone ? <Check size={10} strokeWidth={2.6} aria-hidden="true" /> : null}
+                            {badgeText}
+                          </span>
+                        </span>
+                        {topicDesc ? (
+                          <span
+                            className="mt-1 line-clamp-2 block text-[12px] sm:text-[12.5px] font-medium leading-relaxed"
+                            style={{ color: heroPalette.subTextColor }}
+                          >
+                            {topicDesc}
+                          </span>
                         ) : null}
+                      </span>
+                    </span>
+
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+                        <span
+                          className="relative block h-[7px] flex-1 min-w-[44px] rounded-full"
+                          style={{ backgroundColor: heroPalette.trackBg }}
+                        >
+                          {pct > 0 ? (
+                            <span
+                              className="block h-full rounded-full transition-all duration-500"
+                              style={{ width: `${pct}%`, backgroundColor: heroPalette.progressFill }}
+                            />
+                          ) : null}
+                          <span
+                            className="pointer-events-none absolute top-1/2 block h-2.5 w-2.5 rounded-full transition-all duration-500"
+                            style={{
+                              left: `${Math.max(0, Math.min(pct, 97))}%`,
+                              transform: pct > 4 ? 'translate(-50%, -50%)' : 'translate(0, -50%)',
+                              backgroundColor: heroPalette.progressDot,
+                              boxShadow: `0 0 8px ${heroPalette.progressDot}`,
+                            }}
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span
+                          className="whitespace-nowrap text-[11px] sm:text-[12px] font-extrabold tabular-nums"
+                          style={{ color: heroPalette.countTextColor }}
+                        >
+                          {`${topicItem.completedUnits || 0}/${topicItem.totalUnits || 0} ${t('bài', 'lessons')} · ${pct}%`}
+                        </span>
+                      </span>
+
+                      <span
+                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-[11.5px] sm:text-xs font-extrabold whitespace-nowrap"
+                        style={{
+                          backgroundColor: heroPalette.guideBtnBg,
+                          borderColor: heroPalette.guideBtnBorder,
+                          color: heroPalette.guideIconColor,
+                        }}
+                      >
+                        {isExpanded
+                          ? t('Thu gọn', 'Show less')
+                          : (topicLocked ? t('Xem trước', 'Preview') : t('Xem bài', 'View lessons'))}
+                        {isExpanded
+                          ? <ChevronUp size={13} strokeWidth={2.4} aria-hidden="true" />
+                          : <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+
+                {isExpanded ? (
+                  <div className="space-y-3 pt-0.5">
+                    {topicLockReason === 'sequential' ? (
+                      <div className="flex items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-semibold text-sky-900">
+                        <Lock size={14} className="shrink-0 text-sky-700" aria-hidden="true" />
+                        <span>
+                          {t(
+                            `Hoàn thành ${previousTopicName} để mở khóa chủ đề này`,
+                            `Complete ${previousTopicName} to unlock this topic`,
+                          )}
+                        </span>
+                      </div>
+                    ) : topicLockReason === 'admin' ? (
+                      <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
+                        <Lock size={14} className="shrink-0 text-rose-700" aria-hidden="true" />
+                        <span>{t('Chủ đề này đang được quản trị viên khóa', 'This topic is currently locked by an administrator')}</span>
+                      </div>
+                    ) : topicLockReason === 'subscription' ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Lock size={14} className="shrink-0 text-amber-700" aria-hidden="true" />
+                          <span>{t('Đăng ký khóa học để mở toàn bộ chủ đề này', 'Enroll in this course to unlock this topic')}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            gameSounds.tap();
+                            openUpgradeModal(topicItem.topic?.id);
+                          }}
+                          className="shrink-0 rounded-xl bg-amber-500 px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-amber-600 cursor-pointer"
+                        >
+                          {t('Mở khóa khóa học', 'Unlock Course')}
+                        </button>
                       </div>
                     ) : null}
+                    {renderTopicUnits(topicItem, topicLockReason)}
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </>
-      )}
+                ) : null}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : current ? (
+        renderTopicUnits(current, getTopicLockReason(current, lockedTopicIds))
+      ) : null}
+
+      {allCourseDone ? (
+        <div className="relative z-[2] mt-2 flex w-full flex-col items-center pb-2">
+          <CourseFinaleCup
+            courseDone
+            onCelebrate={() => setTrophyModalOpen(true)}
+          />
+        </div>
+      ) : null}
       {trophyModalOpen && current && (
         <CourseTrophyCeremonyModal
           topicName={current.topic.name}
@@ -1504,7 +1858,7 @@ export default function PathView({
             color={{ from: '#64748B', to: '#334155' }}
             starting={starting}
             onClose={closePopover}
-            onUpgrade={openUpgradeModal}
+            onUpgrade={() => openUpgradeModal(openTestOut.topicId)}
             onStart={() => {
               setPopover(null);
               onStartStep(openTestOut.unit.id, 'study', 'challenge', true);
@@ -1555,7 +1909,7 @@ export default function PathView({
               { review: stage.status === 'completed' },
             );
           }}
-          onUpgrade={openUpgradeModal}
+          onUpgrade={() => openUpgradeModal(openHub.topicId)}
         />
       )}
       {videoOpen && (
@@ -1607,7 +1961,9 @@ export default function PathView({
         />
       )}
       {milestoneOpen && (() => {
-        const mUnit = (current?.units || []).find((u) => u.id === milestoneOpen.unitId);
+        const match = findUnitAndTopic(topics, milestoneOpen.unitId, lockedTopicIds);
+        const mUnit = match?.unit || null;
+        const mTopic = match?.topicItem || current;
         const mNodes = mUnit?.pathNodes || [];
         const mIdx = mNodes.findIndex((n) => n.key === milestoneOpen.nodeKey);
         const mNode = mIdx >= 0 ? mNodes[mIdx] : null;
@@ -1637,7 +1993,7 @@ export default function PathView({
         };
         return (
           <VideoLessonWorkspace
-            topicName={current?.topic?.name || ''}
+            topicName={mTopic?.topic?.name || ''}
             unit={mUnit}
             node={mNode}
             prevNode={prevStageNode}
@@ -1676,9 +2032,13 @@ export default function PathView({
         />
       )}
       <CourseEnrollmentModal
-        open={upgradeOpen && Boolean(upgradeCourse)}
-        course={upgradeCourse}
-        onClose={() => setUpgradeOpen(false)}
+        open={upgradeOpen && Boolean(lockedUpgradeCourse)}
+        course={lockedUpgradeCourse}
+        onClose={() => {
+          setUpgradeOpen(false);
+          setUpgradeTopicId('');
+          setLockedUpgradeCourse(null);
+        }}
         onActivated={async () => {
           await refreshCourses?.();
           await onPathChanged?.();
@@ -1695,19 +2055,19 @@ export function PathResultCard({ result }) {
   let title;
   let text;
   if (!passed) {
-    title = `Chưa qua ${result.testOut ? 'bài kiểm tra vượt chặng' : `bước ${result.stepLabel}`}`;
+    title = `Chưa qua ${result.testOut ? 'bài kiểm tra vượt chủ đề' : `bước ${result.stepLabel}`}`;
     text = result.testOut
       ? `Bạn đạt ${result.scorePercent}% (cần ${result.passPercent}%). Mất ${TEST_OUT_XP} XP. Ôn lại rồi thử lại nhé!`
       : `Bạn đạt ${result.scorePercent}%, cần từ ${result.passPercent}%. Sai −${QUESTION_STAKE_XP}/câu và không nhận XP câu đúng. Thử lại nhé!`;
   } else if (result.topicCompleted && (result.unitCompleted || result.testOut)) {
     title = 'Hoàn thành toàn bộ lộ trình!';
-    text = 'Bạn đã chinh phục mọi chặng của chủ đề này và giành Cúp Vàng Vinh Danh. Tuyệt vời!';
+    text = 'Bạn đã chinh phục mọi chủ đề trong lộ trình này và giành Cúp Vàng Vinh Danh. Tuyệt vời!';
   } else if (result.testOut) {
-    title = 'Vượt chặng thành công!';
-    text = `Đã hoàn thành đến chặng “${result.unitTitle}”. Bạn được +${TEST_OUT_XP} XP.`;
+    title = 'Vượt chủ đề thành công!';
+    text = `Đã hoàn thành đến chủ đề “${result.unitTitle}”. Bạn được +${TEST_OUT_XP} XP.`;
   } else if (result.unitCompleted && (result.step === 'challenge' || result.step === 'checkpoint')) {
-    title = `Hoàn thành chặng “${result.unitTitle}”!`;
-    text = result.unlockedUnit ? `Đã mở khóa Chặng ${result.unlockedUnit.index}: ${result.unlockedUnit.title}` : 'Tiếp tục giữ phong độ nhé!';
+    title = `Hoàn thành chủ đề “${result.unitTitle}”!`;
+    text = result.unlockedUnit ? `Đã mở khóa Chủ đề ${result.unlockedUnit.index}: ${result.unlockedUnit.title}` : 'Tiếp tục giữ phong độ nhé!';
   } else {
     title = `Qua bước ${result.stepLabel} (${result.scorePercent}%)`;
     text = result.next ? `Bước tiếp theo: ${result.next.stepLabel} · ${result.next.unitTitle}` : 'Tiếp tục giữ phong độ nhé!';
@@ -1722,7 +2082,7 @@ export function PathResultCard({ result }) {
         </div>
         <div className="min-w-0 flex-1">
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-900">
-            <Award size={12} /> {result.topicCompleted ? 'Cúp Vàng Khóa Học' : 'Cúp Vượt Chặng'}
+            <Award size={12} /> {result.topicCompleted ? 'Cúp Vàng Khóa Học' : 'Cúp Vượt Chủ Đề'}
           </span>
           <p className="mt-1 text-base font-black text-slate-900">{title}</p>
           <p className="text-xs font-semibold text-slate-600">{text}</p>

@@ -17,6 +17,7 @@ import ScheduleMessagePreviewModal, {
   resolveScheduleMessagePayload,
 } from './ScheduleMessagePreviewModal';
 import AiUsageIndicator, { AI_QUOTA_UPDATED_EVENT, emitAiQuotaUpdated } from './ui/AiUsageIndicator';
+import { dispatchOpenAiPackagesModal } from '../hooks/useAIQuota';
 import { useLocation } from 'react-router-dom';
 import { useSocket } from '../context/SocketContext';
 import { getPresenceUserId } from '../utils/presence';
@@ -368,7 +369,7 @@ function MessageBubble({
   if (m.messageType === 'file' && m.fileUrl) {
     const fileType = getChatFileType(m.fileName, m.fileUrl);
     return (
-      <div className={`w-fit max-w-[88%] ${hasReactions ? 'mb-2.5' : ''}`}>
+      <div className={`${isAiAuto ? 'w-full max-w-full' : 'w-fit max-w-[88%]'} ${hasReactions ? 'mb-2.5' : ''}`}>
         {nameLabel ? <p className={nameLabelClass}>{nameLabel}</p> : null}
         <div className={`cms-chat-message-bubble cms-fm-bubble relative ${mine ? 'is-mine' : 'is-theirs'}`}>
           <a
@@ -1140,7 +1141,13 @@ function ChatWindow({
         ) : (
           visibleMessages.map((m, idx) => {
             const sentByMe = isOutgoingMessengerMessage(m, meId);
-            const alignEnd = sentByMe && !(isAiPeer && isImageMessage(m));
+            const messageIsAi = isAiPeer && (
+              String(m.senderId || '') === 'ai_support'
+              || m.senderType === 'ai'
+              || m.aiMetadata?.source === 'ai_auto_reply'
+              || Boolean(m.isWelcomeFallback)
+            );
+            const alignEnd = sentByMe && !(messageIsAi && isImageMessage(m));
             const msgId = m.id || m._id;
             const showOptions = activeMsgOptions === msgId;
             const isNearTop = idx < 3 || idx < messages.length / 2;
@@ -1164,7 +1171,7 @@ function ChatWindow({
                 }}
                 className={`group group/msg relative flex w-full items-center gap-1 hover:z-20 focus-within:z-20 ${touchActionsMessageId === msgId ? 'is-message-actions-active z-20' : ''} ${m.messageType === 'system' ? 'justify-center' : (alignEnd ? 'justify-end' : 'justify-start')}`}
               >
-                {sentByMe && !m.isRecalled && !readOnly && (
+                {sentByMe && !messageIsAi && !m.isRecalled && !readOnly && (
                   <div className="relative shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
                     <button
                       type="button"
@@ -1213,7 +1220,7 @@ function ChatWindow({
                     mine={alignEnd}
                     meId={meId}
                     onReact={handleReaction}
-                    reactionsEnabled={!isAiPeer && !readOnly}
+                    reactionsEnabled={!messageIsAi && !readOnly}
                     isAiPeer={isAiPeer}
                     senderLabel={isAiPeer && sentByMe && isImageMessage(m) && !alignEnd ? 'Bạn gửi' : ''}
                     chips={
@@ -1598,7 +1605,7 @@ function ChatWindow({
                           : (isAiPeer ? 'Hỏi tin học, Office, MOS, LMS…' : 'Nhập tin nhắn...')
                 }
                 disabled={uploading || sending || questionBlocked}
-                className="cms-chat-composer-input min-w-0 flex-1 border-0 bg-transparent py-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none"
+                className="cms-chat-composer-input min-w-0 flex-1 h-11 border-0 bg-transparent px-0 py-0 text-sm leading-[44px] text-slate-800 placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none"
               />
               {!isAiPeer ? (
                 <StickerPicker
@@ -1621,7 +1628,16 @@ function ChatWindow({
               state={aiAutoReplyState}
               onStateChange={onAiAutoReplyStateChange}
             />
-            <button type="submit" disabled={(!text.trim() && !pendingImage) || uploading || sending || questionBlocked} className="cms-fm-send shrink-0" aria-label={sending ? 'Đang xử lý' : 'Gửi'}>
+            <button
+              type={questionBlocked ? 'button' : 'submit'}
+              disabled={(!text.trim() && !pendingImage && !questionBlocked) || uploading || sending}
+              onClick={questionBlocked ? (event) => {
+                event.preventDefault();
+                dispatchOpenAiPackagesModal(null);
+              } : undefined}
+              className={`cms-fm-send shrink-0 ${questionBlocked ? '!bg-[#F59E0B] !text-white !opacity-100' : ''}`}
+              aria-label={questionBlocked ? 'Mở gói Hỏi AI' : (sending ? 'Đang xử lý' : 'Gửi')}
+            >
               {uploading || sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             </button>
           </div>

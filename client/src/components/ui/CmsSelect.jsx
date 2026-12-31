@@ -49,7 +49,7 @@ const VARIANT_TRIGGER = {
     'bg-transparent border-0 shadow-none p-0 min-h-0 h-auto hover:border-transparent focus-visible:ring-0',
 };
 
-/** Custom dropdown (rounded frosted-glass DewSkill panel) - drop-in for native select. */
+/** Custom dropdown (rounded frosted-glass GiaSuTinHoc24h panel) - drop-in for native select. */
 export default function CmsSelect({
   value,
   onChange,
@@ -210,7 +210,7 @@ export default function CmsSelect({
     coords &&
     createPortal(
       <div
-        data-theme="dewskill"
+        data-theme="giasutinhoc24h"
         data-cms-select-panel
         role="listbox"
         id={id ? `${id}-listbox` : undefined}

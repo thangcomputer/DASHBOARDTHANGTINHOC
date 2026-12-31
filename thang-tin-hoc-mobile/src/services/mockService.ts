@@ -61,10 +61,10 @@ import {
   updateTeacherAssignment,
 } from './assignmentApi';
 import {
-  addMessageGroupMembers, createMessageGroup, deleteMessageGroup, getDewskillClassGroupOptions, getMessageContacts, getMessageThread, getOlderMessages, hideMessageConversation, leaveMessageGroup, markConversationRead, sendChatMessage,
+  addMessageGroupMembers, createMessageGroup, deleteMessageGroup, getGiaSuTinHoc24hClassGroupOptions, getMessageContacts, getSupportMessageContacts, getMessageThread, getOlderMessages, hideMessageConversation, leaveMessageGroup, markConversationRead, sendChatMessage,
   uploadChatAttachment, searchChatMessages, reactToChatMessage, recallChatMessage,
   deleteChatMessageForMe, setPinnedConversation, togglePinnedChatMessage,
-  type ChatAttachmentUpload, type CreateMessageGroupOptions, type DewskillClassGroupOptions,
+  type ChatAttachmentUpload, type CreateMessageGroupOptions, type GiaSuTinHoc24hClassGroupOptions,
 } from './messageApi';
 import { emitMessageRead, joinChatGroup, leaveChatGroup as leaveSocketChatGroup } from './socketService';
 import {
@@ -88,6 +88,7 @@ import {
 } from './teacherQuizApi';
 import { fetchMyMeetClasses, type StudentMeetClassItem } from './meetClassApi';
 import { dedupeTeacherSchedules, normalizeTimeHHmm } from '../../../shared/schedule/dedupeTodaySchedules.mjs';
+import { vnDateKeyFromInput } from '../utils/meetJoin';
 
 const qaState = __DEV__ ? process.env.EXPO_PUBLIC_MOBILE_UI_QA_STATE : undefined;
 const delay = (duration = qaState === 'loading' ? 3000 : 280) => new Promise((resolve) => setTimeout(resolve, duration));
@@ -95,29 +96,11 @@ const qaReadNotificationIds = new Set<string>();
 const qaDismissedNotificationIds = new Set<string>();
 let qaAllNotificationsRead = false;
 
-const SCHEDULE_DATE_LABEL_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
-
-const SCHEDULE_DAY_KEY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 function formatScheduleDateLabel(rawDate?: string | null) {
   if (!rawDate) return 'Chưa xác định';
-  const trimmed = String(rawDate).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return `${trimmed.slice(8, 10)}/${trimmed.slice(5, 7)}/${trimmed.slice(0, 4)}`;
-  }
-  const date = new Date(trimmed);
-  if (Number.isNaN(date.getTime())) return 'Chưa xác định';
-  return SCHEDULE_DATE_LABEL_FORMATTER.format(date);
+  const key = vnDateKeyFromInput(rawDate);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return 'Chưa xác định';
+  return `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(0, 4)}`;
 }
 
 function formatScheduleTime(startTime?: string | null, endTime?: string | null) {
@@ -129,20 +112,8 @@ function formatScheduleTime(startTime?: string | null, endTime?: string | null) 
 }
 
 function scheduleDateKey(value: unknown) {
-  const raw = String(value || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-  const date = raw ? new Date(raw) : null;
-  if (!date || Number.isNaN(date.getTime())) return undefined;
-  const parts = SCHEDULE_DAY_KEY_FORMATTER.formatToParts(date);
-  let year = '';
-  let month = '';
-  let day = '';
-  for (const part of parts) {
-    if (part.type === 'year') year = part.value;
-    else if (part.type === 'month') month = part.value;
-    else if (part.type === 'day') day = part.value;
-  }
-  return `${year}-${month}-${day}`;
+  const key = vnDateKeyFromInput(value);
+  return key || undefined;
 }
 
 function mapRealScheduleRow(raw: Record<string, any>, role: UserRole): ScheduleItem {
@@ -198,6 +169,8 @@ function mapRealScheduleRow(raw: Record<string, any>, role: UserRole): ScheduleI
     attendanceDisputed: String(raw?.studentConfirmStatus || '') === 'disputed',
     attendanceRejected: String(raw?.studentConfirmStatus || '') === 'admin_rejected',
     confirmedByTeacher: String(raw?.status || '') === 'completed' || String(raw?.studentConfirmStatus || '') === 'admin_approved',
+    makeupRequestPending: Boolean(raw?.makeupRequestPending || raw?.makeupRequestStatus === 'pending'),
+    makeupRequestStatus: String(raw?.makeupRequestStatus || ''),
     grade: raw?.attendancePendingGrade ?? null,
     color: '#3B82F6',
   };
@@ -1204,14 +1177,34 @@ export const notificationService = {
   },
 };
 
+function isSupportConversation(contact: Conversation) {
+  const adminRole = String(contact.adminRole || '').trim().toUpperCase();
+  const role = String(contact.participantRole || contact.category || contact.role || '').trim().toLowerCase();
+  return contact.category === 'support'
+    || role === 'support'
+    || adminRole === 'SUPPORT'
+    || adminRole === 'SUPPORT_AGENT';
+}
+
 export const messageService = {
   async conversations(_role: UserRole = 'student', user?: DemoUser | null) {
     if (!user) throw new Error('Không thể tải danh bạ khi chưa đăng nhập.');
-    if (isFreePortalWithoutRealCourse(user) && user.freeUnlocked !== true) return [];
     if (user.previewMode || (__DEV__ && qaState)) {
       return getMessageContacts(user);
     }
     return coalesceCached(`messages:conversations:${user.id}:${user.role}`, 20 * 1000, () => getMessageContacts(user));
+  },
+  async supportContacts(user?: DemoUser | null) {
+    if (!user) throw new Error('Không thể tải danh bạ hỗ trợ khi chưa đăng nhập.');
+    const loadSupportContacts = async () => getSupportMessageContacts(user);
+    if (user.previewMode || (__DEV__ && qaState)) {
+      return loadSupportContacts();
+    }
+    return coalesceCached(
+      `messages:support-contacts:${user.id}:${user.role}`,
+      20 * 1000,
+      loadSupportContacts,
+    );
   },
   async thread(conversationId = 'chat-1', role: UserRole = 'student', user?: DemoUser | null) {
     if (qaState === 'chat-empty') return readMockList([]);
@@ -1274,11 +1267,11 @@ export const messageService = {
     await hideMessageConversation(conversationId);
     invalidateCache('messages:conversations');
   },
-  async getDewskillClassGroupOptions(user?: DemoUser | null): Promise<DewskillClassGroupOptions> {
+  async getGiaSuTinHoc24hClassGroupOptions(user?: DemoUser | null): Promise<GiaSuTinHoc24hClassGroupOptions> {
     if (!user || user.previewMode || user.role === 'student') {
       return { classes: [], students: [], teachers: [] };
     }
-    return getDewskillClassGroupOptions();
+    return getGiaSuTinHoc24hClassGroupOptions();
   },
   async createGroup(
     name: string,

@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { AlertCircle, CheckCircle2, Info, Sparkles, X } from 'lucide-react';
 import { ToastContext } from './toastContext';
-import { isDewSkillAccount } from './dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from './giaSuTinHoc24hTheme';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TOAST CONTEXT - Thông báo nổi toàn cục (không icon, card + typography + shadow)
@@ -86,7 +86,7 @@ export const ToastProvider = ({ children }) => {
       : (type === 'error' ? 8000 : 4000);
     const now = Date.now();
 
-    const isDew = isDewSkillAccount();
+    const isDew = isGiaSuTinHoc24hAccount();
     const resolvedDuration = rawDuration !== undefined
       ? rawDuration
       : (isDew && type !== 'error' && type !== 'loading' ? 2500 : 4000);
@@ -156,10 +156,10 @@ const DEW_TOAST_META = {
 function ToastContainer({ toasts, onDismiss }) {
   if (!toasts.length) return null;
 
-  if (isDewSkillAccount()) {
+  if (isGiaSuTinHoc24hAccount()) {
     return (
       <div
-        data-theme="dewskill"
+        data-theme="giasutinhoc24h"
         className="toast-portal pointer-events-none fixed top-3 left-1/2 z-[100100] flex w-[min(calc(100vw-1.5rem),380px)] -translate-x-1/2 flex-col items-center gap-2 md:left-auto md:right-5 md:top-5 md:translate-x-0 md:items-end"
       >
         {toasts.map((t) => {

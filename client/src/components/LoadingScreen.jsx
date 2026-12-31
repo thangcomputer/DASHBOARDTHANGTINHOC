@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import KineticDotsLoader from './ui/kinetic-dots-loader';
 import { TabContentSkeleton } from './ui/Skeleton';
-import { isDewSkillAccount } from '../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 import { getWebSettingsCached } from '../services/api';
 
 // Bộ nhớ cache tạm thời để tránh re-fetch lặp lại khi chuyển trang/tab
@@ -19,14 +19,14 @@ if (typeof window !== 'undefined') {
   });
 }
 
-function isDewSkillLoadingContext() {
+function isGiaSuTinHoc24hLoadingContext() {
   if (typeof window === 'undefined') return false;
   const p = String(window.location.pathname || '');
   if (p === '/DANGNHAPMIENPHI' || p.startsWith('/DANGNHAPMIENPHI/')) return true;
   if (p.startsWith('/student')) {
     try {
       const u = JSON.parse(localStorage.getItem('student_user') || 'null');
-      return isDewSkillAccount(u);
+      return isGiaSuTinHoc24hAccount(u);
     } catch {
       return false;
     }
@@ -39,7 +39,7 @@ async function getCachedWebSettings() {
   if (_settingsFetchPromise) return _settingsFetchPromise;
 
   _settingsFetchPromise = (async () => {
-    const isDew = isDewSkillLoadingContext();
+    const isDew = isGiaSuTinHoc24hLoadingContext();
     try {
       const res = await getWebSettingsCached();
       if (res?.success && res?.data) {
@@ -352,7 +352,7 @@ function LoadingStyles() {
       .loading-laser-beam {
         width: 50%;
         height: 100%;
-        background: #DC2626;
+        background: #C62828;
         border-radius: 999px;
         box-shadow: none;
         animation: laserSweep 1.4s ease-in-out infinite;
@@ -370,8 +370,8 @@ function LoadingStyles() {
         height: 100%;
         border-radius: 6px;
         border: 1px solid rgba(255, 255, 255, 0.6);
-        background: linear-gradient(135deg, rgba(220, 38, 38, 0.85), rgba(185, 28, 28, 0.9));
-        box-shadow: 0 0 12px rgba(220, 38, 38, 0.25);
+        background: linear-gradient(135deg, rgba(198, 40, 40, 0.85), rgba(166, 30, 30, 0.9));
+        box-shadow: 0 0 12px rgba(198, 40, 40, 0.25);
       }
       .cube-front  { transform: translateZ(21px); }
       .cube-back   { transform: rotateY(180deg) translateZ(21px); }

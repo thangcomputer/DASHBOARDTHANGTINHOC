@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, DeviceEventEmitter, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Alert, Animated, AppState, DeviceEventEmitter, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CalendarCheck, CalendarDays, Check, Clock3, Flame, PlayCircle, Sparkles, Sprout, Target, Trophy, X } from 'lucide-react-native';
 import { PIN_LOCK_STATE_EVENT, isPinLockedNow } from '../services/pinLock';
+import { useReducedMotion } from '../i18n/reactNativeMotion';
 import { getStudyResumePoint, type StudyResumePoint } from '../services/courseVideoApi';
 import { navigationRef } from '../navigation/navigationRef';
 import { isActivelyStudying, isStudyMediaPlaying } from '../services/studyActivity';
@@ -28,7 +29,7 @@ import {
   type LearningGoalData,
   type LearningGoalPeriod,
 } from '../services/learningGoalApi';
-import { colors, radius, spacing } from '../theme/tokens';
+import { brandScale, colors, radius, spacing } from '../theme/tokens';
 import type { DemoUser } from '../types';
 
 const BEAT_MS = 60 * 1000;
@@ -39,7 +40,7 @@ const STUDY_ROUTES = new Set([
   'CertPrepCatalog', 'CertPrepLevel', 'CertPrepPlayer', 'CertPrepResult', 'DailyPractice',
 ]);
 const PERIOD_ICONS = { week: Sprout, month: Flame, quarter: Trophy } as const;
-const CONFETTI_COLORS = ['#DC2626', '#F59E0B', '#22C55E', '#EF4444', '#A855F7', '#F97316'];
+const CONFETTI_COLORS = [brandScale[600], '#F59E0B', '#22C55E', '#EF4444', '#A855F7', '#F97316'];
 const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
   const distance = 95 + (i % 3) * 28;
@@ -212,7 +213,7 @@ function LearningGoalModal({
   const [celebrate, setCelebrate] = useState<{ label: string; endDate: string } | null>(null);
   /** undefined = đang tải; null = chưa có bài học dở. */
   const [resume, setResume] = useState<StudyResumePoint | null | undefined>(undefined);
-  const [motion, setMotion] = useState(true);
+  const motion = !useReducedMotion();
   const selected = LEARNING_GOAL_PERIODS.find((option) => option.id === period) || LEARNING_GOAL_PERIODS[1];
   const level = LEARNING_GOAL_LEVELS[hours] || LEARNING_GOAL_LEVELS[2];
   const endDate = goalEndDateLabel(selected.days);
@@ -227,7 +228,6 @@ function LearningGoalModal({
   const float = useLoop(6000, motion);
 
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => setMotion(!reduce)).catch(() => { });
     Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [enter]);
 
@@ -301,7 +301,7 @@ function LearningGoalModal({
           <View style={styles.hero}>
             {!celebrate ? (
               <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Để sau">
-                <X size={18} color="#475569" strokeWidth={2.2} />
+                <X size={18} color="#475569" strokeWidth={2} />
               </Pressable>
             ) : null}
             <View style={styles.badgeWrap}>
@@ -311,7 +311,7 @@ function LearningGoalModal({
                 </Animated.View>
               ) : (
                 <View style={styles.badge}>
-                  <Target size={26} strokeWidth={2.3} color="#DC2626" />
+                  <Target size={26} strokeWidth={2} color={brandScale[600]} />
                 </View>
               )}
             </View>
@@ -347,7 +347,7 @@ function LearningGoalModal({
                 <Text style={styles.successPillText}>{celebrate.label}</Text>
               </Animated.View>
               <View style={styles.inlineRow}>
-                <CalendarCheck size={15} color="#334155" />
+                <CalendarCheck size={16} color="#334155" />
                 <Text style={styles.successText}>
                   Hoàn thành dự kiến <Text style={styles.strong}>{celebrate.endDate}</Text>
                 </Text>
@@ -412,7 +412,7 @@ function LearningGoalModal({
                         {option.popular ? (
                           <View style={styles.popular}><Text style={styles.popularText}>PHỔ BIẾN</Text></View>
                         ) : null}
-                        <Icon size={18} color={active ? '#DC2626' : '#94A3B8'} strokeWidth={2.2} />
+                        <Icon size={18} color={active ? '#C62828' : '#94A3B8'} strokeWidth={2.2} />
                         <Text style={[styles.optionTitle, active && styles.optionTitleActive]}>{option.label}</Text>
                         <Text style={[styles.optionHint, active && styles.optionHintActive]}>{`${option.days} ngày`}</Text>
                       </Pressable>
@@ -451,7 +451,7 @@ function LearningGoalModal({
                               key={bar}
                               style={[styles.bar, {
                                 height: 3 + bar,
-                                backgroundColor: bar <= value ? (active ? '#DC2626' : tone.color) : '#E2E8F0',
+                                backgroundColor: bar <= value ? (active ? '#C62828' : tone.color) : '#E2E8F0',
                                 opacity: bar <= value && !active ? 0.55 : 1,
                               }]}
                             />
@@ -468,7 +468,7 @@ function LearningGoalModal({
                     <Text style={styles.strong}>{`${selected.days} ngày`}</Text>
                   </Text>
                   <View style={styles.inlineRow}>
-                    <CalendarCheck size={13} color="#334155" />
+                    <CalendarCheck size={14} color="#334155" />
                     <Text style={[styles.summaryDate, isBrandStudent && styles.summaryDateBrand]}>{`Hoàn thành dự kiến ${endDate} `}</Text>
                   </View>
                   <View style={styles.inlineRow}>
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F1F5F9',
   },
   close: {
-    position: 'absolute', top: 14, right: 14, width: 34, height: 34, borderRadius: 10,
+    position: 'absolute', top: 14, right: 14, width: 40, height: 40, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC',
     borderWidth: 1, borderColor: '#E2E8F0', zIndex: 2,
     outlineStyle: 'none' as never,
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 2,
-    paddingTop: spacing.md,
+    paddingTop: 16,
     paddingBottom: 10,
     borderRadius: 14,
     borderWidth: 1.5,
@@ -555,23 +555,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   hourOption: { paddingTop: 10, paddingBottom: 8, gap: 0, borderRadius: 12 },
-  hourOptionActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
-  optionActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
+  hourOptionActive: { borderColor: brandScale[600], backgroundColor: '#FEF2F2' },
+  optionActive: { borderColor: brandScale[600], backgroundColor: '#FEF2F2' },
   optionTitle: { color: colors.ink, fontSize: 14.5, fontWeight: '800' },
-  optionTitleActive: { color: '#B91C1C' },
-  optionHint: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
-  optionHintActive: { color: '#DC2626' },
+  optionTitleActive: { color: brandScale[700] },
+  optionHint: { color: '#64748B', fontSize: 11, fontWeight: '600' },
+  optionHintActive: { color: brandScale[600] },
   popular: {
-    position: 'absolute', top: -10, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999,
-    backgroundColor: '#DC2626',
+    position: 'absolute', top: -9, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999,
+    backgroundColor: brandScale[600],
   },
-  popularText: { color: '#FFFFFF', fontSize: 8.5, fontWeight: '800', letterSpacing: 0.4 },
+  popularText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
   hoursHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   levelPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, marginTop: spacing.xs },
   levelDot: { width: 6, height: 6, borderRadius: 3 },
   levelText: { fontSize: 11, fontWeight: '800' },
   hourValue: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  hourValueActive: { color: '#B91C1C' },
+  hourValueActive: { color: brandScale[700] },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 8, marginTop: 4 },
   bar: { width: 3, borderRadius: 2 },
   summary: {
@@ -615,8 +615,8 @@ const styles = StyleSheet.create({
   primary: {
     minHeight: 46, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 55%, #991B1B 100%)',
-    boxShadow: '0px 8px 18px rgba(153, 27, 27, 0.26), inset 0px 2px 3px rgba(255, 255, 255, 0.3), inset 0px -3px 6px rgba(127, 29, 29, 0.4)',
+    backgroundImage: 'linear-gradient(180deg, #C62828 0%, #A61E1E 55%, #8B1A1A 100%)',
+    boxShadow: '0px 8px 18px rgba(139, 26, 26, 0.26), inset 0px 2px 3px rgba(255, 255, 255, 0.3), inset 0px -3px 6px rgba(111, 26, 26, 0.4)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 });

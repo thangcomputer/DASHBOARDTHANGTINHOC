@@ -140,7 +140,7 @@ async function main() {
       const headers = {
         'Content-Type': 'application/json',
         'X-Client-Platform': platform,
-        ...(platform === 'web' ? { Origin: 'http://localhost:5173' } : { 'User-Agent': 'DewSkillMobile/1.0' }),
+        ...(platform === 'web' ? { Origin: 'http://localhost:5173' } : { 'User-Agent': 'GiaSuTinHoc24hMobile/1.0' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       };
       const t0 = Date.now();

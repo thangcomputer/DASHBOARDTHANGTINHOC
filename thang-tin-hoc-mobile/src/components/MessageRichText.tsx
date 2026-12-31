@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../i18n/lazyTranslate';
+import { normalizeAiSymbols } from '../../../shared/ai/normalizeAiSymbols.mjs';
 
 export interface MessageRichTextProps {
   text: string;
@@ -120,7 +121,8 @@ const EXCEL_KEYWORD_RE = /\b(SUMIFS?|COUNTIFS?|AVERAGEIFS?|[VHX]LOOKUP|IFERROR)\
 function renderPlainTextChunk(
   text: string,
   subKey: string,
-  mine: boolean
+  mine: boolean,
+  inTable = false,
 ): React.ReactNode[] {
   if (!text) return [];
   if (mine) {
@@ -151,6 +153,7 @@ function renderPlainTextChunk(
         key={`${subKey}-kw-${match.index}`}
         style={[
           styles.inlineBadge,
+          inTable && styles.inlineBadgeTable,
           {
             backgroundColor: fnStyle.bg,
             color: fnStyle.text,
@@ -181,7 +184,8 @@ function renderInlineMarks(
   chunk: string,
   keyPrefix: string,
   mine: boolean,
-  _highlight = ''
+  _highlight = '',
+  inTable = false,
 ): React.ReactNode[] {
   if (!chunk) return [];
   const nodes: React.ReactNode[] = [];
@@ -198,7 +202,7 @@ function renderInlineMarks(
     while ((mMatch = markRe.exec(textSegment)) !== null) {
       if (mMatch.index > mLast) {
         const plain = textSegment.slice(mLast, mMatch.index);
-        subNodes.push(...renderPlainTextChunk(plain, `${subKey}-plain-${mLast}`, mine));
+        subNodes.push(...renderPlainTextChunk(plain, `${subKey}-plain-${mLast}`, mine, inTable));
       }
       const token = mMatch[0];
       const k = `${subKey}-m-${mMatch.index}`;
@@ -211,6 +215,7 @@ function renderInlineMarks(
             key={k}
             style={[
               styles.inlineBadge,
+              inTable && styles.inlineBadgeTable,
               {
                 backgroundColor: fnStyle.bg,
                 color: fnStyle.text,
@@ -236,14 +241,14 @@ function renderInlineMarks(
           </Text>
         );
       } else {
-        subNodes.push(...renderPlainTextChunk(token, k, mine));
+        subNodes.push(...renderPlainTextChunk(token, k, mine, inTable));
       }
       mLast = mMatch.index + token.length;
     }
 
     if (mLast < textSegment.length) {
       const tail = textSegment.slice(mLast);
-      subNodes.push(...renderPlainTextChunk(tail, `${subKey}-tail`, mine));
+      subNodes.push(...renderPlainTextChunk(tail, `${subKey}-tail`, mine, inTable));
     }
     return subNodes;
   };
@@ -281,21 +286,35 @@ function renderExcelTable(rawRows: string[], key: string, mine: boolean) {
   if (rows.length < 2) return null;
 
   const colCount = Math.max(...rows.map((r) => r.length), 1);
+  const isScrollable = colCount >= 4;
   const pad = (row: string[]) => {
     const next = [...row];
     while (next.length < colCount) next.push('');
     return next.slice(0, colCount);
   };
+  const colLayoutStyle = (ci: number) => {
+    if (isScrollable) {
+      const w = ci === 0 ? 96 : 122;
+      return { width: w, minWidth: w };
+    }
+    if (colCount === 3) {
+      return { flex: ci === 0 ? 0.78 : 1.11, flexBasis: 0, minWidth: 0 };
+    }
+    if (colCount === 2) {
+      return { flex: ci === 0 ? 0.85 : 1.15, flexBasis: 0, minWidth: 0 };
+    }
+    return { flex: 1, flexBasis: 0, minWidth: 0 };
+  };
 
   return (
     <View key={key} style={[styles.tableWrapper, mine && styles.tableWrapperMine]}>
       <ScrollView
-        horizontal
+        horizontal={isScrollable}
         nestedScrollEnabled
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tableScrollContent}
+        showsHorizontalScrollIndicator={isScrollable}
+        contentContainerStyle={isScrollable ? styles.tableScrollContentWide : styles.tableScrollContent}
       >
-        <View style={styles.tableGrid}>
+        <View style={[styles.tableGrid, !isScrollable && styles.tableGridFull]}>
           {/* Header row: Blank corner cell + Excel Col Letters A, B, C... */}
           <View style={styles.tableRow}>
             <View style={[styles.gutterCell, styles.cornerCell, mine && styles.gutterCellMine]}>
@@ -304,7 +323,7 @@ function renderExcelTable(rawRows: string[], key: string, mine: boolean) {
             {Array.from({ length: colCount }, (_, i) => (
               <View
                 key={`${key}-col-${i}`}
-                style={[styles.gutterCell, styles.colHeaderCell, mine && styles.gutterCellMine]}
+                style={[styles.gutterCell, colLayoutStyle(i), styles.colHeaderCell, mine && styles.gutterCellMine]}
               >
                 <Text style={[styles.colHeaderText, mine && styles.colHeaderTextMine]}>
                   {excelColLabel(i)}
@@ -316,6 +335,8 @@ function renderExcelTable(rawRows: string[], key: string, mine: boolean) {
           {/* Data rows: Row Number Gutter + Data Cells */}
           {rows.map((row, ri) => {
             const isTitleRow = ri === 0;
+            const isZebraRow = !isTitleRow && ri % 2 === 0;
+            const isLastRow = ri === rows.length - 1;
             return (
               <View
                 key={`${key}-r-${ri}`}
@@ -326,25 +347,47 @@ function renderExcelTable(rawRows: string[], key: string, mine: boolean) {
               >
                 {/* Left Gutter: Row number 1, 2, 3... */}
                 <View
-                  style={[styles.gutterCell, styles.rowNumCell, mine && styles.gutterCellMine]}
+                  style={[
+                    styles.gutterCell,
+                    styles.rowNumCell,
+                    isLastRow && styles.cellNoBottomBorder,
+                    mine && styles.gutterCellMine,
+                  ]}
                 >
                   <Text style={[styles.gutterText, mine && styles.gutterTextMine]}>{ri + 1}</Text>
                 </View>
 
                 {/* Table Cells */}
-                {pad(row).map((cellText, ci) => (
-                  <View
-                    key={`${key}-r-${ri}-c-${ci}`}
-                    style={[
-                      styles.dataCell,
-                      isTitleRow && (mine ? styles.dataTitleCellMine : styles.dataTitleCell),
-                    ]}
-                  >
-                    <Text style={isTitleRow ? styles.dataTitleText : styles.dataCellText}>
-                      {renderInlineMarks(cellText, `${key}-r-${ri}-c-${ci}`, mine)}
-                    </Text>
-                  </View>
-                ))}
+                {pad(row).map((cellText, ci) => {
+                  const isCriteriaCol = !isTitleRow && ci === 0;
+                  const isLastCol = ci === colCount - 1;
+                  return (
+                    <View
+                      key={`${key}-r-${ri}-c-${ci}`}
+                      style={[
+                        styles.dataCell,
+                        colLayoutStyle(ci),
+                        isZebraRow && styles.dataCellZebra,
+                        isCriteriaCol && styles.dataCriteriaCell,
+                        isTitleRow && (mine ? styles.dataTitleCellMine : styles.dataTitleCell),
+                        isLastCol && styles.cellNoRightBorder,
+                        isLastRow && styles.cellNoBottomBorder,
+                      ]}
+                    >
+                      <Text
+                        style={
+                          isTitleRow
+                            ? styles.dataTitleText
+                            : isCriteriaCol
+                              ? styles.dataCriteriaText
+                              : styles.dataCellText
+                        }
+                      >
+                        {renderInlineMarks(cellText, `${key}-r-${ri}-c-${ci}`, mine, '', true)}
+                      </Text>
+                    </View>
+                  );
+                })}
               </View>
             );
           })}
@@ -365,19 +408,20 @@ export const MessageRichText: React.FC<MessageRichTextProps> = ({
     [language, text],
   );
 
-  // Strip embed tokens like ⟦chat:...⟧, ⟦go:...⟧, ⟦student_detail:...⟧ to clean label
+  // Strip embed tokens like ⟦chat:...⟧, ⟦go:...⟧, ⟦student_detail:...⟧ and normalize LaTeX symbols
   const cleanedText = useMemo(() => {
-    return raw
+    const stripped = raw
       .replace(EMBED_RE, (_match, _p1, _p2, p3, _p4, p5, _p6, _p7, _p8, p9) => {
         const label = p3 || p5 || p9 || '';
         return language === 'en' && p5 ? translateText(label, 'en') : label;
       })
       .trim();
+    return normalizeAiSymbols(stripped);
   }, [language, raw]);
 
   const blocks = useMemo(() => {
     if (!cleanedText) return [];
-    const lines = cleanedText.replace(/\r\n/g, '\n').split('\n');
+    const lines = cleanedText.replace(/\r\n?/g, '\n').split('\n');
     const out: React.ReactNode[] = [];
     let i = 0;
 
@@ -411,8 +455,34 @@ export const MessageRichText: React.FC<MessageRichTextProps> = ({
         continue;
       }
 
-      // 2. Check if standalone formula line (e.g. `=SUMIF(...)`)
+      // 2. Check if fenced code block (``` ... ```)
       const rawLine = lines[i];
+      if (rawLine.trim().startsWith('```')) {
+        const start = i;
+        const codeLines: string[] = [];
+        i += 1;
+        while (i < lines.length && !lines[i].trim().startsWith('```')) {
+          codeLines.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        out.push(
+          <View
+            key={`code-${start}`}
+            style={[styles.formulaBox, mine && styles.formulaBoxMine]}
+          >
+            <Text
+              selectable
+              style={[styles.formulaText, mine && styles.formulaTextMine]}
+            >
+              {codeLines.join('\n')}
+            </Text>
+          </View>
+        );
+        continue;
+      }
+
+      // 2b. Check if standalone formula line (e.g. `=SUMIF(...)`)
       const curLine = language === 'en' ? translateText(rawLine, 'en') : rawLine;
       if (isFormulaLine(curLine)) {
         out.push(
@@ -432,9 +502,34 @@ export const MessageRichText: React.FC<MessageRichTextProps> = ({
         continue;
       }
 
-      // 3. Regular text line
+      // 3. Heading / Bullet / Regular text line
+      const trimmedLine = curLine.trim();
+      const headingMatch = /^#{1,4}\s+(.+)$/.exec(trimmedLine);
+      if (headingMatch) {
+        out.push(
+          <Text key={`heading-${i}`} style={styles.headingLine}>
+            {renderInlineMarks(headingMatch[1], `hd-${i}`, mine, highlight)}
+          </Text>
+        );
+        i += 1;
+        continue;
+      }
+      const bulletMatch = /^(\s*)[-*•]\s+(.+)$/.exec(curLine);
+      if (bulletMatch) {
+        const isNested = bulletMatch[1].length >= 2;
+        out.push(
+          <View key={`bullet-${i}`} style={[styles.bulletRow, isNested && styles.bulletRowNested]}>
+            <Text style={styles.bulletDot}>{isNested ? '◦' : '•'}</Text>
+            <Text style={styles.bulletText}>
+              {renderInlineMarks(bulletMatch[2], `bl-${i}`, mine, highlight)}
+            </Text>
+          </View>
+        );
+        i += 1;
+        continue;
+      }
       const emphasized = emphasizeStepLine(curLine);
-      if (curLine.trim() === '') {
+      if (trimmedLine === '') {
         // Blank line spacer
         out.push(<View key={`spacer-${i}`} style={styles.lineSpacer} />);
       } else {
@@ -460,29 +555,58 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   paragraphLine: {
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 20,
-    marginVertical: 1.5,
+    color: '#1E293B',
+    marginVertical: 2,
+    flexShrink: 1,
+    flexWrap: 'wrap',
+  },
+  headingLine: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginTop: 6,
+    marginBottom: 2,
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginVertical: 2,
+    paddingLeft: 2,
+  },
+  bulletRowNested: {
+    paddingLeft: 16,
+  },
+  bulletDot: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: '#2563EB',
+  },
+  bulletText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: '#1E293B',
   },
   lineSpacer: {
     height: 6,
   },
   textOther: {
-    color: '#0F172A',
-    fontSize: 14,
-    lineHeight: 20,
+    color: '#1E293B',
   },
   textMine: {
     color: '#0F172A',
-    fontSize: 14,
-    lineHeight: 20,
   },
   boldOther: {
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
   },
   boldMine: {
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
   },
   italicOther: {
@@ -496,12 +620,12 @@ const styles = StyleSheet.create({
   linkOther: {
     color: '#2563EB',
     textDecorationLine: 'underline',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   linkMine: {
     color: '#2563EB',
     textDecorationLine: 'underline',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   inlineBadge: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
@@ -511,10 +635,14 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
+  inlineBadgeTable: {
+    fontSize: 10.5,
+    borderRadius: 3,
+  },
   formulaBox: {
-    marginVertical: 5,
+    marginVertical: 6,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 8,
     backgroundColor: '#F0FDF4',
     borderWidth: 1,
@@ -527,7 +655,7 @@ const styles = StyleSheet.create({
   },
   formulaText: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#166534',
     lineHeight: 18,
@@ -537,66 +665,78 @@ const styles = StyleSheet.create({
   },
   tableWrapper: {
     marginVertical: 8,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#D6DEE8',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     alignSelf: 'stretch',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
   },
   tableWrapperMine: {
-    borderColor: '#CBD5E1',
+    borderColor: '#D6DEE8',
     backgroundColor: '#FFFFFF',
   },
   tableScrollContent: {
     padding: 0,
+    width: '100%',
+  },
+  tableScrollContentWide: {
+    padding: 0,
   },
   tableGrid: {
     flexDirection: 'column',
+  },
+  tableGridFull: {
+    width: '100%',
   },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
   },
   tableTitleRow: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F1F5F9',
   },
   tableTitleRowMine: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F1F5F9',
   },
   gutterCell: {
-    backgroundColor: '#E9EDF2',
+    backgroundColor: '#EEF2F6',
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
     paddingVertical: 5,
   },
   gutterCellMine: {
-    backgroundColor: '#E9EDF2',
-    borderColor: '#CBD5E1',
+    backgroundColor: '#EEF2F6',
+    borderColor: '#E2E8F0',
   },
   cornerCell: {
-    width: 32,
-    minWidth: 32,
+    width: 22,
+    minWidth: 22,
   },
   rowNumCell: {
-    width: 32,
-    minWidth: 32,
+    width: 22,
+    minWidth: 22,
   },
   colHeaderCell: {
-    minWidth: 78,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
   colHeaderText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#475569',
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#64748B',
   },
   colHeaderTextMine: {
-    color: '#475569',
+    color: '#64748B',
   },
   gutterText: {
     fontSize: 10,
@@ -607,30 +747,50 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   dataCell: {
-    minWidth: 78,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 6.5,
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#CBD5E1',
-    justifyContent: 'center',
+    borderColor: '#E2E8F0',
+    justifyContent: 'flex-start',
     backgroundColor: '#FFFFFF',
+  },
+  dataCellZebra: {
+    backgroundColor: '#FAFBFD',
+  },
+  dataCriteriaCell: {
+    backgroundColor: '#F8FAFC',
   },
   dataTitleCell: {
     backgroundColor: '#F1F5F9',
+    paddingVertical: 7,
   },
   dataTitleCellMine: {
     backgroundColor: '#F1F5F9',
+    paddingVertical: 7,
+  },
+  cellNoRightBorder: {
+    borderRightWidth: 0,
+  },
+  cellNoBottomBorder: {
+    borderBottomWidth: 0,
   },
   dataCellText: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: '#1E293B',
-    lineHeight: 17,
+    lineHeight: 16.5,
+    fontWeight: '400',
+  },
+  dataCriteriaText: {
+    fontSize: 11.5,
+    color: '#0F172A',
+    lineHeight: 16.5,
+    fontWeight: '600',
   },
   dataTitleText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     color: '#0F172A',
-    lineHeight: 17,
+    lineHeight: 16,
   },
 });

@@ -8,8 +8,8 @@ const DailyPracticePathProgress = require('../models/DailyPracticePathProgress')
 const DailyPracticeProfile = require('../models/DailyPracticeProfile');
 const LessonUnit = require('../models/LessonUnit');
 const Student = require('../models/Student');
-const DewskillClass = require('../models/DewskillClass');
-const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
+const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
 const rules = require('./dailyPracticeRules');
 const lessonPracticeService = require('./lessonPracticeService');
 const lmsProgressService = require('./lmsProgressService');
@@ -29,7 +29,6 @@ const {
 const { gradeExerciseSubmission } = require('./dailyPracticeExerciseGrader');
 
 const { httpError } = rules;
-const MAX_DROPLETS_PER_UNIT = 6;
 
 /** Mỗi chặng: 3 cấp Dễ → Vừa → Khó (làm xong cấp trước mới mở cấp sau; xong Khó mở chặng tiếp). */
 const PATH_STEPS = [
@@ -78,33 +77,23 @@ function hasTestOutAccess(student, now = new Date()) {
 
 async function loadFullAccessTopicIds(studentId, now = new Date()) {
   if (!mongoose.Types.ObjectId.isValid(String(studentId || ''))) return new Set();
-  const accessRows = await StudentDewskillClassAccess.find({
+  const accessRows = await StudentGiaSuTinHoc24hClassAccess.find({
     studentId,
     isVisible: true,
-    accessLevel: 'full',
+    accessLevel: { $ne: 'preview' },
     $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
   })
     .select('classId')
     .lean();
   const classIds = [...new Set(accessRows.map((row) => row.classId).filter(Boolean))];
   if (!classIds.length) return new Set();
-  const classes = await DewskillClass.find({ _id: { $in: classIds }, isActive: true })
+  const classes = await GiaSuTinHoc24hClass.find({ _id: { $in: classIds }, isActive: true })
     .select('dailyPracticeTopicIds')
     .lean();
   const topicIds = new Set();
-  let unlocksAllTopics = false;
   for (const cls of classes) {
-    const linked = Array.isArray(cls.dailyPracticeTopicIds) ? cls.dailyPracticeTopicIds.filter(Boolean) : [];
-    if (linked.length === 0) {
-      unlocksAllTopics = true;
-    } else {
-      for (const tid of linked) topicIds.add(String(tid));
-    }
-  }
-  if (unlocksAllTopics) {
-    const activeTopics = await DailyPracticeTopic.find({ active: true }).select('_id').lean();
-    for (const topic of activeTopics) {
-      if (topic?._id) topicIds.add(String(topic._id));
+    for (const topicId of Array.isArray(cls.dailyPracticeTopicIds) ? cls.dailyPracticeTopicIds : []) {
+      if (topicId) topicIds.add(String(topicId));
     }
   }
   return topicIds;
@@ -756,20 +745,64 @@ function normalizeImageUrl(raw) {
   return url;
 }
 
-const UNIT_LOCK_MODES = ['unlocked', 'sequential', 'locked'];
+const TOPIC_UNLOCK_MODES = ['sequential', 'open', 'locked'];
+const UNIT_LOCK_MODES = ['sequential', 'unlocked', 'locked'];
+
+function normalizeTopicUnlockMode(raw) {
+  return TOPIC_UNLOCK_MODES.includes(raw) ? raw : 'sequential';
+}
 
 function normalizeUnitLockMode(raw) {
-  return UNIT_LOCK_MODES.includes(raw) ? raw : 'unlocked';
+  return UNIT_LOCK_MODES.includes(raw) ? raw : 'sequential';
 }
 
 function unitLockedErrorMessage(view) {
-  if (view?.requiresSubscription) {
-    return 'Tài khoản miễn phí chỉ mở Chặng 1. Vui lòng đăng ký gói để mở khóa từ Chặng 2 trở đi.';
-  }
   if (view?.adminLocked) {
-    return 'Chặng này đang được quản trị viên khóa.';
+    return 'Bài học này đang được quản trị viên khóa.';
   }
-  return 'Chặng này chưa mở';
+  if (view?.requiresSubscription) {
+    return 'Vui lòng đăng ký khóa học để mở khóa nội dung này.';
+  }
+  if (view?.requiresPreviousTopic) {
+    return `Hoàn thành ${view.previousTopicName || 'chủ đề trước'} để mở chủ đề này.`;
+  }
+  return 'Bài học này chưa mở';
+}
+
+function isTopicSequentiallyLocked(topic, hasPreviousTopic, previousTopicCompleted, topicAccessAvailable = true) {
+  return Boolean(
+    topicAccessAvailable
+    && normalizeTopicUnlockMode(topic?.unlockMode) === 'sequential'
+    && hasPreviousTopic
+    && !previousTopicCompleted,
+  );
+}
+
+function buildCourseCurriculumMeta(classes = [], playableTopicIds = new Set()) {
+  const starterTopicIds = new Set();
+  const prevTopicIdByTopicId = new Map();
+  const topicsInAnyCourse = new Set();
+  const trialAllowedTopicIds = new Set();
+  for (const cls of classes) {
+    const linked = (Array.isArray(cls?.dailyPracticeTopicIds) ? cls.dailyPracticeTopicIds : [])
+      .map((id) => String(id || '').trim())
+      .filter((id) => id && playableTopicIds.has(id));
+    if (!linked.length) continue;
+    const uniqueLinked = [...new Set(linked)];
+    const previewCap = Math.max(0, Number(cls?.freePreviewTopics ?? 1));
+    uniqueLinked.forEach((tid, idx) => {
+      topicsInAnyCourse.add(tid);
+      if (idx === 0) starterTopicIds.add(tid);
+      else if (!prevTopicIdByTopicId.has(tid)) prevTopicIdByTopicId.set(tid, uniqueLinked[idx - 1]);
+      if (idx < previewCap) trialAllowedTopicIds.add(tid);
+    });
+  }
+  return {
+    starterTopicIds,
+    prevTopicIdByTopicId,
+    topicsInAnyCourse,
+    trialAllowedTopicIds,
+  };
 }
 
 const CURRICULUM_CACHE_TTL_MS = 30_000;
@@ -983,7 +1016,6 @@ function exercisesInput(list, label = 'Hạt nước') {
 function pathNodesInput(list) {
   if (!Array.isArray(list)) throw httpError(400, 'Danh sách nút lộ trình không hợp lệ');
   if (!list.length) throw httpError(400, 'Mỗi chặng cần ít nhất một hạt nước trên lộ trình');
-  if (list.length > MAX_DROPLETS_PER_UNIT) throw httpError(400, `Mỗi chặng tối đa ${MAX_DROPLETS_PER_UNIT} hạt nước trên lộ trình`);
   const keys = new Set();
   return list.map((raw, index) => {
     const key = String(raw?.key || '').trim().slice(0, 40);
@@ -1035,14 +1067,20 @@ function pathNodesInput(list) {
   });
 }
 
-async function unitInput(body = {}) {
-  const title = String(body.title || '').trim().slice(0, 80);
-  if (!title) throw httpError(400, 'Tên chặng không được để trống');
-  const input = {
-    title,
-    description: String(body.description || '').trim().slice(0, 240),
-    active: body.active !== false,
-  };
+async function unitInput(body = {}, { allowPartial = false } = {}) {
+  const hasOwn = (key) => Object.prototype.hasOwnProperty.call(body, key);
+  const input = {};
+  if (!allowPartial || hasOwn('title')) {
+    const title = String(body.title || '').trim().slice(0, 80);
+    if (!title) throw httpError(400, 'Tên chặng không được để trống');
+    input.title = title;
+  }
+  if (!allowPartial || hasOwn('description')) {
+    input.description = String(body.description || '').trim().slice(0, 240);
+  }
+  if (!allowPartial || hasOwn('active')) {
+    input.active = body.active !== false;
+  }
   if (Object.prototype.hasOwnProperty.call(body, 'imageUrl')) {
     input.imageUrl = normalizeImageUrl(body.imageUrl);
   }
@@ -1107,7 +1145,7 @@ async function createUnit(topicId, body) {
 async function updateUnit(id, body) {
   const unit = await DailyPracticeUnit.findByIdAndUpdate(
     requireId(id, 'Chặng'),
-    { $set: await unitInput(body) },
+    { $set: await unitInput(body, { allowPartial: true }) },
     { returnDocument: 'after' },
   ).lean();
   if (!unit) throw httpError(404, 'Không tìm thấy chặng');
@@ -1327,11 +1365,18 @@ function buildNodeLevels(
 }
 
 /**
- * Trạng thái các chặng (đã sắp xếp):
- * - Tài khoản miễn phí/hết hạn (!hasFullPathAccess): mặc định mở thử Chặng 1, khóa từ Chặng 2 (requiresSubscription), hoặc khóa toàn bộ môn nếu requireSubscription=true.
- * - Khi đã đăng ký gói / mua khóa (!unitRequiresSub): theo cấu hình admin của từng chặng (lockMode: 'unlocked' = mở sẵn [mặc định], 'sequential' = xong chặng trước mới mở, 'locked' = admin khóa).
+ * Trạng thái các bài (đã sắp xếp):
+ * - Admin khóa chủ đề hoặc khóa bài (`adminLocked`): luôn khóa kể cả đã mua khóa (không hiện thông báo mua gói).
+ * - Tài khoản miễn phí/hết hạn (!hasFullPathAccess): mặc định mở thử Bài 1, khóa từ Bài 2 (requiresSubscription), hoặc khóa toàn bộ chủ đề nếu requireSubscription/freePreviewTopics=0.
+ * - Khi đã đăng ký gói / mua khóa (!unitRequiresSub): theo cấu hình admin của từng chủ đề/bài (`lockMode`: 'sequential' = theo trình tự [mặc định], 'unlocked' = mở sẵn, 'locked' = admin khóa).
  */
-function computeUnits(units, progressByUnit, { hasFullPathAccess = true, requireSubscription = false } = {}) {
+function computeUnits(units, progressByUnit, {
+  hasFullPathAccess = true,
+  requireSubscription = false,
+  requiresPreviousTopic = false,
+  previousTopicName = '',
+  topicAdminLocked = false,
+} = {}) {
   const allCompleted = units.length > 0 && units.every((unit) => {
     const progress = progressByUnit.get(String(unit.id)) || null;
     const done = new Set(progress?.completedSteps || []);
@@ -1343,12 +1388,13 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
     const done = new Set(progress?.completedSteps || []);
     const completed = unitIsCompleted(progress, done, unit);
     const lockMode = normalizeUnitLockMode(unit.lockMode);
-    const adminLocked = lockMode === 'locked';
+    const adminLocked = Boolean(topicAdminLocked || lockMode === 'locked');
     // Khi hết hạn gói Meet / chưa mua khóa (!hasFullPathAccess) và môn học chưa hoàn thành toàn bộ (!allCompleted):
-    // - Nếu admin bật khóa cả môn (requireSubscription === true): khóa toàn bộ các chặng (kể cả Chặng 1).
-    // - Mặc định: giữ Chặng 1 (index === 0) làm học thử, khóa từ Chặng 2 trở đi (index > 0).
-    const unitRequiresSub = !hasFullPathAccess && !allCompleted && (requireSubscription || index > 0);
-    const unlocked = !unitRequiresSub && !adminLocked && (
+    // - Nếu admin bật khóa cả môn (requireSubscription === true): khóa toàn bộ các chặng (kể cả Bài 1).
+    // - Mặc định: giữ Bài 1 (index === 0) làm học thử, khóa từ Bài 2 trở đi (index > 0).
+    const unitRequiresSub = !hasFullPathAccess && !allCompleted && !adminLocked && (requireSubscription || index > 0);
+    const unitRequiresPrevTopic = Boolean(requiresPreviousTopic && !adminLocked && !unitRequiresSub);
+    const unlocked = !adminLocked && !unitRequiresSub && !unitRequiresPrevTopic && (
       completed
       || lockMode === 'unlocked'
       || index === 0
@@ -1385,6 +1431,8 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
       lockMode,
       adminLocked,
       requiresSubscription: unitRequiresSub,
+      requiresPreviousTopic: unitRequiresPrevTopic,
+      previousTopicName: unitRequiresPrevTopic ? previousTopicName : '',
       testedOut: Boolean(progress?.testedOut),
       canTestOut: false,
       chestClaimed: Boolean(progress?.chestClaimedAt),
@@ -1457,15 +1505,21 @@ async function loadCurriculumSnapshot() {
     || unitHasInteractiveContent(unit)
   ));
   const lessonIds = playableUnits.map((unit) => unit.lessonUnitId).filter(Boolean);
-  const lessonUnits = lessonIds.length
-    ? await LessonUnit.find({ _id: { $in: lessonIds } }).select('title subjectId').lean()
-    : [];
+  const [lessonUnits, activeClasses] = await Promise.all([
+    lessonIds.length
+      ? LessonUnit.find({ _id: { $in: lessonIds } }).select('title subjectId').lean()
+      : Promise.resolve([]),
+    GiaSuTinHoc24hClass.find({ isActive: true }).select('_id dailyPracticeTopicIds freePreviewTopics').lean(),
+  ]);
   const lessonById = new Map(lessonUnits.map((unit) => [String(unit._id), unit]));
+  const playableTopicIds = new Set(playableUnits.map((unit) => String(unit.topicId)));
+  const courseMeta = buildCourseCurriculumMeta(activeClasses, playableTopicIds);
   const snapshot = {
     topics,
     playableUnits,
     countsMap,
     lessonById,
+    courseMeta,
     expiresAt: now + CURRICULUM_CACHE_TTL_MS,
   };
   if (useCache) curriculumCache = snapshot;
@@ -1481,11 +1535,13 @@ async function loadTopicsPath(
     summary = false,
     snapshot = null,
     progressByUnit: preloadedProgressByUnit = null,
+    courseMeta: preloadedCourseMeta = null,
   } = {},
 ) {
   let playable;
   let counts;
   let lessonById;
+  let courseMeta = preloadedCourseMeta || snapshot?.courseMeta || null;
   if (snapshot) {
     const allowedTopicIds = new Set(topics.map((t) => String(t._id)));
     playable = snapshot.playableUnits.filter((unit) => allowedTopicIds.has(String(unit.topicId)));
@@ -1500,18 +1556,33 @@ async function loadTopicsPath(
       || unitHasInteractiveContent(unit)
     ));
     const lessonIds = playable.map((unit) => unit.lessonUnitId).filter(Boolean);
-    const lessonUnits = lessonIds.length
-      ? await LessonUnit.find({ _id: { $in: lessonIds } }).select('title subjectId').lean()
-      : [];
+    const [lessonUnits, activeClasses] = await Promise.all([
+      lessonIds.length
+        ? LessonUnit.find({ _id: { $in: lessonIds } }).select('title subjectId').lean()
+        : Promise.resolve([]),
+      courseMeta
+        ? Promise.resolve([])
+        : GiaSuTinHoc24hClass.find({ isActive: true }).select('_id dailyPracticeTopicIds freePreviewTopics').lean(),
+    ]);
     lessonById = new Map(lessonUnits.map((unit) => [String(unit._id), unit]));
+    if (!courseMeta) {
+      const playableTopicIds = new Set(playable.map((unit) => String(unit.topicId)));
+      courseMeta = buildCourseCurriculumMeta(activeClasses, playableTopicIds);
+    }
   }
   const progressByUnit = preloadedProgressByUnit || new Map(
     (await DailyPracticePathProgress.find({ studentId, unitId: { $in: playable.map((unit) => unit._id) } }).lean())
       .map((row) => [String(row.unitId), row]),
   );
-  return topics.map((topic) => {
+
+  const ownByTopicId = new Map();
+  const topicById = new Map();
+  const topicCompletedById = new Map();
+  for (const topic of topics) {
+    const tid = String(topic._id);
+    topicById.set(tid, topic);
     const own = playable
-      .filter((unit) => String(unit.topicId) === String(topic._id))
+      .filter((unit) => String(unit.topicId) === tid)
       .map((unit) => {
         const lesson = unit.lessonUnitId ? lessonById.get(String(unit.lessonUnitId)) : null;
         const view = unitBaseForPath(unit, counts.get(String(unit._id)));
@@ -1520,11 +1591,63 @@ async function loadTopicsPath(
           lesson: lesson ? { unitId: String(lesson._id), subjectId: String(lesson.subjectId), title: lesson.title || '' } : null,
         };
       });
-    const topicHasFullAccess = Boolean(hasFullPathAccess || (unlockedTopicIds && unlockedTopicIds.has(String(topic._id))));
+    ownByTopicId.set(tid, own);
+    const completed = own.length > 0 && own.every((unit) => {
+      const progress = progressByUnit.get(String(unit.id)) || null;
+      return unitIsCompleted(progress, new Set(progress?.completedSteps || []), unit);
+    });
+    topicCompletedById.set(tid, completed);
+  }
+
+  let previousAvailableTopic = null;
+  let previousAvailableTopicCompleted = true;
+  return topics.map((topic) => {
+    const tid = String(topic._id);
+    const own = ownByTopicId.get(tid) || [];
+    const unlockMode = normalizeTopicUnlockMode(topic.unlockMode);
+    const topicAdminLocked = unlockMode === 'locked';
+    const topicHasFullAccess = Boolean(hasFullPathAccess || (unlockedTopicIds && unlockedTopicIds.has(tid)));
+    const courseBlocksTrial = !topicHasFullAccess
+      && Boolean(courseMeta?.topicsInAnyCourse?.has(tid))
+      && !courseMeta?.trialAllowedTopicIds?.has(tid);
+    const effectiveRequireSub = !topicHasFullAccess && (Boolean(topic.requireSubscription) || courseBlocksTrial);
+    const topicAccessAvailable = !topicAdminLocked && (topicHasFullAccess || !effectiveRequireSub);
+
+    let hasPrev = Boolean(previousAvailableTopic);
+    let prevDone = previousAvailableTopicCompleted;
+    let previousTopicName = previousAvailableTopic?.name || '';
+    if (courseMeta?.starterTopicIds?.has(tid)) {
+      hasPrev = false;
+      prevDone = true;
+      previousTopicName = '';
+    } else if (courseMeta?.prevTopicIdByTopicId?.has(tid)) {
+      const prevId = courseMeta.prevTopicIdByTopicId.get(tid);
+      if (prevId && topicById.has(prevId)) {
+        hasPrev = true;
+        prevDone = Boolean(topicCompletedById.get(prevId));
+        previousTopicName = topicById.get(prevId)?.name || '';
+      } else {
+        hasPrev = false;
+        prevDone = true;
+        previousTopicName = '';
+      }
+    }
+
+    const requiresPreviousTopic = !topicAdminLocked
+      && !effectiveRequireSub
+      && isTopicSequentiallyLocked({ unlockMode }, hasPrev, prevDone, true);
     const computed = computeUnits(own, progressByUnit, {
       hasFullPathAccess: topicHasFullAccess,
-      requireSubscription: Boolean(topic.requireSubscription),
+      requireSubscription: effectiveRequireSub,
+      requiresPreviousTopic,
+      previousTopicName,
+      topicAdminLocked,
     });
+    const topicCompletedForSequence = Boolean(topicCompletedById.get(tid));
+    if (topicAccessAvailable && own.length > 0) {
+      previousAvailableTopic = topic;
+      previousAvailableTopicCompleted = topicCompletedForSequence;
+    }
     const locked = computed.length > 0 && computed.every((unit) => unit.state === 'locked');
     const next = nextStepOf(computed);
     const unitsOut = summary
@@ -1532,12 +1655,18 @@ async function loadTopicsPath(
       : computed;
     return {
       topic: {
-        id: String(topic._id),
+        id: tid,
         name: topic.name,
         description: topic.description || '',
         icon: topic.icon || 'book',
         color: topic.color || 'red',
+        unlockMode,
+        adminLocked: topicAdminLocked,
         requireSubscription: Boolean(topic.requireSubscription),
+        requiresSubscription: effectiveRequireSub,
+        requiresPreviousTopic,
+        previousTopicName: requiresPreviousTopic ? String(previousTopicName) : '',
+        hasFullAccess: topicHasFullAccess,
       },
       locked,
       canTestOut: topicHasFullAccess,
@@ -1623,8 +1752,12 @@ async function topicPathForUnit(studentId, unit) {
   if (!topic) throw httpError(404, 'Chủ đề không còn hoạt động');
   const hasFullPathAccess = hasTestOutAccess(student);
   const unlockedTopicIds = hasFullPathAccess ? new Set() : await loadFullAccessTopicIds(studentId);
-  const firstTopicId = topics[0] ? String(topics[0]._id) : null;
-  const [path] = await loadTopicsPath(studentId, [topic], { hasFullPathAccess, unlockedTopicIds, firstTopicId });
+  const topicIndex = topics.findIndex((item) => String(item._id) === String(unit.topicId));
+  const isSequential = normalizeTopicUnlockMode(topic.unlockMode) === 'sequential';
+  const topicsToCheck = isSequential ? topics.slice(0, topicIndex + 1) : [topic];
+  const paths = await loadTopicsPath(studentId, topicsToCheck, { hasFullPathAccess, unlockedTopicIds });
+  const path = paths.find((item) => item.topic.id === String(topic._id));
+  if (!path) throw httpError(404, 'Không tìm thấy lộ trình của chủ đề');
   return { topic, path };
 }
 
@@ -2180,10 +2313,15 @@ async function gradeText(check, text) {
   return verdict.status;
 }
 
+const MAX_SCREEN_IMAGE_BASE64_LEN = 7_000_000; // ~5 MB ảnh gốc (dưới giới hạn JSON_BODY_LIMIT 10mb)
+
 async function gradeScreen(check, imageDataUrl) {
-  const match = String(imageDataUrl || '').match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+  const match = String(imageDataUrl || '').match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!match) throw httpError(400, 'Ảnh chụp màn hình không hợp lệ');
-  if (match[2].length > 900_000) throw httpError(400, 'Ảnh quá nặng. Hãy chụp vùng bài làm, không chụp cả màn hình lớn.');
+  if (match[2].length > MAX_SCREEN_IMAGE_BASE64_LEN) {
+    throw httpError(400, 'Ảnh quá nặng (tối đa 5 MB). Hãy chọn ảnh nhỏ hơn hoặc chụp vùng bài làm.');
+  }
+  const mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
   const { isAiConfigured } = require('./ai/llmClient');
   const { chatWithProfile } = require('./ai/modelRouter');
   if (!isAiConfigured()) throw httpError(503, 'Chưa chấm được lúc này. Hãy gửi lại ảnh sau.');
@@ -2192,7 +2330,7 @@ async function gradeScreen(check, imageDataUrl) {
     maxTokens: 200,
     thinkingBudget: 0,
     responseFormat: 'json',
-    images: [{ mimeType: match[1], data: match[2] }],
+    images: [{ mimeType, data: match[2] }],
     messages: [
       {
         role: 'system',
@@ -3246,13 +3384,13 @@ async function buildKnowledgeAssessmentQuiz(studentId, { topicIds = [], count = 
 module.exports = {
   STEPS,
   DEFAULT_PATH_NODES,
-  MAX_DROPLETS_PER_UNIT,
   STEP_PASS_PERCENT,
   CHECKPOINT_PASS_PERCENT,
   MIN_UNIT_QUESTIONS,
   ensureDefaultUnit,
   invalidateCurriculumPathCache,
   listUnits,
+  unitInput,
   createUnit,
   updateUnit,
   reorderUnits,
@@ -3260,7 +3398,10 @@ module.exports = {
   assignUnassigned,
   resolveQuestionUnit,
   computeUnits,
+  normalizeTopicUnlockMode,
+  isTopicSequentiallyLocked,
   hasTestOutAccess,
+  loadFullAccessTopicIds,
   getPath,
   setActivePathTopic,
   buildKnowledgeAssessmentQuiz,

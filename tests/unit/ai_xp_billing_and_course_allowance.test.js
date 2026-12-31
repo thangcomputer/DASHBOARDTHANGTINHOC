@@ -132,14 +132,14 @@ test('UI Admin & Học viên cấu hình XP khóa học, chi phí AI XP và phâ
   assert.equal(isLowXpForBuyPrompt({ xpTotal: 0 }), true);
   assert.equal(isLowXpForBuyPrompt(null), false);
 
-  const classFormCode = read('client/src/components/admin/dewskillClasses/DewskillClassFormModal.jsx');
+  const classFormCode = read('client/src/components/admin/giaSuTinHoc24hClasses/GiaSuTinHoc24hClassFormModal.jsx');
   const subTabCode = read('client/src/components/admin/tabs/AdminSubscriptionTab.jsx');
   const sidebarCode = read('client/src/components/AppSidebar.jsx');
   const paletteCode = read('client/src/components/ui/CommandPalette.jsx');
   const gateCode = read('client/src/components/student/subscription/SubscriptionGate.jsx');
   const lockCode = read('client/src/components/student/dailyPractice/FreeFeatureLock.jsx');
   const subUtilCode = read('client/src/utils/subscription.js');
-  const classSvcCode = read('services/dewskillClassService.js');
+  const classSvcCode = read('services/giaSuTinHoc24hClassService.js');
   const dpSvcCode = read('services/dailyPracticeService.js');
   const feedRoutesCode = read('routes/feedRoutes.js');
 

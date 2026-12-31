@@ -386,7 +386,7 @@ test('P4 HIGH-01: resolveAttendancePolicyFlags + payroll excludes countsForTeach
   assert.match(payrollSummarySrc, /countsForTeacherPayroll:\s*\{\s*\$ne:\s*false\s*\}/);
 });
 
-test('P4 MED-04 & LOW-03: AttendanceMakeupRequest routes + DewskillClass populate fix', async () => {
+test('P4 MED-04 & LOW-03: AttendanceMakeupRequest routes + GiaSuTinHoc24hClass populate fix', async () => {
   const teacherId = new mongoose.Types.ObjectId();
   const scheduleId = new mongoose.Types.ObjectId();
   const branchId = new mongoose.Types.ObjectId();
@@ -449,8 +449,8 @@ test('P4 MED-04 & LOW-03: AttendanceMakeupRequest routes + DewskillClass populat
     assert.equal(audited?.action, 'attendance_makeup.reviewed');
   });
 
-  // 4. DewskillClass field mapping fix check
-  const dewSrc = read('routes/dewskillStudentRoutes.js');
+  // 4. GiaSuTinHoc24hClass field mapping fix check
+  const dewSrc = read('routes/giaSuTinHoc24hStudentRoutes.js');
   assert.match(dewSrc, /populate\(['"]classId['"],\s*['"]name code tier grade track isActive['"]\)/);
   assert.doesNotMatch(dewSrc, /populate\(['"]classId['"],\s*['"][^'"]*\btitle\b/);
 });

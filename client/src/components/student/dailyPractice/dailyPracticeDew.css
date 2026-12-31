@@ -1,11 +1,11 @@
-/* DewSkill — Luyện tập hằng ngày, dùng màu thương hiệu đỏ. */
+/* GiaSuTinHoc24h — Luyện tập hằng ngày, dùng màu thương hiệu đỏ. */
 
 .dp-dew-page {
   --dp-mint: #f8fafc;
   --dp-mint-mid: #f1f5f9;
-  --dp-green: #dc2626;
-  --dp-green-dark: #b91c1c;
-  --dp-green-deep: #991b1b;
+  --dp-green: var(--brand-600);
+  --dp-green-dark: var(--brand-700);
+  --dp-green-deep: var(--brand-800);
   --dp-shadow: 0 12px 36px -18px rgba(15, 23, 42, 0.12);
 }
 
@@ -64,7 +64,7 @@
 
 .dp-dew-progress-fill {
   border-radius: 999px;
-  background: #DC2626;
+  background: var(--brand-600);
   box-shadow: none;
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -84,7 +84,7 @@
 }
 
 .dp-dew-mode-tab[aria-selected='true'] {
-  background: #DC2626;
+  background: var(--brand-600);
   color: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
@@ -209,9 +209,9 @@
 }
 
 .dp-dew-subject-arrow:not(:disabled):hover {
-  border-color: #dc2626;
+  border-color: var(--brand-600);
   background: #fef2f2;
-  color: #dc2626;
+  color: var(--brand-600);
 }
 
 .dp-dew-subject-arrow:not(:disabled):active {
@@ -311,7 +311,7 @@
   border-radius: 12px;
   border: 1px solid #e2e8f0;
   background: #fff;
-  color: #b91c1c;
+  color: var(--brand-700);
   font-weight: 800;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   transition: transform 0.1s ease, background-color 0.12s ease;
@@ -438,7 +438,7 @@
 }
 
 .dp-hero-v2__stat-btn:focus-visible {
-  outline: 2px solid #dc2626;
+  outline: 2px solid var(--brand-600);
   outline-offset: 2px;
 }
 

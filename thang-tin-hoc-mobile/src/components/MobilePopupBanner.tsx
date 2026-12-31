@@ -91,7 +91,7 @@ export const MobilePopupBanner = React.memo(function MobilePopupBanner({ role = 
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <Pressable onPress={handleClose} style={styles.closeBtn} hitSlop={10} accessibilityLabel="Đóng thông báo">
-            <X size={18} color="#FFFFFF" strokeWidth={2.5} />
+            <X size={18} color="#FFFFFF" strokeWidth={2} />
           </Pressable>
 
           {imageUri ? (
@@ -110,7 +110,7 @@ export const MobilePopupBanner = React.memo(function MobilePopupBanner({ role = 
           ) : null}
 
           <View style={styles.actionWrap}>
-            <DuoButton variant="primary" size="lg" fullWidth text="Đã hiểu, đóng thông báo ✓" onPress={handleClose} />
+            <DuoButton variant="primary" size="lg" fullWidth text="Đã hiểu, đóng thông báo" onPress={handleClose} />
           </View>
         </View>
       </View>
@@ -145,9 +145,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',

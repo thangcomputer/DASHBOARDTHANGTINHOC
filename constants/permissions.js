@@ -21,11 +21,11 @@ const PERMISSIONS = {
   MANAGE_TEACHERS: 'manage_teachers',
   VIEW_CENTER_INFO: 'view_center_info',
   MANAGE_CENTER_INFO: 'manage_center_info',
-  MANAGE_DEWSKILL_STUDENTS: 'manage_dewskill_students',
-  MANAGE_DEWSKILL_CLASSES: 'manage_dewskill_classes',
-  MANAGE_DEWSKILL_PRACTICE: 'manage_dewskill_practice',
-  MANAGE_DEWSKILL_XP: 'manage_dewskill_xp',
-  MANAGE_DEWSKILL_SUBSCRIPTIONS: 'manage_dewskill_subscriptions',
+  MANAGE_GIASUTINHOC24H_STUDENTS: 'manage_dewskill_students',
+  MANAGE_GIASUTINHOC24H_CLASSES: 'manage_dewskill_classes',
+  MANAGE_GIASUTINHOC24H_PRACTICE: 'manage_dewskill_practice',
+  MANAGE_GIASUTINHOC24H_XP: 'manage_dewskill_xp',
+  MANAGE_GIASUTINHOC24H_SUBSCRIPTIONS: 'manage_dewskill_subscriptions',
 };
 
 /** Enum các adminRole - dùng chung thay vì hard-code string */
@@ -37,7 +37,7 @@ const ADMIN_ROLES = {
 };
 
 /** Quyền mặc định khi tạo HIGH_ADMIN - có thể điều chỉnh sau */
-const DEWSKILL_ADMIN_DEFAULT_PERMISSIONS = [
+const GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS = [
   'manage_dewskill_students',
   'manage_dewskill_classes',
   'manage_dewskill_practice',
@@ -51,7 +51,7 @@ const HIGH_ADMIN_DEFAULT_PERMISSIONS = [
   'manage_training', 'manage_student_training',
   'manage_hr', 'manage_blog',
   'view_logs', 'view_evaluations',
-  ...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS,
+  ...GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS,
 ];
 
 const SUPPORT_DEFAULT_PERMISSIONS = ['manage_messages'];
@@ -59,7 +59,7 @@ const SUPPORT_DEFAULT_PERMISSIONS = ['manage_messages'];
 module.exports = {
   PERMISSIONS,
   ADMIN_ROLES,
-  DEWSKILL_ADMIN_DEFAULT_PERMISSIONS,
+  GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS,
   HIGH_ADMIN_DEFAULT_PERMISSIONS,
   SUPPORT_DEFAULT_PERMISSIONS,
 };

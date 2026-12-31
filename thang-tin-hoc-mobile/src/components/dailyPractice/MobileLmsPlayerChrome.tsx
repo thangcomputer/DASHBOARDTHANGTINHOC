@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated, Easing, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
@@ -8,7 +9,7 @@ import {
   Maximize2, Minimize2, Pause, Play, ShieldAlert, Volume1, Volume2, VolumeX,
 } from 'lucide-react-native';
 import { BrandPlayOrb } from '../BrandPlayOrb';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 
 type TrackPressEvent = {
   nativeEvent?: {
@@ -53,6 +54,16 @@ function formatClock(secs: number) {
     return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
   }
   return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function isIosSoftwareVolumeLocked(): boolean {
+  if (Platform.OS === 'ios') return true;
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+    const ua = String(navigator.userAgent || '');
+    if (/iPad|iPhone|iPod/i.test(ua)) return true;
+    if (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1) return true;
+  }
+  return false;
 }
 
 export type VideoCheckpointPin = {
@@ -121,7 +132,9 @@ export function MobileLmsPlayerChrome({
 }) {
   const windowLook = overlayVariant === 'window';
   const { width: windowWidth } = useWindowDimensions();
-  const showInlineVolSlider = windowWidth >= 520;
+  const iosVolumeLocked = isIosSoftwareVolumeLocked();
+  const canAdjustVolume = Boolean(onVolumeChange) && !iosVolumeLocked;
+  const showInlineVolSlider = canAdjustVolume && windowWidth >= 520;
   const [barWidth, setBarWidth] = useState(0);
   const [volBarWidth, setVolBarWidth] = useState(0);
   const [volPopoverOpen, setVolPopoverOpen] = useState(false);
@@ -129,12 +142,14 @@ export function MobileLmsPlayerChrome({
   const [volDragging, setVolDragging] = useState(false);
   const [chromeHovered, setChromeHovered] = useState(false);
   const [chromeTapped, setChromeTapped] = useState(false);
+  const [muteHudText, setMuteHudText] = useState('');
   const [actionFlash, setActionFlash] = useState<{ kind: 'play' | 'pause'; seq: number } | null>(null);
   const overlayRootRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const progressTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volWrapRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const hideChromeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const muteHudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashOpacity = useRef(new Animated.Value(0)).current;
   const flashScale = useRef(new Animated.Value(0.86)).current;
@@ -200,9 +215,19 @@ export function MobileLmsPlayerChrome({
     }, 720);
   }, [flashOpacity, flashScale]);
 
+  const showMuteHud = useCallback((label: string) => {
+    setMuteHudText(label);
+    if (muteHudTimerRef.current) clearTimeout(muteHudTimerRef.current);
+    muteHudTimerRef.current = setTimeout(() => {
+      muteHudTimerRef.current = null;
+      setMuteHudText('');
+    }, 2000);
+  }, []);
+
   useEffect(() => () => {
     if (hideChromeTimerRef.current) clearTimeout(hideChromeTimerRef.current);
     if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    if (muteHudTimerRef.current) clearTimeout(muteHudTimerRef.current);
   }, []);
 
   const safeDur = Math.max(0, Number(duration) || 0);
@@ -213,7 +238,8 @@ export function MobileLmsPlayerChrome({
   const maxPct = safeDur > 0 ? Math.min(100, (seekCap / safeDur) * 100) : 0;
   const safeVol = Number.isFinite(Number(volume)) ? Math.max(0, Math.min(100, Number(volume))) : 50;
   const volPct = muted ? 0 : Math.round(safeVol);
-  const VolIcon = muted || volPct === 0 ? VolumeX : volPct < 50 ? Volume1 : Volume2;
+  const isEffectivelyMuted = Boolean(muted || (canAdjustVolume && volPct === 0));
+  const VolIcon = isEffectivelyMuted ? VolumeX : (!canAdjustVolume ? Volume2 : (volPct < 50 ? Volume1 : Volume2));
 
   const onBarLayout = useCallback((e: LayoutChangeEvent) => {
     setBarWidth(e.nativeEvent.layout.width);
@@ -449,7 +475,7 @@ export function MobileLmsPlayerChrome({
         pausedCheckpointSec !== null && pausedCheckpointSec !== undefined ? (
           <View pointerEvents="none" style={styles.checkpointPausedWrap}>
             <View style={styles.checkpointPausedPill}>
-              <Pause size={13} color="#F87171" />
+              <Pause size={14} color="#F87171" />
               <Text style={styles.checkpointPausedText}>
                 {`Tạm dừng mốc ${pausedCheckpointSec}s · Trả lời câu hỏi bên dưới`}
               </Text>
@@ -491,9 +517,18 @@ export function MobileLmsPlayerChrome({
         <View pointerEvents="none" style={styles.antiSeekHudWrap}>
           <View style={styles.antiSeekHudPill}>
             <View style={styles.antiSeekHudIcon}>
-              <ShieldAlert size={13} color="#FFFFFF" />
+              <ShieldAlert size={14} color="#FFFFFF" />
             </View>
             <Text style={styles.antiSeekHudText}>Chống tua video</Text>
+          </View>
+        </View>
+      ) : null}
+
+      {Boolean(muteHudText) && !startOverlayVisible ? (
+        <View pointerEvents="none" style={styles.muteHudWrap}>
+          <View style={styles.muteHudPill}>
+            <VolIcon size={13} color="#FFFFFF" />
+            <Text style={styles.muteHudText}>{muteHudText}</Text>
           </View>
         </View>
       ) : null}
@@ -548,11 +583,11 @@ export function MobileLmsPlayerChrome({
             accessibilityRole="adjustable"
             accessibilityLabel="Tiến độ video"
           >
-            <View style={styles.progressBg} />
+            <View pointerEvents="none" style={styles.progressBg} />
             {lockSeek && maxPct > 0 && maxPct < 100 ? (
-              <View style={[styles.progressWatched, { width: `${maxPct}%` }]} />
+              <View pointerEvents="none" style={[styles.progressWatched, { width: `${maxPct}%` }]} />
             ) : null}
-            <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+            <View pointerEvents="none" style={[styles.progressFill, { width: `${progressPct}%` }]} />
             {safeDur > 0 && hasCheckpoints ? checkpoints.map((cp, idx) => {
               const leftPct = Math.min(96, Math.max(4, ((Number(cp.atSec) || 0) / safeDur) * 100));
               const unlocked = Boolean(cp.unlocked);
@@ -588,7 +623,7 @@ export function MobileLmsPlayerChrome({
                 </Pressable>
               );
             }) : null}
-            <View style={[styles.progressThumb, { left: `${progressPct}%` }]} />
+            <View pointerEvents="none" style={[styles.progressThumb, { left: `${progressPct}%` }]} />
           </Pressable>
 
           <View style={styles.controlsRow}>
@@ -643,20 +678,20 @@ export function MobileLmsPlayerChrome({
               <View
                 ref={volWrapRef}
                 style={styles.volWrap}
-                {...(Platform.OS === 'web' && showInlineVolSlider
+                {...(Platform.OS === 'web' && showInlineVolSlider && canAdjustVolume
                   ? {
-                    onMouseEnter: () => onVolumeChange && setVolPopoverOpen(true),
+                    onMouseEnter: () => setVolPopoverOpen(true),
                     onMouseLeave: () => setVolPopoverOpen(false),
                   }
                   : {})}
               >
-                {!showInlineVolSlider && onVolumeChange && volPopoverOpen ? (
+                {!showInlineVolSlider && canAdjustVolume && volPopoverOpen ? (
                   <View style={styles.volPopover}>
                     <Pressable
                       onPress={onToggleMute}
                       style={styles.volMuteQuickBtn}
                       accessibilityRole="button"
-                      accessibilityLabel={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+                      accessibilityLabel={isEffectivelyMuted ? 'Bật tiếng' : 'Tắt tiếng'}
                     >
                       <VolIcon size={13} color="#FFFFFF" />
                     </Pressable>
@@ -682,9 +717,9 @@ export function MobileLmsPlayerChrome({
                       accessibilityRole="adjustable"
                       accessibilityLabel="Âm lượng"
                     >
-                      <View style={styles.volumeBg} />
-                      <View style={[styles.volumeFill, { width: `${volPct}%` }]} />
-                      <View style={[styles.volumeThumb, { left: `${volPct}%` }]} />
+                      <View pointerEvents="none" style={styles.volumeBg} />
+                      <View pointerEvents="none" style={[styles.volumeFill, { width: `${volPct}%` }]} />
+                      <View pointerEvents="none" style={[styles.volumeThumb, { left: `${volPct}%` }]} />
                     </Pressable>
                     <Text style={styles.volPctText}>{`${volPct}%`}</Text>
                   </View>
@@ -692,23 +727,27 @@ export function MobileLmsPlayerChrome({
                 <Pressable
                   onPress={() => {
                     wakeChromeTemporarily();
-                    if (!showInlineVolSlider && onVolumeChange) {
+                    if (!showInlineVolSlider && canAdjustVolume) {
                       setVolPopoverOpen((prev) => !prev);
                     } else {
+                      const willMute = !isEffectivelyMuted;
                       onToggleMute();
+                      if (iosVolumeLocked) {
+                        showMuteHud(willMute ? 'Đã tắt tiếng' : 'Đã bật tiếng · Chỉnh âm lượng bằng phím cạnh máy');
+                      }
                     }
                   }}
                   onLongPress={onToggleMute}
-                  style={styles.roundIconBtn}
+                  style={[styles.roundIconBtn, isEffectivelyMuted && styles.roundIconBtnMuted]}
                   accessibilityRole="button"
-                  accessibilityLabel={!showInlineVolSlider && onVolumeChange ? 'Điều chỉnh âm lượng' : (muted ? 'Bật tiếng' : 'Tắt tiếng')}
+                  accessibilityLabel={!showInlineVolSlider && canAdjustVolume ? 'Điều chỉnh âm lượng' : (isEffectivelyMuted ? 'Bật tiếng' : 'Tắt tiếng')}
                 >
                   <VolIcon size={15} color="#FFFFFF" />
                 </Pressable>
               </View>
             ) : null}
 
-            {onVolumeChange && showInlineVolSlider ? (
+            {canAdjustVolume && showInlineVolSlider ? (
               <Pressable
                 ref={volTrackRef}
                 onLayout={onVolBarLayout}
@@ -730,9 +769,9 @@ export function MobileLmsPlayerChrome({
                 accessibilityRole="adjustable"
                 accessibilityLabel="Âm lượng"
               >
-                <View style={styles.volumeBg} />
-                <View style={[styles.volumeFill, { width: `${volPct}%` }]} />
-                <View style={[styles.volumeThumb, { left: `${volPct}%` }]} />
+                <View pointerEvents="none" style={styles.volumeBg} />
+                <View pointerEvents="none" style={[styles.volumeFill, { width: `${volPct}%` }]} />
+                <View pointerEvents="none" style={[styles.volumeThumb, { left: `${volPct}%` }]} />
               </Pressable>
             ) : null}
           </View>
@@ -774,7 +813,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -853,7 +892,7 @@ const styles = StyleSheet.create({
     borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.75)',
     shadowColor: '#0F172A',
@@ -902,7 +941,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 5,
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   checkpointDot: {
     position: 'absolute',
@@ -923,7 +962,7 @@ const styles = StyleSheet.create({
   },
   checkpointDotOpen: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   checkpointDotActive: {
     borderColor: '#FFFFFF',
@@ -946,7 +985,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     top: 4,
     transform: [{ translateX: -7 }],
     zIndex: 12,
@@ -963,7 +1002,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   playBtnIcon: {
     position: 'relative',
@@ -1010,6 +1049,35 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
+  roundIconBtnMuted: {
+    backgroundColor: 'rgba(198, 40, 40, 0.82)',
+    borderColor: 'rgba(252, 165, 165, 0.85)',
+  },
+  muteHudWrap: {
+    position: 'absolute',
+    bottom: 72,
+    left: 16,
+    right: 16,
+    alignItems: 'center',
+    zIndex: 55,
+    ...(Platform.OS === 'android' ? { elevation: 55 } : null),
+  },
+  muteHudPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  muteHudText: {
+    color: '#F8FAFC',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
   volWrap: {
     position: 'relative',
     alignItems: 'center',
@@ -1036,7 +1104,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(220,38,38,0.22)',
+    backgroundColor: 'rgba(198,40,40,0.22)',
     borderWidth: 1,
     borderColor: 'rgba(248,113,113,0.45)',
   },
@@ -1063,7 +1131,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   volumeThumb: {
     position: 'absolute',
@@ -1100,7 +1168,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   qualityRowSelected: {
-    backgroundColor: 'rgba(220, 38, 38, 0.18)',
+    backgroundColor: 'rgba(198, 40, 40, 0.18)',
   },
   qualityRowText: {
     color: '#CBD5E1',

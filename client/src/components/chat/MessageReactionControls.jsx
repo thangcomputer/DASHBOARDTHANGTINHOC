@@ -1,3 +1,4 @@
+import React, { useEffect, useRef, useState } from 'react';
 import { ThumbsUp } from 'lucide-react';
 import { MESSAGE_REACTIONS } from '../../utils/chatReactions';
 
@@ -11,15 +12,38 @@ export function ReactionPicker({
   const hoverItems = showAllOnHover
     ? MESSAGE_REACTIONS
     : MESSAGE_REACTIONS.filter(({ type }) => type !== 'like');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const closeTimerRef = useRef(null);
+
+  const openPicker = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setPickerOpen(true);
+  };
+  const closePickerSoon = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => setPickerOpen(false), 300);
+  };
+
+  useEffect(() => () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
 
   return (
-    <div className="cms-chat-reaction-action group/reaction relative z-0 shrink-0 hover:z-40 focus-within:z-40">
+    <div
+      className="cms-chat-reaction-action group/reaction relative z-0 shrink-0 hover:z-40 focus-within:z-40"
+      onMouseEnter={openPicker}
+      onMouseLeave={closePickerSoon}
+    >
       <button
         type="button"
         onClick={(event) => {
           event.stopPropagation();
           onReact?.(msgId, 'like');
         }}
+        onMouseEnter={openPicker}
         className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border shadow-sm transition hover:scale-105 cursor-pointer ${myReactions?.includes('like')
           ? 'border-amber-300 bg-amber-100 text-amber-500 hover:bg-amber-200 hover:text-amber-600'
           : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
@@ -35,10 +59,12 @@ export function ReactionPicker({
         />
       </button>
       <div
-        className={`pointer-events-none absolute bottom-full mb-1 ${align === 'left' ? 'left-0' : 'right-0'} z-30 flex translate-y-1 items-center gap-0.5 rounded-full border border-slate-200 bg-white/95 px-1.5 py-1 opacity-0 shadow-[0_8px_24px_rgba(15,23,42,0.18)] transition-all group-hover/reaction:pointer-events-auto group-hover/reaction:translate-y-0 group-hover/reaction:opacity-100 group-focus-within/reaction:pointer-events-auto group-focus-within/reaction:translate-y-0 group-focus-within/reaction:opacity-100`}
+        className={`absolute bottom-full mb-1 ${align === 'left' ? 'left-0' : 'right-0'} z-40 flex items-center gap-0.5 rounded-full border border-slate-200 bg-white/95 px-1.5 py-1 shadow-[0_8px_24px_rgba(15,23,42,0.18)] transition-all duration-150 ${pickerOpen ? 'visible translate-y-0 opacity-100 pointer-events-auto' : 'invisible translate-y-1 opacity-0 pointer-events-none'}`}
         role="group"
         aria-label="Chọn cảm xúc"
         onClick={(event) => event.stopPropagation()}
+        onMouseEnter={openPicker}
+        onMouseLeave={closePickerSoon}
       >
         {hoverItems.map(({ type, emoji, label }) => (
           <button

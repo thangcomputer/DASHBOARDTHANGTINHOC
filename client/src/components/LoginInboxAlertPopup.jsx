@@ -114,10 +114,11 @@ function formatClassLine(s) {
   const today = formatLocalDateKey(new Date());
   const dateKey = normalizeScheduleDate(s.date);
   const dateLabel = dateKey && dateKey !== today
-    ? new Date(`${dateKey}T12:00:00`).toLocaleDateString('vi-VN', {
+    ? new Date(`${dateKey}T12:00:00+07:00`).toLocaleDateString('vi-VN', {
       weekday: 'short',
       day: '2-digit',
       month: '2-digit',
+      timeZone: 'Asia/Ho_Chi_Minh',
     })
     : '';
   return [dateLabel, time, course].filter(Boolean).join(' · ') || 'Buổi học';

@@ -106,6 +106,6 @@ test('admin green buttons use the shared red action color', () => {
   assert.match(css, /html:has\(\[data-admin-shell\]\) button:is\(/);
   assert.match(css, /\[class~="bg-emerald-600"\]/);
   assert.match(css, /\[class~="bg-green-600"\]/);
-  assert.match(css, /background-color:\s*#DC2626\s*!important/);
-  assert.match(css, /background-color:\s*#B91C1C\s*!important/);
+  assert.match(css, /background-color:\s*var\(--brand-600\)\s*!important/);
+  assert.match(css, /background-color:\s*var\(--brand-700\)\s*!important/);
 });

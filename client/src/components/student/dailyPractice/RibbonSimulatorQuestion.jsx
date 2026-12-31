@@ -15,7 +15,7 @@ import {
   resolveInitialRibbonTabId,
 } from '../../../../../shared/dailyPractice/ribbonPresets.mjs';
 import { dewSound } from '../../../utils/dewSound';
-import { dewClass, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { dewClass, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { DewRippleRing, DewSplashParticles, DewXpDeltaBadge } from './DewFeedbackFx';
 import Mascot from './Mascot';
 
@@ -293,7 +293,7 @@ export default function RibbonSimulatorQuestion({
 
   if (!standalone) return ribbonFrame;
 
-  const isDewSkill = isDewSkillAccount();
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
   return (
     <div className="space-y-4">
       <div className={dewClass('dew-card relative overflow-hidden rounded-[30px] p-6', 'relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-md')}>
@@ -345,7 +345,7 @@ export default function RibbonSimulatorQuestion({
             type="button"
             disabled={!selected || busy}
             onClick={() => onSubmit?.(selected)}
-            className={isDewSkill ? 'dew-btn-primary inline-flex items-center gap-1.5 px-7 py-3 text-sm font-extrabold cursor-pointer disabled:opacity-50' : 'inline-flex items-center gap-1.5 rounded-2xl bg-emerald-600 px-7 py-3 text-sm font-extrabold text-white cursor-pointer disabled:opacity-50'}
+            className={isGiaSuTinHoc24h ? 'dew-btn-primary inline-flex items-center gap-1.5 px-7 py-3 text-sm font-extrabold cursor-pointer disabled:opacity-50' : 'inline-flex items-center gap-1.5 rounded-2xl bg-emerald-600 px-7 py-3 text-sm font-extrabold text-white cursor-pointer disabled:opacity-50'}
           >
             <Check size={16} strokeWidth={3} aria-hidden="true" />
             <span>Kiểm tra</span>

@@ -31,7 +31,12 @@
     --color-text-secondary: #64748b;
 
     /* Giai đoạn 1: Design Tokens chuẩn hóa (khớp mobile tokens.ts) */
-    --brand-primary: #dc2626;
+    --brand-primary: #c62828;
+    /* Kênh màu của cùng dải đỏ, để Tailwind và CSS pha độ trong suốt. Đổi màu thương hiệu thì đổi cả hai. */
+    --brand-600-rgb: 198 40 40;
+    --brand-700-rgb: 166 30 30;
+    --brand-800-rgb: 139 26 26;
+    --brand-900-rgb: 111 26 26;
     --brand-50: #fef2f2;
     --brand-100: #fee2e2;
     --brand-200: #fecaca;
@@ -39,9 +44,9 @@
     --brand-400: #f87171;
     --brand-500: #ef4444;
     --brand-600: var(--brand-primary);
-    --brand-700: #b91c1c;
-    --brand-800: #991b1b;
-    --brand-900: #7f1d1d;
+    --brand-700: #A61E1E;
+    --brand-800: #8B1A1A;
+    --brand-900: #6F1A1A;
 
     --accent-50: #fffbeb;
     --accent-500: #f59e0b;
@@ -177,7 +182,7 @@
 
   /* Chuyển mọi mã màu xanh-than đậm dùng làm chữ sang xanh xám rõ ràng,
      tránh các class arbitrary hoặc CSS cũ tự trả lại màu đen/đậm. */
-  html:not([data-theme="dark"]) [data-theme="dewskill"] :is([class*="text-[#0F172A]" i],
+  html:not([data-theme="dark"]) [data-theme="giasutinhoc24h"] :is([class*="text-[#0F172A]" i],
     [class*="text-[#0f172a]" i],
     [class*="text-[#172033]" i],
     [class*="text-[#111827]" i],
@@ -186,7 +191,7 @@
     color: #334155 !important;
   }
 
-  html:not([data-theme="dark"]) [data-theme="dewskill"] :is(h1, h2, h3, h4, h5, h6):not(.text-white):not([class*="text-white"]):not([class*="text-slate-1"]):not([class*="text-slate-2"]):not([class*="text-slate-3"]):not([class*="text-red-"]):not([class*="text-emerald-"]):not([class*="text-amber-"]):not([class*="text-sky-"]):not([class*="text-blue-"]) {
+  html:not([data-theme="dark"]) [data-theme="giasutinhoc24h"] :is(h1, h2, h3, h4, h5, h6):not(.text-white):not([class*="text-white"]):not([class*="text-slate-1"]):not([class*="text-slate-2"]):not([class*="text-slate-3"]):not([class*="text-red-"]):not([class*="text-emerald-"]):not([class*="text-amber-"]):not([class*="text-sky-"]):not([class*="text-blue-"]) {
     color: #0f172a;
   }
 
@@ -255,7 +260,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #DC2626;
+    outline: 2px solid var(--brand-600);
     outline-offset: 2px;
   }
 
@@ -263,7 +268,7 @@
   a:focus-visible,
   [role="button"]:focus-visible,
   summary:focus-visible {
-    outline: 2px solid #DC2626;
+    outline: 2px solid var(--brand-600);
     outline-offset: 2px;
   }
 
@@ -845,8 +850,8 @@
   }
 
   .cms-topbar__menu {
-    min-width: 2.75rem;
-    height: 2.75rem;
+    min-width: 3rem;
+    height: 3rem;
     padding: 0 0.65rem;
     border-radius: 0.75rem;
     display: inline-flex;
@@ -878,7 +883,7 @@
   }
 
   .cms-topbar__menu:focus-visible {
-    outline: 2px solid #dc2626;
+    outline: 2px solid var(--brand-600);
     outline-offset: 2px;
   }
 
@@ -902,13 +907,13 @@
   }
 
   .cms-topbar__action:focus-visible {
-    outline: 2px solid #dc2626;
+    outline: 2px solid var(--brand-600);
     outline-offset: 2px;
   }
 
   .cms-topbar__action.is-open {
     color: #fff;
-    background: #dc2626;
+    background: var(--brand-600);
     border-color: rgba(255, 255, 255, 0.8);
     box-shadow: none;
   }
@@ -930,7 +935,7 @@
     z-index: 1;
     inset: 0;
     display: flex;
-    width: 7.25rem;
+    width: 9rem;
     max-width: calc(100% - 10.5rem);
     height: 2.5rem;
     margin: auto;
@@ -980,7 +985,7 @@
   }
 
   .cms-topbar__brand:focus-visible {
-    outline: 2px solid #dc2626;
+    outline: 2px solid var(--brand-600);
     outline-offset: 2px;
   }
 
@@ -1003,8 +1008,8 @@
       transform: none;
       flex-shrink: 0;
       width: 8.5rem;
-      max-width: 8.5rem;
-      height: 2.5rem;
+      max-width: 9.5rem;
+      height: 2.75rem;
       padding: 0;
     }
 
@@ -1156,9 +1161,9 @@
     background: conic-gradient(from 0deg,
         transparent 0deg 200deg,
         #fecaca 230deg,
-        #dc2626 270deg,
+        var(--brand-600) 270deg,
         #f59e0b 310deg,
-        #991b1b 340deg,
+        var(--brand-800) 340deg,
         transparent 360deg);
     opacity: 0;
     transition: opacity 0.2s ease;
@@ -1200,7 +1205,7 @@
   @media (prefers-reduced-motion: reduce) {
     .cert-prep-card::before {
       animation: none !important;
-      background: linear-gradient(135deg, #fecaca, #dc2626, #f59e0b);
+      background: linear-gradient(135deg, #fecaca, var(--brand-600), #f59e0b);
     }
 
     .cert-prep-card:hover::before,
@@ -1437,7 +1442,7 @@
   }
 
   .cms-fm-root.is-page-chat .cms-fm-send:not(:disabled) {
-    background: #DC2626;
+    background: var(--brand-600);
     color: #fff;
   }
 
@@ -1514,7 +1519,7 @@
   }
 
   .cms-fm-page-info__field.is-branch>strong {
-    color: #991b1b;
+    color: var(--brand-800);
   }
 
   .cms-fm-page-info__field.is-phone {
@@ -1812,7 +1817,7 @@
   }
 
   .cms-fm-support-button:focus-visible {
-    outline: 2px solid #DC2626;
+    outline: 2px solid var(--brand-600);
     outline-offset: 3px;
   }
 
@@ -1831,21 +1836,21 @@
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
-    background: #DC2626;
+    background: var(--brand-600);
     color: #fff;
   }
 
   .cms-fm-support-button--emerald {
-    border-color: #dc2626 !important;
+    border-color: var(--brand-600) !important;
   }
 
   .cms-fm-support-button--emerald .cms-fm-support-button__icon {
-    background: #dc2626;
+    background: var(--brand-600);
     box-shadow: none;
   }
 
   .cms-fm-support-button--emerald:focus-visible {
-    outline-color: #dc2626;
+    outline-color: var(--brand-600);
   }
 
   .cms-fm-support-button.is-expanded .cms-fm-support-button__icon {
@@ -1865,8 +1870,8 @@
     z-index: -1;
     background: conic-gradient(from 0deg,
         transparent 0deg 235deg,
-        rgba(220, 38, 38, 0.08) 250deg,
-        rgba(220, 38, 38, 0.95) 285deg,
+        rgba(198, 40, 40, 0.08) 250deg,
+        rgba(198, 40, 40, 0.95) 285deg,
         rgba(251, 146, 60, 0.95) 315deg,
         transparent 350deg 360deg);
     animation: cms-fm-fab-border-spin 2.4s linear infinite;
@@ -1890,7 +1895,7 @@
   @media (prefers-reduced-motion: reduce) {
     .cms-fm-fab-label__border {
       animation: none;
-      background: rgba(220, 38, 38, 0.75);
+      background: rgba(198, 40, 40, 0.75);
     }
   }
 
@@ -1934,7 +1939,7 @@
   }
 
   .cms-support-mascot--feed {
-    filter: drop-shadow(0 4px 10px rgba(185, 28, 28, 0.24));
+    filter: drop-shadow(0 4px 10px rgba(166, 30, 30, 0.24));
   }
 
   .cms-support-mascot.is-waving {
@@ -2017,7 +2022,7 @@
     justify-content: center;
     border-radius: 9999px;
     background: #fef2f2;
-    color: #dc2626;
+    color: var(--brand-600);
   }
 
   .cms-fm-support__body {
@@ -2040,8 +2045,8 @@
   }
 
   .cms-fm-window.is-active {
-    box-shadow: 0 16px 48px rgba(185, 28, 28, 0.18);
-    border-color: color-mix(in srgb, #dc2626 35%, #e2e8f0);
+    box-shadow: 0 16px 48px rgba(166, 30, 30, 0.18);
+    border-color: color-mix(in srgb, var(--brand-600) 35%, #e2e8f0);
   }
 
   .cms-fm-resize {
@@ -2103,7 +2108,7 @@
   }
 
   .cms-fm-send {
-    @apply w-10 h-10 rounded-full bg-[#EF4444] text-white flex items-center justify-center disabled:bg-[#FCA5A5] disabled:cursor-not-allowed hover:bg-[#DC2626] transition shrink-0 cursor-pointer;
+    @apply w-10 h-10 rounded-full bg-[#EF4444] text-white flex items-center justify-center disabled:bg-[#FCA5A5] disabled:cursor-not-allowed hover:bg-red-600 transition shrink-0 cursor-pointer;
   }
 
   .cms-fm-icon-btn {
@@ -2417,15 +2422,15 @@
   .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active,
   .cms-sidebar-glass__nav-active {
     color: #FFFFFF;
-    background: #DC2626 !important;
-    border-color: #DC2626 !important;
-    box-shadow: 0 1px 2px rgba(185, 28, 28, 0.16);
+    background: var(--brand-600) !important;
+    border-color: var(--brand-600) !important;
+    box-shadow: 0 1px 2px rgba(166, 30, 30, 0.16);
   }
 
   .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active:not(:disabled):hover {
-    background: #B91C1C !important;
+    background: var(--brand-700) !important;
     color: #FFFFFF;
-    box-shadow: 0 1px 3px rgba(185, 28, 28, 0.22);
+    box-shadow: 0 1px 3px rgba(166, 30, 30, 0.22);
   }
 
   .cms-sidebar-glass__nav-item:not(:disabled):active {
@@ -2434,7 +2439,7 @@
   }
 
   .cms-sidebar-glass__nav-item:focus-visible {
-    outline: 2px solid rgba(220, 38, 38, 0.45);
+    outline: 2px solid rgba(198, 40, 40, 0.45);
     outline-offset: 2px;
   }
 
@@ -2451,15 +2456,15 @@
   .cms-sidebar-glass[data-course-student] .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active,
   .cms-sidebar-glass[data-course-student] .cms-sidebar-glass__nav-active {
     color: #FFFFFF !important;
-    background: #DC2626 !important;
-    border: 1px solid #DC2626 !important;
-    box-shadow: 0 1px 2px rgba(185, 28, 28, 0.16) !important;
+    background: var(--brand-600) !important;
+    border: 1px solid var(--brand-600) !important;
+    box-shadow: 0 1px 2px rgba(166, 30, 30, 0.16) !important;
   }
 
   .cms-sidebar-glass[data-free-portal-student] .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active:not(:disabled):hover,
   .cms-sidebar-glass[data-role-teacher] .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active:not(:disabled):hover,
   .cms-sidebar-glass[data-course-student] .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active:not(:disabled):hover {
-    background: #B91C1C !important;
+    background: var(--brand-700) !important;
   }
 
   .cms-sidebar-glass[data-free-portal-student] .cms-sidebar-glass__nav-active>span:first-child,
@@ -2473,7 +2478,7 @@
   .cms-sidebar-glass[data-free-portal-student] .cms-sidebar-glass__nav-item:focus-visible,
   .cms-sidebar-glass[data-role-teacher] .cms-sidebar-glass__nav-item:focus-visible,
   .cms-sidebar-glass[data-course-student] .cms-sidebar-glass__nav-item:focus-visible {
-    outline-color: rgba(220, 38, 38, 0.45);
+    outline-color: rgba(198, 40, 40, 0.45);
   }
 
   .cms-sidebar-glass__footer {
@@ -2712,7 +2717,7 @@
   top: 0;
   z-index: 10000;
   padding: 0.75rem 1rem;
-  background: #DC2626;
+  background: var(--brand-600);
   color: #fff;
   font-weight: 700;
   border-radius: 0 0 0.75rem 0;
@@ -2739,7 +2744,7 @@
   --cms-field-gap: 16px;
   --cms-primary: var(--brand-primary);
   --cms-primary-fg: #ffffff;
-  --cms-secondary: #B91C1C;
+  --cms-secondary: var(--brand-700);
   --cms-success: #059669;
   --cms-warning: #d97706;
   --cms-info: #0284c7;
@@ -2757,7 +2762,7 @@
   --cms-duration: 180ms;
   --cms-ease: cubic-bezier(0.2, 0.9, 0.3, 1);
   --page-gutter: clamp(12px, 1.5vw, 24px);
-  --header-h: 56px;
+  --header-h: 60px;
 }
 
 html.cms-app-shell,
@@ -2809,21 +2814,21 @@ html.cms-app-shell #root {
 }
 
 .cms-btn-primary {
-  background: #DC2626;
+  background: var(--brand-600);
   color: #ffffff;
-  border-color: #DC2626;
+  border-color: var(--brand-600);
 }
 
 .cms-btn-primary:hover:not(:disabled) {
-  background: #B91C1C;
-  border-color: #B91C1C;
+  background: var(--brand-700);
+  border-color: var(--brand-700);
 }
 
 /* Brand red is reserved for primary and payment actions. */
 .cms-btn-brand {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   color: #ffffff !important;
-  border-color: #DC2626 !important;
+  border-color: var(--brand-600) !important;
 }
 
 .cms-btn-blue {
@@ -3080,14 +3085,14 @@ span.duo-btn {
 }
 
 .duo-btn--primary {
-  background: #DC2626;
+  background: var(--brand-600);
   color: #fff;
-  border-color: #DC2626;
+  border-color: var(--brand-600);
 }
 
 .duo-btn--primary:hover:not(:disabled) {
-  background: #B91C1C;
-  border-color: #B91C1C;
+  background: var(--brand-700);
+  border-color: var(--brand-700);
 }
 
 .duo-btn--secondary {
@@ -3120,20 +3125,20 @@ span.duo-btn {
 }
 
 .duo-btn--danger {
-  background: #DC2626;
+  background: var(--brand-600);
   color: #fff;
-  border-color: #DC2626;
+  border-color: var(--brand-600);
 }
 
 @keyframes duo-meet-glow {
 
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45), 0 0 14px rgba(220, 38, 38, 0.42);
+    box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.45), 0 0 14px rgba(198, 40, 40, 0.42);
   }
 
   50% {
-    box-shadow: 0 0 0 8px rgba(220, 38, 38, 0), 0 0 22px rgba(185, 28, 28, 0.62);
+    box-shadow: 0 0 0 8px rgba(198, 40, 40, 0), 0 0 22px rgba(166, 30, 30, 0.62);
   }
 }
 
@@ -3145,13 +3150,13 @@ span.duo-btn {
   }
 
   50% {
-    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 0 22px rgba(220, 38, 38, 0.75);
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 0 22px rgba(198, 40, 40, 0.75);
   }
 }
 
 .duo-btn--meet-live {
   background: #ef4444;
-  border-bottom-color: #b91c1c;
+  border-bottom-color: var(--brand-700);
   color: #fff;
   animation: duo-meet-live-red-glow 1.35s ease-in-out infinite;
 }
@@ -3206,7 +3211,7 @@ span.duo-btn {
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #B91C1C;
+  color: var(--brand-700);
 }
 
 .meet-start-alert__title {
@@ -3242,8 +3247,8 @@ span.duo-btn {
   gap: 0.4rem;
   min-height: 2.75rem;
   border-radius: 12px;
-  border: 1px solid #DC2626;
-  background: #DC2626;
+  border: 1px solid var(--brand-600);
+  background: var(--brand-600);
   color: #fff;
   font-size: 0.95rem;
   font-weight: 900;
@@ -3282,17 +3287,17 @@ span.duo-btn {
 }
 
 .duo-btn--dark {
-  background: #dc2626;
+  background: var(--brand-600);
   color: #fff;
-  border: 1px solid #b91c1c;
-  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.14);
+  border: 1px solid var(--brand-700);
+  box-shadow: 0 1px 2px rgba(198, 40, 40, 0.14);
 }
 
 .duo-btn:not(:disabled):not([aria-disabled='true']):hover {
   filter: brightness(0.96);
 }
 
-/* —— HV cổng miễn phí (tự đăng ký): đồng bộ mobile DewSkill —— */
+/* —— HV cổng miễn phí (tự đăng ký): đồng bộ mobile GiaSuTinHoc24h —— */
 .student-canvas-bg {
   background-color: #f8fafc;
 }
@@ -3302,7 +3307,7 @@ span.duo-btn {
 [data-student-shell][data-free-portal-student] .duo-card {
   border-radius: 16px;
   border-color: #FEE2E2;
-  box-shadow: 0 2px 8px rgba(185, 28, 28, 0.05);
+  box-shadow: 0 2px 8px rgba(166, 30, 30, 0.05);
 }
 
 [data-student-shell][data-free-portal-student] .cms-sheet {
@@ -3319,15 +3324,15 @@ span.duo-btn {
 
 [data-student-shell][data-free-portal-student] .cms-btn-primary:not(.cms-btn-blue),
 [data-student-shell][data-free-portal-student] .cms-btn-brand {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   color: #ffffff !important;
-  border-color: #DC2626 !important;
+  border-color: var(--brand-600) !important;
 }
 
 [data-student-shell][data-free-portal-student] .cms-btn-primary:hover:not(:disabled),
 [data-student-shell][data-free-portal-student] .cms-btn-brand:hover:not(:disabled) {
-  background: #B91C1C !important;
-  border-color: #B91C1C !important;
+  background: var(--brand-700) !important;
+  border-color: var(--brand-700) !important;
 }
 
 /* Popup gắn vào body nên không nằm trong shell. Đánh dấu trên thẻ html để đổi màu cả hộp thoại. */
@@ -3335,28 +3340,28 @@ html[data-free-portal-student] .cms-btn-primary:not(.cms-btn-blue),
 html[data-free-portal-student] .cms-btn-brand,
 html[data-free-portal-student] .btn-primary,
 html[data-free-portal-student] .btn-primary-blue {
-  background: #DC2626 !important;
-  border-color: #DC2626 !important;
+  background: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #ffffff !important;
 }
 
 /* Keep primary actions on-brand without the glossy 3D treatment. */
 [data-student-shell]:not([data-free-portal-student]) .duo-btn--primary:not(.duo-btn--emerald) {
-  background: #DC2626;
+  background: var(--brand-600);
   color: #ffffff;
-  border-color: #DC2626;
+  border-color: var(--brand-600);
 }
 
 .duo-btn--emerald {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   color: #ffffff !important;
-  border-color: #DC2626 !important;
+  border-color: var(--brand-600) !important;
 }
 
 html[data-free-portal-student] .duo-btn--primary,
 [data-student-shell][data-free-portal-student] .duo-btn--primary {
-  background: #DC2626 !important;
-  border-color: #DC2626 !important;
+  background: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #ffffff !important;
 }
 
@@ -3366,7 +3371,7 @@ html[data-free-portal-student] .cms-fm-support-button:not(.is-expanded) .cms-fm-
 [data-role-teacher] .cms-fm-support-button:not(.is-expanded) .cms-fm-support-button__icon,
 body:has([data-role-teacher]) .cms-fm-support-button:not(.is-expanded) .cms-fm-support-button__icon,
 .cms-fm-support-button--emerald:not(.is-expanded) .cms-fm-support-button__icon {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   box-shadow: none !important;
 }
 
@@ -3383,27 +3388,27 @@ body:has([data-role-teacher]) .cms-fm-support-button,
 html[data-free-portal-student] .cms-chat-composer-send,
 [data-role-teacher] .cms-chat-composer-send,
 body:has([data-role-teacher]) .cms-chat-composer-send {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   box-shadow: none !important;
 }
 
 html[data-free-portal-student] .cms-chat-composer-send:hover:not(:disabled),
 [data-role-teacher] .cms-chat-composer-send:hover:not(:disabled),
 body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
-  background: #B91C1C !important;
+  background: var(--brand-700) !important;
 }
 
 /* Reserve red for primary actions; semantic success states keep their green. */
 [data-student-shell] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-green-600, .bg-green-500, .bg-teal-600, .bg-teal-500, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700):not(.cms-btn):not(.cms-btn-success):not(.duo-btn):not(.dp-3d-btn):not(.cms-feed-post-btn):not(.select-none):not(.dp-node):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]) {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   color: #ffffff !important;
-  border-color: #DC2626;
+  border-color: var(--brand-600);
   box-shadow: none;
   transition: background-color 0.12s ease;
 }
 
 [data-student-shell] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-green-600, .bg-green-500, .bg-teal-600, .bg-teal-500, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700):not(:disabled):not([aria-disabled='true']):not(.cms-btn):not(.cms-btn-success):not(.duo-btn):not(.dp-3d-btn):not(.cms-feed-post-btn):not(.select-none):not(.dp-node):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):hover {
-  background: #B91C1C !important;
+  background: var(--brand-700) !important;
 }
 
 [data-student-shell] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-green-600, .bg-green-500, .bg-teal-600, .bg-teal-500, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700):not(:disabled):not([aria-disabled='true']):not(.cms-btn):not(.cms-btn-success):not(.duo-btn):not(.dp-3d-btn):not(.cms-feed-post-btn):not(.select-none):not(.dp-node):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):active {
@@ -3420,7 +3425,7 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
   border-style: solid;
   border-width: 1px;
   border-radius: 9999px;
-  box-shadow: 0 1px 4px rgba(127, 29, 29, 0.14);
+  box-shadow: 0 1px 4px rgba(111, 26, 26, 0.14);
   transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
   user-select: none;
   cursor: pointer;
@@ -3436,14 +3441,14 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 
 .cms-feed-post-btn--emerald,
 [data-teacher-shell] .cms-feed-post-btn {
-  background: #DC2626 !important;
-  border-color: #DC2626 !important;
+  background: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #ffffff !important;
 }
 
 .cms-feed-post-btn--danger {
-  background: #DC2626 !important;
-  border-color: #DC2626 !important;
+  background: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #ffffff !important;
 }
 
@@ -3457,13 +3462,13 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 }
 
 [data-student-shell] button.border-red-600.bg-white:not(.cms-btn):not(.duo-btn) {
-  border-color: #DC2626;
-  color: #B91C1C;
+  border-color: var(--brand-600);
+  color: var(--brand-700);
 }
 
 [data-student-shell] button.border-red-200.bg-white:not(.cms-btn):not(.duo-btn) {
   border-color: #FECACA;
-  color: #B91C1C;
+  color: var(--brand-700);
 }
 
 [data-student-shell] button.border-rose-200 {
@@ -3989,14 +3994,14 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 }
 
 .cms-chip-grid.is-accent-green .cms-chip-option.is-on {
-  border-color: #DC2626;
+  border-color: var(--brand-600);
   background: #FEF2F2;
-  color: #991B1B;
+  color: var(--brand-800);
 }
 
 .cms-chip-grid.is-accent-green .cms-chip-check.is-on {
-  background: #DC2626;
-  border-color: #DC2626;
+  background: var(--brand-600);
+  border-color: var(--brand-600);
 }
 
 .cms-chip-grid.is-accent-purple .cms-chip-option.is-on {
@@ -4289,7 +4294,7 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 }
 
 .cms-pin-press.bg-red-600 {
-  border-color: #DC2626;
+  border-color: var(--brand-600);
 }
 
 .cms-pin-press.bg-slate-900 {
@@ -4301,23 +4306,23 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 }
 
 .cms-profile-hero {
-  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 52%, #7F1D1D 100%);
+  background: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-700) 52%, var(--brand-900) 100%);
 }
 
 .cms-profile-mark,
 .cms-profile-badge {
-  background: #DC2626;
+  background: var(--brand-600);
   color: #fff;
-  border: 1px solid #DC2626;
+  border: 1px solid var(--brand-600);
 }
 
 .cms-profile-accent {
-  color: #B91C1C;
+  color: var(--brand-700);
 }
 
 .cms-profile-soft {
   background: #FEF2F2;
-  color: #991B1B;
+  color: var(--brand-800);
   border: 1px solid #FECACA;
 }
 
@@ -4336,7 +4341,7 @@ button.cms-profile-logout,
   border-style: solid !important;
   border-color: #FECACA !important;
   background-color: #ffffff !important;
-  color: #B91C1C !important;
+  color: var(--brand-700) !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
   transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease !important;
 }
@@ -4363,22 +4368,22 @@ button.cms-profile-logout:active,
 }
 
 [data-student-shell][data-free-portal-student] .cms-profile-hero {
-  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 52%, #7F1D1D 100%);
+  background: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-700) 52%, var(--brand-900) 100%);
 }
 
 [data-student-shell][data-free-portal-student] .cms-profile-mark,
 [data-student-shell][data-free-portal-student] .cms-profile-badge {
-  background: #DC2626;
-  border-color: #DC2626;
+  background: var(--brand-600);
+  border-color: var(--brand-600);
 }
 
 [data-student-shell][data-free-portal-student] .cms-profile-accent {
-  color: #B91C1C;
+  color: var(--brand-700);
 }
 
 [data-student-shell][data-free-portal-student] .cms-profile-soft {
   background: #FEF2F2;
-  color: #991B1B;
+  color: var(--brand-800);
   border-color: #FECACA;
 }
 
@@ -4419,53 +4424,53 @@ button.cms-profile-logout:active,
 [data-student-shell]:not([data-free-portal-student]) .cms-course-card--active {
   border-color: #FECACA;
   background: #FEF2F2;
-  border-bottom-color: #DC2626;
+  border-bottom-color: var(--brand-600);
 }
 
 [data-student-shell]:not([data-free-portal-student]) .cms-course-card--active .cms-course-card__title {
-  color: #991B1B;
+  color: var(--brand-800);
 }
 
 [data-student-shell][data-free-portal-student] .cms-course-card--active {
   border-color: #FECACA;
   background: #FEF2F2;
-  border-bottom-color: #DC2626;
+  border-bottom-color: var(--brand-600);
 }
 
 [data-student-shell][data-free-portal-student] .cms-course-card--active .cms-course-card__title {
-  color: #991B1B;
+  color: var(--brand-800);
 }
 
 .cms-chat-group-badge {
-  border: 1px solid rgba(153, 27, 27, 0.25);
+  border: 1px solid rgba(139, 26, 26, 0.25);
   box-shadow: none;
 }
 
 [data-student-shell][data-free-portal-student] .cms-chat-group-badge {
-  background: #DC2626 !important;
-  border-bottom-color: #991B1B;
+  background: var(--brand-600) !important;
+  border-bottom-color: var(--brand-800);
 }
 
 [data-student-shell] .cms-chip-active {
-  border-color: #DC2626;
+  border-color: var(--brand-600);
 }
 
 [data-student-shell][data-free-portal-student] .cms-chip-active,
 [data-teacher-shell] .cms-chip-active,
 [data-role-teacher] .cms-chip-active {
-  background: #DC2626 !important;
-  border-color: #DC2626 !important;
+  background: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #fff !important;
 }
 
 [data-student-shell]:not([data-free-portal-student]) .quiz-result-card__button--primary {
-  background: #DC2626;
-  border-bottom-color: #991B1B;
+  background: var(--brand-600);
+  border-bottom-color: var(--brand-800);
 }
 
 [data-student-shell][data-free-portal-student] .quiz-result-card__button--primary {
-  background: #DC2626;
-  border-bottom-color: #991B1B;
+  background: var(--brand-600);
+  border-bottom-color: var(--brand-800);
 }
 
 .cms-chat-conv-row {
@@ -4824,7 +4829,7 @@ button.cms-profile-logout:active,
   min-height: 42px;
   border: 0;
   border-radius: 50%;
-  background: #dc2626;
+  background: var(--brand-600);
   box-shadow: none;
 }
 
@@ -4950,7 +4955,7 @@ button.cms-profile-logout:active,
 }
 
 .cms-feed-card {
-  padding: 12px;
+  padding: 14px;
   overflow: hidden;
 }
 
@@ -5427,7 +5432,7 @@ button.cms-profile-logout:active,
 .cms-teacher-chip--bad {
   background: #fef2f2;
   border-color: #fecaca;
-  color: #b91c1c;
+  color: var(--brand-700);
 }
 
 .cms-teacher-chip--warn {
@@ -5548,7 +5553,7 @@ button.cms-profile-logout:active,
 
 .cms-rbac-badge-danger {
   background: #fef2f2;
-  color: #b91c1c;
+  color: var(--brand-700);
 }
 
 .cms-rbac-card {
@@ -5726,7 +5731,7 @@ input:checked~.cms-rbac-perm-sheet-root .cms-rbac-perm-sheet {
 }
 
 .cms-rbac-menu-item-danger {
-  color: #dc2626;
+  color: var(--brand-600);
 }
 
 .cms-rbac-menu-item-danger:hover {
@@ -5822,9 +5827,9 @@ details[open]>summary .cms-rbac-accordion-chevron {
 }
 
 .cms-rbac-step-active .cms-rbac-step-dot {
-  background: #dc2626;
-  border-color: #991b1b;
-  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18);
+  background: var(--brand-600);
+  border-color: var(--brand-800);
+  box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.18);
 }
 
 .cms-rbac-step-label {
@@ -5864,7 +5869,7 @@ details[open]>summary .cms-rbac-accordion-chevron {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: #dc2626;
+  background: var(--brand-600);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
@@ -5983,8 +5988,8 @@ details[open]>summary .cms-rbac-accordion-chevron {
 
 /* Admin selected tabs/filters: keep the active state aligned with the primary red CTA. */
 button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] {
-  background-color: #dc2626 !important;
-  border-color: #dc2626 !important;
+  background-color: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #ffffff !important;
 }
 
@@ -6113,8 +6118,8 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 }
 
 .cms-hr-tab.is-active {
-  color: #dc2626;
-  border-bottom-color: #dc2626;
+  color: var(--brand-600);
+  border-bottom-color: var(--brand-600);
 }
 
 .cms-hr-panel {
@@ -6169,8 +6174,8 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 
 .cms-hr-input:focus {
   background: #fff;
-  border-color: #dc2626;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+  border-color: var(--brand-600);
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.16);
 }
 
 .cms-hr-input::placeholder {
@@ -6197,9 +6202,9 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 }
 
 .cms-hr-btn-primary {
-  background: #dc2626;
+  background: var(--brand-600);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.24);
+  box-shadow: 0 4px 12px rgba(166, 30, 30, 0.24);
 }
 
 .cms-hr-btn-primary:hover {
@@ -6229,9 +6234,9 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 }
 
 .cms-hr-btn-pay {
-  background: #dc2626;
+  background: var(--brand-600);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.24);
+  box-shadow: 0 4px 12px rgba(166, 30, 30, 0.24);
 }
 
 .cms-hr-btn-pay:hover {
@@ -6239,13 +6244,13 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 }
 
 .cms-hr-btn-danger {
-  background: #dc2626;
+  background: var(--brand-600);
   color: #fff;
 }
 
 .cms-hr-btn-danger-ghost {
   background: #fef2f2;
-  color: #dc2626;
+  color: var(--brand-600);
   border-color: #fecaca;
 }
 
@@ -6271,7 +6276,7 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 
 .cms-hr-status-active {
   background: #fef2f2;
-  color: #991b1b;
+  color: var(--brand-800);
 }
 
 .cms-hr-status-pending {
@@ -6281,7 +6286,7 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 
 .cms-hr-status-off {
   background: #fef2f2;
-  color: #b91c1c;
+  color: var(--brand-700);
 }
 
 .cms-hr-sheet {
@@ -6301,12 +6306,12 @@ button[class*="bg-red-50"][class*="border-red-200"][class*="text-red-700"] span[
 }
 
 .cms-hr-sheet-header-pay {
-  background: linear-gradient(90deg, #b91c1c, #ef4444);
+  background: linear-gradient(90deg, var(--brand-700), #ef4444);
   border-bottom: 0;
 }
 
 .cms-hr-sheet-header-danger {
-  background: linear-gradient(90deg, #dc2626, #ef4444);
+  background: linear-gradient(90deg, var(--brand-600), #ef4444);
   border-bottom: 0;
 }
 
@@ -6749,8 +6754,8 @@ body .cms-glass-card {
 }
 
 .cms-m-filter-chip.is-active {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: var(--brand-600);
+  border-color: var(--brand-600);
   color: #fff;
 }
 
@@ -6854,11 +6859,11 @@ body .cms-glass-card {
 }
 
 .cms-m-tab.is-active {
-  color: #dc2626;
-  border-bottom-color: #dc2626;
+  color: var(--brand-600);
+  border-bottom-color: var(--brand-600);
 }
 
-/* Đồng bộ con trỏ linh vật cử nhân DewSkill cho toàn bộ LMS */
+/* Đồng bộ con trỏ linh vật cử nhân GiaSuTinHoc24h cho toàn bộ LMS */
 :root {
   --lms-cursor-arrow: url('/brand/cursor-32.png') 11 1, auto;
   --lms-cursor-hand: url('/brand/cursor-pointer-32.png') 8 1, pointer;
@@ -6953,8 +6958,8 @@ body [role='button'][class*='bg-transparent'] {
 
 /* Thanh điều hướng dưới mobile web — copy NavTabContent + droplet (thang-tin-hoc-mobile). */
 .cms-mobile-bottom-nav {
-  --cms-mnav-accent: #DC2626;
-  --cms-mnav-accent-dark: #991B1B;
+  --cms-mnav-accent: var(--brand-600);
+  --cms-mnav-accent-dark: var(--brand-800);
   --cms-mnav-active-card: rgba(254, 242, 242, 0.84);
   --cms-mnav-active-ring: rgba(252, 165, 165, 0.8);
   --cms-mnav-muted: #64748b;
@@ -6982,8 +6987,8 @@ body [role='button'][class*='bg-transparent'] {
 }
 
 .cms-mobile-bottom-nav--brand {
-  --cms-mnav-accent: #DC2626;
-  --cms-mnav-accent-dark: #991B1B;
+  --cms-mnav-accent: var(--brand-600);
+  --cms-mnav-accent-dark: var(--brand-800);
   --cms-mnav-active-card: rgba(254, 242, 242, 0.88);
   --cms-mnav-active-ring: rgba(252, 165, 165, 0.85);
 }
@@ -6995,7 +7000,7 @@ body [role='button'][class*='bg-transparent'] {
 }
 
 .cms-mobile-bottom-nav--brand .cms-mobile-bottom-nav__item--active .cms-mobile-bottom-nav__label--active {
-  color: #B91C1C !important;
+  color: var(--brand-700) !important;
   font-weight: 900;
 }
 
@@ -7086,13 +7091,13 @@ body [role='button'][class*='bg-transparent'] {
 
 .cms-mobile-bottom-nav__tile--active {
   border-color: var(--cms-mnav-accent);
-  background: #DC2626;
+  background: var(--brand-600);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
 }
 
 .cms-mobile-bottom-nav--brand .cms-mobile-bottom-nav__tile--active {
-  border-color: #DC2626;
-  background: #DC2626;
+  border-color: var(--brand-600);
+  background: var(--brand-600);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
 }
 
@@ -7102,13 +7107,13 @@ body [role='button'][class*='bg-transparent'] {
   height: 3.35rem;
   border: 3px solid #ffffff;
   border-radius: 999px;
-  background: #DC2626;
+  background: var(--brand-600);
   box-shadow: none !important;
 }
 
 .cms-mobile-bottom-nav--brand .cms-mobile-bottom-nav__tile--home {
   border: 3px solid #ffffff;
-  background: #DC2626;
+  background: var(--brand-600);
   box-shadow: none !important;
 }
 
@@ -7234,7 +7239,7 @@ body [role='button'][class*='bg-transparent'] {
   height: 560px;
   top: -240px;
   right: -220px;
-  background: radial-gradient(circle, rgba(220, 38, 38, 0.18) 0%, rgba(220, 38, 38, 0) 68%);
+  background: radial-gradient(circle, rgba(198, 40, 40, 0.18) 0%, rgba(198, 40, 40, 0) 68%);
   animation: cmsAuraFloatA 14s ease-in-out infinite alternate;
 }
 
@@ -7243,7 +7248,7 @@ body [role='button'][class*='bg-transparent'] {
   height: 560px;
   bottom: -260px;
   left: -240px;
-  background: radial-gradient(circle, rgba(153, 27, 27, 0.14) 0%, rgba(153, 27, 27, 0) 68%);
+  background: radial-gradient(circle, rgba(139, 26, 26, 0.14) 0%, rgba(139, 26, 26, 0) 68%);
   animation: cmsAuraFloatB 16s ease-in-out infinite alternate;
 }
 
@@ -7286,7 +7291,7 @@ body [role='button'][class*='bg-transparent'] {
   width: fit-content;
   padding: 5px 12px;
   border-radius: 9999px;
-  background: rgba(220, 38, 38, 0.12);
+  background: rgba(198, 40, 40, 0.12);
   border: 1px solid rgba(248, 113, 113, 0.25);
   color: #fecaca;
   font-size: 11px;
@@ -7328,8 +7333,8 @@ body .cms-login-role:hover {
 
 body .cms-login-role.is-active {
   color: #fff;
-  background: #DC2626;
-  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.18) !important;
+  background: var(--brand-600);
+  box-shadow: 0 2px 6px rgba(111, 26, 26, 0.18) !important;
 }
 
 .cms-login-field {
@@ -7348,7 +7353,7 @@ body .cms-login-role.is-active {
 .cms-login-field:focus-within {
   background: rgba(15, 23, 42, 0.9);
   border-color: rgba(248, 113, 113, 0.75);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12), inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12), inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .cms-login-input {
@@ -7367,8 +7372,8 @@ body .cms-login-role.is-active {
 .cms-login-input:focus-visible,
 .cms-login-field input:focus,
 .cms-login-field input:focus-visible,
-.dewskill-input:focus,
-.dewskill-input:focus-visible {
+.giasutinhoc24h-input:focus,
+.giasutinhoc24h-input:focus-visible {
   outline: none !important;
   outline-offset: 0 !important;
 }
@@ -7403,14 +7408,14 @@ body .cms-login-submit {
   font-size: 16px;
   font-weight: 900;
   letter-spacing: 0.04em;
-  background: #DC2626;
-  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.18) !important;
+  background: var(--brand-600);
+  box-shadow: 0 2px 6px rgba(111, 26, 26, 0.18) !important;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
 body .cms-login-submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: #B91C1C;
+  background: var(--brand-700);
 }
 
 body .cms-login-submit:active:not(:disabled) {
@@ -7468,7 +7473,7 @@ body .cms-login-icon-btn:active {
   height: 30px;
   border-radius: 9999px;
   color: #fca5a5;
-  background: rgba(220, 38, 38, 0.16);
+  background: rgba(198, 40, 40, 0.16);
   box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.25);
 }
 
@@ -7563,37 +7568,6 @@ body .cms-login-icon-btn:active {
   }
 }
 
-/* Tự động co giãn mượt mà theo chiều cao viewport (Auto-scale for high DPI / high zoom / short screens)
-   Khi màn hình bị thu nhỏ chiều dọc hoặc người dùng zoom to, khối đăng nhập tự động co lại vừa khít 100vh,
-   tuyệt đối không bị che khuất nội dung hay phát sinh thanh cuộn. */
-@media (min-width: 768px) {
-  .cms-login-autoscale-left {
-    transform-origin: left center;
-    transform: scale(min(1, calc((100vh - 40px) / 560px)));
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .cms-login-autoscale-right {
-    transform-origin: center center;
-    transform: scale(min(1, calc((100vh - 32px) / 610px)));
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-
-@media (min-width: 1024px) {
-  .free-portal-autoscale-left {
-    transform-origin: left center;
-    transform: scale(min(1, calc((100vh - 48px) / 540px)));
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .free-portal-autoscale-right {
-    transform-origin: center center;
-    transform: scale(min(1, calc((100vh - 36px) / 700px)));
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-
 /* ─── Nền Logo Phong Cách Giọt Nước Trắng Sứ Cao Cấp (Waterdrop Crystal Logo Pod) ─── */
 .dew-logo-pod {
   position: relative;
@@ -7606,8 +7580,8 @@ body .cms-login-icon-btn:active {
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
     inset 0 2px 3px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(185, 28, 28, 0.16),
-    0 12px 28px -6px rgba(127, 29, 29, 0.28),
+    inset 0 -2px 4px rgba(166, 30, 30, 0.16),
+    0 12px 28px -6px rgba(111, 26, 26, 0.28),
     0 4px 10px rgba(0, 0, 0, 0.12);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   isolation: isolate;
@@ -7633,7 +7607,7 @@ body .cms-login-icon-btn:active {
   bottom: -8px;
   height: 18px;
   border-radius: 9999px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(127, 29, 29, 0.38) 0%, rgba(127, 29, 29, 0.14) 45%, transparent 75%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(111, 26, 26, 0.38) 0%, rgba(111, 26, 26, 0.14) 45%, transparent 75%);
   filter: blur(6px);
   z-index: -1;
   pointer-events: none;
@@ -7644,8 +7618,8 @@ body .cms-login-icon-btn:active {
   transform: translateY(-2px) scale(1.03);
   box-shadow:
     inset 0 2px 4px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(185, 28, 28, 0.2),
-    0 18px 36px -6px rgba(127, 29, 29, 0.38),
+    inset 0 -2px 4px rgba(166, 30, 30, 0.2),
+    0 18px 36px -6px rgba(111, 26, 26, 0.38),
     0 6px 14px rgba(0, 0, 0, 0.15);
 }
 
@@ -7653,7 +7627,7 @@ body .cms-login-icon-btn:active {
   bottom: -10px;
   height: 22px;
   filter: blur(8px);
-  background: radial-gradient(ellipse at 50% 50%, rgba(127, 29, 29, 0.48) 0%, rgba(127, 29, 29, 0.2) 50%, transparent 75%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(111, 26, 26, 0.48) 0%, rgba(111, 26, 26, 0.2) 50%, transparent 75%);
 }
 
 .dew-logo-pod:active {
@@ -7749,7 +7723,7 @@ body .cms-login-icon-btn:active {
   pointer-events: none;
   background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(254, 202, 202, 0.7) 38%, rgba(248, 113, 113, 0.2) 78%, rgba(248, 113, 113, 0.08) 100%);
   border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 6px 14px rgba(185, 28, 28, 0.12), inset 0 -3px 6px rgba(185, 28, 28, 0.12);
+  box-shadow: 0 6px 14px rgba(166, 30, 30, 0.12), inset 0 -3px 6px rgba(166, 30, 30, 0.12);
   animation: cms-goal-float 6s ease-in-out infinite;
 }
 
@@ -8451,7 +8425,7 @@ body button[class*='border-b-4']:active {
   }
 }
 
-/* DewSkill Luxury Mirror Glass Logo Capsule ("blur sáng như gương") */
+/* GiaSuTinHoc24h Luxury Mirror Glass Logo Capsule ("blur sáng như gương") */
 .dew-mirror-logo {
   position: relative;
   display: inline-flex;
@@ -8669,20 +8643,20 @@ body button[class*='border-b-4']:active {
 
 [data-student-shell] .student-flat-zone button.border.bg-white.border-red-500,
 [data-student-shell] .student-flat-zone button.border.bg-white.border-red-600 {
-  border-color: #DC2626 !important;
-  color: #B91C1C !important;
+  border-color: var(--brand-600) !important;
+  color: var(--brand-700) !important;
 }
 
 [data-student-shell] .student-flat-zone button.bg-red-600,
 [data-student-shell] .student-flat-zone a.bg-red-600 {
-  border-color: #B91C1C !important;
+  border-color: var(--brand-700) !important;
 }
 
 [data-student-shell] .student-flat-zone button.border.bg-white:not(.border-red-500):not(.border-red-600) {
   border-color: #e2e8f0 !important;
 }
 
-/* DewSkill Quiz UI Animations (150-350ms GPU transform & opacity) */
+/* GiaSuTinHoc24h Quiz UI Animations (150-350ms GPU transform & opacity) */
 @keyframes dp-option-select {
   0% {
     transform: scale(0.94) translateY(3px);
@@ -8762,7 +8736,7 @@ body button[class*='border-b-4']:active {
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 34px rgba(220, 38, 38, 0.42), 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 2px 1px rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 34px rgba(198, 40, 40, 0.42), 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 2px 1px rgba(255, 255, 255, 0.45);
   }
 
   50% {
@@ -8793,7 +8767,7 @@ body button[class*='border-b-4']:active {
   inset: 0;
   border-radius: 9999px;
   border: 2px solid rgba(248, 113, 113, 0.62);
-  background: radial-gradient(circle, rgba(248, 113, 113, 0.2) 0%, rgba(220, 38, 38, 0) 70%);
+  background: radial-gradient(circle, rgba(248, 113, 113, 0.2) 0%, rgba(198, 40, 40, 0) 70%);
   pointer-events: none;
   animation: lmsPlayRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -8806,7 +8780,7 @@ body button[class*='border-b-4']:active {
   position: relative;
   overflow: hidden;
   border-radius: 9999px;
-  background: #DC2626;
+  background: var(--brand-600);
   border: 2px solid rgba(255, 255, 255, 0.85);
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.32);
   transition: transform 160ms ease, background-color 150ms ease;
@@ -8820,7 +8794,7 @@ body button[class*='border-b-4']:active {
 
 .lms-play-orb:hover {
   transform: scale(1.06);
-  background: #B91C1C;
+  background: var(--brand-700);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.4);
 }
 
@@ -9220,10 +9194,10 @@ svg.lucide {
 [data-admin-shell] .cms-sidebar-glass__nav-active,
 [data-admin-shell] .cms-chip-active,
 body:has([data-role-teacher]) .cms-sidebar-glass__nav-active {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   color: #FFFFFF !important;
-  border-color: #DC2626 !important;
-  box-shadow: 0 1px 2px rgba(185, 28, 28, 0.16) !important;
+  border-color: var(--brand-600) !important;
+  box-shadow: 0 1px 2px rgba(166, 30, 30, 0.16) !important;
 }
 
 [data-teacher-shell] .cms-btn-primary,
@@ -9232,43 +9206,35 @@ body:has([data-role-teacher]) .cms-sidebar-glass__nav-active {
 [data-admin-shell] .cms-btn-brand,
 [data-admin-shell] button.bg-brand-red,
 [data-teacher-shell] button.bg-brand-red {
-  background: #DC2626 !important;
+  background: var(--brand-600) !important;
   color: #FFFFFF !important;
-  border-color: #DC2626 !important;
-  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.14) !important;
+  border-color: var(--brand-600) !important;
+  box-shadow: 0 2px 6px rgba(111, 26, 26, 0.14) !important;
 }
 
 [data-teacher-shell] .cms-btn-primary:hover:not(:disabled),
 [data-admin-shell] .cms-btn-primary:hover:not(:disabled),
 [data-teacher-shell] .cms-btn-brand:hover:not(:disabled),
 [data-admin-shell] .cms-btn-brand:hover:not(:disabled) {
-  background: #B91C1C !important;
+  background: var(--brand-700) !important;
 }
 
-html:has([data-admin-shell]) button:is(
-  [class~="bg-emerald-50"], [class~="bg-emerald-100"], [class~="bg-emerald-200"],
-  [class~="bg-emerald-300"], [class~="bg-emerald-400"], [class~="bg-emerald-500"],
-  [class~="bg-emerald-600"], [class~="bg-emerald-700"], [class~="bg-emerald-800"],
-  [class~="bg-emerald-900"], [class~="bg-green-50"], [class~="bg-green-100"],
-  [class~="bg-green-200"], [class~="bg-green-300"], [class~="bg-green-400"],
-  [class~="bg-green-500"], [class~="bg-green-600"], [class~="bg-green-700"],
-  [class~="bg-green-800"], [class~="bg-green-900"]
-) {
-  background-color: #DC2626 !important;
-  border-color: #DC2626 !important;
+html:has([data-admin-shell]) button:is([class*="bg-emerald-"], [class*="bg-green-"]) {
+  background-color: var(--brand-600) !important;
+  border-color: var(--brand-600) !important;
   color: #FFFFFF !important;
 }
 
 html:has([data-admin-shell]) button[class*="hover:bg-emerald-"]:hover:not(:disabled),
 html:has([data-admin-shell]) button[class*="hover:bg-green-"]:hover:not(:disabled) {
-  background-color: #B91C1C !important;
-  border-color: #B91C1C !important;
+  background-color: var(--brand-700) !important;
+  border-color: var(--brand-700) !important;
   color: #FFFFFF !important;
 }
 
-html:has([data-admin-shell]) button[class*="text-emerald-"],
-html:has([data-admin-shell]) button[class*="text-green-"] {
-  color: #B91C1C !important;
+html:has([data-admin-shell]) button[class*="text-emerald-"]:not([class*="bg-emerald-"]):not([class*="bg-green-"]),
+html:has([data-admin-shell]) button[class*="text-green-"]:not([class*="bg-emerald-"]):not([class*="bg-green-"]) {
+  color: var(--brand-700) !important;
 }
 
 html:has([data-admin-shell]) button[class*="border-emerald-"],
@@ -9300,12 +9266,12 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
 }
 
 /* P2: keep mobile and role icon-only controls within comfortable touch bounds. */
-[data-student-shell] button.h-6,
-[data-student-shell] button.h-7,
-[data-teacher-shell] button.h-6,
-[data-teacher-shell] button.h-7,
-[data-admin-shell] button.h-6,
-[data-admin-shell] button.h-7,
+[data-student-shell] button.h-6:not([role="switch"]),
+[data-student-shell] button.h-7:not([role="switch"]),
+[data-teacher-shell] button.h-6:not([role="switch"]),
+[data-teacher-shell] button.h-7:not([role="switch"]),
+[data-admin-shell] button.h-6:not([role="switch"]),
+[data-admin-shell] button.h-7:not([role="switch"]),
 [data-student-shell] a.h-6,
 [data-student-shell] a.h-7,
 [data-teacher-shell] a.h-6,
@@ -9318,15 +9284,15 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
 
 @media (max-width: 639px) {
 
-  [data-student-shell] button.h-6,
-  [data-student-shell] button.h-7,
-  [data-teacher-shell] button.h-6,
-  [data-teacher-shell] button.h-7,
-  [data-admin-shell] button.h-6,
-  [data-admin-shell] button.h-7,
-  [data-student-shell] button.h-8,
-  [data-teacher-shell] button.h-8,
-  [data-admin-shell] button.h-8,
+  [data-student-shell] button.h-6:not([role="switch"]),
+  [data-student-shell] button.h-7:not([role="switch"]),
+  [data-teacher-shell] button.h-6:not([role="switch"]),
+  [data-teacher-shell] button.h-7:not([role="switch"]),
+  [data-admin-shell] button.h-6:not([role="switch"]),
+  [data-admin-shell] button.h-7:not([role="switch"]),
+  [data-student-shell] button.h-8:not([role="switch"]),
+  [data-teacher-shell] button.h-8:not([role="switch"]),
+  [data-admin-shell] button.h-8:not([role="switch"]),
   [data-student-shell] a.h-6,
   [data-student-shell] a.h-7,
   [data-teacher-shell] a.h-6,
@@ -9354,7 +9320,7 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
   height: 100%;
 }
 
-/* Universal fallback for shared .dew-* primitives outside [data-theme="dewskill"]
+/* Universal fallback for shared .dew-* primitives outside [data-theme="giasutinhoc24h"]
    (e.g., Center Student & Teacher /support, /feed, exam room, LMS, assignments). */
 @layer components {
   .dew-card {
@@ -9378,8 +9344,8 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
     justify-content: center;
     gap: 0.5rem;
     border-radius: 0.75rem;
-    background: #DC2626;
-    border: 1px solid #DC2626;
+    background: var(--brand-600);
+    border: 1px solid var(--brand-600);
     color: #FFFFFF;
     font-weight: 700;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
@@ -9387,8 +9353,8 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
   }
 
   .dew-btn-primary:hover:not(:disabled) {
-    background: #B91C1C;
-    border-color: #B91C1C;
+    background: var(--brand-700);
+    border-color: var(--brand-700);
   }
 
   .dew-btn-primary:disabled {
@@ -9443,7 +9409,7 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
   }
 
   .dew-dock-droplet-dot {
-    background: #DC2626;
+    background: var(--brand-600);
     box-shadow: none;
   }
 
@@ -9489,5 +9455,65 @@ html:has([data-admin-shell]) button[class*="border-green-"] {
   .cms-msg-toast-progress {
     transform-origin: left center;
     animation: cmsMsgToastCountdown 10000ms linear forwards;
+  }
+}
+/*
+ * Độ tương phản chữ ở chế độ sáng (chuẩn 4,5:1). Các lớp màu nhạt của Tailwind được làm đậm ở một nơi,
+ * trừ biểu tượng và chữ nằm trên khung nền tối. Dùng :where() để màu khi rê chuột vẫn thắng.
+ */
+:where(html:not([data-theme="dark"])) :is(.text-slate-400, .text-gray-400, .text-slate-500, .text-gray-500):where(:not(svg):not(:is(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]) *):not(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"])) {
+  color: #5b687c;
+}
+
+:where(html:not([data-theme="dark"])) :is(.text-amber-500, .text-amber-600, .text-yellow-600):where(:not(svg):not(:is(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]) *):not(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"])) {
+  color: #b45309;
+}
+
+:where(html:not([data-theme="dark"])) :is(.text-orange-500, .text-orange-600):where(:not(svg):not(:is(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]) *):not(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"])) {
+  color: #c2410c;
+}
+
+:where(html:not([data-theme="dark"])) :is(.text-emerald-500, .text-emerald-600, .text-green-500, .text-green-600, .text-teal-600):where(:not(svg):not(:is(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]) *):not(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"])) {
+  color: #047857;
+}
+
+:where(html:not([data-theme="dark"])) :is(.text-sky-500, .text-sky-600):where(:not(svg):not(:is(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"]) *):not(.bg-black, .cms-dark-panel, .cms-login-bg, .dp-dew-chapter-card, .th-dashboard-overview__class-card, .th-dashboard-overview__live-card, [class*=" from-[#0"], [class*=" from-[#1"], [class^="bg-slate-9"], [class*=" bg-slate-9"], [class^="bg-slate-8"], [class*=" bg-slate-8"], [class^="bg-gray-9"], [class*=" bg-gray-9"], [class^="bg-gray-8"], [class*=" bg-gray-8"], [class^="from-slate-9"], [class*=" from-slate-9"], [class^="bg-[#0"], [class*=" bg-[#0"], [class^="bg-[#1"], [class*=" bg-[#1"])) {
+  color: #0369a1;
+}
+
+:where(html:not([data-theme="dark"])) .bg-red-50:is(.text-red-600, .text-red-500),
+:where(html:not([data-theme="dark"]) .bg-red-50) :is(.text-red-600, .text-red-500):where(:not(svg)) {
+  color: var(--brand-700);
+}
+
+/*
+ * Vùng bấm trên màn hình cảm ứng: nút nhỏ được nới lên 40px, liên kết chữ và nút biểu tượng ở .cms-touch
+ * nhận chạm trong vùng 44px mà không đổi bố cục. Máy tính dùng chuột không bị ảnh hưởng.
+ */
+@media (pointer: coarse) {
+  :where(button, a):where(.inline-flex, .flex):where([class*="py-1.5"], [class*="py-2"], [class*="h-8"], [class*="h-9"]) {
+    min-height: 40px;
+  }
+
+  :where(button, a):where(.inline-flex, .flex):where(.h-8.w-8, .h-9.w-9) {
+    min-width: 40px;
+  }
+
+  :where(button.p-2:not(.w-full, .text-left):has(> svg:only-child)) {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  :is(.cms-touch, .cms-topbar__menu, .cms-topbar__brand):where(:not(.absolute, .fixed)) {
+    position: relative;
+  }
+
+  :is(.cms-touch, .cms-topbar__menu, .cms-topbar__brand)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2)) min(0px, calc((100% - 30px) / 2));
   }
 }

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  DEFAULT_DEWSKILL_MASCOT_ID,
-  getDewSkillMascotById,
-  normalizeDewSkillMascotId,
-  normalizeOwnedDewSkillMascotIds,
-} from '../constants/dewskillMascots';
+  DEFAULT_GIASUTINHOC24H_MASCOT_ID,
+  getGiaSuTinHoc24hMascotById,
+  normalizeGiaSuTinHoc24hMascotId,
+  normalizeOwnedGiaSuTinHoc24hMascotIds,
+} from '../constants/giaSuTinHoc24hMascots';
 
-export const DEWSKILL_MASCOT_ACCESSORY_KEY = 'dewskill_equipped_mascot_accessory';
-export const DEWSKILL_MASCOT_STATE_PREFIX = 'dewskill_mascot_state_';
-export const DEWSKILL_MASCOT_ACCESSORY_EVENT = 'dewskill:mascot-accessory-changed';
+export const GIASUTINHOC24H_MASCOT_ACCESSORY_KEY = 'dewskill_equipped_mascot_accessory';
+export const GIASUTINHOC24H_MASCOT_STATE_PREFIX = 'dewskill_mascot_state_';
+export const GIASUTINHOC24H_MASCOT_ACCESSORY_EVENT = 'dewskill:mascot-accessory-changed';
 
 function resolveCurrentStudentId() {
   try {
@@ -23,33 +23,33 @@ function resolveCurrentStudentId() {
   }
 }
 
-export function getDewSkillMascotStorageKey(userId = '') {
+export function getGiaSuTinHoc24hMascotStorageKey(userId = '') {
   const uid = String(userId || '').trim() || resolveCurrentStudentId();
-  return `${DEWSKILL_MASCOT_STATE_PREFIX}${uid}`;
+  return `${GIASUTINHOC24H_MASCOT_STATE_PREFIX}${uid}`;
 }
 
-export function getDewSkillMascotState(userId = '') {
+export function getGiaSuTinHoc24hMascotState(userId = '') {
   const fallback = {
-    ownedMascotIds: [DEFAULT_DEWSKILL_MASCOT_ID],
-    equippedMascotId: DEFAULT_DEWSKILL_MASCOT_ID,
+    ownedMascotIds: [DEFAULT_GIASUTINHOC24H_MASCOT_ID],
+    equippedMascotId: DEFAULT_GIASUTINHOC24H_MASCOT_ID,
   };
   try {
     if (typeof localStorage === 'undefined') return fallback;
-    const raw = localStorage.getItem(getDewSkillMascotStorageKey(userId));
+    const raw = localStorage.getItem(getGiaSuTinHoc24hMascotStorageKey(userId));
     if (raw) {
       const parsed = JSON.parse(raw);
-      const ownedMascotIds = normalizeOwnedDewSkillMascotIds(parsed?.ownedMascotIds);
-      const candidateEquipped = normalizeDewSkillMascotId(parsed?.equippedMascotId);
+      const ownedMascotIds = normalizeOwnedGiaSuTinHoc24hMascotIds(parsed?.ownedMascotIds);
+      const candidateEquipped = normalizeGiaSuTinHoc24hMascotId(parsed?.equippedMascotId);
       const equippedMascotId = ownedMascotIds.includes(candidateEquipped)
         ? candidateEquipped
-        : DEFAULT_DEWSKILL_MASCOT_ID;
+        : DEFAULT_GIASUTINHOC24H_MASCOT_ID;
       return { ownedMascotIds, equippedMascotId };
     }
-    const legacyEquipped = String(localStorage.getItem(DEWSKILL_MASCOT_ACCESSORY_KEY) || '').trim();
+    const legacyEquipped = String(localStorage.getItem(GIASUTINHOC24H_MASCOT_ACCESSORY_KEY) || '').trim();
     if (legacyEquipped) {
-      const normalized = normalizeDewSkillMascotId(legacyEquipped);
+      const normalized = normalizeGiaSuTinHoc24hMascotId(legacyEquipped);
       return {
-        ownedMascotIds: normalizeOwnedDewSkillMascotIds([normalized]),
+        ownedMascotIds: normalizeOwnedGiaSuTinHoc24hMascotIds([normalized]),
         equippedMascotId: normalized,
       };
     }
@@ -59,12 +59,12 @@ export function getDewSkillMascotState(userId = '') {
   }
 }
 
-export function setDewSkillMascotState(patch = {}, userId = '') {
-  const prev = getDewSkillMascotState(userId);
+export function setGiaSuTinHoc24hMascotState(patch = {}, userId = '') {
+  const prev = getGiaSuTinHoc24hMascotState(userId);
   const ownedMascotIds = Array.isArray(patch?.ownedMascotIds)
-    ? normalizeOwnedDewSkillMascotIds(patch.ownedMascotIds)
+    ? normalizeOwnedGiaSuTinHoc24hMascotIds(patch.ownedMascotIds)
     : Array.isArray(patch?.ownedMascotAccessories)
-      ? normalizeOwnedDewSkillMascotIds(patch.ownedMascotAccessories)
+      ? normalizeOwnedGiaSuTinHoc24hMascotIds(patch.ownedMascotAccessories)
       : prev.ownedMascotIds;
 
   const hasEquippedPatch = typeof patch?.equippedMascotId === 'string'
@@ -74,19 +74,19 @@ export function setDewSkillMascotState(patch = {}, userId = '') {
     : typeof patch?.equippedMascotAccessory === 'string'
       ? patch.equippedMascotAccessory
       : prev.equippedMascotId;
-  const candidateEquipped = normalizeDewSkillMascotId(hasEquippedPatch ? rawEquipped : prev.equippedMascotId);
+  const candidateEquipped = normalizeGiaSuTinHoc24hMascotId(hasEquippedPatch ? rawEquipped : prev.equippedMascotId);
   const equippedMascotId = ownedMascotIds.includes(candidateEquipped)
     ? candidateEquipped
-    : DEFAULT_DEWSKILL_MASCOT_ID;
+    : DEFAULT_GIASUTINHOC24H_MASCOT_ID;
 
   const next = { ownedMascotIds, equippedMascotId };
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(getDewSkillMascotStorageKey(userId), JSON.stringify(next));
-      localStorage.setItem(DEWSKILL_MASCOT_ACCESSORY_KEY, equippedMascotId);
+      localStorage.setItem(getGiaSuTinHoc24hMascotStorageKey(userId), JSON.stringify(next));
+      localStorage.setItem(GIASUTINHOC24H_MASCOT_ACCESSORY_KEY, equippedMascotId);
     }
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(DEWSKILL_MASCOT_ACCESSORY_EVENT, {
+      window.dispatchEvent(new CustomEvent(GIASUTINHOC24H_MASCOT_ACCESSORY_EVENT, {
         detail: { ...next, accessoryId: equippedMascotId },
       }));
     }
@@ -97,11 +97,11 @@ export function setDewSkillMascotState(patch = {}, userId = '') {
 }
 
 export function getOwnedMascotIds(userId = '') {
-  return getDewSkillMascotState(userId).ownedMascotIds;
+  return getGiaSuTinHoc24hMascotState(userId).ownedMascotIds;
 }
 
 export function getEquippedMascotId(userId = '') {
-  return getDewSkillMascotState(userId).equippedMascotId;
+  return getGiaSuTinHoc24hMascotState(userId).equippedMascotId;
 }
 
 export function getEquippedMascotAccessory() {
@@ -109,39 +109,39 @@ export function getEquippedMascotAccessory() {
 }
 
 export function setEquippedMascotAccessory(accessoryId = '') {
-  const next = setDewSkillMascotState({ equippedMascotId: accessoryId || DEFAULT_DEWSKILL_MASCOT_ID });
+  const next = setGiaSuTinHoc24hMascotState({ equippedMascotId: accessoryId || DEFAULT_GIASUTINHOC24H_MASCOT_ID });
   return next.equippedMascotId;
 }
 
-export function useDewSkillMascotState(userId = '') {
-  const [state, setState] = useState(() => getDewSkillMascotState(userId));
+export function useGiaSuTinHoc24hMascotState(userId = '') {
+  const [state, setState] = useState(() => getGiaSuTinHoc24hMascotState(userId));
 
   useEffect(() => {
-    setState(getDewSkillMascotState(userId));
+    setState(getGiaSuTinHoc24hMascotState(userId));
     const sync = (event) => {
       if (event?.detail && typeof event.detail.equippedMascotId === 'string') {
         setState({
-          ownedMascotIds: normalizeOwnedDewSkillMascotIds(event.detail.ownedMascotIds),
-          equippedMascotId: normalizeDewSkillMascotId(event.detail.equippedMascotId),
+          ownedMascotIds: normalizeOwnedGiaSuTinHoc24hMascotIds(event.detail.ownedMascotIds),
+          equippedMascotId: normalizeGiaSuTinHoc24hMascotId(event.detail.equippedMascotId),
         });
         return;
       }
-      setState(getDewSkillMascotState(userId));
+      setState(getGiaSuTinHoc24hMascotState(userId));
     };
-    window.addEventListener(DEWSKILL_MASCOT_ACCESSORY_EVENT, sync);
+    window.addEventListener(GIASUTINHOC24H_MASCOT_ACCESSORY_EVENT, sync);
     window.addEventListener('storage', sync);
     return () => {
-      window.removeEventListener(DEWSKILL_MASCOT_ACCESSORY_EVENT, sync);
+      window.removeEventListener(GIASUTINHOC24H_MASCOT_ACCESSORY_EVENT, sync);
       window.removeEventListener('storage', sync);
     };
   }, [userId]);
 
   return {
     ...state,
-    mascot: getDewSkillMascotById(state.equippedMascotId),
+    mascot: getGiaSuTinHoc24hMascotById(state.equippedMascotId),
   };
 }
 
 export function useDewMascotAccessory() {
-  return useDewSkillMascotState().equippedMascotId;
+  return useGiaSuTinHoc24hMascotState().equippedMascotId;
 }

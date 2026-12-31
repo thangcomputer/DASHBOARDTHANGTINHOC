@@ -7,6 +7,9 @@ const { SLOTS } = MeetClass;
 const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
 const { authMiddleware, checkPermission, branchFilter } = require('../middleware/auth');
+const { canAccessBranch, isPlatformSuperOrHighAdmin } = require('../middleware/branchAccessHelper');
+const { filterMeetClassesInScope } = require('../services/meetClassScope');
+const logger = require('../config/logger');
 const { PERMISSIONS } = require('../constants/permissions');
 const {
   hasMeetAccessWithCourses,
@@ -62,6 +65,39 @@ function resolveSlotTimes(body) {
   const slot = SLOTS[slotKey];
   if (!slot) throw httpError(400, 'Hãy chọn ca Sáng, Chiều, Tối hoặc Giờ tùy chọn');
   return { slotKey, startTime: slot.startTime, endTime: slot.endTime };
+}
+
+/** Lấy buổi đang mở mà người gọi được quản lý; buổi của chi nhánh khác coi như không có. */
+async function requireManagedClass(req) {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) throw httpError(400, 'Buổi học không hợp lệ');
+  const row = await MeetClass.findOne({ _id: req.params.id, status: 'scheduled' }).lean();
+  const [allowed] = row ? await filterMeetClassesInScope(req, [row]) : [];
+  if (!allowed) throw httpError(404, 'Không tìm thấy buổi đang mở');
+  return allowed;
+}
+
+/** Báo học viên và giảng viên phụ trách khi buổi Meet được tạo, đổi link hoặc hủy. */
+function notifyMeetClass(req, row, title, content) {
+  const io = req.app.get('io');
+  if (!io) return;
+  const NotificationService = require('../services/NotificationService');
+  const actorId = String(req.user?.id || req.user?._id || '');
+  const teacherId = String(row.teacherId || '');
+  const send = (receivers, link) => NotificationService.send(io, {
+    type: 'SCHEDULE',
+    title,
+    content,
+    receivers,
+    payload: { meetClassId: String(row._id), type: 'schedule' },
+    link,
+  }).catch((err) => logger.warn('[MEET CLASS] notify:', err.message));
+  const students = (row.studentIds || []).map(String);
+  if (students.length) send(students, '/student#schedule');
+  if (teacherId && teacherId !== actorId) send(teacherId, '/teacher#schedule');
+}
+
+function meetClassWhen(row) {
+  return `"${row.title || 'Học Meet'}" ngày ${String(row.day).split('-').reverse().join('/')}, ${row.startTime}–${row.endTime}`;
 }
 
 function view(row, { withStudents = false } = {}) {
@@ -136,7 +172,8 @@ router.get('/eligible-students', ...adminGuard, async (req, res) => {
 
 router.get('/', ...adminGuard, async (req, res) => {
   try {
-    const rows = await MeetClass.find({}).sort({ day: -1, startTime: -1 }).limit(40).lean();
+    const latest = await MeetClass.find({}).sort({ day: -1, startTime: -1 }).limit(isPlatformSuperOrHighAdmin(req) ? 40 : 400).lean();
+    const rows = (await filterMeetClassesInScope(req, latest)).slice(0, 40);
     return res.json({ success: true, data: rows.map((row) => view(row, { withStudents: true })), slots: SLOTS });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message || 'Không tải được lịch Meet' });
@@ -158,8 +195,9 @@ router.post('/', ...adminGuard, async (req, res) => {
     if (!ids.length) throw httpError(400, inviteAllMeetPackage ? 'Không có học viên gói Meet trong phạm vi quản lý' : 'Hãy chọn ít nhất một học viên');
     if (ids.length > MAX_MEET_CLASS_STUDENTS) throw httpError(400, `Một buổi tối đa ${MAX_MEET_CLASS_STUDENTS} học viên`);
     if (ids.some((id) => !mongoose.Types.ObjectId.isValid(id))) throw httpError(400, 'Học viên không hợp lệ');
-    const found = await Student.find({ _id: { $in: ids } }).select('name subscription freePortal').lean();
+    const found = await Student.find({ _id: { $in: ids } }).select('name subscription freePortal branchId').lean();
     if (found.length !== ids.length) throw httpError(400, 'Có học viên không còn trong hệ thống');
+    if (found.some((row) => !canAccessBranch(req, row.branchId))) throw httpError(403, 'Có học viên không thuộc chi nhánh bạn quản lý');
     const missingCheck = await Promise.all(
       found.map(async (row) => ((await hasMeetAccessWithCourses(row)) ? null : (row.name || 'Học viên')))
     );
@@ -175,10 +213,11 @@ router.post('/', ...adminGuard, async (req, res) => {
       if (!mongoose.Types.ObjectId.isValid(rawTeacherId)) {
         throw httpError(400, 'Giảng viên phụ trách không hợp lệ');
       }
-      const teacherDoc = await Teacher.findById(rawTeacherId).select('name').lean();
+      const teacherDoc = await Teacher.findById(rawTeacherId).select('name branchId').lean();
       if (!teacherDoc) {
         throw httpError(400, 'Không tìm thấy giảng viên phụ trách');
       }
+      if (!canAccessBranch(req, teacherDoc.branchId)) throw httpError(403, 'Giảng viên không thuộc chi nhánh bạn quản lý');
       assignedTeacherId = teacherDoc._id;
       assignedTeacherName = String(teacherDoc.name || '').trim() || 'Giảng viên';
     }
@@ -198,6 +237,7 @@ router.post('/', ...adminGuard, async (req, res) => {
       createdById: String(req.user.id || req.user._id || ''),
       createdByName: String(req.user.name || ''),
     });
+    notifyMeetClass(req, created, '📅 Lịch học Meet mới', `Bạn có buổi học ${meetClassWhen(created)}.`);
     return res.json({ success: true, data: view(created.toObject(), { withStudents: true }) });
   } catch (err) {
     return res.status(err.status || 500).json({ success: false, message: err.message || 'Không tạo được buổi Meet' });
@@ -206,14 +246,17 @@ router.post('/', ...adminGuard, async (req, res) => {
 
 router.patch('/:id/link', ...adminGuard, async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) throw httpError(400, 'Buổi học không hợp lệ');
     const linkHoc = cleanMeetLink(req.body?.linkHoc);
+    const current = await requireManagedClass(req);
     const updated = await MeetClass.findOneAndUpdate(
       { _id: req.params.id, status: 'scheduled' },
       { $set: { linkHoc } },
       { returnDocument: 'after' },
     ).lean();
     if (!updated) throw httpError(404, 'Không tìm thấy buổi đang mở');
+    if (current.linkHoc !== linkHoc) {
+      notifyMeetClass(req, updated, '🔗 Đổi link phòng học', `Buổi học ${meetClassWhen(updated)} đã đổi link vào phòng.`);
+    }
     return res.json({ success: true, data: view(updated, { withStudents: true }) });
   } catch (err) {
     return res.status(err.status || 500).json({ success: false, message: err.message || 'Không cập nhật được link Meet' });
@@ -222,13 +265,14 @@ router.patch('/:id/link', ...adminGuard, async (req, res) => {
 
 router.post('/:id/cancel', ...adminGuard, async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) throw httpError(400, 'Buổi học không hợp lệ');
+    await requireManagedClass(req);
     const updated = await MeetClass.findOneAndUpdate(
       { _id: req.params.id, status: 'scheduled' },
       { $set: { status: 'cancelled' } },
       { returnDocument: 'after' },
     ).lean();
     if (!updated) throw httpError(404, 'Không tìm thấy buổi đang mở');
+    notifyMeetClass(req, updated, '❌ Buổi học Meet bị hủy', `Buổi học ${meetClassWhen(updated)} đã bị hủy.`);
     return res.json({ success: true, data: view(updated, { withStudents: true }) });
   } catch (err) {
     return res.status(err.status || 500).json({ success: false, message: err.message || 'Không hủy được buổi Meet' });

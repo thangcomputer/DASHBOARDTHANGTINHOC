@@ -101,12 +101,12 @@ test('pathHubLevelStates resolves 3-segment completion for study and quiz nodes'
 
 test('path droplets use glossy silhouette and sit cleanly in open path segments', async () => {
   const { PATH_DROPLET } = await loadMjs('shared/dailyPractice/pathDropletDecor.mjs');
-  const { dewSkillDropletPoints } = await loadMjs('shared/dailyPractice/dewSkillJourneyAnchors.mjs');
-  const { dewSkillPlainAnchorsForCount } = await loadMjs('shared/dailyPractice/pathPlainJourney.mjs');
+  const { giaSuTinHoc24hDropletPoints } = await loadMjs('shared/dailyPractice/giaSuTinHoc24hJourneyAnchors.mjs');
+  const { giaSuTinHoc24hPlainAnchorsForCount } = await loadMjs('shared/dailyPractice/pathPlainJourney.mjs');
 
   assert.ok(PATH_DROPLET.glossyPath && PATH_DROPLET.fillDoneTop && PATH_DROPLET.fillTodoTop);
-  const anchors = dewSkillPlainAnchorsForCount(3);
-  const drops = dewSkillDropletPoints(anchors);
+  const anchors = giaSuTinHoc24hPlainAnchorsForCount(3);
+  const drops = giaSuTinHoc24hDropletPoints(anchors);
   assert.ok(drops.length >= 2);
   assert.ok(drops.every((d) => d.kind === 'droplet'));
 });

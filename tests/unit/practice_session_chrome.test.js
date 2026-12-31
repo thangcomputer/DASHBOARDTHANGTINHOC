@@ -167,7 +167,7 @@ test('Web App replaces native alert/confirm/prompt and practice beforeunload dia
   assert.deepEqual(violations, []);
 });
 
-test('Mobile App routes all Alert.alert dialogs through custom DewSkill AppAlertHost popup', () => {
+test('Mobile App routes all Alert.alert dialogs through custom GiaSuTinHoc24h AppAlertHost popup', () => {
   const appCode = read('thang-tin-hoc-mobile/App.tsx');
   assert.match(appCode, /<AppAlertHost\s*\/>/);
 

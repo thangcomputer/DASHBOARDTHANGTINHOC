@@ -98,10 +98,10 @@ async function main() {
 
     // --- DESKTOP (1440x900) ---
     await page.click('button[aria-label="Tìm kiếm bằng AI"]');
-    const dialog = page.locator('[role="dialog"][aria-label="DewSkill AI và tìm kiếm nhanh"]');
+    const dialog = page.locator('[role="dialog"][aria-label="GiaSuTinHoc24h AI và tìm kiếm nhanh"]');
     await dialog.waitFor({ state: 'visible', timeout: 8000 });
 
-    const heroTitleVisible = await dialog.getByText('DewSkill AI, trợ lý cá nhân').isVisible();
+    const heroTitleVisible = await dialog.getByText('GiaSuTinHoc24h AI, trợ lý cá nhân').isVisible();
     const composerInput = dialog.locator('input[type="text"]').first();
     await composerInput.waitFor({ state: 'visible' });
 
@@ -220,7 +220,7 @@ async function main() {
 
     await page.waitForTimeout(100);
     const mobileLayoutMetrics = await page.evaluate(() => {
-      const dialogEl = document.querySelector('[role="dialog"][aria-label="DewSkill AI và tìm kiếm nhanh"]');
+      const dialogEl = document.querySelector('[role="dialog"][aria-label="GiaSuTinHoc24h AI và tìm kiếm nhanh"]');
       const dlgRect = dialogEl ? dialogEl.getBoundingClientRect() : null;
       const fbBar = dialogEl ? dialogEl.querySelector('[data-testid="ai-feedback-bar"]') : null;
       const fbRect = fbBar ? fbBar.getBoundingClientRect() : null;

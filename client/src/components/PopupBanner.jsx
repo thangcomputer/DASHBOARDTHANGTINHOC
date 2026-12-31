@@ -113,7 +113,7 @@ export default function PopupBanner({ role }) {
         aria-modal="true"
         aria-label={popup.title || 'Thông báo'}
       >
-        <button
+        <button aria-label="Đóng"
           type="button"
           onClick={handleClose}
           className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition shadow-lg"
@@ -152,9 +152,9 @@ export default function PopupBanner({ role }) {
           <button
             type="button"
             onClick={handleClose}
-            className="w-full py-3 bg-red-600 text-white font-bold rounded-2xl hover:from-emerald-700 transition shadow-lg shadow-emerald-100"
+            className="w-full py-3 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 transition"
           >
-            Đã hiểu, đóng thông báo ✓
+            Đã hiểu, đóng thông báo
           </button>
         </div>
       </div>

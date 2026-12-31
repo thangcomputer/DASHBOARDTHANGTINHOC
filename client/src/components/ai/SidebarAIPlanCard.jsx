@@ -2,7 +2,7 @@ import { Crown, Zap } from 'lucide-react';
 import CtaArrowBadge from '../ui/CtaArrowBadge';
 import { useData } from '../../context/DataContext';
 import { dispatchOpenAiPackagesModal } from '../../hooks/useAIQuota';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../utils/giaSuTinHoc24hTheme';
 import { resolveSidebarAiCardVariant } from '../../utils/sidebarAiPlan';
 
 const VARIANT_CLASSES = {
@@ -18,7 +18,7 @@ const VARIANT_CLASSES = {
 
 /**
  * Thẻ hiển thị trạng thái Gói AI & Dung lượng Hỏi AI ở đầu Sidebar học viên.
- * Dùng chung cho Học viên DewSkill (hiện hiệu ứng kính giọt nước 3D qua [data-theme="dewskill"])
+ * Dùng chung cho Học viên GiaSuTinHoc24h (hiện hiệu ứng kính giọt nước 3D qua [data-theme="giasutinhoc24h"])
  * và Học viên Trung tâm (giao diện chuẩn qua [data-theme="center"]).
  */
 export default function SidebarAIPlanCard({
@@ -29,8 +29,8 @@ export default function SidebarAIPlanCard({
 }) {
   const { currentUser } = useData() || {};
   const effectiveUser = user || currentUser || null;
-  const themeAttr = getDewSkillThemeAttr(effectiveUser);
-  const isDewSkill = isDewSkillAccount(effectiveUser);
+  const themeAttr = getGiaSuTinHoc24hThemeAttr(effectiveUser);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(effectiveUser);
 
   const plan = aiPlan || {};
   const isSubscribed = Boolean(plan.isSubscribed);
@@ -54,7 +54,7 @@ export default function SidebarAIPlanCard({
     ? `Còn ${remainingDays} ngày sử dụng`
     : `Còn ${remainingHours} giờ`;
 
-  const cardVariantClass = isDewSkill && variant === 'subscribed'
+  const cardVariantClass = isGiaSuTinHoc24h && variant === 'subscribed'
     ? 'bg-gradient-to-b from-[#FACC15] via-[#F59E0B] to-[#D97706] border border-amber-600 text-white shadow-xs'
     : VARIANT_CLASSES[variant];
 
@@ -71,7 +71,7 @@ export default function SidebarAIPlanCard({
         <div className="relative z-10 space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full shadow-2xs ${isDewSkill ? 'bg-white/28 text-white' : 'bg-white/30 text-amber-950'}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full shadow-2xs ${isGiaSuTinHoc24h ? 'bg-white/28 text-white' : 'bg-white/30 text-amber-950'}`}>
                 <Crown size={11} strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span

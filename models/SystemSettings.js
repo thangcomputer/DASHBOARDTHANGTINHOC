@@ -56,11 +56,11 @@ const systemSettingsSchema = new mongoose.Schema({
   // ── Cài đặt Web & Mobile Branding (Logo, Favicon, Loading) ─────────────────
   logoUrl: { type: String, default: '' },                 // Logo Web App - Trung tâm
   mobileLogoUrl: { type: String, default: '' },           // Logo Mobile App - Trung tâm
-  dewskillLogoUrl: { type: String, default: '' },         // Logo Web App - DewSkill
-  dewskillMobileLogoUrl: { type: String, default: '' },   // Logo Mobile App - DewSkill
+  dewskillLogoUrl: { type: String, default: '' },         // Logo Web App - GiaSuTinHoc24h
+  dewskillMobileLogoUrl: { type: String, default: '' },   // Logo Mobile App - GiaSuTinHoc24h
   faviconUrl: { type: String, default: '' },              // Favicon Trung tâm (Public / HV / GV)
   faviconAdminUrl: { type: String, default: '' },         // Favicon khu vực Admin
-  dewskillFaviconUrl: { type: String, default: '' },      // Favicon DewSkill (Cổng & HV DewSkill)
+  dewskillFaviconUrl: { type: String, default: '' },      // Favicon GiaSuTinHoc24h (Cổng & HV GiaSuTinHoc24h)
   loadingStyle: { type: Number, default: 1, min: 1, max: 4 }, // 1-4 kiểu loading screen
 
   // Legacy staffPopup - giữ schema để không lỗi dữ liệu cũ; UI dùng popupTargetRole=staff
@@ -166,7 +166,7 @@ const systemSettingsSchema = new mongoose.Schema({
     default: null,
   },
 
-  // ── Cấu hình toàn cục DewSkill AI Auto-Reply (Admin quản trị) ──────────────
+  // ── Cấu hình toàn cục GiaSuTinHoc24h AI Auto-Reply (Admin quản trị) ──────────────
   aiAutoReplyGlobal: {
     enabled: { type: Boolean, default: true },
     defaultDelayMinutes: { type: Number, enum: [1, 3, 5, 10, 15, 30], default: 5 },
@@ -178,7 +178,7 @@ const systemSettingsSchema = new mongoose.Schema({
     updatedAt: { type: Date, default: null },
   },
 
-  // ── Cấu hình giao diện Danh mục khóa học DewSkill (Admin chỉnh sửa) ────
+  // ── Cấu hình giao diện Danh mục khóa học GiaSuTinHoc24h (Admin chỉnh sửa) ────
   dewskillCatalogUi: {
     type: mongoose.Schema.Types.Mixed,
     default: null,

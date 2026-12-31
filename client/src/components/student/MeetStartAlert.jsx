@@ -3,8 +3,21 @@ import { Calendar, Clock, Video, Volume2, VolumeX, X } from 'lucide-react';
 import meetClassApi from '../../services/meetClassApi';
 import api from '../../services/api';
 import { useSocket } from '../../context/SocketContext';
-import { isMeetLiveNow, isMeetJoinWindow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
+import {
+  formatLocalEquivalentRange,
+  getServerNowMs,
+  isMeetLiveNow,
+  isMeetJoinWindow,
+  meetLessonName,
+  syncServerClock,
+  vnDateKeyFromInput,
+  vnScheduleClock,
+  vnSlotStartMs,
+  vnWeekdayLabel,
+} from '../../utils/meetJoin';
 import { normalizeScheduleDate } from '../../utils/scheduleTime';
+import { hasRealCourseEnrollment } from '../../utils/enrollments';
+import { isStudentSchedulesApiBlocked } from '../../utils/freePortalSession';
 import { NOTIFICATION_SOUND_URL, isSoundMuted, setSoundMuted, unlockAudio } from '../../utils/sound';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import {
@@ -53,15 +66,11 @@ function isDismissed(itemOrId) {
 }
 
 function dayLabel(day) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return 'Hôm nay';
-  try {
-    const date = new Date(`${day}T12:00:00+07:00`);
-    const weekday = date.toLocaleDateString('vi-VN', { weekday: 'long', timeZone: 'Asia/Ho_Chi_Minh' });
-    const [, month, dateNum] = String(day).split('-');
-    return `${weekday}, ${dateNum}/${month}`;
-  } catch {
-    return day;
-  }
+  const key = vnDateKeyFromInput(day);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return 'Hôm nay';
+  const weekday = vnWeekdayLabel(key);
+  const [, month, dateNum] = key.split('-');
+  return weekday ? `${weekday}, ${dateNum}/${month}` : `${dateNum}/${month}`;
 }
 
 function resolveScheduleFallbackLink(scheduleRow) {
@@ -82,10 +91,16 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
   const [mutedUi, setMutedUi] = useState(() => isSoundMuted());
   const audioRef = useRef(null);
   const tickRef = useRef(null);
+  const nextStartTimerRef = useRef(null);
   const onDataRefresh = useSocket()?.onDataRefresh;
   const isFreePortal = role === 'student' && (
-    session?.freePortal === true ||
-    (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'))
+    session?.freePortal === true
+    || session?.accountType === 'dewskill'
+    || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'))
+  );
+  const skipSchedulesApi = role === 'student' && (
+    isStudentSchedulesApiBlocked(session ? { ...session, role } : { role })
+    || (isFreePortal && !hasRealCourseEnrollment(session))
   );
 
   // Lắng nghe socket event 'class:reminder' từ server
@@ -93,26 +108,29 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     const onClassReminder = (e) => {
       const reminder = e?.detail;
       if (!reminder) return;
-      if (Number(reminder.offsetMinutes) > 1) return;
+      if (reminder.serverNow != null) syncServerClock(reminder.serverNow);
+      if (Number(reminder.offsetMinutes) > 0) return;
       const clock = vnScheduleClock();
-      const reminderDay = reminder.day || clock.day;
+      const reminderDay = vnDateKeyFromInput(reminder.day) || clock.day;
       if (reminder.startTime && !isMeetJoinWindow({
         day: reminderDay,
         startTime: reminder.startTime,
         endTime: reminder.endTime,
         nowDay: clock.day,
         nowMinutes: clock.minutes,
-        earlyMinutes: 1,
+        earlyMinutes: 0,
       })) {
+        tickRef.current?.();
         return;
       }
-      const isLive = Boolean(reminder.isLive) || (reminder.startTime ? isMeetLiveNow({
+      const isLive = reminder.startTime ? isMeetLiveNow({
         day: reminderDay,
         startTime: reminder.startTime,
         endTime: reminder.endTime,
         nowDay: clock.day,
         nowMinutes: clock.minutes,
-      }) : reminder.isLive !== false);
+      }) : reminder.isLive === true;
+      if (!isLive) return;
       const incoming = {
         id: String(reminder.scheduleId || reminder.id || `socket-${reminder.startTime || Date.now()}`),
         scheduleId: reminder.scheduleId ? String(reminder.scheduleId) : '',
@@ -160,14 +178,26 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     let active = true;
 
     const tick = async () => {
+      if (nextStartTimerRef.current) {
+        clearTimeout(nextStartTimerRef.current);
+        nextStartTimerRef.current = null;
+      }
       try {
         const clock = vnScheduleClock();
         const todayStr = clock.day;
+        const nowServerMs = getServerNowMs();
+        let nextStartMs = Number.POSITIVE_INFINITY;
+        const trackUpcomingStart = (rowForKey, dayVal, startVal) => {
+          const startAtMs = vnSlotStartMs(dayVal, startVal);
+          if (!Number.isFinite(startAtMs) || startAtMs <= nowServerMs) return;
+          if (isDismissed(rowForKey)) return;
+          if (startAtMs < nextStartMs) nextStartMs = startAtMs;
+        };
 
         // 1. Quét lịch từ Schedule (Lịch 1 kèm 1 / lịch theo khóa - lọc đúng ngày hôm nay để không bị limit cắt mất ca của GV)
         let allSch = [];
         let scheduleRows = [];
-        if (!isFreePortal) {
+        if (!skipSchedulesApi) {
           try {
             const schRes = await api.schedules.getAll({ date: todayStr, status: 'scheduled', limit: 200 });
             allSch = Array.isArray(schRes) ? schRes : (Array.isArray(schRes?.data) ? schRes.data : []);
@@ -204,37 +234,36 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
             endTime: s.endTime,
             nowDay: clock.day,
             nowMinutes: clock.minutes,
-            earlyMinutes: 1,
+            earlyMinutes: 0,
           });
 
+          const row = {
+            id,
+            scheduleId: id,
+            course: s.course || s.courseName || 'Khóa học',
+            title: s.title || s.course || 'Ca học theo lịch',
+            day: sDay,
+            startTime: s.startTime,
+            endTime: s.endTime || '',
+            linkHoc: resolveScheduleFallbackLink(s),
+            personInfo: role === 'teacher'
+              ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
+              : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`,
+            isLive: false,
+          };
+
           if (inWindow) {
-            const isLive = isMeetLiveNow({
+            row.isLive = isMeetLiveNow({
               day: sDay,
               startTime: s.startTime,
               endTime: s.endTime,
               nowDay: clock.day,
               nowMinutes: clock.minutes,
             });
-
-            const link = resolveScheduleFallbackLink(s);
-            const person = role === 'teacher'
-              ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
-              : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`;
-
-            const row = {
-              id,
-              scheduleId: id,
-              course: s.course || s.courseName || 'Khóa học',
-              title: s.title || s.course || 'Ca học theo lịch',
-              day: sDay,
-              startTime: s.startTime,
-              endTime: s.endTime || '',
-              linkHoc: link,
-              personInfo: person,
-              isLive,
-            };
             if (isDismissed(row)) return;
             candidateItems.push(row);
+          } else {
+            trackUpcomingStart(row, sDay, s.startTime);
           }
         });
 
@@ -242,42 +271,52 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
         meetRows.forEach((m) => {
           const id = String(m._id || m.id || '');
           if (!id || String(m.status) === 'cancelled') return;
+          const mDay = vnDateKeyFromInput(m.day);
           const inWindow = isMeetJoinWindow({
-            day: m.day,
+            day: mDay,
             startTime: m.startTime,
             endTime: m.endTime,
             nowDay: clock.day,
             nowMinutes: clock.minutes,
-            earlyMinutes: 1,
+            earlyMinutes: 0,
           });
 
+          const row = {
+            id,
+            scheduleId: id,
+            course: m.title || 'Lớp học trực tuyến',
+            title: meetLessonName(m),
+            day: mDay,
+            startTime: m.startTime,
+            endTime: m.endTime || '',
+            linkHoc: resolveMeetJoinLink(m.linkHoc),
+            personInfo: '',
+            isLive: false,
+          };
+
           if (inWindow) {
-            const isLive = isMeetLiveNow({
-              day: m.day,
+            row.isLive = isMeetLiveNow({
+              day: mDay,
               startTime: m.startTime,
               endTime: m.endTime,
               nowDay: clock.day,
               nowMinutes: clock.minutes,
             });
-
-            const row = {
-              id,
-              scheduleId: id,
-              course: m.title || 'Lớp học trực tuyến',
-              title: meetLessonName(m),
-              day: m.day,
-              startTime: m.startTime,
-              endTime: m.endTime || '',
-              linkHoc: resolveMeetJoinLink(m.linkHoc),
-              personInfo: '',
-              isLive,
-            };
             if (isDismissed(row)) return;
             candidateItems.push(row);
+          } else if (mDay === todayStr) {
+            trackUpcomingStart(row, mDay, m.startTime);
           }
         });
 
-        // Tìm ca học ưu tiên nhất (ưu tiên ca đang diễn ra isLive trước, sau đó đến ca sắp diễn ra)
+        if (active && Number.isFinite(nextStartMs) && nextStartMs > nowServerMs) {
+          const delayMs = Math.min(Math.max(250, nextStartMs - nowServerMs + 250), 60 * 60 * 1000);
+          nextStartTimerRef.current = setTimeout(() => {
+            if (active) void tick();
+          }, delayMs);
+        }
+
+        // Tìm ca học ưu tiên nhất (ưu tiên ca đang diễn ra isLive trước)
         if (candidateItems.length > 0 && active) {
           candidateItems.sort((a, b) => (b.isLive ? 1 : 0) - (a.isLive ? 1 : 0));
           const target = candidateItems[0];
@@ -301,7 +340,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
               endTime: current.endTime,
               nowDay: clock.day,
               nowMinutes: clock.minutes,
-              earlyMinutes: 1,
+              earlyMinutes: 0,
             })
               ? current
               : null;
@@ -314,7 +353,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
 
     tickRef.current = tick;
     tick();
-    const timer = setInterval(tick, 15000); // Quét lại mỗi 15 giây để khớp cửa sổ báo trước 1 phút
+    const timer = setInterval(tick, 15000); // Quét định kỳ 15s + hẹn giờ chính xác tới HH:mm:00 VN
     const onVisibleOrFocus = () => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
         tick();
@@ -333,12 +372,16 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     return () => {
       active = false;
       tickRef.current = null;
+      if (nextStartTimerRef.current) {
+        clearTimeout(nextStartTimerRef.current);
+        nextStartTimerRef.current = null;
+      }
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibleOrFocus);
       window.removeEventListener('focus', onVisibleOrFocus);
       unsubRefresh?.();
     };
-  }, [role, isFreePortal, session, onDataRefresh]);
+  }, [role, skipSchedulesApi, session, onDataRefresh]);
 
   // Âm thanh chuông báo khi popup hiện (hỗ trợ retry sau gesture nếu trình duyệt chặn autoplay)
   useEffect(() => {
@@ -448,6 +491,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
   const isTeacher = role === 'teacher';
   const untilStart = minutesUntilMeetStart(item.startTime, vnScheduleClock().minutes);
   const kicker = meetAlertKicker({ isLive: item.isLive, isTeacher, minutesUntilStart: untilStart });
+  const localRange = formatLocalEquivalentRange(item.day, item.startTime, item.endTime);
 
   return (
     <div className="meet-start-alert" role="dialog" aria-modal="true" aria-labelledby="meet-start-alert-title">
@@ -467,8 +511,13 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
 
         <p className="meet-start-alert__meta">
           <Clock size={16} className="text-emerald-600 shrink-0" aria-hidden="true" />
-          <span>{item.startTime} {item.endTime ? `– ${item.endTime}` : ''}</span>
+          <span>{item.startTime} {item.endTime ? `– ${item.endTime}` : ''} (Giờ VN)</span>
         </p>
+        {localRange ? (
+          <p className="text-[11px] font-semibold text-slate-500 -mt-1">
+            Giờ tại nơi bạn ở: {localRange}
+          </p>
+        ) : null}
 
         <p className="meet-start-alert__meta">
           <Calendar size={16} className="text-emerald-600 shrink-0" aria-hidden="true" />

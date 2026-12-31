@@ -114,8 +114,8 @@ async function sendCanonicalMessageInner({
   const isGroupFinal = Boolean(resolvedIsGroup && resolvedGroupId);
   const groupIdFinal = isGroupFinal ? resolvedGroupId : null;
 
-  const isBroadcast =
-    ridHint === 'ALL_USERS' || ridHint === 'ALL_STUDENTS' || ridHint === 'ALL_TEACHERS' || ridHint.startsWith('ALL_BRANCH_');
+  // Mọi mã ALL_* đều là phòng phát chung (vd ALL_STUDENT), không phải một người nhận
+  const isBroadcast = ridHint.startsWith('ALL_');
 
   if (isBroadcast) {
     return { ok: false, status: 400, message: 'Broadcast phai dung endpoint/socket broadcast rieng' };
@@ -369,7 +369,7 @@ async function sendCanonicalMessageInner({
     receiverName: finalReceiverName,
     receiverRole: finalReceiverRole,
     receiverBranchCode: rBranch,
-    content: String(content || '').trim(),
+    content: String(content || '').replace(/\r\n?/g, '\n').trim(),
     messageType: safeMessageType,
     fileUrl: safeFileUrl,
     fileName: fileName || '',
@@ -421,8 +421,10 @@ async function sendCanonicalMessageInner({
     if (isGroupFinal && groupIdFinal) {
       const targetRooms = [`group_${groupIdFinal}`];
       const pushTargets = [];
+      let groupName = '';
       try {
-        const groupDoc = await Group.findById(groupIdFinal).select('participants').lean();
+        const groupDoc = await Group.findById(groupIdFinal).select('name participants').lean();
+        groupName = String(groupDoc?.name || '');
         if (groupDoc?.participants) {
           groupDoc.participants.forEach((p) => {
             if (p?.userId && String(p.userId) !== senderId) {
@@ -434,10 +436,12 @@ async function sendCanonicalMessageInner({
         }
       } catch (_) { /* ignore */ }
       emitToRooms(io, targetRooms, 'message:receive', clientMessage);
+      notifyUser(senderRole, senderId, 'message:sent', clientMessage);
       if (pushTargets.length) {
         const mobilePushService = require('./mobilePushService');
+        const groupPushPayload = { ...clientMessage, groupName };
         pushTargets.forEach((t) => {
-          mobilePushService.dispatchToUser(t.role, t.userId, 'message:receive', clientMessage);
+          mobilePushService.dispatchToUser(t.role, t.userId, 'message:receive', groupPushPayload);
         });
       }
     } else {
@@ -477,7 +481,7 @@ async function sendCanonicalMessageInner({
     }
   }
 
-  // DewSkill AI Auto-Reply trong hộp thư Giảng viên & Admin (không chặn gửi tin thường)
+  // GiaSuTinHoc24h AI Auto-Reply trong hộp thư Giảng viên & Admin (không chặn gửi tin thường)
   if (!isGroupFinal && String(finalReceiverId) !== 'ai_support' && !recipientRejected) {
     try {
       const { handlePostMessageAutoReply } = require('./aiAutoReplyService');

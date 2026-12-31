@@ -1,3 +1,4 @@
+import { brandScale } from '../theme/tokens';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Moon, Sun } from 'lucide-react-native';
@@ -7,12 +8,14 @@ import { useAppTheme, type ThemeMode } from '../theme/ThemeContext';
 
 interface ThemeSwitcherCardProps {
   variant?: 'pill' | 'card';
+  density?: 'compact';
 }
 
-export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCardProps) {
+export default function ThemeSwitcherCard({ variant = 'card', density }: ThemeSwitcherCardProps) {
   const { isDark, setTheme } = useAppTheme();
   const { language } = useLanguage();
   const isEn = language === 'en';
+  const compact = density === 'compact';
 
   if (variant === 'card') {
     const options: Array<{ key: ThemeMode; label: string; sub: string; Icon: typeof Sun }> = [
@@ -21,22 +24,22 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
     ];
 
     return (
-      <View style={[styles.card, isDark && styles.cardDark]}>
-        <View style={styles.cardHeader}>
+      <View style={[styles.card, compact && styles.cardCompact, isDark && styles.cardDark]}>
+        <View style={[styles.cardHeader, compact && styles.cardHeaderCompact]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Sun size={13} color={isDark ? '#94A3B8' : '#64748B'} />
-            <RawText style={[styles.cardTitle, isDark && styles.cardTitleDark]}>
+            <Sun size={14} color={isDark ? '#94A3B8' : '#64748B'} />
+            <RawText style={[styles.cardTitle, compact && styles.cardTitleCompact, isDark && styles.cardTitleDark]}>
               {isEn ? 'APPEARANCE' : 'GIAO DIỆN'}
             </RawText>
           </View>
-          <View style={[styles.cardBadge, isDark && styles.cardBadgeDark]}>
-            <RawText style={[styles.cardBadgeText, isDark && styles.cardBadgeTextDark]}>
+          <View style={[styles.cardBadge, compact && styles.cardBadgeCompact, isDark && styles.cardBadgeDark]}>
+            <RawText style={[styles.cardBadgeText, compact && styles.cardBadgeTextCompact, isDark && styles.cardBadgeTextDark]}>
               {isDark ? (isEn ? 'Dark' : 'Tối') : (isEn ? 'Light' : 'Sáng')}
             </RawText>
           </View>
         </View>
 
-        <View style={styles.cardRow}>
+        <View style={[styles.cardRow, compact && styles.cardRowCompact]}>
           {options.map(({ key, label, sub, Icon }) => {
             const active = key === (isDark ? 'dark' : 'light');
             return (
@@ -47,6 +50,7 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
                 onPress={() => setTheme(key)}
                 style={[
                   styles.cardOption,
+                  compact && styles.cardOptionCompact,
                   isDark && styles.cardOptionDark,
                   active && (isDark ? styles.cardOptionActiveDark : styles.cardOptionActive),
                 ]}
@@ -54,12 +58,13 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
                 <View
                   style={[
                     styles.iconBox,
+                    compact && styles.iconBoxCompact,
                     isDark && styles.iconBoxDark,
                     active && styles.iconBoxActive,
                   ]}
                 >
                   <Icon
-                    size={16}
+                    size={compact ? 14 : 16}
                     color={active ? '#FFFFFF' : isDark ? (key === 'light' ? '#FBBF24' : '#CBD5E1') : '#475569'}
                   />
                 </View>
@@ -67,13 +72,14 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
                   <RawText
                     style={[
                       styles.optionLabel,
+                      compact && styles.optionLabelCompact,
                       isDark && styles.optionLabelDark,
                       active && (isDark ? styles.optionLabelActiveDark : styles.optionLabelActive),
                     ]}
                   >
                     {label}
                   </RawText>
-                  <RawText style={[styles.optionSub, isDark && styles.optionSubDark]}>{sub}</RawText>
+                  <RawText style={[styles.optionSub, compact && styles.optionSubCompact, isDark && styles.optionSubDark]}>{sub}</RawText>
                 </View>
               </Pressable>
             );
@@ -134,7 +140,7 @@ const styles = StyleSheet.create({
     outlineStyle: 'none' as never,
   },
   pillBtnActive: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -143,6 +149,11 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     padding: 14,
     marginBottom: 12,
+  },
+  cardCompact: {
+    borderRadius: 13,
+    padding: 9,
+    marginBottom: 8,
   },
   cardDark: {
     backgroundColor: '#111827',
@@ -154,11 +165,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
   },
+  cardHeaderCompact: {
+    marginBottom: 6,
+  },
   cardTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#64748B',
     letterSpacing: 0.6,
+  },
+  cardTitleCompact: {
+    fontSize: 11,
   },
   cardTitleDark: {
     color: '#94A3B8',
@@ -169,6 +186,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
+  cardBadgeCompact: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   cardBadgeDark: {
     backgroundColor: 'rgba(148, 163, 184, 0.2)',
   },
@@ -177,12 +198,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#334155',
   },
+  cardBadgeTextCompact: {
+    fontSize: 10,
+  },
   cardBadgeTextDark: {
     color: '#E2E8F0',
   },
   cardRow: {
     flexDirection: 'row',
     gap: 10,
+  },
+  cardRowCompact: {
+    gap: 7,
   },
   cardOption: {
     flex: 1,
@@ -196,17 +223,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  cardOptionCompact: {
+    gap: 7,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+  },
   cardOptionDark: {
     borderColor: 'rgba(148, 163, 184, 0.22)',
     backgroundColor: '#182234',
   },
   cardOptionActive: {
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     backgroundColor: '#FEF2F2',
   },
   cardOptionActiveDark: {
     borderColor: '#F87171',
-    backgroundColor: 'rgba(220, 38, 38, 0.16)',
+    backgroundColor: 'rgba(198, 40, 40, 0.16)',
   },
   iconBox: {
     width: 30,
@@ -216,11 +249,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconBoxCompact: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+  },
   iconBoxDark: {
     backgroundColor: '#334155',
   },
   iconBoxActive: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   optionTextWrap: {
     flex: 1,
@@ -231,11 +269,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#334155',
   },
+  optionLabelCompact: {
+    fontSize: 12,
+  },
   optionLabelDark: {
     color: '#E2E8F0',
   },
   optionLabelActive: {
-    color: '#B91C1C',
+    color: brandScale[700],
   },
   optionLabelActiveDark: {
     color: '#FCA5A5',
@@ -244,6 +285,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#64748B',
+  },
+  optionSubCompact: {
+    fontSize: 10,
   },
   optionSubDark: {
     color: '#94A3B8',

@@ -2,6 +2,7 @@ import { DeviceEventEmitter } from 'react-native';
 import { io, type Socket } from 'socket.io-client';
 import { getMobileApiBaseUrl } from './apiClient';
 import { invalidateCache } from '../utils/requestCache';
+import { syncServerClock } from '../utils/meetJoin';
 
 export const SOCKET_EVENTS = {
   MESSAGE_RECEIVED: 'socket:message:received',
@@ -64,9 +65,9 @@ export const SOCKET_EVENTS = {
   SUBSCRIPTION_UPDATED: 'socket:subscription:updated',
   STREAK_HONOR: 'socket:streak:honor',
   AI_PACKAGE_PAID: 'socket:ai-package:paid',
-  DEWSKILL_CLASS_PAID: 'socket:dewskill-class:paid',
-  DEWSKILL_CLASS_EXPIRED: 'socket:dewskill-class:expired',
-  DEWSKILL_CATALOG_UI_UPDATED: 'socket:dewskill:catalog-ui-updated',
+  GIASUTINHOC24H_CLASS_PAID: 'socket:dewskill-class:paid',
+  GIASUTINHOC24H_CLASS_EXPIRED: 'socket:dewskill-class:expired',
+  GIASUTINHOC24H_CATALOG_UI_UPDATED: 'socket:dewskill:catalog-ui-updated',
 } as const;
 
 let socket: Socket | null = null;
@@ -148,8 +149,8 @@ function invalidateCachesForSocketEvent(name: string, data?: unknown) {
     case SOCKET_EVENTS.FREE_PORTAL_UNLOCKED:
     case SOCKET_EVENTS.FREE_PORTAL_LOCKED:
     case SOCKET_EVENTS.SUBSCRIPTION_UPDATED:
-    case SOCKET_EVENTS.DEWSKILL_CLASS_PAID:
-    case SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED:
+    case SOCKET_EVENTS.GIASUTINHOC24H_CLASS_PAID:
+    case SOCKET_EVENTS.GIASUTINHOC24H_CLASS_EXPIRED:
       invalidateCache('daily-practice:');
       invalidateCache('schedule:list');
       invalidateCache('messages:conversations');
@@ -285,7 +286,13 @@ function bindSocketEvents(instance: Socket, token: string) {
   });
   instance.on('CONTACT_LIST_UPDATED', (data) => emitDeviceEvent(SOCKET_EVENTS.CONTACT_UPDATED, data));
   instance.on('data:refresh', (data) => emitDeviceEvent(SOCKET_EVENTS.DATA_REFRESH, data));
-  instance.on('class:reminder', (data) => emitDeviceEvent(SOCKET_EVENTS.CLASS_REMINDER, data));
+  instance.on('server:time', (data: { nowMs?: number } | undefined) => {
+    syncServerClock(data?.nowMs);
+  });
+  instance.on('class:reminder', (data: { serverNow?: number } | undefined) => {
+    if (data?.serverNow != null) syncServerClock(data.serverNow);
+    emitDeviceEvent(SOCKET_EVENTS.CLASS_REMINDER, data);
+  });
   instance.on('schedule:new', (data) => emitDeviceEvent(SOCKET_EVENTS.SCHEDULE_NEW, data));
   instance.on('schedule:updated', (data) => emitDeviceEvent(SOCKET_EVENTS.SCHEDULE_UPDATED, data));
   instance.on('schedule:cancelled', (data) => emitDeviceEvent(SOCKET_EVENTS.SCHEDULE_CANCELLED, data));
@@ -295,9 +302,9 @@ function bindSocketEvents(instance: Socket, token: string) {
   instance.on('subscription:updated', (data) => emitDeviceEvent(SOCKET_EVENTS.SUBSCRIPTION_UPDATED, data));
   instance.on('streak:honor', (data) => emitDeviceEvent(SOCKET_EVENTS.STREAK_HONOR, data));
   instance.on('aiPackage:paid', (data) => emitDeviceEvent(SOCKET_EVENTS.AI_PACKAGE_PAID, data));
-  instance.on('dewskillClass:paid', (data) => emitDeviceEvent(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, data));
-  instance.on('dewskillClass:expired', (data) => emitDeviceEvent(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, data));
-  instance.on('dewskill:catalog-ui-updated', (data) => emitDeviceEvent(SOCKET_EVENTS.DEWSKILL_CATALOG_UI_UPDATED, data));
+  instance.on('dewskillClass:paid', (data) => emitDeviceEvent(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_PAID, data));
+  instance.on('dewskillClass:expired', (data) => emitDeviceEvent(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_EXPIRED, data));
+  instance.on('dewskill:catalog-ui-updated', (data) => emitDeviceEvent(SOCKET_EVENTS.GIASUTINHOC24H_CATALOG_UI_UPDATED, data));
   instance.on('web-settings:updated', (data) => {
     invalidateCache('settings:web');
     emitDeviceEvent(SOCKET_EVENTS.WEB_SETTINGS_UPDATED, data);
@@ -351,6 +358,9 @@ function bindSocketEvents(instance: Socket, token: string) {
       }
     });
   }
+  instance.on('call:history-updated', (data) => {
+    queueCallHistoryUpdated(data);
+  });
 }
 
 export function connect(token: string, userId: string, role: string) {

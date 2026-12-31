@@ -16,7 +16,7 @@ import {
 import type { AppStackParamList } from '../navigation/types';
 import { useAuth } from '../app/AuthContext';
 import { useAppTheme } from '../theme/ThemeContext';
-import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
+import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
 import { colors, radius, spacing, surfaces, typography } from '../theme/tokens';
 import { LEGAL_META, getLegalDocument } from '../../../shared/legal/termsAndPrivacy.mjs';
 
@@ -99,7 +99,7 @@ export function LegalDocumentScreen() {
           accessibilityRole="link"
           accessibilityLabel="Mở bản web"
         >
-          <ExternalLink size={15} color={colors.brand} />
+          <ExternalLink size={16} color={colors.brand} />
           <Text style={styles.webButtonText}>Bản web</Text>
         </Pressable>
       </View>
@@ -113,7 +113,7 @@ export function LegalDocumentScreen() {
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === 'terms' }}
           >
-            <Scale size={15} color={activeTab === 'terms' ? '#FFFFFF' : colors.muted} />
+            <Scale size={16} color={activeTab === 'terms' ? '#FFFFFF' : colors.muted} />
             <Text style={[styles.tabText, activeTab === 'terms' && styles.tabTextActive]}>
               Điều khoản sử dụng
             </Text>
@@ -125,7 +125,7 @@ export function LegalDocumentScreen() {
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === 'privacy' }}
           >
-            <ShieldCheck size={15} color={activeTab === 'privacy' ? '#FFFFFF' : colors.muted} />
+            <ShieldCheck size={16} color={activeTab === 'privacy' ? '#FFFFFF' : colors.muted} />
             <Text style={[styles.tabText, activeTab === 'privacy' && styles.tabTextActive]}>
               Chính sách bảo mật
             </Text>
@@ -159,7 +159,7 @@ export function LegalDocumentScreen() {
             <Text style={styles.summaryTitle}>Điểm cốt lõi cần biết</Text>
             {doc.summaryBullets.map((item) => (
               <View key={item} style={styles.bulletRow}>
-                <CheckCircle2 size={15} color={colors.brand} style={styles.bulletIcon} />
+                <CheckCircle2 size={16} color={colors.brand} style={styles.bulletIcon} />
                 <Text style={styles.summaryBulletText}>{item}</Text>
               </View>
             ))}

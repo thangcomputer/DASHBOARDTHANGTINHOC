@@ -16,7 +16,7 @@ export default function AiSearchPillButton({
   ariaLabel = 'Tìm kiếm bằng AI',
   showSearchLabel = true,
   className = '',
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
 }) {
   return (
     <button
@@ -35,7 +35,7 @@ export default function AiSearchPillButton({
         </>
       ) : null}
       <span className="ai-search-pill-btn__badge-wrap ai-search-pill-btn__fg">
-        <span className={`ai-search-pill-btn__badge dew-btn-primary${isDewSkill ? '' : ''}`}>AI</span>
+        <span className={`ai-search-pill-btn__badge dew-btn-primary${isGiaSuTinHoc24h ? '' : ''}`}>AI</span>
         <img src={SPARKLES} alt="" aria-hidden className="ai-search-pill-btn__sparkles" />
       </span>
     </button>

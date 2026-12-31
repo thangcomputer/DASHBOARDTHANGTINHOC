@@ -60,7 +60,7 @@ const LEVEL_ICON_META = {
 };
 
 /**
- * Thanh bộ lọc trang Danh mục khóa học DewSkill theo phong cách tối giản chuẩn SaaS.
+ * Thanh bộ lọc trang Danh mục khóa học GiaSuTinHoc24h theo phong cách tối giản chuẩn SaaS.
  */
 export default function CatalogFilterBar({
   selectedCategory = 'all',

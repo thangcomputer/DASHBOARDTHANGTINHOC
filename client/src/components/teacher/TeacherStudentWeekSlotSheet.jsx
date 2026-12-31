@@ -419,7 +419,7 @@ export default function TeacherStudentWeekSlotSheet({
     <div className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4">
       <button type="button" className="absolute inset-0" aria-label="Đóng" onClick={onClose} />
       <div className="relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="bg-[#DC2626] px-4 sm:px-5 py-3.5 text-white flex items-center justify-between gap-2 shrink-0">
+        <div className="bg-red-600 px-4 sm:px-5 py-3.5 text-white flex items-center justify-between gap-2 shrink-0">
           <h3 className="font-bold text-sm sm:text-base flex items-center gap-2 min-w-0">
             <Calendar size={18} className="shrink-0" />
             <span className="truncate">Xếp lịch tuần · {name}</span>
@@ -456,7 +456,7 @@ export default function TeacherStudentWeekSlotSheet({
             <button type="button" onClick={() => setWeekStart((d) => addDays(startOfWeekMonday(d), -7))} className="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center" aria-label="Tuần trước">
               <ChevronLeft size={16} />
             </button>
-            <button type="button" onClick={() => setWeekStart(startOfWeekMonday(new Date()))} className="px-3 h-9 rounded-xl border border-red-200 bg-[#FEF2F2] text-xs font-extrabold text-[#DC2626] hover:bg-red-100/70 min-w-[9.5rem]">
+            <button type="button" onClick={() => setWeekStart(startOfWeekMonday(new Date()))} className="px-3 h-9 rounded-xl border border-red-200 bg-[#FEF2F2] text-xs font-extrabold text-red-600 hover:bg-red-100/70 min-w-[9.5rem]">
               {formatWeekRangeLabel(weekStart)}
             </button>
             <button type="button" onClick={() => setWeekStart((d) => addDays(startOfWeekMonday(d), 7))} className="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 flex items-center justify-center" aria-label="Tuần sau">
@@ -496,7 +496,7 @@ export default function TeacherStudentWeekSlotSheet({
               type="button"
               disabled={saving || dirtyKeys.length === 0}
               onClick={handleCommit}
-              className="flex-[1.6] h-11 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-black tracking-wide disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex-[1.6] h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-black tracking-wide disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {saving ? 'Đang lưu...' : 'Xếp lịch ngay'}
             </button>
@@ -621,8 +621,8 @@ function DaySlotRow({ label, dateKey, student, schedules, teacherId, saved, valu
   return (
     <div className={`flex items-center gap-2 ${isToday ? 'bg-[#FEF2F2] -mx-2 px-2 py-1.5 rounded-xl' : ''}`}>
       <div className="w-[5.5rem] shrink-0">
-        <p className={`text-xs font-black ${isToday ? 'text-[#DC2626]' : 'text-slate-700'}`}>{label}</p>
-        <p className={`text-[10px] font-semibold ${isToday ? 'text-[#DC2626]/80' : 'text-slate-400'}`}>{dateLabel}</p>
+        <p className={`text-xs font-black ${isToday ? 'text-red-600' : 'text-slate-700'}`}>{label}</p>
+        <p className={`text-[10px] font-semibold ${isToday ? 'text-red-600/80' : 'text-slate-400'}`}>{dateLabel}</p>
       </div>
       {control}
     </div>

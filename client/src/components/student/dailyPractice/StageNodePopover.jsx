@@ -11,7 +11,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { dewSound } from '../../../utils/dewSound';
 
 function clamp(val, min, max) {
@@ -24,7 +24,7 @@ function FlameDropletIcon() {
       <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5">
         <path
           d="M12.3 2.5C12.7 5.2 14.9 6.8 16.7 9.1C18.6 11.6 19.3 14.5 18.2 17.5C17.1 20.5 14.5 22 11.9 22C8.6 22 6 19.5 6 15.8C6 12.6 8 10.4 9.2 8.2C10.2 6.4 10.5 4.4 12.3 2.5Z"
-          fill="#DC2626"
+          fill="#C62828"
         />
         <path
           d="M12 10.6C13.4 12.7 14.9 14.1 14.9 16.4C14.9 18.5 13.5 19.9 11.9 19.9C10.3 19.9 9.1 18.5 9.1 16.6C9.1 14.4 10.7 12.8 12 10.6Z"
@@ -228,7 +228,7 @@ export default function StageNodePopover({
             <>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-800">
                 <Crown size={12} className="text-amber-500" aria-hidden="true" />
-                Mốc hoàn thành chặng
+                Mốc hoàn thành chủ đề
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-gradient-to-r from-amber-50 to-yellow-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800">
                 <Award size={12} className="text-amber-500" aria-hidden="true" />
@@ -244,8 +244,8 @@ export default function StageNodePopover({
           </h4>
           <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600">
             {isLocked
-              ? 'Hoàn thành đủ tất cả các phần trước trong chặng để mở khóa vòng cuối.'
-              : 'Hoàn thành bài tổng hợp cuối chặng để nhận huy hiệu.'}
+              ? 'Hoàn thành đủ tất cả các phần trước trong chủ đề để mở khóa vòng cuối.'
+              : 'Hoàn thành bài tổng hợp cuối chủ đề để nhận huy hiệu.'}
           </p>
         </div>
 
@@ -508,7 +508,7 @@ export default function StageNodePopover({
               return (
                 <div
                   key={tier.key || tierNum}
-                  className="flex items-center justify-between gap-3 rounded-[16px] border border-[#D1FAE5]/90 bg-[#E6F8EF] px-3.5 py-3"
+                  className="flex items-center justify-between gap-3 rounded-[16px] border border-[#D1FAE5]/90 bg-[#E6F8EF] dark:border-emerald-500/40 dark:bg-emerald-500/15 px-3.5 py-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#10B981] text-white shadow-xs">
@@ -539,7 +539,7 @@ export default function StageNodePopover({
               return (
                 <div
                   key={tier.key || tierNum}
-                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-red-200 bg-red-50/40 px-3.5 py-3 shadow-xs"
+                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-red-200 bg-red-50/40 dark:border-red-500/50 dark:bg-red-500/10 px-3.5 py-3 shadow-xs"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <FlameDropletIcon />
@@ -568,7 +568,7 @@ export default function StageNodePopover({
             return (
               <div
                 key={tier.key || tierNum}
-                className="flex items-center justify-between gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50/90 px-3.5 py-3 opacity-80"
+                className="flex items-center justify-between gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50/90 dark:border-slate-700 dark:bg-slate-800 px-3.5 py-3 opacity-80"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-500">
@@ -597,7 +597,7 @@ export default function StageNodePopover({
 
   if (isMobile) {
     return createPortal(
-      <div data-theme={getDewSkillThemeAttr()} className="md:hidden">
+      <div data-theme={getGiaSuTinHoc24hThemeAttr()} className="md:hidden">
         <div
           className="dew-backdrop-in fixed inset-0 z-[9290] bg-slate-950/40 backdrop-blur-[2px]"
           onClick={() => onCloseRef.current?.()}
@@ -640,7 +640,7 @@ export default function StageNodePopover({
             transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
             transition: draggingSheet ? 'none' : 'transform 200ms ease-out',
           }}
-          className={`dew-popover dew-sheet-up fixed inset-x-0 bottom-0 z-[9300] max-h-[86dvh] overflow-y-auto rounded-t-[28px] border-t-2 ${borderClass} bg-white/95 backdrop-blur-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-20px_50px_-12px_rgba(15,23,42,0.28)]`}
+          className={`dew-popover dew-sheet-up fixed inset-x-0 bottom-0 z-[9300] max-h-[86dvh] overflow-y-auto rounded-t-[28px] border-t-2 ${borderClass} bg-white/95 dark:bg-slate-900 backdrop-blur-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-20px_50px_-12px_rgba(15,23,42,0.28)]`}
         >
           <div className="mx-auto mb-3.5 h-1.5 w-11 rounded-full bg-slate-300/90" aria-hidden="true" />
           {bodyContent}
@@ -653,7 +653,7 @@ export default function StageNodePopover({
   return createPortal(
     <div
       ref={popRef}
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       data-path-popover
       role="dialog"
       aria-label={stage.title}
@@ -667,7 +667,7 @@ export default function StageNodePopover({
       className="hidden md:block overflow-visible"
     >
       <div
-        className={`dew-popover dew-modal-in dp-pop relative rounded-[24px] border-[1.5px] ${borderClass} bg-white/96 p-5 shadow-[0_22px_50px_-14px_rgba(14,165,233,0.22),0_4px_14px_-4px_rgba(15,23,42,0.06)] backdrop-blur-2xl`}
+        className={`dew-popover dew-modal-in dp-pop relative rounded-[24px] border-[1.5px] ${borderClass} bg-white/95 dark:bg-slate-900 p-5 shadow-[0_22px_50px_-14px_rgba(14,165,233,0.22),0_4px_14px_-4px_rgba(15,23,42,0.06)] backdrop-blur-2xl`}
       >
         <span
           aria-hidden="true"
@@ -675,7 +675,7 @@ export default function StageNodePopover({
             left: box.arrowLeft,
             borderColor: arrowHex,
           }}
-          className={`pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 bg-white/96 ${
+          className={`pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 bg-white/95 dark:bg-slate-900 ${
             box.preferAbove ? '-bottom-[8px] border-b-[1.5px] border-r-[1.5px]' : '-top-[8px] border-l-[1.5px] border-t-[1.5px]'
           }`}
         />

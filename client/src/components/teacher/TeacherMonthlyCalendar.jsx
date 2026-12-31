@@ -18,7 +18,7 @@ const STATUS_COLORS = {
     cell: 'bg-slate-100 border-slate-200 text-slate-700',
     badge: 'bg-slate-100 text-slate-700 border-slate-200',
     dot: 'bg-red-600',
-    label: '✓ Hoàn thành',
+    label: 'Hoàn thành',
   },
   scheduled: {
     cell: 'bg-amber-50 border-amber-200 text-amber-700',
@@ -72,7 +72,7 @@ const STATUS_COLORS = {
     cell: 'bg-red-50 border-red-200 text-red-400',
     badge: 'bg-red-100 text-red-500 border-red-200',
     dot: 'bg-red-400',
-    label: '✗ Đã hủy',
+    label: 'Đã hủy',
   },
 };
 
@@ -257,11 +257,11 @@ export const MonthlyCalendar = ({ schedules = [], onEditSchedule, onAddSchedule,
                   className={`relative w-full h-8 sm:h-9 md:h-9.5 rounded-lg sm:rounded-xl flex flex-col items-center justify-center text-xs font-bold transition-all border
                     ${
                       selected
-                        ? 'bg-[#DC2626] border-[#DC2626] text-white shadow-sm z-10'
+                        ? 'bg-red-600 border-red-600 text-white shadow-sm z-10'
                       : todayDay && !hasData
-                        ? 'bg-[#FEF2F2] border-red-200 text-[#DC2626] ring-1 ring-red-200/80 font-black'
+                        ? 'bg-[#FEF2F2] border-red-200 text-red-600 ring-1 ring-red-200/80 font-black'
                       : todayDay && hasData
-                        ? 'bg-[#FEF2F2] border-red-200 hover:bg-red-100/70 text-[#DC2626]'
+                        ? 'bg-[#FEF2F2] border-red-200 hover:bg-red-100/70 text-red-600'
                       : past && !hasData
                         ? 'opacity-40 cursor-not-allowed border-transparent text-slate-500'
                       : hasData 
@@ -272,7 +272,7 @@ export const MonthlyCalendar = ({ schedules = [], onEditSchedule, onAddSchedule,
                 >
                   <span className={`leading-none ${
                     selected ? 'text-white font-extrabold' :
-                    (todayDay && !selected) ? 'text-[#DC2626] font-extrabold' :
+                    (todayDay && !selected) ? 'text-red-600 font-extrabold' :
                     isSunday && !selected ? 'text-orange-600 font-semibold' :
                     'text-slate-800 font-medium'
                   }`}>
@@ -350,14 +350,15 @@ export const MonthlyCalendar = ({ schedules = [], onEditSchedule, onAddSchedule,
                   {selectedSchedules.map(s => {
                     const past = isPast(selectedDay);
                     const displayStatus = getDisplayStatus(s);
-                    const makeupRequestSent = displayStatus === 'makeup_attendance'
-                      || (displayStatus === 'overdue_attendance'
-                      && Boolean(getMakeupPending(makeupPendingKey({
+                    const makeupRequestSent = Boolean(
+                      s?.makeupRequestPending
+                      || getMakeupPending(makeupPendingKey({
                         scheduleId: s?._id || s?.id,
                         studentId: s?.studentId?._id || s?.studentId?.id || s?.studentId,
                         date: s?.date,
                         course: s?.course || s?.courseName,
-                      }))));
+                      })),
+                    );
                     const isCancellable = !past && s.status === 'scheduled' && displayStatus !== 'ongoing';
                     const cfg = STATUS_COLORS[displayStatus] || STATUS_COLORS.scheduled;
 
@@ -368,9 +369,7 @@ export const MonthlyCalendar = ({ schedules = [], onEditSchedule, onAddSchedule,
                             <User size={12} className="inline -mt-0.5 mr-1 text-white/80" />{s.studentName || 'Học viên'}
                           </h4>
                           <span className={`text-[10px] font-black px-1.5 py-0.2 rounded  shrink-0 border ${cfg.badge}`}>
-                            {displayStatus === 'makeup_attendance'
-                              ? 'Điểm danh bù · đã gửi Admin'
-                              : makeupRequestSent ? '✓ Đã gửi Admin' : cfg.label}
+                            {makeupRequestSent ? 'Đã gửi cho Admin' : cfg.label}
                           </span>
                         </div>
 

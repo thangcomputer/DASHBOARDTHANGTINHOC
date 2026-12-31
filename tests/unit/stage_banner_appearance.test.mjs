@@ -71,10 +71,10 @@ test('Backend model, Admin editor, Web App, and Mobile App wire custom stage bac
   const pathService = fs.readFileSync(path.join(ROOT, 'services/dailyPracticePathService.js'), 'utf8');
   const adminTab = fs.readFileSync(path.join(ROOT, 'client/src/components/admin/tabs/AdminDailyPracticeTab.jsx'), 'utf8');
   const webHeader = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/PathUnitStageHeader.jsx'), 'utf8');
-  const webAvatar = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/DewSkillMascotAvatar.jsx'), 'utf8');
+  const webAvatar = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/GiaSuTinHoc24hMascotAvatar.jsx'), 'utf8');
   const mobileScreen = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx'), 'utf8');
-  const mobileAvatar = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/components/dailyPractice/DewSkillMascotAvatar.tsx'), 'utf8');
-  const mobileMascots = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/constants/dewskillMascots.ts'), 'utf8');
+  const mobileAvatar = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/components/dailyPractice/GiaSuTinHoc24hMascotAvatar.tsx'), 'utf8');
+  const mobileMascots = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/constants/giaSuTinHoc24hMascots.ts'), 'utf8');
 
   assert.match(unitModel, /bannerColor:/);
   assert.match(unitModel, /bannerMascot:/);
@@ -101,4 +101,22 @@ test('Backend model, Admin editor, Web App, and Mobile App wire custom stage bac
     const webAsset = path.join(ROOT, 'client/public', preset.image);
     assert.ok(fs.existsSync(webAsset), `Missing Web asset for ${preset.id}: ${webAsset}`);
   }
+});
+
+test('subscription unlock actions stay visible inside locked stage cards on Web and Mobile', () => {
+  const webHeader = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/PathUnitStageHeader.jsx'), 'utf8');
+  const mobileScreen = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx'), 'utf8');
+
+  const webCta = webHeader.indexOf('locked && unit.requiresSubscription && onUpgrade ? (');
+  const webProgress = webHeader.indexOf('{/* Hàng dưới: Thanh tiến độ');
+  assert.ok(webCta >= 0 && webCta < webProgress, 'Web unlock CTA should be inside the card, above progress');
+  assert.match(webHeader, /event\.stopPropagation\(\);\s*onUpgrade\(\);/);
+  assert.doesNotMatch(webHeader, /<div className="mt-2 flex justify-center">/);
+
+  const mobileCta = mobileScreen.indexOf("label={companionMode ? 'Liên hệ hỗ trợ khóa học' : `Mở khóa Bài ${unit.index}`}");
+  const mobileProgress = mobileScreen.indexOf('<View style={styles.dewUnitHeaderFooter}>');
+  assert.ok(mobileCta >= 0 && mobileCta < mobileProgress, 'Mobile unlock CTA should be inside the card, above progress');
+  assert.match(mobileScreen, /companionMode \? 'Cần hỗ trợ truy cập' : 'Cần đăng ký gói'/);
+  assert.match(mobileScreen, /Nếu bạn đã có quyền truy cập, hãy đồng bộ hoặc liên hệ hỗ trợ khóa học/);
+  assert.doesNotMatch(mobileScreen, /onTogglePreview \|\| isLockedExpanded/);
 });

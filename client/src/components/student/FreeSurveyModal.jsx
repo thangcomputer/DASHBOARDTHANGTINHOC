@@ -11,8 +11,8 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import api from '../../services/api';
-import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
+import api, { ensureCsrfToken } from '../../services/api';
+import GiaSuTinHoc24hMascotAvatar from './dailyPractice/GiaSuTinHoc24hMascotAvatar';
 
 export const SURVEY_SOURCE_LABELS = {
   google: 'Google',
@@ -238,12 +238,17 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
     setSaving(true);
     setError('');
     try {
-      const res = await api.auth.saveFreeSurvey({
+      const payload = {
         source,
         sourceNote: sourceNote.trim(),
         level,
         fear,
-      });
+      };
+      let res = await api.auth.saveFreeSurvey(payload);
+      if (!res?.success && (res?.code === 'CSRF_INVALID' || res?.status === 401)) {
+        await ensureCsrfToken(true);
+        res = await api.auth.saveFreeSurvey(payload);
+      }
       if (!res?.success) {
         setError(res?.message || 'Chưa lưu được thông tin. Bạn thử lại giúp nhé.');
         return;
@@ -269,7 +274,7 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
   return (
     <div
       className="fixed inset-0 z-[10050] flex items-start justify-center overflow-x-hidden overflow-y-auto bg-slate-900/35 p-3 backdrop-blur-md sm:items-center sm:p-4"
-      data-theme="dewskill"
+      data-theme="giasutinhoc24h"
     >
       <div
         role="dialog"
@@ -293,7 +298,7 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="dew-mascot-orb w-11 h-11 p-1.5 shrink-0 flex items-center justify-center">
-                <DewSkillMascotAvatar size="sm" className="w-full h-full object-contain" />
+                <GiaSuTinHoc24hMascotAvatar size="sm" className="w-full h-full object-contain" />
               </div>
               <h2 className="text-base font-bold text-slate-900 leading-tight">
                 Cá nhân hóa lộ trình · {step + 1}/3

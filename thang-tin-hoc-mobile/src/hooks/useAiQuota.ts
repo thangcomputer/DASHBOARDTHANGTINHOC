@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DeviceEventEmitter } from 'react-native';
+import { AppState, DeviceEventEmitter } from 'react-native';
 import { useAuth } from '../app/AuthContext';
 import type { AiPlanSummary } from '../data/aiPackagesData';
 import {
@@ -74,6 +74,20 @@ export function useAiQuota({ autoFetch = true }: { autoFetch?: boolean } = {}) {
     if (!autoFetch) return undefined;
     void refresh();
     return undefined;
+  }, [autoFetch, refresh]);
+
+  useEffect(() => {
+    if (!autoFetch) return undefined;
+    const intervalId = setInterval(() => {
+      if (AppState.currentState === 'active') void refresh();
+    }, 15000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh();
+    });
+    return () => {
+      clearInterval(intervalId);
+      subscription.remove();
+    };
   }, [autoFetch, refresh]);
 
   useEffect(() => {

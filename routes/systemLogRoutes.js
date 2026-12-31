@@ -4,6 +4,7 @@ const SystemLog = require('../models/SystemLog');
 const { authMiddleware } = require('../middleware/auth');
 const { policyShadowSystemLog } = require('../middleware/policyShadowSystemLog');
 const { systemLogsCutoverGate } = require('../middleware/systemLogsCutoverGate');
+const { systemLogAccess } = require('../middleware/systemLogAccess');
 const {
   SYSTEM_LOG_VISIBLE_ACTIONS,
   isVisibleSystemLogAction,
@@ -21,7 +22,8 @@ const {
  *
  * Rollback: remove system-logs from ROUTES (keep backups,monitoring,tenants) or ENABLED=false.
  * Legacy isAdmin retained inside systemLogsCutoverGate. Handlers retain all mutations.
- * Permission taxonomy view-logs keys are NOT HTTP gates on these routes (parity with Legacy).
+ * Đọc và xóa còn phải qua systemLogAccess: cần quyền xem nhật ký và chỉ trong chi nhánh của mình.
+ * Ghi (POST) giữ nguyên cho mọi Admin/nhân viên vì chỉ ghi thao tác của chính họ.
  */
 const guard = (action) => [
   authMiddleware,
@@ -30,13 +32,13 @@ const guard = (action) => [
 ];
 
 // GET /api/system-logs - chỉ các hành động trong allowlist
-router.get('/', guard('list'), async (req, res) => {
+router.get('/', guard('list'), systemLogAccess, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
     const skip = (page - 1) * limit;
 
-    const filter = { action: { $in: SYSTEM_LOG_VISIBLE_ACTIONS } };
+    const filter = { action: { $in: SYSTEM_LOG_VISIBLE_ACTIONS }, ...req.systemLogScope };
 
     const [totalLogs, logs] = await Promise.all([
       SystemLog.countDocuments(filter),
@@ -99,9 +101,10 @@ router.post('/', guard('create'), async (req, res) => {
 });
 
 // DELETE /api/system-logs/:id
-router.delete('/:id', guard('delete'), async (req, res) => {
+router.delete('/:id', guard('delete'), systemLogAccess, async (req, res) => {
   try {
-    const deleted = await SystemLog.findByIdAndDelete(req.params.id);
+    const inScope = await SystemLog.exists({ $and: [{ _id: req.params.id }, req.systemLogScope] });
+    const deleted = inScope ? await SystemLog.findByIdAndDelete(req.params.id) : null;
     if (!deleted) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy nhật ký' });
     }

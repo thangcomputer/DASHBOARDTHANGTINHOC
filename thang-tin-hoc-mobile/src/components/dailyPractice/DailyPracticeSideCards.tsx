@@ -3,9 +3,9 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Brain, RotateCcw, Target } from 'lucide-react-native';
 import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import type { DpSpacedRepetitionSummary } from '../../services/dailyPracticeApi';
-import { dewBadges, dewColors } from '../../theme/dewskillTokens';
-import { DewButton } from '../dewskill/DewButton';
-import { DewCard } from '../dewskill/DewCard';
+import { dewBadges, dewColors } from '../../theme/giaSuTinHoc24hTokens';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewCard } from '../giasutinhoc24h/DewCard';
 import type { PlacementResult } from './PlacementTestModal';
 
 type SpacedReviewCardProps = {
@@ -95,7 +95,7 @@ export function SpacedReviewCard({ spaced, starting = false, dewdropStyle = true
           fullWidth
           disabled={disabled}
           loading={starting}
-          icon={<RotateCcw size={13} color={disabled ? '#94A3B8' : '#FFFFFF'} />}
+          icon={<RotateCcw size={14} color={disabled ? '#94A3B8' : '#FFFFFF'} />}
           rightIcon={showCompactArrow ? <CtaArrowBadge size="xs" /> : undefined}
           label={ctaText}
           onPress={onStart}
@@ -168,7 +168,7 @@ export function SpacedReviewCard({ spaced, starting = false, dewdropStyle = true
           accessibilityRole="button"
           accessibilityState={{ disabled }}
         >
-          <RotateCcw size={15} color="#FFFFFF" />
+          <RotateCcw size={16} color="#FFFFFF" />
           <Text style={styles.spacedBtnText}>{ctaText}</Text>
         </Pressable>
       )}
@@ -288,7 +288,7 @@ export function PlacementEntryCard({
           style={({ pressed }) => [styles.placementBtn, pressed && styles.placementBtnPressed]}
           accessibilityRole="button"
         >
-          <Target size={15} color="#0369A1" />
+          <Target size={16} color="#0369A1" />
           <Text style={styles.placementBtnText}>
             {placementResult ? 'Đánh giá lại / Chọn môn' : 'Đánh giá kiến thức đã học'}
           </Text>

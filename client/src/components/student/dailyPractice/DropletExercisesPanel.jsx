@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { buildMediaDownloadUrl, resolveMediaUrl } from '../../../services/api';
 import dailyPracticeApi, { emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { gameSounds } from '../../../utils/sound';
 import Mascot from './Mascot';
 
@@ -31,7 +31,7 @@ const MODE_BADGE = {
 };
 
 /**
- * Khối làm Đề bài tập tự nhập đáp án (Tự khớp / AI chấm) trong mỗi Hạt nước DewSkill.
+ * Khối làm Đề bài tập tự nhập đáp án (Tự khớp / AI chấm) trong mỗi Hạt nước GiaSuTinHoc24h.
  * Hỗ trợ:
  * - Gợi ý từng bài -> sau khi xem gợi ý, nút chuyển thành "Bỏ qua làm sau" để chuyển sang bài tiếp theo.
  * - Cho phép bấm "Qua chặng" kể cả khi còn bài chưa làm xong, kèm popup thông báo số câu chưa làm,
@@ -46,7 +46,7 @@ export default function DropletExercisesPanel({
   onExercisePassed,
   onAdvanceStage,
   onCloseWorkspace,
-  advanceStageLabel = 'Qua chặng',
+  advanceStageLabel = 'Qua chủ đề',
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [answersById, setAnswersById] = useState({});
@@ -236,7 +236,7 @@ export default function DropletExercisesPanel({
       await onAdvanceStage?.();
     } catch (err) {
       setStageConfirmOpen(false);
-      setErrorMsg(err?.message || 'Chưa thể chuyển chặng lúc này, vui lòng thử lại.');
+      setErrorMsg(err?.message || 'Chưa thể chuyển chủ đề lúc này, vui lòng thử lại.');
     } finally {
       setSkippingStage(false);
     }
@@ -518,14 +518,14 @@ export default function DropletExercisesPanel({
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5 text-xs font-bold sm:text-[13px]">
               <img
-                src={unfinishedCount === 0 ? '/mascot/om-trai-tim-vui.gif' : '/mascot/cam-xuc-suy-nghi.gif'}
+                src={unfinishedCount === 0 ? '/mascot/om-trai-tim-vui.webp' : '/mascot/cam-xuc-suy-nghi.webp'}
                 alt="GiaSuTinHoc24h Mascot"
                 className="h-8 w-8 shrink-0 object-contain"
               />
               <span className={unfinishedCount === 0 ? 'text-emerald-900' : 'text-slate-700'}>
                 {unfinishedCount === 0
                   ? 'Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.'
-                  : `Đã đạt ${doneCount}/${list.length} bài · Còn ${unfinishedCount} câu chưa làm xong (bạn vẫn có thể qua chặng).`}
+                  : `Đã đạt ${doneCount}/${list.length} bài · Còn ${unfinishedCount} câu chưa làm xong (bạn vẫn có thể qua chủ đề).`}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -560,7 +560,7 @@ export default function DropletExercisesPanel({
       {stageConfirmOpen && typeof document !== 'undefined'
         ? createPortal(
           <div
-            data-theme={getDewSkillThemeAttr()}
+            data-theme={getGiaSuTinHoc24hThemeAttr()}
             className="dew-backdrop-in fixed inset-0 z-[9650] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-md"
             role="presentation"
             onPointerDown={(event) => {

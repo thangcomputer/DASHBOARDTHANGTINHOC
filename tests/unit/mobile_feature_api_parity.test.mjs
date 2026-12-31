@@ -7,7 +7,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 describe('Mobile App vs Web App feature & API parity', () => {
-  it('opens real API access when a DewSkill student owns a course', () => {
+  it('opens real API access when a GiaSuTinHoc24h student owns a course', () => {
     const authCtx = read('thang-tin-hoc-mobile/src/app/AuthContext.tsx');
     assert.match(authCtx, /overview\?\.subscription\?\.hasOwnedClass === true/);
 
@@ -47,14 +47,14 @@ describe('Mobile App vs Web App feature & API parity', () => {
     assert.match(boostWrapper, /shared\/dailyPractice\/xpShopCatalog\.json/);
     assert.match(boostWrapper, /XP_SHOP_BOOST_ITEMS/);
 
-    const shopModal = read('thang-tin-hoc-mobile/src/components/dailyPractice/DewSkillXPShopModal.tsx');
+    const shopModal = read('thang-tin-hoc-mobile/src/components/dailyPractice/GiaSuTinHoc24hXPShopModal.tsx');
     assert.match(shopModal, /VẬT PHẨM HỖ TRỢ HỌC TẬP/);
     assert.match(shopModal, /PHỤ KIỆN MASCOT DEWSKILL/);
     assert.match(shopModal, /XP_SHOP_BOOST_ITEMS/);
     assert.match(shopModal, /redeemBoost/);
 
     const nav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
-    assert.match(nav, /DewSkillXpShopOverlayHost/);
+    assert.match(nav, /GiaSuTinHoc24hXpShopOverlayHost/);
     assert.match(nav, /user\.role === 'student'/);
     assert.match(nav, /destination === 'DewXpShop'/);
     assert.match(nav, /openXpShopModal\(\)/);

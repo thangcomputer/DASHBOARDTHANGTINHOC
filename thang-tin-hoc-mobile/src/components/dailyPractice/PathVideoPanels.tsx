@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -780,11 +781,11 @@ export function VideoTimelineNotesPanel({
         {visibleNotes.length > 0 ? (
           <Pressable onPress={() => void handleExport()} style={styles.exportBtn} accessibilityRole="button">
             {exported ? (
-              <Check size={13} color="#4ADE80" />
+              <Check size={14} color="#4ADE80" />
             ) : Platform.OS === 'web' ? (
-              <Copy size={13} color="#CBD5E1" />
+              <Copy size={14} color="#CBD5E1" />
             ) : (
-              <Share2 size={13} color="#CBD5E1" />
+              <Share2 size={14} color="#CBD5E1" />
             )}
             <Text style={[styles.exportBtnText, exported && styles.exportBtnTextActive]}>
               {exported ? 'Đã lưu' : Platform.OS === 'web' ? 'Xuất .md' : 'Chia sẻ'}
@@ -823,7 +824,7 @@ export function VideoTimelineNotesPanel({
                   style={styles.timePill}
                   accessibilityRole="button"
                 >
-                  <Clock3 size={11} color="#F87171" />
+                  <Clock3 size={12} color="#F87171" />
                   <Text style={styles.timePillText}>{formatVideoTimestamp(note.atSec)}</Text>
                 </Pressable>
                 {filter === 'all' && note.lessonTitle ? (
@@ -1113,7 +1114,7 @@ export function PathLessonAiAssistantPanel({
           style={[styles.aiTabBtn, tab === 'formulas' && styles.aiTabBtnActive]}
           accessibilityRole="button"
         >
-          <Calculator size={13} color={tab === 'formulas' ? '#FFFFFF' : '#CBD5E1'} />
+          <Calculator size={14} color={tab === 'formulas' ? '#FFFFFF' : '#CBD5E1'} />
           <Text style={[styles.aiTabText, tab === 'formulas' && styles.aiTabTextActive]}>
             Công thức Excel
           </Text>
@@ -1124,7 +1125,7 @@ export function PathLessonAiAssistantPanel({
           style={[styles.aiTabBtn, tab === 'tips' && styles.aiTabBtnActive]}
           accessibilityRole="button"
         >
-          <FileText size={13} color={tab === 'tips' ? '#FFFFFF' : '#CBD5E1'} />
+          <FileText size={14} color={tab === 'tips' ? '#FFFFFF' : '#CBD5E1'} />
           <Text style={[styles.aiTabText, tab === 'tips' && styles.aiTabTextActive]}>
             Trọng tâm & Phím tắt
           </Text>
@@ -1135,7 +1136,7 @@ export function PathLessonAiAssistantPanel({
           style={[styles.aiTabBtn, tab === 'checklist' && styles.aiTabBtnActive]}
           accessibilityRole="button"
         >
-          <CheckSquare size={13} color={tab === 'checklist' ? '#FFFFFF' : '#CBD5E1'} />
+          <CheckSquare size={14} color={tab === 'checklist' ? '#FFFFFF' : '#CBD5E1'} />
           <Text style={[styles.aiTabText, tab === 'checklist' && styles.aiTabTextActive]}>
             Tự chấm bài thực hành
           </Text>
@@ -1146,7 +1147,7 @@ export function PathLessonAiAssistantPanel({
           style={[styles.aiTabBtn, tab === 'chat' && styles.aiTabBtnActive]}
           accessibilityRole="button"
         >
-          <MessageSquare size={13} color={tab === 'chat' ? '#FFFFFF' : '#CBD5E1'} />
+          <MessageSquare size={14} color={tab === 'chat' ? '#FFFFFF' : '#CBD5E1'} />
           <Text style={[styles.aiTabText, tab === 'chat' && styles.aiTabTextActive]}>
             Hỏi đáp AI
           </Text>
@@ -1198,7 +1199,7 @@ export function PathLessonAiAssistantPanel({
       {tab === 'tips' ? (
         <View style={styles.summaryBox}>
           <View style={styles.summaryTitleRow}>
-            <Sparkles size={13} color="#E2E8F0" />
+            <Sparkles size={14} color="#E2E8F0" />
             <Text style={styles.summaryTitleText}>
               {`Trọng tâm: ${lessonTitle || unitTitle || courseTitle || 'Bài học'}`}
             </Text>
@@ -1242,9 +1243,9 @@ export function PathLessonAiAssistantPanel({
                     accessibilityState={{ checked: done }}
                   >
                     {done ? (
-                      <CheckSquare size={15} color="#DC2626" />
+                      <CheckSquare size={16} color={brandScale[600]} />
                     ) : (
-                      <Square size={15} color="#64748B" />
+                      <Square size={16} color="#64748B" />
                     )}
                     <Text style={[styles.checkRowText, done && styles.checkRowTextDone]}>
                       {item.text}
@@ -1339,7 +1340,7 @@ export function PathLessonAiAssistantPanel({
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <>
-              <Send size={13} color={question.trim() && !questionQuotaBlocked ? '#FFFFFF' : '#94A3B8'} />
+              <Send size={14} color={question.trim() && !questionQuotaBlocked ? '#FFFFFF' : '#94A3B8'} />
               <Text style={[styles.askBtnText, question.trim() && !questionQuotaBlocked ? styles.askBtnTextActive : null]}>
                 Hỏi
               </Text>
@@ -1531,7 +1532,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyText: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
@@ -1554,7 +1555,7 @@ const styles = StyleSheet.create({
   },
   noteLessonBadge: {
     flex: 1,
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 11,
     fontWeight: '600',
   },
@@ -1652,7 +1653,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   formulaNote: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     lineHeight: 17,
   },
@@ -1922,7 +1923,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   mdCalloutTip: {
-    borderLeftColor: '#DC2626',
+    borderLeftColor: brandScale[600],
     backgroundColor: 'rgba(34, 197, 94,0.1)',
   },
   mdCalloutWarn: {
@@ -1952,7 +1953,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     marginTop: 6,
   },
   mdNumBadge: {
@@ -2022,7 +2023,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   askBtnText: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     fontWeight: '800',
   },

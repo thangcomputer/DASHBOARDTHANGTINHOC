@@ -11,6 +11,8 @@ const DailyPracticeUnit = require('../models/DailyPracticeUnit');
 const DailyPracticeQuestion = require('../models/DailyPracticeQuestion');
 const DailyPracticePathProgress = require('../models/DailyPracticePathProgress');
 
+const { spreadCorrectOption } = require('../services/dailyPracticeRules');
+
 const RESET = process.argv.includes('--reset');
 const TOPIC_NAME = 'Windows cơ bản';
 
@@ -246,7 +248,7 @@ async function seedUnit(topicId, spec, sortOrder) {
   const existing = await DailyPracticeQuestion.countDocuments({ topicId, unitId: unit._id, status: 'published' });
   if (existing < 4) {
     await DailyPracticeQuestion.deleteMany({ topicId, unitId: unit._id, source: 'starter' });
-    await DailyPracticeQuestion.insertMany(spec.questions.map((q) => mcqDoc(topicId, unit._id, q)));
+    await DailyPracticeQuestion.insertMany(spec.questions.map((q, index) => mcqDoc(topicId, unit._id, spreadCorrectOption(q, index))));
     console.log(`    → Chèn ${spec.questions.length} câu trắc nghiệm (starter)`);
   } else {
     console.log(`    → Giữ ${existing} câu đã có (≥4)`);
@@ -261,7 +263,7 @@ async function seedFree(topicId) {
     return;
   }
   await DailyPracticeQuestion.deleteMany({ topicId, unitId: null, source: 'starter' });
-  await DailyPracticeQuestion.insertMany(FREE_QUESTIONS.map((q) => mcqDoc(topicId, null, q)));
+  await DailyPracticeQuestion.insertMany(FREE_QUESTIONS.map((q, index) => mcqDoc(topicId, null, spreadCorrectOption(q, index))));
   console.log(`✓ Luyện tự do: chèn ${FREE_QUESTIONS.length} câu riêng`);
 }
 

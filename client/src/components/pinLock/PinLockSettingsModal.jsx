@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
 import PinPad from './PinPad';
-import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../utils/giaSuTinHoc24hTheme';
 import {
   PIN_DEFAULT_TIMEOUT,
   PIN_LOCK_NOW_EVENT,
@@ -106,8 +106,8 @@ export default function PinLockSettingsModal({ userKey }) {
 
   const close = () => setOpen(false);
   const isStudentPinUser = String(userKey || '').startsWith('student:');
-  const themeAttr = isStudentPinUser ? getDewSkillThemeAttr() : 'center';
-  const isDewSkill = themeAttr === 'dewskill';
+  const themeAttr = isStudentPinUser ? getGiaSuTinHoc24hThemeAttr() : 'center';
+  const isGiaSuTinHoc24h = themeAttr === 'giasutinhoc24h';
 
   return createPortal(
     <div
@@ -117,7 +117,7 @@ export default function PinLockSettingsModal({ userKey }) {
       aria-modal="true"
       aria-label="Khóa mã PIN"
     >
-      <div className={`w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-6${isDewSkill ? ' dew-modal' : ''}`}>
+      <div className={`w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-6${isGiaSuTinHoc24h ? ' dew-modal' : ''}`}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
             <KeyRound size={20} className="text-emerald-600" aria-hidden="true" /> Khóa mã PIN
@@ -125,7 +125,7 @@ export default function PinLockSettingsModal({ userKey }) {
           <button
             type="button"
             onClick={close}
-            className={isDewSkill
+            className={isGiaSuTinHoc24h
               ? 'dew-btn-white flex h-9 w-9 items-center justify-center text-slate-600 cursor-pointer'
               : 'flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100'}
             aria-label="Đóng"
@@ -154,7 +154,7 @@ export default function PinLockSettingsModal({ userKey }) {
                     type="button"
                     onClick={() => changeTimeout(option.minutes)}
                     aria-pressed={timeout === option.minutes}
-                    className={isDewSkill
+                    className={isGiaSuTinHoc24h
                       ? (timeout === option.minutes
                         ? 'dew-btn-primary px-4 py-2 text-sm font-extrabold cursor-pointer'
                         : 'dew-btn-white px-4 py-2 text-sm font-bold text-slate-700 cursor-pointer')
@@ -172,7 +172,7 @@ export default function PinLockSettingsModal({ userKey }) {
                 <button
                   type="button"
                   onClick={() => goStep('verify-change')}
-                  className={isDewSkill
+                  className={isGiaSuTinHoc24h
                     ? 'dew-btn-white px-3 py-2.5 text-sm font-bold text-slate-800 cursor-pointer'
                     : 'cms-pin-press rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50'}
                 >
@@ -181,7 +181,7 @@ export default function PinLockSettingsModal({ userKey }) {
                 <button
                   type="button"
                   onClick={() => { close(); window.dispatchEvent(new CustomEvent(PIN_LOCK_NOW_EVENT)); }}
-                  className={isDewSkill
+                  className={isGiaSuTinHoc24h
                     ? 'dew-btn-primary inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-extrabold text-white cursor-pointer'
                     : 'cms-pin-press inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-3 py-2.5 text-sm font-bold text-white'}
                 >
@@ -190,7 +190,7 @@ export default function PinLockSettingsModal({ userKey }) {
                 <button
                   type="button"
                   onClick={() => goStep('verify-remove')}
-                  className={isDewSkill
+                  className={isGiaSuTinHoc24h
                     ? 'dew-btn-red px-3 py-2.5 text-sm font-bold text-white cursor-pointer'
                     : 'cms-pin-press rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-bold text-emerald-600 hover:bg-emerald-50'}
                 >
@@ -201,7 +201,7 @@ export default function PinLockSettingsModal({ userKey }) {
               <button
                 type="button"
                 onClick={() => goStep('create')}
-                className={isDewSkill
+                className={isGiaSuTinHoc24h
                   ? 'dew-btn-primary w-full px-4 py-3 text-sm font-extrabold cursor-pointer'
                   : 'cms-pin-press w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white'}
               >
@@ -216,8 +216,8 @@ export default function PinLockSettingsModal({ userKey }) {
             <button
               type="button"
               onClick={() => goStep('overview')}
-              style={isDewSkill ? undefined : { boxShadow: 'none' }}
-              className={isDewSkill
+              style={isGiaSuTinHoc24h ? undefined : { boxShadow: 'none' }}
+              className={isGiaSuTinHoc24h
                 ? 'dew-btn-white px-5 py-2 text-sm font-bold text-slate-600 cursor-pointer'
                 : 'bg-transparent text-sm font-semibold text-slate-500 hover:text-slate-800'}
             >

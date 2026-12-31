@@ -103,7 +103,7 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   assert.doesNotMatch(webButtonCss, /#00ddb3|#42d80a/i);
   assert.match(webButtonCss, /box-shadow:\s*none;/);
   assert.match(webButton, />\s*AI\s*</);
-  assert.doesNotMatch(webButton, /dewskill-ai-icon\.webp/);
+  assert.doesNotMatch(webButton, /giasutinhoc24h-ai-icon\.webp/);
   assert.match(webHeader, /<(?:DewHeaderSearchAI|AiSearchPillButton)\b/);
   assert.doesNotMatch(webHeader, /conic-gradient\(/);
 
@@ -114,7 +114,7 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   assert.match(mobileButton, /<Search\b/);
   assert.match(mobileButton, />AI</);
   assert.match(mobileHeader, /<AiSearchHeaderButton\b/);
-  assert.doesNotMatch(mobileHeader, /dewskill-ai-icon\.webp/);
+  assert.doesNotMatch(mobileHeader, /giasutinhoc24h-ai-icon\.webp/);
   assert.doesNotMatch(mobileHeader, /topBarAiBorderSpinner/);
   assert.doesNotMatch(mobileHeader, /accessibilityLabel="Tìm kiếm và tác vụ nhanh"/);
   assert.doesNotMatch(mobileHeader, /accessibilityLabel="Mở Trợ lý AI và Hỗ trợ"/);
@@ -122,14 +122,14 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   const webPopup = read('client/src/components/ui/CommandPalette.jsx');
   assert.match(webPopup, /aiSupportAPI\.quickAsk/);
   assert.match(webPopup, /matchLocalOfficeMemory/);
-  assert.match(webPopup, /dewskill-ai-icon\.webp/);
+  assert.match(webPopup, /giasutinhoc24h-ai-icon\.webp/);
   assert.match(webPopup, /Trợ lý AI, trợ lý cá nhân và tìm kiếm nhanh/);
   assert.match(webPopup, /t\('Trợ lý AI', 'AI Assistant'\)/);
 
   const mobilePopup = read('thang-tin-hoc-mobile/src/components/QuickAiPopupModal.tsx');
   assert.match(mobilePopup, /quickAskAi/);
   assert.match(mobilePopup, /matchLocalOfficeMemory/);
-  assert.match(mobilePopup, /dewskill-ai-icon\.webp/);
+  assert.match(mobilePopup, /giasutinhoc24h-ai-icon\.webp/);
   assert.match(mobilePopup, /isEn \? 'AI Assistant' : 'Trợ lý AI'/);
 
   const rootNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');

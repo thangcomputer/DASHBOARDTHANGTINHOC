@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { useReducedMotion } from './animationConstants';
 
 const ANSWER_PARTICLES = [
@@ -37,7 +37,7 @@ export function DewRippleRing({ active = false, className = '' }) {
     return () => window.clearTimeout(timer);
   }, [active, reducedMotion]);
 
-  if (!visible || reducedMotion || !isDewSkillAccount()) return null;
+  if (!visible || reducedMotion || !isGiaSuTinHoc24hAccount()) return null;
 
   return (
     <span
@@ -64,7 +64,7 @@ export function DewSplashParticles({ active = false, variant = 'answer', classNa
     return () => window.clearTimeout(timer);
   }, [active, reducedMotion]);
 
-  if (!visible || reducedMotion || !isDewSkillAccount()) return null;
+  if (!visible || reducedMotion || !isGiaSuTinHoc24hAccount()) return null;
 
   const list = variant === 'crown' ? CROWN_PARTICLES : ANSWER_PARTICLES;
 
@@ -109,7 +109,7 @@ export function DewXpDeltaBadge({ delta = 0, kind = 'gain', className = '' }) {
     return () => window.clearTimeout(timer);
   }, [amount, kind]);
 
-  if (!visible || amount <= 0 || !isDewSkillAccount()) return null;
+  if (!visible || amount <= 0 || !isGiaSuTinHoc24hAccount()) return null;
 
   if (kind === 'loss') {
     return (

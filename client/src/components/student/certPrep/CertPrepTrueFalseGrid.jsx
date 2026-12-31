@@ -15,14 +15,12 @@ export default function CertPrepTrueFalseGrid({
     onChange([...rest, { id: String(id), value: nextVal }]);
   };
 
-  const pillClass = (active, kind) => {
+  const pillClass = (active) => {
     if (exam) {
-      if (active && kind === 'yes') return 'bg-emerald-500 text-slate-950 border-emerald-400';
-      if (active && kind === 'no') return 'bg-sky-500 text-slate-950 border-sky-400';
+      if (active) return 'bg-sky-500 text-slate-950 border-sky-400';
       return 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/10';
     }
-    if (active && kind === 'yes') return 'bg-red-600 text-white border-red-600';
-    if (active && kind === 'no') return 'bg-slate-700 text-white border-slate-700';
+    if (active) return 'bg-sky-600 text-white border-sky-600';
     return 'bg-white text-slate-600 border-slate-200 hover:border-slate-300';
   };
 
@@ -79,7 +77,7 @@ export default function CertPrepTrueFalseGrid({
                     aria-pressed={chosen === true}
                     aria-label={`Yes, nhận định ${idx + 1}`}
                     onClick={() => setValue(row.id, true)}
-                    className={`min-h-9 min-w-[3.25rem] px-3 rounded-lg text-xs font-black border transition disabled:opacity-50 ${pillClass(chosen === true, 'yes')}`}
+                    className={`min-h-9 min-w-[3.25rem] px-3 rounded-lg text-xs font-black border transition disabled:opacity-50 ${pillClass(chosen === true)}`}
                   >
                     Yes
                   </button>
@@ -91,7 +89,7 @@ export default function CertPrepTrueFalseGrid({
                     aria-pressed={chosen === false}
                     aria-label={`No - nhận định ${idx + 1}`}
                     onClick={() => setValue(row.id, false)}
-                    className={`min-h-9 min-w-[3.25rem] px-3 rounded-lg text-xs font-black border transition disabled:opacity-50 ${pillClass(chosen === false, 'no')}`}
+                    className={`min-h-9 min-w-[3.25rem] px-3 rounded-lg text-xs font-black border transition disabled:opacity-50 ${pillClass(chosen === false)}`}
                   >
                     No
                   </button>

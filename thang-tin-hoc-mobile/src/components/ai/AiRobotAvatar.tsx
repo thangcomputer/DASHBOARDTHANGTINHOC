@@ -47,7 +47,7 @@ export function AiRobotAvatar({
           onError={() => setFailed(true)}
         />
       ) : (
-        <Bot size={Math.max(14, Math.round(size * 0.52))} color="#FFFFFF" strokeWidth={2.2} />
+        <Bot size={Math.max(14, Math.round(size * 0.52))} color="#FFFFFF" strokeWidth={2} />
       )}
     </View>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Star, Zap } from 'lucide-react';
 import { GameSoundManager } from '../../../utils/sound';
-import { DEWSKILL_ANIMATION, useAnimatedNumber, useReducedMotion } from './animationConstants';
+import { GIASUTINHOC24H_ANIMATION, useAnimatedNumber, useReducedMotion } from './animationConstants';
 
 const rewardedKeyMemory = new Set();
 
@@ -41,7 +41,7 @@ const STAR_TRAJECTORIES = [
 /**
  * XPRewardAnimation - Hiệu ứng thưởng XP xác nhận từ Backend:
  * - Chỉ hiển thị khi xpAmount > 0 đã được hệ thống xác nhận.
- * - Hiển thị pill vàng kem `⚡ +XP` chuẩn giao diện tham chiếu DewSkill kèm hiệu ứng sao bay (600-900ms).
+ * - Hiển thị pill vàng kem `⚡ +XP` chuẩn giao diện tham chiếu GiaSuTinHoc24h kèm hiệu ứng sao bay (600-900ms).
  * - Chống kích hoạt hiệu ứng/âm thanh trùng lặp khi bấm liên tục hoặc tải lại trang thông qua rewardKey.
  */
 export default function XPRewardAnimation({
@@ -54,7 +54,7 @@ export default function XPRewardAnimation({
   const reducedMotion = useReducedMotion();
   const numericXp = Number(xpAmount) || 0;
   const [burstActive, setBurstActive] = useState(false);
-  const animatedXp = useAnimatedNumber(numericXp, DEWSKILL_ANIMATION.XP_FLOAT_MS, numericXp > 0);
+  const animatedXp = useAnimatedNumber(numericXp, GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, numericXp > 0);
 
   useEffect(() => {
     if (numericXp <= 0) {
@@ -77,7 +77,7 @@ export default function XPRewardAnimation({
 
     const timer = window.setTimeout(() => {
       setBurstActive(false);
-    }, DEWSKILL_ANIMATION.XP_FLOAT_MS + 150);
+    }, GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS + 150);
 
     return () => window.clearTimeout(timer);
   }, [numericXp, rewardKey, playSound]);
@@ -109,7 +109,7 @@ export default function XPRewardAnimation({
         </span>
       ))}
 
-      {/* Huy hiệu pill vàng kem ⚡ +XP theo thiết kế tham chiếu DewSkill */}
+      {/* Huy hiệu pill vàng kem ⚡ +XP theo thiết kế tham chiếu GiaSuTinHoc24h */}
       <span
         className={`inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-gradient-to-r from-[#FFF3C4] via-[#FDE68A]/85 to-[#FFF3C4] px-4 py-1.5 text-sm font-black tracking-wide text-amber-900 shadow-[0_3px_10px_rgba(245,158,11,0.18)] ring-2 ring-white/90 ${
           burstActive ? 'dp-pop' : ''
@@ -127,7 +127,7 @@ export default function XPRewardAnimation({
  */
 export function AnimatedXpCounter({
   value = 0,
-  duration = DEWSKILL_ANIMATION.XP_FLOAT_MS,
+  duration = GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS,
   formatLocale = false,
   className = '',
 }) {

@@ -1,5 +1,5 @@
 /**
- * Service quản lý gửi và xác minh mã OTP (Gmail hoặc SMS điện thoại) cho đăng ký tài khoản DewSkill / Mobile App.
+ * Service quản lý gửi và xác minh mã OTP (Gmail hoặc SMS điện thoại) cho đăng ký tài khoản GiaSuTinHoc24h / Mobile App.
  * Giúp xác thực người dùng thật và ngăn spam tài khoản.
  */
 const crypto = require('crypto');
@@ -134,6 +134,20 @@ async function dispatchRegistrationOtp({ contactType, email, phone, name, otp })
 }
 
 /**
+ * Production không có devOtp: nếu mã không gửi được thì phải báo lỗi rõ ràng,
+ * không để người dùng chờ một mã không bao giờ tới.
+ */
+function assertOtpDelivered({ contactType, delivery }) {
+  if (delivery.delivered || process.env.NODE_ENV !== 'production') return;
+  const err = new Error(contactType === 'email'
+    ? 'Chưa gửi được mã tới Gmail này. Vui lòng thử lại sau ít phút hoặc đăng ký bằng số điện thoại.'
+    : 'Chưa gửi được mã qua SMS. Vui lòng thử lại sau ít phút hoặc đăng ký bằng Gmail.');
+  err.status = 503;
+  err.code = 'OTP_DELIVERY_FAILED';
+  throw err;
+}
+
+/**
  * Gửi hoặc tạo mã OTP xác thực đăng ký (hỗ trợ cả Gmail và Số điện thoại SMS).
  */
 async function sendRegisterOtp({ name, age, identifier, email, phone, password }) {
@@ -231,6 +245,9 @@ async function sendRegisterOtp({ name, age, identifier, email, phone, password }
     name: displayName,
     otp,
   });
+  // Xóa phiên chờ để người dùng thử lại ngay, không bị giữ 45 giây vì một mã chưa từng được gửi.
+  if (!delivery.delivered && process.env.NODE_ENV === 'production') pendingRegistrations.delete(resolved.key);
+  assertOtpDelivered({ contactType: resolved.contactType, delivery });
 
   const targetLabel = resolved.contactType === 'email' ? resolved.email : resolved.phone;
   const devOtpField = process.env.NODE_ENV !== 'production' && !delivery.delivered ? { devOtp: otp } : {};
@@ -286,6 +303,8 @@ async function resendRegisterOtp({ identifier, email, phone }) {
     name: current.name,
     otp: newOtp,
   });
+  if (!delivery.delivered && process.env.NODE_ENV === 'production') current.lastSentAt = 0;
+  assertOtpDelivered({ contactType: current.contactType, delivery });
 
   const devOtpField = process.env.NODE_ENV !== 'production' && !delivery.delivered ? { devOtp: newOtp } : {};
   return {

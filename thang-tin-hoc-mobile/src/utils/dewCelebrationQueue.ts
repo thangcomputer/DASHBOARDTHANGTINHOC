@@ -4,7 +4,8 @@ import type { DpSummary, DpTopicPath } from '../services/dailyPracticeApi';
 
 export const STREAK_SHOWN_DATE_KEY = 'dewskill_streak_shown_date';
 export const COMBO_BONUS_MILESTONES = [3, 5];
-export const COMBO_BONUS_XP = 5;
+// Máy chủ không cộng XP combo, nên không báo số XP; chỉ giữ hiệu ứng.
+export const COMBO_BONUS_XP = 0;
 export const WEEK_LABELS_MON_SUN = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
 
 export function getVnTodayKey(date = new Date()): string {
@@ -19,12 +20,12 @@ export function getVnTodayKey(date = new Date()): string {
 export function evaluateComboStep({
   prevCombo = 0,
   isCorrect = false,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   xpDisabled = false,
 }: {
   prevCombo?: number;
   isCorrect?: boolean;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   xpDisabled?: boolean;
 }) {
   if (!isCorrect) {
@@ -32,8 +33,8 @@ export function evaluateComboStep({
   }
   const nextCombo = (Number(prevCombo) || 0) + 1;
   const isMilestone = COMBO_BONUS_MILESTONES.includes(nextCombo);
-  const bonusXp = isDewSkill && isMilestone && !xpDisabled ? COMBO_BONUS_XP : 0;
-  const shouldShowBadge = Boolean(isDewSkill && nextCombo >= 3);
+  const bonusXp = isGiaSuTinHoc24h && isMilestone && !xpDisabled ? COMBO_BONUS_XP : 0;
+  const shouldShowBadge = Boolean(isGiaSuTinHoc24h && nextCombo >= 3);
   return { nextCombo, isMilestone, bonusXp, shouldShowBadge };
 }
 
@@ -197,6 +198,7 @@ export function buildDewCelebrationQueue(
   if (!summary) return [];
 
   const summaryExt = summary as DpSummary & {
+    studyXpGained?: number;
     xpGained?: number;
     xpEarned?: number;
     stats?: { streak?: number; week?: Array<{ day?: string; label?: string; played?: boolean; achieved?: boolean; today?: boolean }> };
@@ -219,9 +221,9 @@ export function buildDewCelebrationQueue(
     const topicName = matchedTopic?.topic?.name || '';
     const currentIndex = matchedUnit?.index
       || (summary.path?.unlockedUnit?.index ? summary.path.unlockedUnit.index - 1 : 1);
-    const currentStageTitle = `Chặng ${currentIndex}`;
+    const currentStageTitle = `Chủ đề ${currentIndex}`;
     const nextIndex = summary.path?.unlockedUnit?.index;
-    const nextStageTitle = nextIndex ? `Chặng ${nextIndex}` : (summary.path?.topicCompleted ? '' : `Chặng ${currentIndex + 1}`);
+    const nextStageTitle = nextIndex ? `Chủ đề ${nextIndex}` : (summary.path?.topicCompleted ? '' : `Chủ đề ${currentIndex + 1}`);
     const badgeTitle = resolveStageBadgeTitle({
       topicName,
       unitTitle: summary.path?.unitTitle || matchedUnit?.title || '',
@@ -229,8 +231,8 @@ export function buildDewCelebrationQueue(
     });
     const xpReward = Math.max(
       0,
-      Number(summaryExt.xpGained ?? summaryExt.xpEarned ?? summaryExt.xp ?? summaryExt.path?.bonusXp ?? 0) || 0,
-    );
+      Number(summaryExt.studyXpGained ?? summaryExt.xpGained ?? summaryExt.xpEarned ?? summaryExt.xp ?? summaryExt.path?.bonusXp ?? 0) || 0,
+    ) + Math.max(0, Number(summaryExt.completionBonusXp) || 0);
 
     return [
       {

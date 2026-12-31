@@ -583,8 +583,8 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
               `[SEPAY] Course-purchase session ${claimed.sessionId} - student ${purchase.studentId} course ${purchase.courseId} - ${amount}đ`,
             );
           } else if (String(claimed.kind || 'tuition') === 'dewskill_class') {
-            const dewskillClassService = require('../services/dewskillClassService');
-            const purchase = await dewskillClassService.fulfillClassPurchase({
+            const giaSuTinHoc24hClassService = require('../services/giaSuTinHoc24hClassService');
+            const purchase = await giaSuTinHoc24hClassService.fulfillClassPurchase({
               session: claimed,
               amount,
               grantedBy: 'sepay',

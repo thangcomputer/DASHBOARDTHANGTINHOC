@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { DeviceEventEmitter, Platform } from 'react-native';
+import { getEffectGain } from '../services/soundPreferences';
 
 export const DEW_NOTIF_SOUND_ID_KEY = 'dew_notif_sound_id';
 export const DEW_NOTIF_SOUND_ENABLED_KEY = 'dew_notif_sound_enabled';
@@ -184,7 +185,7 @@ function schedulePitchDrop(
   osc.frequency.exponentialRampToValueAtTime(endFreq, startAt + sweepSec);
 
   gain.gain.setValueAtTime(0.0001, startAt);
-  gain.gain.linearRampToValueAtTime(peakGain, startAt + 0.005);
+  gain.gain.linearRampToValueAtTime(peakGain * getEffectGain(), startAt + 0.005);
   gain.gain.exponentialRampToValueAtTime(0.0001, startAt + fadeEndSec);
 
   osc.connect(gain);
@@ -206,7 +207,7 @@ function scheduleCrystalHarmonic(
   osc.frequency.setValueAtTime(freq, startAt);
 
   gain.gain.setValueAtTime(0.0001, startAt);
-  gain.gain.linearRampToValueAtTime(peakGain, startAt + 0.008);
+  gain.gain.linearRampToValueAtTime(peakGain * getEffectGain(), startAt + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, startAt + fadeSec);
 
   osc.connect(gain);
@@ -222,13 +223,13 @@ function playViaWebAudio(soundId: DewNotificationSoundId): boolean {
     try {
       const base = ctx.currentTime + 0.004;
       if (soundId === 'dew_pure') {
-        schedulePitchDrop(ctx, base, 480, 1150, 0.09, 0.18, 0.13);
+        schedulePitchDrop(ctx, base, 480, 1150, 0.09, 0.28, 0.13);
       } else if (soundId === 'dew_crystal') {
-        schedulePitchDrop(ctx, base, 580, 1380, 0.09, 0.16, 0.125);
-        scheduleCrystalHarmonic(ctx, base + 0.06, 1760, 0.09, 0.22);
+        schedulePitchDrop(ctx, base, 580, 1380, 0.09, 0.26, 0.125);
+        scheduleCrystalHarmonic(ctx, base + 0.06, 1760, 0.14, 0.22);
       } else {
-        schedulePitchDrop(ctx, base, 520, 1080, 0.08, 0.16, 0.115);
-        schedulePitchDrop(ctx, base + 0.095, 680, 1420, 0.10, 0.18, 0.14);
+        schedulePitchDrop(ctx, base, 520, 1080, 0.08, 0.26, 0.115);
+        schedulePitchDrop(ctx, base + 0.095, 680, 1420, 0.10, 0.28, 0.14);
       }
     } catch {
       /* ignore Web Audio schedule errors */
@@ -249,7 +250,7 @@ function playViaNativeAudio(soundId: DewNotificationSoundId): boolean {
       player = createAudioPlayer(NATIVE_WAV_SOURCES[soundId]);
       nativePlayers.set(soundId, player);
     }
-    player.volume = 0.85;
+    player.volume = getEffectGain();
     void player.seekTo(0)
       .then(() => player!.play())
       .catch(() => {
@@ -266,7 +267,7 @@ function playViaNativeAudio(soundId: DewNotificationSoundId): boolean {
 }
 
 /**
- * Phát âm thanh thông báo Giọt Nước cho tài khoản DewSkill.
+ * Phát âm thanh thông báo Giọt Nước cho tài khoản GiaSuTinHoc24h.
  * - Khi không truyền overrideId: kiểm tra isNotifSoundEnabled() + chống dội 450ms.
  * - Khi truyền overrideId (nghe thử): phát ngay âm thanh được chọn.
  */

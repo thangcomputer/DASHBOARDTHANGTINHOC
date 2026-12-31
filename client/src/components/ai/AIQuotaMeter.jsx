@@ -1,13 +1,13 @@
 import { Infinity as InfinityIcon, Sparkles, ArrowUpRight } from 'lucide-react';
 import { formatAiPlanExpiry } from '../../data/aiPackagesData';
 import { formatAiResetCountdown } from '../ui/AiUsageIndicator';
-import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../utils/giaSuTinHoc24hTheme';
 import { useData } from '../../context/DataContext';
 
 /**
  * Thanh hiển thị Dung lượng Hỏi AI theo % (3 trạng thái: >20%, 1-20%, 0%)
  * hoặc huy hiệu Không giới hạn khi đã kích hoạt gói AI.
- * Tự nhận CSS Giọt Nước 3D qua [data-theme="dewskill"] cho học viên DewSkill,
+ * Tự nhận CSS Giọt Nước 3D qua [data-theme="giasutinhoc24h"] cho học viên GiaSuTinHoc24h,
  * giữ giao diện chuẩn trung tâm cho học viên Trung tâm.
  */
 export default function AIQuotaMeter({
@@ -26,7 +26,7 @@ export default function AIQuotaMeter({
 }) {
   const { currentUser } = useData() || {};
   const effectiveUser = user || currentUser || null;
-  const themeAttr = getDewSkillThemeAttr(effectiveUser);
+  const themeAttr = getGiaSuTinHoc24hThemeAttr(effectiveUser);
   const clampedPct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
   const expiryText = formatAiPlanExpiry(expiresAt);
   const countdown = formatAiResetCountdown(resetInMs, resetsAt, false);
@@ -108,7 +108,7 @@ export default function AIQuotaMeter({
       : 'border-[#E2E8F0] bg-[#F1F5F9]');
 
   const fillClass = isLow
-    ? 'bg-[#D97706]'
+    ? 'bg-[#B45309]'
     : 'bg-gradient-to-r from-[#22C55E] to-[#16A34A]';
 
   const statusPill = isEmpty ? (
@@ -123,7 +123,7 @@ export default function AIQuotaMeter({
     <button
       type="button"
       onClick={() => onUpgrade?.()}
-      className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white hover:brightness-105 transition cursor-pointer"
+      className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#B45309] to-[#C2410C] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white hover:brightness-105 transition cursor-pointer"
     >
       <span>Sắp hết · Mua thêm</span>
     </button>

@@ -571,6 +571,10 @@ router.get('/student-training-data', authMiddleware, ...settingsGuard('auth_only
     }
     const settings = await getSettings();
     const data = normalizeTrainingDataUrls(settings.studentTrainingRawData || { videos: [], guides: [], files: [], softwareLinks: [] });
+    if (req.user.role === 'student') {
+      const { hideUnpaidVideoUrls } = require('../utils/videoCourseAccess');
+      data.videos = await hideUnpaidVideoUrls(req.user.id || req.user._id, data.videos);
+    }
     return res.json({ success: true, data });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi server' });
@@ -1260,7 +1264,7 @@ const trainingDir = path.join(__dirname, '..', 'uploads', 'training');
 if (!fs.existsSync(trainingDir)) fs.mkdirSync(trainingDir, { recursive: true });
 
 const ALLOWED_TRAINING_EXT = new Set([
-  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.rar',
+  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.xlsm', '.ppt', '.pptx', '.zip', '.rar',
   '.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.jfif', '.svg',
 ]);
 
@@ -1398,7 +1402,7 @@ router.post('/upload-exam-warning-sound', authMiddleware, ...settingsGuard('stud
   });
 });
 
-// ── POST /api/settings/upload-logo ── Upload logo thương hiệu (Trung tâm / DewSkill × Web / Mobile) ──
+// ── POST /api/settings/upload-logo ── Upload logo thương hiệu (Trung tâm / GiaSuTinHoc24h × Web / Mobile) ──
 const logoDir = path.join(__dirname, '..', 'uploads', 'logo');
 if (!fs.existsSync(logoDir)) fs.mkdirSync(logoDir, { recursive: true });
 const logoStorage = multer.diskStorage({

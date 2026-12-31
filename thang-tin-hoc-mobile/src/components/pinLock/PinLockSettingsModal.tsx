@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DeviceEventEmitter, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, KeyRound, Lock, X } from 'lucide-react-native';
-import { colors, droplet } from '../../theme/tokens';
+import { brandScale, colors, droplet } from '../../theme/tokens';
 import { DuoButton } from '../duo/DuoButton';
 import { PinPad } from './PinPad';
 import {
@@ -109,7 +109,7 @@ export function PinLockSettingsModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitle}>
-              <KeyRound size={20} color="#DC2626" strokeWidth={2.2} />
+              <KeyRound size={20} color={brandScale[600]} strokeWidth={2} />
               <Text style={styles.title}>Khóa mã PIN</Text>
             </View>
             <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng">
@@ -159,7 +159,7 @@ export function PinLockSettingsModal({
                       size="md"
                       fullWidth
                       text="Khóa ngay"
-                      icon={<Lock size={15} color="#334155" />}
+                      icon={<Lock size={16} color="#334155" />}
                       onPress={() => { onClose(); DeviceEventEmitter.emit(PIN_LOCK_NOW_EVENT); }}
                     />
                     <DuoButton
@@ -221,8 +221,8 @@ const styles = StyleSheet.create({
   headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: colors.ink, fontSize: 18, fontWeight: '800' },
   close: {
-    width: 34,
-    height: 34,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -261,8 +261,8 @@ const styles = StyleSheet.create({
     outlineStyle: 'none' as never,
   },
   optionActive: {
-    borderColor: '#DC2626',
-    backgroundColor: '#DC2626',
+    borderColor: brandScale[600],
+    backgroundColor: brandScale[600],
   },
   optionText: { color: '#334155', fontSize: 12, fontWeight: '700' },
   optionTextActive: { color: '#FFFFFF', fontWeight: '800' },

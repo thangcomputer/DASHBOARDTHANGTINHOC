@@ -209,7 +209,7 @@ export default function AdminFinanceTab() {
             </button>
           </div>
           <div className="p-3 sm:p-4 shrink-0">
-            <div className="bg-red-600 rounded-2xl p-3.5 sm:p-5 text-white shadow-[0_6px_20px_rgba(185,28,28,0.2)] relative overflow-hidden">
+            <div className="bg-red-600 rounded-2xl p-3.5 sm:p-5 text-white shadow-[0_6px_20px_rgba(166,30,30,0.2)] relative overflow-hidden">
               <div className="absolute top-0 right-0 p-4 opacity-10">
                 <DollarSign size={80} />
               </div>

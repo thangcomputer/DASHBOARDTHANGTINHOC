@@ -135,6 +135,6 @@ test('P6-03: Pilot vs Benchmark traffic separation, rollback authority, Admin Da
   assert.match(read('routes/aiSupportRoutes.js'), /router\.patch\('\/admin\/rag-feedback\/:id'/);
   assert.ok(fs.existsSync(path.join(ROOT, 'docker-compose.staging.yml')));
   assert.ok(fs.existsSync(path.join(ROOT, '.env.staging.example')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs/AI_DEWSKILL_PILOT_GUIDE.md')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs/AI_DEWSKILL_PILOT_RUNBOOK.md')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs/AI_GIASUTINHOC24H_PILOT_GUIDE.md')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs/AI_GIASUTINHOC24H_PILOT_RUNBOOK.md')));
 });

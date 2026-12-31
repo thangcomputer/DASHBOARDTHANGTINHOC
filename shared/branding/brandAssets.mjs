@@ -42,11 +42,11 @@ export const FAVICON_UPLOAD_KINDS = Object.freeze({
 export const DEFAULT_WEB_BRAND_ASSETS = Object.freeze({
   centerWebLogo: '/logo-thang-tin-hoc.svg',
   centerWebLogoFallback: '/logo-thang-tin-hoc.png',
-  dewskillWebLogo: '/brand/logo.webp',
-  dewskillWebLogoFallback: '/brand/logo.png',
+  giaSuTinHoc24hWebLogo: '/brand/logo.webp',
+  giaSuTinHoc24hWebLogoFallback: '/brand/logo.png',
   centerFavicon: '/favicon.svg',
   adminFavicon: '/favicon-admin.svg',
-  dewskillFavicon: '/brand/favicon.png',
+  giaSuTinHoc24hFavicon: '/brand/favicon.png',
 });
 
 export function normalizeLogoTarget(rawTarget) {
@@ -84,11 +84,11 @@ export function pickBrandBranding(settings, { brand = 'center', platform = 'web'
     : (isMobile ? (centerMobile || centerWeb) : centerWeb);
 
   const defaultWebLogo = isDew
-    ? DEFAULT_WEB_BRAND_ASSETS.dewskillWebLogo
+    ? DEFAULT_WEB_BRAND_ASSETS.giaSuTinHoc24hWebLogo
     : DEFAULT_WEB_BRAND_ASSETS.centerWebLogo;
 
   const defaultWebLogoFallback = isDew
-    ? DEFAULT_WEB_BRAND_ASSETS.dewskillWebLogoFallback
+    ? DEFAULT_WEB_BRAND_ASSETS.giaSuTinHoc24hWebLogoFallback
     : DEFAULT_WEB_BRAND_ASSETS.centerWebLogoFallback;
 
   const customFavicon = isAdmin
@@ -100,7 +100,7 @@ export function pickBrandBranding(settings, { brand = 'center', platform = 'web'
   const defaultFavicon = isAdmin
     ? DEFAULT_WEB_BRAND_ASSETS.adminFavicon
     : isDew
-      ? DEFAULT_WEB_BRAND_ASSETS.dewskillFavicon
+      ? DEFAULT_WEB_BRAND_ASSETS.giaSuTinHoc24hFavicon
       : DEFAULT_WEB_BRAND_ASSETS.centerFavicon;
 
   return {

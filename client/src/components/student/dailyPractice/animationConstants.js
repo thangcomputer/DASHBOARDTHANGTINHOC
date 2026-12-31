@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { prefersReducedMotion, subscribeReducedMotion } from '../../../utils/motionPreference';
 
 /**
- * Hằng số thời lượng animation chuẩn cho hệ thống Game Hóa DewSkill.
+ * Hằng số thời lượng animation chuẩn cho hệ thống Game Hóa GiaSuTinHoc24h.
  * Tuân thủ:
  * - Button: 150–250ms
  * - Answer feedback: 300–600ms
  * - XP float & counter: 600–1000ms
  * - Celebration popup: 1000–2000ms
  */
-export const DEWSKILL_ANIMATION = {
+export const GIASUTINHOC24H_ANIMATION = {
   BUTTON_MS: 180,
   FEEDBACK_MS: 420,
   XP_FLOAT_MS: 850,
@@ -51,33 +52,15 @@ export function getStreakMilestone(streakDays) {
   return null;
 }
 
-/**
- * Hook kiểm tra cài đặt giảm chuyển động (prefers-reduced-motion) của thiết bị.
- */
+/** Hook giảm chuyển động: theo thiết bị hoặc công tắc trong phần cài đặt. */
 export function useReducedMotion() {
-  const [reduced, setReduced] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (event) => setReduced(event.matches);
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', onChange);
-      return () => mediaQuery.removeEventListener('change', onChange);
-    }
-    return undefined;
-  }, []);
-
-  return reduced;
+  return useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
 }
 
 /**
  * Hook chạy số mượt mà (dùng cho tổng XP, XP thưởng, chuỗi ngày, độ chính xác).
  */
-export function useAnimatedNumber(targetValue, duration = DEWSKILL_ANIMATION.XP_FLOAT_MS, enabled = true) {
+export function useAnimatedNumber(targetValue, duration = GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, enabled = true) {
   const target = Number.isFinite(Number(targetValue)) ? Number(targetValue) : 0;
   const reducedMotion = useReducedMotion();
   const [displayValue, setDisplayValue] = useState(target);

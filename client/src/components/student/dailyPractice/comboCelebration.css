@@ -1,4 +1,4 @@
-/* DewSkill Combo ×3 / ×5 — layered celebration (GPU-friendly) */
+/* GiaSuTinHoc24h Combo ×3 / ×5 — layered celebration (GPU-friendly) */
 
 .dp-combo-overlay {
   position: fixed;
@@ -447,7 +447,7 @@
 }
 
 .dp-combo-ribbon--x3 {
-  background: #DC2626;
+  background: var(--brand-600);
   border: 2px solid #86efac;
 }
 

@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -34,11 +35,11 @@ import {
   setMobileSoundEnabled,
   subscribeToMobileSoundPreference,
 } from '../../services/soundPreferences';
-import { dewGradients, dewShadows } from '../../theme/dewskillTokens';
-import { DewButton } from '../dewskill/DewButton';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
-import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
+import { dewGradients, dewShadows } from '../../theme/giaSuTinHoc24hTokens';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
+import { GiaSuTinHoc24hMascotAvatar } from './GiaSuTinHoc24hMascotAvatar';
 import { Mascot, type MascotMood } from './Mascot';
 import type { GameSound } from './useGameSounds';
 import { useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
@@ -75,7 +76,7 @@ export type DailyPracticeHeroProps = {
 };
 
 /**
- * Banner chào mừng DewSkill - đồng bộ giao diện Giọt Nước 3D & đủ 4 ô thống kê từ Web DailyPracticeHero.jsx.
+ * Banner chào mừng GiaSuTinHoc24h - đồng bộ giao diện Giọt Nước 3D & đủ 4 ô thống kê từ Web DailyPracticeHero.jsx.
  */
 export function DailyPracticeHero({
   stats,
@@ -199,7 +200,7 @@ export function DailyPracticeHero({
     else openAiPackagesModal(null);
   };
 
-  const seasonalTheme = useSeasonalBannerTheme({ isDewSkill: isPathMode, role: 'student' });
+  const seasonalTheme = useSeasonalBannerTheme({ isGiaSuTinHoc24h: isPathMode, role: 'student' });
 
   if (isPathMode && !isWide) {
     return (
@@ -218,7 +219,7 @@ export function DailyPracticeHero({
                 resizeMode="contain"
               />
             ) : (
-              <DewSkillMascotAvatar size={46} framed />
+              <GiaSuTinHoc24hMascotAvatar size={46} framed />
             )}
           </View>
           <View style={styles.compactCopyCol}>
@@ -238,7 +239,7 @@ export function DailyPracticeHero({
             ) : null}
             {streakMilestone ? (
               <View style={styles.compactMilestonePill}>
-                <Flame size={11} color="#EA580C" fill="#FB923C" />
+                <Flame size={12} color="#EA580C" fill="#FB923C" />
                 <Text style={styles.compactMilestoneText} numberOfLines={1}>{streakMilestone.title}</Text>
               </View>
             ) : null}
@@ -251,7 +252,7 @@ export function DailyPracticeHero({
                 accessibilityRole="button"
                 accessibilityLabel="Xem chứng nhận QR"
               >
-                <Award size={15} color="#334155" />
+                <Award size={16} color="#334155" />
               </Pressable>
             ) : null}
             <Pressable
@@ -260,7 +261,7 @@ export function DailyPracticeHero({
               accessibilityRole="button"
               accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
             >
-              {soundEnabled ? <Volume2 size={15} color="#0F172A" /> : <VolumeX size={15} color="#64748B" />}
+              {soundEnabled ? <Volume2 size={16} color="#0F172A" /> : <VolumeX size={16} color="#64748B" />}
             </Pressable>
           </View>
         </View>
@@ -290,6 +291,7 @@ export function DailyPracticeHero({
             }}
             style={styles.compactStatPill}
             accessibilityRole="button"
+            hitSlop={{ top: 6, bottom: 6 }}
             accessibilityLabel="Mở Cửa hàng Đổi XP"
           >
             <DewGradientFill colors={['#F0F9FF', '#E0F2FE']} direction="vertical" borderRadius={14} />
@@ -308,7 +310,7 @@ export function DailyPracticeHero({
               <Flame size={10} color="#F97316" fill="#FB923C" />
               <Text style={styles.compactStatLabel} numberOfLines={1}>Chuỗi học</Text>
             </View>
-            <Text style={[styles.compactStatVal, { color: '#EA580C' }]} numberOfLines={1}>
+            <Text style={[styles.compactStatVal, { color: '#C2410C' }]} numberOfLines={1}>
               {`${streak} ngày`}
             </Text>
           </View>
@@ -346,7 +348,7 @@ export function DailyPracticeHero({
             disabled={primaryDisabled}
             loading={starting}
             label={ctaLabel}
-            icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+            icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
             onPress={onPrimaryAction}
           />
         </View>
@@ -374,7 +376,7 @@ export function DailyPracticeHero({
                 resizeMode="contain"
               />
             ) : isPathMode ? (
-              <DewSkillMascotAvatar size={isWide ? 80 : 72} framed />
+              <GiaSuTinHoc24hMascotAvatar size={isWide ? 80 : 72} framed />
             ) : (
               <Mascot mood={mood} size={isWide ? 80 : 72} />
             )}
@@ -391,7 +393,7 @@ export function DailyPracticeHero({
             <Text style={styles.taglineText}>{tagline}</Text>
             {streakMilestone ? (
               <View style={styles.milestonePill}>
-                <Flame size={13} color="#EA580C" fill="#FB923C" />
+                <Flame size={14} color="#EA580C" fill="#FB923C" />
                 <Text style={styles.milestoneTitle} numberOfLines={1}>{streakMilestone.title}</Text>
                 <View style={styles.milestoneBadge}>
                   <Text style={styles.milestoneBadgeText}>{streakMilestone.badge}</Text>
@@ -428,6 +430,7 @@ export function DailyPracticeHero({
               }}
               style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}
               accessibilityRole="button"
+              hitSlop={{ top: 6, bottom: 6 }}
               accessibilityLabel="Mở Cửa hàng Đổi XP"
             >
               <DewGradientFill colors={['#F0F9FF', '#E0F2FE']} direction="vertical" borderRadius={16} />
@@ -437,7 +440,7 @@ export function DailyPracticeHero({
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
                 {studyXp.toLocaleString('vi-VN')}
-                <Text style={[styles.statUnit, { color: '#0284C7' }]}> XP</Text>
+                <Text style={[styles.statUnit, { color: '#0369A1' }]}> XP</Text>
               </Text>
             </Pressable>
 
@@ -450,7 +453,7 @@ export function DailyPracticeHero({
               </View>
               <View style={styles.statInlineVal}>
                 <Flame size={14} color={streak > 0 ? '#F97316' : '#CBD5E1'} fill={streak > 0 ? '#FB923C' : 'transparent'} />
-                <Text style={[styles.statValue, { color: '#EA580C' }]} numberOfLines={1}>
+                <Text style={[styles.statValue, { color: '#C2410C' }]} numberOfLines={1}>
                   {`${streak} ngày`}
                 </Text>
               </View>
@@ -495,6 +498,7 @@ export function DailyPracticeHero({
               }}
               style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}
               accessibilityRole="button"
+              hitSlop={{ top: 6, bottom: 6 }}
               accessibilityLabel="Mở Cửa hàng Đổi XP"
             >
               <DewGradientFill colors={['#F0F9FF', '#E0F2FE']} direction="vertical" borderRadius={16} />
@@ -504,7 +508,7 @@ export function DailyPracticeHero({
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
                 {studyXp.toLocaleString('vi-VN')}
-                <Text style={[styles.statUnit, { color: '#0284C7' }]}> XP</Text>
+                <Text style={[styles.statUnit, { color: '#0369A1' }]}> XP</Text>
               </Text>
             </Pressable>
 
@@ -517,21 +521,21 @@ export function DailyPracticeHero({
               </View>
               <View style={styles.statInlineVal}>
                 <Flame size={14} color={streak > 0 ? '#F97316' : '#CBD5E1'} fill={streak > 0 ? '#FB923C' : 'transparent'} />
-                <Text style={[styles.statValue, { color: '#EA580C' }]} numberOfLines={1}>
+                <Text style={[styles.statValue, { color: '#C2410C' }]} numberOfLines={1}>
                   {`${streak} ngày`}
                 </Text>
               </View>
             </View>
 
-            {/* 4. Chương */}
+            {/* 4. Chủ đề */}
             <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
               <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={16} />
               <View style={styles.statLabelRow}>
                 <Layers size={12} color="#475569" />
-                <Text style={styles.statLabel}>Chương</Text>
+                <Text style={styles.statLabel}>Chủ đề</Text>
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
-                {freeSummary && chapterTotal > 0 ? `${chapterCompleted}/${chapterTotal || '-'}` : '-'}
+                {(pathMode || Boolean(freeSummary)) && chapterTotal > 0 ? `${chapterCompleted}/${chapterTotal}` : '0/0'}
               </Text>
             </View>
           </View>
@@ -543,7 +547,7 @@ export function DailyPracticeHero({
           <View style={styles.progressCol}>
             <View style={styles.progressHeaderRow}>
               <View style={styles.progressLabelRow}>
-                <CalendarCheck size={13} color="#334155" />
+                <CalendarCheck size={14} color="#334155" />
                 <Text style={styles.progressLabel}>Tiến độ khóa học</Text>
               </View>
               <Text style={styles.progressPct}>{`${coursePct}%`}</Text>
@@ -554,8 +558,8 @@ export function DailyPracticeHero({
             {pathMode && chapterTotal > 0 ? (
               <Text style={styles.progressSub} numberOfLines={2}>
                 {chapterDone
-                  ? 'Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.'
-                  : `Đang học: ${formatFriendlySubjectName(pathTopic?.topic.name)} · ${chapterCompleted}/${chapterTotal} chặng`}
+                  ? 'Bạn đã hoàn thành toàn bộ chủ đề trong lộ trình đang học.'
+                  : `Đang học: ${formatFriendlySubjectName(pathTopic?.topic.name)} · ${chapterCompleted}/${chapterTotal} chủ đề`}
               </Text>
             ) : mode === 'free' && freeSummary?.activeSubjectName ? (
               <Text style={styles.progressSub} numberOfLines={2}>
@@ -580,7 +584,7 @@ export function DailyPracticeHero({
                 disabled={primaryDisabled}
                 loading={starting}
                 label={ctaLabel}
-                icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
+                icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
                 onPress={onPrimaryAction}
               />
             ) : (
@@ -604,7 +608,7 @@ export function DailyPracticeHero({
                   accessibilityRole="button"
                   accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
                 >
-                  {soundEnabled ? <Volume2 size={15} color="#0F172A" /> : <VolumeX size={15} color="#64748B" />}
+                  {soundEnabled ? <Volume2 size={16} color="#0F172A" /> : <VolumeX size={16} color="#64748B" />}
                 </Pressable>
                 {onOpenCertificate ? (
                   <Pressable
@@ -876,7 +880,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     overflow: 'hidden',
   },
   progressSub: {

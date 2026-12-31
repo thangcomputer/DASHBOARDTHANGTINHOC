@@ -9,7 +9,7 @@ function getDbDeps() {
     DailyPracticeProfile: require('../models/DailyPracticeProfile'),
     Student: require('../models/Student'),
     subscriptionService: require('./subscriptionService'),
-    dewskillClassService: require('./dewskillClassService'),
+    giaSuTinHoc24hClassService: require('./giaSuTinHoc24hClassService'),
     dailyPracticeService: require('./dailyPracticeService'),
   };
 }
@@ -211,12 +211,12 @@ function buildInsufficientXpError({
 }
 
 async function loadStudentXpContext(studentId) {
-  const { Student, subscriptionService, dewskillClassService, dailyPracticeService } = getDbDeps();
+  const { Student, subscriptionService, giaSuTinHoc24hClassService, dailyPracticeService } = getDbDeps();
   const [profile, student, xpConfig, ownedClassSummary] = await Promise.all([
     dailyPracticeService.refillDailyXp(studentId),
     Student.findById(studentId).select('subscription freePortal accountType').lean(),
     subscriptionService.getXpConfig(),
-    dewskillClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
+    giaSuTinHoc24hClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
   ]);
   const subStatus = subscriptionService.statusOf(student || {}, new Date(), xpConfig, ownedClassSummary);
   return { profile, student, xpConfig, ownedClassSummary, subStatus };

@@ -1,4 +1,5 @@
 import { stickerLabelFromToken } from './chatStickers';
+import { normalizeAiSymbols } from '../../../shared/ai/normalizeAiSymbols.mjs';
 
 export const CHAT_DEEP_LINK_RE = /⟦chat:(student|teacher|admin|staff):([^|⟧]+)\|([^⟧]+)⟧/g;
 export const GO_LINK_RE = /⟦go:(\/[^|⟧]+)\|([^⟧]+)⟧/g;
@@ -91,7 +92,7 @@ export function copyableTextFromMessage(raw) {
   let text = String(raw || '');
   const stickerLabel = stickerLabelFromToken(text);
   if (stickerLabel) return `[Sticker: ${stickerLabel}]`;
-  text = text.replace(CHAT_DEEP_LINK_RE, '$3').replace(GO_LINK_RE, '$2');
+  text = normalizeAiSymbols(text.replace(CHAT_DEEP_LINK_RE, '$3').replace(GO_LINK_RE, '$2'));
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const output = [];
   let index = 0;

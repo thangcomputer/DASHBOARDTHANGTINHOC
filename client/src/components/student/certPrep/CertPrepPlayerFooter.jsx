@@ -36,7 +36,7 @@ export default function CertPrepPlayerFooter({
           disabled={nextDisabled}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed ${
             nextPrimary
-              ? 'border border-red-600/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100'
+              ? 'border border-emerald-500/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100'
               : 'border border-sky-500/40 bg-sky-500/20 hover:bg-sky-500/30 text-sky-100'
           }`}
         >

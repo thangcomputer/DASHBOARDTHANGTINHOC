@@ -10,39 +10,26 @@ export function parseTimeToMinutes(raw) {
 }
 
 export const VIETNAM_TIME_ZONE = 'Asia/Ho_Chi_Minh';
-
-const VN_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
-  timeZone: VIETNAM_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-const VN_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
-  timeZone: VIETNAM_TIME_ZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-const VN_DATE_DISPLAY_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: VIETNAM_TIME_ZONE,
-});
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 const NORMALIZED_DATE_CACHE = new Map();
 
+function vnParts(date) {
+  const vn = new Date(date.getTime() + VN_OFFSET_MS);
+  return {
+    y: String(vn.getUTCFullYear()),
+    m: String(vn.getUTCMonth() + 1).padStart(2, '0'),
+    d: String(vn.getUTCDate()).padStart(2, '0'),
+    hh: String(vn.getUTCHours()).padStart(2, '0'),
+    mm: String(vn.getUTCMinutes()).padStart(2, '0'),
+    hour: vn.getUTCHours(),
+    minute: vn.getUTCMinutes(),
+  };
+}
+
 function formatVietnamYmd(date) {
-  const parts = VN_DATE_FORMATTER.formatToParts(date);
-  let y = '';
-  let m = '';
-  let d = '';
-  for (let i = 0; i < parts.length; i += 1) {
-    const p = parts[i];
-    if (p.type === 'year') y = p.value;
-    else if (p.type === 'month') m = p.value;
-    else if (p.type === 'day') d = p.value;
-  }
-  return y && m && d ? `${y}-${m}-${d}` : '';
+  const p = vnParts(date);
+  return `${p.y}-${p.m}-${p.d}`;
 }
 
 /** YYYY-MM-DD theo giờ Việt Nam, không phụ thuộc múi giờ máy người dùng. */
@@ -96,7 +83,8 @@ export function formatScheduleDateVi(raw) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
   const d = raw instanceof Date ? raw : new Date(s);
   if (Number.isNaN(d.getTime())) return s;
-  return VN_DATE_DISPLAY_FORMATTER.format(d);
+  const p = vnParts(d);
+  return `${p.d}/${p.m}/${p.y}`;
 }
 
 export function normalizeTimeHHmm(raw, fallback = '19:30') {
@@ -108,7 +96,10 @@ export function normalizeTimeHHmm(raw, fallback = '19:30') {
 
 /** Gio hien tai theo gio Viet Nam (HH:mm, 24h) */
 export function getCurrentTimeHHmm(date = new Date()) {
-  return VN_TIME_FORMATTER.format(date);
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '00:00';
+  const p = vnParts(d);
+  return `${p.hh}:${p.mm}`;
 }
 
 export const SESSION_DURATION_MINS = 90;
@@ -185,9 +176,8 @@ export function isScheduleOngoingNow(schedule, now = new Date()) {
 
   const start = parseTimeToMinutes(schedule.startTime);
   const end = parseTimeToMinutes(schedule.endTime);
-  const currentParts = VN_TIME_FORMATTER.formatToParts(now);
-  const current = Number(currentParts.find((part) => part.type === 'hour')?.value || 0) * 60
-    + Number(currentParts.find((part) => part.type === 'minute')?.value || 0);
+  const p = vnParts(now instanceof Date ? now : new Date(now));
+  const current = p.hour * 60 + p.minute;
   if (start == null) return false;
   if (end == null) return current >= start;
   return current >= start && current <= end;

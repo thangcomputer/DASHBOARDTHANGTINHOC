@@ -584,7 +584,7 @@ export default function TeacherScheduleTab({
                               {formatWeekdayVi(dateKey)}
                             </span>
                             {dateKey === todayKey && (
-                              <span className="shrink-0 rounded-full border border-red-200 bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-extrabold text-[#DC2626]">
+                              <span className="shrink-0 rounded-full border border-red-200 bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-extrabold text-red-600">
                                 Hôm nay
                               </span>
                             )}
@@ -629,7 +629,7 @@ export default function TeacherScheduleTab({
                                   }`}
                                 >
                                   {opened ? <Check size={13} aria-hidden="true" /> : <CalendarPlus size={13} aria-hidden="true" />}
-                                  {opened ? 'Đã mở ✓' : 'Thêm vào Google Calendar'}
+                                  {opened ? 'Đã mở' : 'Thêm vào Google Calendar'}
                                 </button>
                               </div>
                             );

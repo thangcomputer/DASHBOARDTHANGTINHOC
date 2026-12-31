@@ -14,7 +14,7 @@ import {
 } from '../services/courseVideoApi';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { resolveMobileProtectedUrl } from '../services/apiClient';
-import { colors, radius, spacing, typography, theme } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography, theme } from '../theme/tokens';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../i18n/lazyTranslate';
 
@@ -217,7 +217,7 @@ export function VideoLessonTabs({
   const handleExportOrShareNotes = async () => {
     if (!visibleNotes.length) return;
     const lang = getCurrentLanguage();
-    const heading = `${translateText(`# Sổ tay ghi chú: ${courseTitle || lessonTitle || 'Khóa học Thắng Tin Học'}`, lang)}\n\n`;
+    const heading = `${translateText(`# Sổ tay ghi chú: ${courseTitle || lessonTitle || 'Khóa học GiaSuTinHoc24h'}`, lang)}\n\n`;
     const body = visibleNotes.map((n) => (
       `- [${formatTime(n.atSec)}]${n.lessonTitle ? ` **${n.lessonTitle}**:` : ''} ${n.text}`
     )).join('\n');
@@ -342,7 +342,7 @@ export function VideoLessonTabs({
     return (
       <View style={[styles.panel, styles.qaPanel]}>
         <View style={styles.searchBox}>
-          <View style={styles.searchIcon}><Search size={15} color="#64748B" /></View>
+          <View style={styles.searchIcon}><Search size={16} color="#64748B" /></View>
           <TextInput
             value={questionSearch}
             onChangeText={setQuestionSearch}
@@ -392,7 +392,7 @@ export function VideoLessonTabs({
             style={[styles.primaryButton, styles.qaPrimaryButton, (!enabled || !questionTitle.trim() || questionSending) && styles.disabledButton]}
             accessibilityRole="button"
           >
-            <MessageSquare size={15} color="#FFFFFF" />
+            <MessageSquare size={16} color="#FFFFFF" />
             <Text style={styles.primaryButtonText}>{questionSending ? 'Đang gửi...' : 'Gửi câu hỏi'}</Text>
           </Pressable>
         </View>
@@ -449,7 +449,7 @@ export function VideoLessonTabs({
                       accessibilityLabel={`Nhảy tới ${formatTime(question.atSec)}`}
                       hitSlop={6}
                     >
-                      <Clock3 size={11} color="#15803D" />
+                      <Clock3 size={12} color="#15803D" />
                       <Text style={styles.timeText}>{formatTime(question.atSec)}</Text>
                     </Pressable>
                   </View>
@@ -577,9 +577,9 @@ export function VideoLessonTabs({
               accessibilityLabel="Chia sẻ hoặc xuất sổ tay ghi chú"
             >
               {Platform.OS === 'web' ? (
-                notesCopied ? <Check size={13} color="#15803D" /> : <Copy size={13} color="#15803D" />
+                notesCopied ? <Check size={14} color="#15803D" /> : <Copy size={14} color="#15803D" />
               ) : (
-                <Share2 size={13} color="#15803D" />
+                <Share2 size={14} color="#15803D" />
               )}
               <Text style={styles.exportNotesText}>
                 {Platform.OS === 'web' && notesCopied ? 'Đã sao chép' : 'Xuất sổ tay'}
@@ -601,7 +601,7 @@ export function VideoLessonTabs({
                     accessibilityLabel={`Xem lại tại ${formatTime(note.atSec)}`}
                     hitSlop={6}
                   >
-                    <Clock3 size={11} color="#15803D" />
+                    <Clock3 size={12} color="#15803D" />
                     <Text style={styles.timeText}>{formatTime(note.atSec)}</Text>
                   </Pressable>
                   {noteFilter === 'all' && note.lessonTitle ? <Text numberOfLines={1} style={[styles.metaText, styles.flex]}>{note.lessonTitle}</Text> : <View style={styles.flex} />}
@@ -714,7 +714,7 @@ export function VideoLessonTabs({
           >
             <View style={styles.formHeading}>
               <Text style={styles.questionTitle}>{file.title || file.fileOriginalName || 'Tài liệu'}</Text>
-              <Download size={17} color={theme.brand} />
+              <Download size={18} color={theme.brand} />
             </View>
             {file.fileSize ? <Text style={styles.metaText}>{String(file.fileSize)}</Text> : null}
           </Pressable>
@@ -765,8 +765,8 @@ const styles = {
   qaInput: { minHeight: 38, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderColor: '#CBEBD9', borderRadius: 14 },
   multilineInput: { minHeight: 70, paddingTop: spacing.sm, textAlignVertical: 'top' as const },
   qaMultilineInput: { minHeight: 62, paddingTop: spacing.sm },
-  primaryButton: { minHeight: 40, flexDirection: 'row' as const, alignSelf: 'flex-start' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 9999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#DC2626' },
-  qaPrimaryButton: { minHeight: 38, borderRadius: 9999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#DC2626' },
+  primaryButton: { minHeight: 40, flexDirection: 'row' as const, alignSelf: 'flex-start' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: 9999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: brandScale[600] },
+  qaPrimaryButton: { minHeight: 38, borderRadius: 9999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: brandScale[600] },
   primaryButtonText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '900' as const },
   disabledButton: { opacity: 0.55 },
   listHeadingRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.xs },

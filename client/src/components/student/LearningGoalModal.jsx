@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarCheck, CalendarDays, Check, Clock3, Flame, Loader2, PlayCircle, Sparkles, Sprout, Target, Trophy, X } from 'lucide-react';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { useToast } from '../../utils/useToast';
-import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../utils/giaSuTinHoc24hTheme';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
   LEARNING_GOAL_HOURS,
@@ -98,7 +98,7 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
   };
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()} className="fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-2.5 sm:p-4 backdrop-blur-[2px]" role="presentation">
+    <div data-theme={getGiaSuTinHoc24hThemeAttr()} className="fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-2.5 sm:p-4 backdrop-blur-[2px]" role="presentation">
       <div
         className="dew-modal cms-goal-in relative flex max-h-[94dvh] w-full max-w-sm sm:max-w-md flex-col overflow-hidden rounded-[22px] sm:rounded-[26px] bg-white shadow-2xl"
         role="dialog"
@@ -194,16 +194,16 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
                         role="radio"
                         aria-checked={active}
                         onClick={() => setPeriod(option.id)}
-                        className={`relative rounded-xl border-2 px-1.5 py-1.5 sm:py-2 text-center transition ${active ? 'border-red-600 bg-red-50/40 text-red-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+                        className={`relative rounded-xl border-2 px-1.5 pb-1.5 pt-3 sm:pb-2 text-center transition ${active ? 'border-red-600 bg-red-50/40 text-red-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
                       >
                         {option.popular && (
-                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-0.2 text-[8px] sm:text-[8.5px] font-bold uppercase tracking-wide text-white">
+                          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold leading-none text-white">
                             Phổ biến
                           </span>
                         )}
                         <Icon size={15} className={`mx-auto mb-0.5 ${active ? 'text-red-600' : 'text-slate-400'}`} aria-hidden="true" />
                         <span className="block text-xs sm:text-sm font-bold leading-tight">{option.label}</span>
-                        <span className={`block text-[10px] sm:text-[10.5px] font-semibold ${active ? 'text-red-600/80' : 'text-slate-400'}`}>{option.days} ngày</span>
+                        <span className={`block text-[10px] sm:text-[10.5px] font-semibold ${active ? 'text-red-600' : 'text-slate-500'}`}>{option.days} ngày</span>
                       </button>
                     );
                   })}
@@ -247,7 +247,7 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
                             <span
                               key={bar}
                               className="w-[2.5px] rounded-full"
-                              style={{ height: `${2 + bar * 1.2}px`, background: bar <= value ? (active ? '#DC2626' : tone.color) : '#E2E8F0', opacity: bar <= value ? (active ? 1 : 0.55) : 1 }}
+                              style={{ height: `${2 + bar * 1.2}px`, background: bar <= value ? (active ? '#C62828' : tone.color) : '#E2E8F0', opacity: bar <= value ? (active ? 1 : 0.55) : 1 }}
                             />
                           ))}
                         </span>

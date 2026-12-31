@@ -4,7 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const { authMiddleware, checkAnyPermission, checkPermission, branchFilter } = require('../middleware/auth');
-const { canAccessBranch, resolveStrictBranchFilter, isPlatformSuperOrHighAdmin } = require('../middleware/branchAccessHelper');
+const { canAccessBranch, resolveStrictBranchFilter, toSingleBranchId, isPlatformSuperOrHighAdmin } = require('../middleware/branchAccessHelper');
 const { PERMISSIONS } = require('../constants/permissions');
 const { policyShadowFinance } = require('../middleware/policyShadowFinance');
 const {
@@ -49,11 +49,12 @@ function resolveBranchId(req) {
     return { denied: true, forbidden: false, branchId: null };
   }
   const q = req.query.branchId;
-  if (filter?.branchId && typeof filter.branchId !== 'object') {
-    if (q && q !== 'all' && String(q) !== String(filter.branchId)) {
+  const ownBranchId = toSingleBranchId(filter?.branchId);
+  if (ownBranchId) {
+    if (q && q !== 'all' && String(q) !== ownBranchId) {
       return { denied: true, forbidden: true, branchId: null };
     }
-    return { denied: false, forbidden: false, branchId: String(filter.branchId) };
+    return { denied: false, forbidden: false, branchId: ownBranchId };
   }
   if (q && q !== 'all') {
     if (!canAccessBranch(req, q)) {
@@ -278,7 +279,6 @@ router.post('/ledger/:id/void', manageGuard('ledger_void'), async (req, res) => 
       entryId: req.params.id,
       reason: req.body?.reason || '',
       actor: actorOf(req),
-      createReversal: req.body?.createReversal !== false,
     });
     return res.json({
       success: true,

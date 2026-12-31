@@ -1,6 +1,6 @@
-/** Accent LMS thống nhất GV + HV (Brand Red #DC2626) */
+/** Accent LMS thống nhất GV + HV (Brand Red #C62828) */
 export const LMS_ACCENT = {
-  hex: '#DC2626',
+  hex: '#C62828',
   tabActive: 'text-white border-red-600',
   tabIdle: 'text-slate-500 border-transparent hover:text-slate-300',
   lessonCurrent: 'bg-red-500/10 border-l-4 border-red-600',

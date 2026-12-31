@@ -520,7 +520,6 @@ router.put('/:id/cancel', authMiddleware, branchFilter, policyShadowFinance('tx_
             entryId: salaryEntry._id,
             reason: `Hủy phiếu chi ${prev._id}`,
             actor: { id: req.user?.id || '', role: req.user?.role || 'admin' },
-            createReversal: true,
           });
         }
       } catch (voidErr) {

@@ -27,7 +27,7 @@ import StudentQuizList from './student/StudentQuizList';
 import DigitalCertificateModal from './student/DigitalCertificateModal';
 import api from '../services/api';
 import { getExamProgressDisplayStatus } from '../utils/examProgressStats';
-import { isDewSkillAccount } from '../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 
 const CertPrepCatalogPage = lazy(() => import('./student/certPrep/CertPrepCatalogPage'));
 
@@ -517,7 +517,7 @@ const StudentExamRoom = ({
     (s) => String(s.id) === String(session.id) || String(s._id) === String(session.id)
   );
   const myStudentId = session.id || session._id || student?._id || student?.id;
-  const isDewSkill = isDewSkillAccount(student || session);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(student || session);
 
   React.useEffect(() => {
     if (!myStudentId || typeof updateStudent !== 'function') return undefined;
@@ -698,7 +698,7 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('quiz')}
-            className={`${isDewSkill ? 'dew-card order-1 md:order-2' : 'order-2'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'quiz'
+            className={`${isGiaSuTinHoc24h ? 'dew-card order-1 md:order-2' : 'order-2'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'quiz'
               ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
@@ -710,19 +710,19 @@ const StudentExamRoom = ({
               </span>
               <div className="min-w-0">
                 <p className="font-black text-slate-800 text-base">
-                  {isDewSkill ? <><span className="md:hidden">Bài kiểm tra chặng</span><span className="hidden md:inline">Trắc nghiệm buổi học</span></> : 'Trắc nghiệm buổi học'}
+                  {isGiaSuTinHoc24h ? <><span className="md:hidden">Bài kiểm tra chủ đề</span><span className="hidden md:inline">Trắc nghiệm buổi học</span></> : 'Trắc nghiệm buổi học'}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 font-medium">
-                  {isDewSkill ? <><span className="md:hidden">Ôn tập tổng hợp theo từng chặng</span><span className="hidden md:inline">Bài do giảng viên giao theo buổi học</span></> : 'Bài do giảng viên giao theo buổi học'}
+                  {isGiaSuTinHoc24h ? <><span className="md:hidden">Ôn tập tổng hợp theo từng chặng</span><span className="hidden md:inline">Bài do giảng viên giao theo buổi học</span></> : 'Bài do giảng viên giao theo buổi học'}
                 </p>
               </div>
-              {isDewSkill && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
+              {isGiaSuTinHoc24h && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
             </div>
           </button>
           <button
             type="button"
             onClick={() => setRoomTab('cert')}
-            className={`${isDewSkill ? 'hidden md:block dew-card order-4 md:order-3' : 'order-3'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'cert'
+            className={`${isGiaSuTinHoc24h ? 'hidden md:block dew-card order-4 md:order-3' : 'order-3'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'cert'
               ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
@@ -741,7 +741,7 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('scores')}
-            className={`${isDewSkill ? 'dew-card order-3 md:order-4' : 'order-4'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'scores'
+            className={`${isGiaSuTinHoc24h ? 'dew-card order-3 md:order-4' : 'order-4'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'scores'
               ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
@@ -753,19 +753,19 @@ const StudentExamRoom = ({
               </span>
               <div className="min-w-0">
                 <p className="font-black text-slate-800 text-base">
-                  {isDewSkill ? <><span className="md:hidden">Bảng điểm &amp; Chứng nhận</span><span className="hidden md:inline">Xem điểm của tôi</span></> : 'Xem điểm của tôi'}
+                  {isGiaSuTinHoc24h ? <><span className="md:hidden">Bảng điểm &amp; Chứng nhận</span><span className="hidden md:inline">Xem điểm của tôi</span></> : 'Xem điểm của tôi'}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 font-medium">
-                  {isDewSkill ? <><span className="md:hidden">Xem lịch sử điểm và thành tích</span><span className="hidden md:inline">Nhật ký điểm trắc nghiệm &amp; chứng nhận</span></> : 'Nhật ký điểm trắc nghiệm & chứng nhận'}
+                  {isGiaSuTinHoc24h ? <><span className="md:hidden">Xem lịch sử điểm và thành tích</span><span className="hidden md:inline">Nhật ký điểm trắc nghiệm &amp; chứng nhận</span></> : 'Nhật ký điểm trắc nghiệm & chứng nhận'}
                 </p>
               </div>
-              {isDewSkill && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
+              {isGiaSuTinHoc24h && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
             </div>
           </button>
           <button
             type="button"
             onClick={() => setRoomTab('mos-ic3')}
-            className={`${isDewSkill ? 'dew-card order-2 md:order-1' : 'order-1'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'mos-ic3'
+            className={`${isGiaSuTinHoc24h ? 'dew-card order-2 md:order-1' : 'order-1'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'mos-ic3'
               ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
@@ -777,18 +777,18 @@ const StudentExamRoom = ({
               </span>
               <div className="min-w-0">
                 <p className="font-black text-slate-800 text-base">
-                  {isDewSkill ? <><span className="md:hidden">Luyện thi MOS / IC3</span><span className="hidden md:inline">MOS / IC3</span></> : 'MOS / IC3'}
+                  {isGiaSuTinHoc24h ? <><span className="md:hidden">Luyện thi MOS / IC3</span><span className="hidden md:inline">MOS / IC3</span></> : 'MOS / IC3'}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 font-medium">
-                  {isDewSkill ? <><span className="md:hidden">Bộ đề chuẩn quốc tế chấm điểm ngay</span><span className="hidden md:inline">Ôn tập và luyện thi chứng nhận</span></> : 'Ôn tập và luyện thi chứng nhận'}
+                  {isGiaSuTinHoc24h ? <><span className="md:hidden">Bộ đề chuẩn quốc tế chấm điểm ngay</span><span className="hidden md:inline">Ôn tập và luyện thi chứng nhận</span></> : 'Ôn tập và luyện thi chứng nhận'}
                 </p>
               </div>
-              {isDewSkill && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
+              {isGiaSuTinHoc24h && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
             </div>
           </button>
         </div>
 
-        {isDewSkill && (
+        {isGiaSuTinHoc24h && (
           <p className="md:hidden text-center text-xs italic font-medium text-slate-500 pt-1">
             Thi thực hành chứng nhận hỗ trợ đầy đủ trên máy tính
           </p>

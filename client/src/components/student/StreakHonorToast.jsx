@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Flame, Trophy, X, Zap } from 'lucide-react';
+import { Flame, Trophy, X, Zap, Check, PartyPopper } from 'lucide-react';
 import { useSocket } from '../../context/SocketContext';
 import { resolveMediaUrl } from '../../services/api';
 import { dewSound } from '../../utils/dewSound';
@@ -142,7 +142,8 @@ export default function StreakHonorToast({ session }) {
                     : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-100'
                 }`}
               >
-                {highFivedKey === current._key ? 'Đã chúc mừng 🙌' : 'Chúc mừng 🎉'}
+                {highFivedKey === current._key ? <Check size={14} aria-hidden="true" /> : <PartyPopper size={14} aria-hidden="true" />}
+                {highFivedKey === current._key ? 'Đã chúc mừng' : 'Chúc mừng'}
               </button>
             </div>
           </div>

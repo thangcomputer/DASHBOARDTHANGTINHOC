@@ -1,12 +1,13 @@
+import { brandScale } from '../theme/tokens';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  DeviceEventEmitter,
   Image,
   Linking,
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -22,7 +23,6 @@ import {
   ExternalLink,
   Headphones,
   HelpCircle,
-  Lock,
   Mail,
   MessageCircle,
   Phone,
@@ -31,18 +31,14 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react-native';
-import { AiRobotAvatar } from '../components/ai/AiRobotAvatar';
 import { AppHeader, AppScreen } from '../components/ui';
-import { DewButton } from '../components/dewskill/DewButton';
-import { DewCard } from '../components/dewskill/DewCard';
-import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
+import { DewButton } from '../components/giasutinhoc24h/DewButton';
+import { DewCard } from '../components/giasutinhoc24h/DewCard';
+import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
 import { useAuth } from '../app/AuthContext';
-import { isFreePortalLocked } from '../utils/freePortalHelper';
-import { isNativeCompanionMode, isNativeStorePlatform } from '../services/nativeIapService';
-import { useIsDewSkillAccount } from '../utils/dewskillTheme';
+import { isNativeStorePlatform } from '../services/nativeIapService';
 import { useAppTheme } from '../theme/ThemeContext';
-import { dewGradients } from '../theme/dewskillTokens';
+import { dewGradients } from '../theme/giaSuTinHoc24hTokens';
 import type { AppStackParamList } from '../navigation/types';
 import { AI_SUPPORT_WELCOME_CHIPS, openAiSupportConversation } from '../services/aiSupportApi';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
@@ -50,6 +46,7 @@ import { hasCustomAvatarUri } from '../utils/contactAvatars';
 import { messageService } from '../services/mockService';
 import type { Conversation } from '../types';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getOnlineUsersSnapshot, SOCKET_EVENTS } from '../services/socketService';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 
@@ -61,53 +58,65 @@ type FaqItem = {
 
 const TEACHER_FAQS: FaqItem[] = [
   {
-    q: 'Làm sao để tạo hoặc đổi lịch dạy cho học viên?',
-    a: 'Vào mục "Lịch dạy & điểm danh" trên thanh menu. Chọn một ca dạy trên lưới tuần để chỉnh sửa, hoặc nhấn nút "+ Thêm ca dạy" để xếp lịch mới. Chọn học viên, môn học và khung giờ, sau đó nhấn "Lưu lịch dạy".',
+    q: 'Tạo hoặc đổi lịch dạy?',
+    a: 'Mở "Lịch dạy & điểm danh", chọn ca cần sửa hoặc nhấn "+ Thêm ca dạy", rồi lưu lịch.',
     Icon: Calendar,
   },
   {
-    q: 'Quy trình điểm danh bù và xác nhận ca dạy thế nào?',
-    a: 'Nếu ca dạy chưa kịp điểm danh trong giờ hoặc học viên học bù, bấm vào ca học > chọn "Yêu cầu điểm danh bù" và ghi rõ lý do. Quản trị viên (Admin) sẽ kiểm tra và duyệt trong vòng 24 giờ làm việc.',
+    q: 'Gửi yêu cầu điểm danh bù?',
+    a: 'Mở ca học, chọn "Yêu cầu điểm danh bù" và ghi lý do để quản trị viên xem xét.',
     Icon: ShieldCheck,
   },
   {
-    q: 'Cách xem bảng kê lương và đối soát tài chính?',
-    a: 'Truy cập mục "Tài chính" trên thanh điều hướng. Tại đây bạn có thể theo dõi chi tiết số buổi đã dạy, thù lao theo từng buổi, trạng thái thanh toán và lịch sử chi trả theo từng tháng.',
+    q: 'Xem bảng kê lương ở đâu?',
+    a: 'Mở mục "Tài chính" để xem buổi dạy, thù lao và lịch sử chi trả.',
     Icon: Award,
   },
   {
-    q: 'Cần làm gì khi học viên không vào được link học trực tuyến?',
-    a: 'Kiểm tra link phòng Google Meet trong chi tiết ca dạy. Bạn có thể sao chép link phòng học gửi trực tiếp cho học viên qua mục "Hộp thư" hoặc liên hệ ngay với Chuyên viên hỗ trợ kỹ thuật.',
+    q: 'Học viên không vào được phòng học?',
+    a: 'Kiểm tra link Google Meet trong ca dạy hoặc nhắn học viên qua "Hộp thư".',
     Icon: BookOpen,
   },
 ];
 
 const STUDENT_FAQS: FaqItem[] = [
   {
-    q: 'Làm thế nào khi link phòng học trực tuyến (Google Meet) bị lỗi?',
-    a: 'Trước tiên hãy kiểm tra lại kết nối mạng và tài khoản Google cá nhân. Nếu vẫn không vào được phòng, hãy nhắn tin ngay cho Giảng viên phụ trách qua Hộp thư hoặc nhấn nút trò chuyện với chuyên viên hỗ trợ ở trên.',
+    q: 'Không vào được phòng học?',
+    a: 'Kiểm tra mạng và tài khoản Google. Nếu vẫn lỗi, nhắn giảng viên hoặc chuyên viên hỗ trợ.',
     Icon: Calendar,
   },
   {
-    q: 'Cách nộp bài tập và xem kết quả chấm thi?',
-    a: 'Vào mục "Bài tập và tài nguyên" > Chọn bài tập của buổi học tương ứng > Tải lên file bài làm (Word/Excel) và nhấn "Nộp bài". Kết quả chấm điểm và nhận xét của thầy cô sẽ hiển thị tại đây.',
+    q: 'Nộp bài và xem kết quả?',
+    a: 'Mở "Bài tập và tài nguyên", chọn bài để nộp hoặc xem nhận xét.',
     Icon: BookOpen,
   },
   {
-    q: 'Quy định xin nghỉ học và xếp lịch học bù?',
-    a: 'Học viên cần thông báo xin nghỉ trước giờ học ít nhất 2 tiếng thông qua tin nhắn cho giảng viên hoặc nhân viên hỗ trợ. Giảng viên sẽ chủ động xếp lịch bù phù hợp trong tuần.',
+    q: 'Xin nghỉ hoặc học bù?',
+    a: 'Nhắn giảng viên trước buổi học để được hỗ trợ sắp lịch.',
     Icon: ShieldCheck,
   },
   {
-    q: 'Tôi muốn đổi mật khẩu hoặc đặt mã PIN bảo mật ở đâu?',
-    a: 'Truy cập mục "Hồ sơ" trên thanh menu. Tại đây bạn có thể chọn "Thay đổi mật khẩu" hoặc "Khóa mã PIN" để bảo vệ thông tin học tập của mình.',
+    q: 'Đổi mật khẩu hoặc PIN?',
+    a: 'Mở "Hồ sơ" để đổi mật khẩu hoặc cập nhật mã PIN.',
     Icon: Award,
   },
 ];
 
+function getPresenceUserIds(users: unknown[]) {
+  return new Set(users.map((item) => {
+    if (!item || typeof item !== 'object') return '';
+    const user = item as { userId?: string; id?: string };
+    return String(user.userId || user.id || '');
+  }).filter(Boolean));
+}
+
 function findDesignatedSupportContact(contacts: Conversation[]) {
   return [...contacts]
-    .filter((contact) => ['SUPPORT', 'SUPPORT_AGENT'].includes(String(contact.adminRole || '').toUpperCase()))
+    .filter((contact) => (
+      contact.category === 'support'
+      || String(contact.role || '').toLowerCase() === 'support'
+      || ['SUPPORT', 'SUPPORT_AGENT'].includes(String(contact.adminRole || '').toUpperCase())
+    ))
     .sort((a, b) => Number(Boolean(b.online)) - Number(Boolean(a.online))
       || String(a.name || '').localeCompare(String(b.name || ''), 'vi'))[0] || null;
 }
@@ -117,10 +126,7 @@ export function SupportEntryScreen() {
   const { user } = useAuth();
   const { t, tr } = useLanguage();
   const { isDark } = useAppTheme();
-  const { width } = useWindowDimensions();
-  const isDewStudent = useIsDewSkillAccount();
   const isTeacher = user?.role === 'teacher';
-  const isWideContacts = width >= 560;
 
   const [opening, setOpening] = useState<'ai' | 'staff' | null>(null);
   const [choiceError, setChoiceError] = useState('');
@@ -128,6 +134,21 @@ export function SupportEntryScreen() {
   const [loadingAgent, setLoadingAgent] = useState(Boolean(user));
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [onlineSupportIds, setOnlineSupportIds] = useState<string[]>(
+    () => [...getPresenceUserIds(getOnlineUsersSnapshot())],
+  );
+
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(SOCKET_EVENTS.ONLINE_USERS, (users: unknown) => {
+      setOnlineSupportIds([...getPresenceUserIds(Array.isArray(users) ? users : [])]);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const designatedAgentOnline = Boolean(
+    designatedAgent?.participantId
+    && onlineSupportIds.includes(String(designatedAgent.participantId)),
+  );
 
   const fetchDesignatedAgent = useCallback((isCancelled: () => boolean) => {
     if (!user) {
@@ -136,16 +157,23 @@ export function SupportEntryScreen() {
       return;
     }
     setLoadingAgent(true);
-    messageService.conversations(user.role, user)
+    messageService.supportContacts(user)
       .then((contacts) => {
         if (!isCancelled()) {
-          setDesignatedAgent(findDesignatedSupportContact(contacts));
+        const onlineIds = getPresenceUserIds(getOnlineUsersSnapshot());
+        const withPresence = contacts.map((contact) => ({
+          ...contact,
+          online: onlineIds.has(String(contact.participantId || contact.id)),
+        }));
+        setDesignatedAgent(findDesignatedSupportContact(withPresence));
           setAvatarFailed(false);
+          setChoiceError('');
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (!isCancelled()) {
           setDesignatedAgent(null);
+          setChoiceError(error instanceof Error ? error.message : 'Không thể tải danh sách hỗ trợ.');
         }
       })
       .finally(() => {
@@ -216,8 +244,12 @@ export function SupportEntryScreen() {
     setOpening('staff');
     setChoiceError('');
     try {
-      const contacts = await messageService.conversations(user.role, user);
-      const contact = findDesignatedSupportContact(contacts);
+      const contacts = await messageService.supportContacts(user);
+      const onlineIds = getPresenceUserIds(getOnlineUsersSnapshot());
+      const contact = findDesignatedSupportContact(contacts.map((item) => ({
+        ...item,
+        online: onlineIds.has(String(item.participantId || item.id)),
+      })));
       setDesignatedAgent(contact);
       if (!contact) {
         setChoiceError('Hiện chưa có chuyên viên hỗ trợ nào được phân công.');
@@ -231,9 +263,7 @@ export function SupportEntryScreen() {
     }
   };
 
-  const isFreeLockedStaff = user?.role === 'student' && isFreePortalLocked(user);
   const nativeStore = isNativeStorePlatform();
-  const nativeCompanion = isNativeCompanionMode();
 
   const welcomeChips = AI_SUPPORT_WELCOME_CHIPS[isTeacher ? 'teacher' : 'student'];
   const faqs = isTeacher ? TEACHER_FAQS : STUDENT_FAQS;
@@ -248,18 +278,11 @@ export function SupportEntryScreen() {
   return (
     <AppScreen
       safeAreaStyle={{ backgroundColor: isDark ? '#0B1220' : '#F8FAFC' }}
-      contentStyle={{ backgroundColor: 'transparent', gap: 14, paddingBottom: 16 }}
+      contentStyle={{ backgroundColor: 'transparent', gap: 10, paddingBottom: 16 }}
     >
-      <DewScreenBackdrop />
-
-      {/* Hero Header Card */}
-      <DewCard contentStyle={styles.heroCardContent}>
+      {/* Hero Header */}
+      <View style={styles.heroCard}>
         <View style={styles.heroRow}>
-          <View style={styles.heroAvatarWrap}>
-            <View pointerEvents="none" style={{ zIndex: 2 }}>
-              <Headphones size={26} color="#FFFFFF" strokeWidth={2.2} />
-            </View>
-          </View>
           <View style={styles.heroTextCol}>
             <View style={[styles.heroPill, isDark && styles.heroPillDark]}>
               <View style={styles.heroPillDot} />
@@ -268,15 +291,20 @@ export function SupportEntryScreen() {
               </Text>
             </View>
             <Text style={[styles.heroTitle, isDark && styles.textDarkPrimary]}>
-              {t('Trung tâm Hỗ trợ GiaSuTinHoc24h', 'GiaSuTinHoc24h Support Center')}
+              {t('Trung tâm hỗ trợ', 'Support center')}
             </Text>
             <Text style={[styles.heroSubtitle, isDark && styles.textDarkMuted]}>
-              {t('Bạn cần giúp đỡ về bài học, bài tập, lịch dạy hay gặp khó khăn kỹ thuật? Chúng tôi luôn sẵn sàng hỗ trợ bạn 24/7 qua trợ lý AI thông minh hoặc chuyên viên hỗ trợ trực tiếp.',
-                'Need help with lessons, assignments, schedules, or technical issues? We are here 24/7 with our smart AI assistant or live support specialists.')}
+              {t('Chọn AI hoặc chuyên viên để được hỗ trợ.', 'Choose AI or a specialist for help.')}
             </Text>
           </View>
+          <Image
+            source={require('../../assets/avatars/support_female.png')}
+            style={styles.heroSupportArt}
+            resizeMode="contain"
+            accessibilityLabel={t('Nhân viên hỗ trợ', 'Support specialist')}
+          />
         </View>
-      </DewCard>
+      </View>
 
       {choiceError ? (
         <View style={[styles.errorBanner, isDark && styles.errorBannerDark]} accessibilityRole="alert">
@@ -285,13 +313,13 @@ export function SupportEntryScreen() {
       ) : null}
 
       {/* Channel 1: AI Tin Học */}
-      <DewCard contentStyle={styles.channelCardContent}>
+      <View style={[styles.channelCard, isDark && styles.channelCardDark]}>
         <View style={styles.channelHeaderRow}>
-          <AiRobotAvatar
-            size={46}
-            borderRadius={15}
-            borderWidth={1}
-            borderColor={isDark ? 'rgba(148, 163, 184, 0.28)' : '#E2E8F0'}
+          <Image
+            source={require('../../assets/ai-robot-avatar.png')}
+            style={styles.aiRobotArt}
+            resizeMode="contain"
+            accessibilityLabel={t('AI Tin Học', 'IT AI assistant')}
           />
           <View style={styles.channelTitleCol}>
             <Text style={[styles.channelTitle, isDark && styles.textDarkPrimary]}>
@@ -305,19 +333,21 @@ export function SupportEntryScreen() {
         </View>
 
         <Text style={[styles.channelDescription, isDark && styles.textDarkMuted]}>
-          {t('Giải đáp nhanh mọi kiến thức về Word, Excel, PowerPoint, chứng nhận MOS, IC3, cách giải bài tập và hướng dẫn thao tác trên hệ thống.',
-            'Get instant answers about Word, Excel, PowerPoint, MOS/IC3 certification, homework solutions, and system guidance.')}
+          {t(
+            'Giải thích kiến thức Tin học, gợi ý cách làm bài và hướng dẫn sử dụng các tính năng trong ứng dụng.',
+            'Get IT concepts explained, ideas for solving assignments, and guidance on using app features.',
+          )}
         </Text>
 
         <View style={styles.quickPromptsBlock}>
           <View style={styles.quickPromptsHeader}>
-            <Sparkles size={13} color="#F59E0B" />
+            <Sparkles size={14} color="#F59E0B" />
             <Text style={[styles.quickPromptsLabel, isDark && styles.textDarkMuted]}>
-              Gợi ý câu hỏi nhanh:
+              {t('Gợi ý nhanh', 'Quick prompts')}
             </Text>
           </View>
           <View style={styles.chipsWrap}>
-            {welcomeChips.map((chip) => (
+            {welcomeChips.slice(0, 2).map((chip) => (
               <Pressable
                 key={chip.id}
                 onPress={() => { void openAiSupport(chip.label); }}
@@ -347,14 +377,14 @@ export function SupportEntryScreen() {
           disabled={!user || Boolean(opening)}
           icon={opening === 'ai'
             ? <ActivityIndicator size="small" color="#FFFFFF" />
-            : <Bot size={18} color="#FFFFFF" strokeWidth={2.3} />}
-          label="Hỏi Trợ lý AI ngay"
+            : <Bot size={18} color="#FFFFFF" strokeWidth={2} />}
+          label={t('Hỏi AI', 'Ask AI')}
           onPress={() => { void openAiSupport(); }}
         />
-      </DewCard>
+      </View>
 
       {/* Channel 2: Chuyên viên Hỗ trợ Trực tiếp */}
-      <DewCard contentStyle={styles.channelCardContent}>
+      <View style={[styles.channelCard, isDark && styles.channelCardDark]}>
         <View style={styles.channelHeaderRow}>
           {designatedAgent ? (
             <View style={styles.agentAvatarWrap}>
@@ -374,39 +404,44 @@ export function SupportEntryScreen() {
               <View
                 style={[
                   styles.agentPresenceDot,
-                  { backgroundColor: designatedAgent.online ? '#22C55E' : '#94A3B8' },
+                  { backgroundColor: designatedAgentOnline ? '#22C55E' : '#94A3B8' },
                   isDark && { borderColor: '#111827' },
                 ]}
               />
             </View>
           ) : (
             <View style={[styles.staffIconBox, isDark && styles.staffIconBoxDark]}>
-              <Users size={24} color="#0284C7" strokeWidth={2.2} />
+              <Users size={24} color="#0284C7" strokeWidth={2} />
             </View>
           )}
           <View style={styles.channelTitleCol}>
-            <Text style={[styles.channelTitle, isDark && styles.textDarkPrimary]}>
-              {t('Chuyên viên Hỗ trợ Trực tiếp', 'Live Support Specialist')}
-            </Text>
-            <View style={styles.statusInlineRow}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: designatedAgent?.online ? '#22C55E' : '#2563EB' },
-                ]}
-              />
+            <View style={styles.specialistTitleRow}>
               <Text
-                style={[
-                  styles.staffStatusText,
-                  { color: designatedAgent?.online ? '#16A34A' : '#2563EB' },
-                ]}
+                numberOfLines={1}
+                style={[styles.channelTitle, isDark && styles.textDarkPrimary]}
               >
-                {designatedAgent
-                  ? (designatedAgent.online
-                    ? 'Đang trực tuyến • Sẵn sàng hỗ trợ'
-                    : 'Chuyên viên phụ trách • Giờ làm việc & ca tối')
-                  : 'Đội ngũ nhân sự • Giờ làm việc & ca tối'}
+                {designatedAgent?.name || t('Chuyên viên hỗ trợ', 'Support specialist')}
               </Text>
+              {loadingAgent ? null : designatedAgent ? (
+                <View
+                  style={[
+                    styles.agentStatusPillCompact,
+                    designatedAgentOnline
+                      ? styles.agentStatusPillOnline
+                      : (isDark ? styles.agentStatusPillOfflineDark : styles.agentStatusPillOffline),
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.agentStatusPillDot,
+                      { backgroundColor: designatedAgentOnline ? '#22C55E' : '#94A3B8' },
+                    ]}
+                  />
+                  <Text style={[styles.agentStatusPillText, { color: designatedAgentOnline ? '#15803D' : (isDark ? '#CBD5E1' : '#475569') }]}>
+                    {designatedAgentOnline ? t('Trực tuyến', 'Online') : t('Ngoại tuyến', 'Offline')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </View>
@@ -415,156 +450,78 @@ export function SupportEntryScreen() {
           <View style={[styles.agentLoadingBox, isDark && styles.agentLoadingBoxDark]}>
             <ActivityIndicator size="small" color="#0284C7" />
             <Text style={[styles.agentLoadingText, isDark && styles.textDarkMuted]}>
-              Đang tải thông tin chuyên viên hỗ trợ...
+              {t('Đang tải...', 'Loading...')}
             </Text>
           </View>
-        ) : designatedAgent ? (
-          <View style={[styles.agentInfoBox, isDark && styles.agentInfoBoxDark]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.agentInfoEyebrow, isDark && { color: '#7DD3FC' }]}>
-                CHUYÊN VIÊN PHỤ TRÁCH
-              </Text>
-              <Text style={[styles.agentInfoName, isDark && styles.textDarkPrimary]} numberOfLines={1}>
-                {designatedAgent.name}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.agentStatusPill,
-                designatedAgent.online
-                  ? styles.agentStatusPillOnline
-                  : (isDark ? styles.agentStatusPillOfflineDark : styles.agentStatusPillOffline),
-              ]}
-            >
-              <View
-                style={[
-                  styles.agentStatusPillDot,
-                  { backgroundColor: designatedAgent.online ? '#22C55E' : '#94A3B8' },
-                ]}
-              />
-              <Text
-                style={[
-                  styles.agentStatusPillText,
-                  {
-                    color: designatedAgent.online
-                      ? '#15803D'
-                      : (isDark ? '#CBD5E1' : '#475569'),
-                  },
-                ]}
-              >
-                {designatedAgent.online ? 'Trực tuyến' : 'Ngoại tuyến'}
-              </Text>
-            </View>
-          </View>
-        ) : (
-          <View style={[styles.agentEmptyBox, isDark && styles.agentEmptyBoxDark]}>
-            <Text style={[styles.agentEmptyText, isDark && { color: '#FDE68A' }]}>
-              Hiện chưa có chuyên viên hỗ trợ nào được phân công.
-            </Text>
-          </View>
-        )}
+        ) : null}
 
         <Text style={[styles.channelDescription, isDark && styles.textDarkMuted]}>
-          {nativeStore
-            ? 'Trò chuyện trực tiếp 1-1 với đội ngũ hỗ trợ để xử lý các vấn đề tài khoản, lịch học, phòng học trực tuyến hoặc hỗ trợ kỹ thuật.'
-            : 'Trò chuyện trực tiếp 1-1 với nhân viên trung tâm để xử lý các vấn đề tài khoản, học phí, lịch học, lỗi phòng học trực tuyến hoặc khiếu nại đào tạo.'}
+          {t(
+            'Tư vấn lộ trình học, hỗ trợ tài khoản và khóa học, đồng hành xử lý các vấn đề cần trao đổi trực tiếp.',
+            'Get advice on your learning path, help with your account or courses, and personal support for issues that need a specialist.',
+          )}
         </Text>
 
-        <View style={styles.bulletsList}>
-          {[
-            'Hỗ trợ bảo lưu, chuyển lịch và mở khóa tài khoản',
-            nativeStore
-              ? 'Giải đáp thắc mắc về tài khoản, bài học và kỹ thuật'
-              : 'Giải đáp thắc mắc về học phí và hóa đơn thanh toán',
-            'Thời gian phản hồi thông thường: dưới 5 phút',
-          ].map((item) => (
-            <View key={item} style={styles.bulletRow}>
-              <ShieldCheck size={15} color="#475569" />
-              <Text style={[styles.bulletText, isDark && styles.textDarkMuted]}>
-                {item}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {isFreeLockedStaff ? (
-          <View style={[styles.agentEmptyBox, isDark && styles.agentEmptyBoxDark, { gap: 10 }]}>
-            <Text style={[styles.agentEmptyText, isDark && { color: '#FDE68A' }]}>
-              Hỗ trợ 1-1 cùng chuyên viên dành cho học viên các khóa đào tạo chính thức. Bạn có thể hỏi Trợ lý AI 24/7 hoặc gửi email hỗ trợ bên dưới.
-            </Text>
-            {!nativeCompanion ? (
-              <DewButton
-                variant="primary"
-                size="sm"
-                fullWidth
-                label="Xem lộ trình khóa học"
-                onPress={() => navigation.navigate('StudentCourses')}
-              />
-            ) : null}
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => {
-              if (designatedAgent) {
-                openStaffConversation(designatedAgent);
-              } else {
-                void loadSupportContacts();
-              }
-            }}
-            disabled={!user || Boolean(opening)}
-            accessibilityRole="button"
-            accessibilityLabel="Nhân viên hỗ trợ trực tiếp"
-            style={({ pressed }) => [
-              styles.staffCtaBtn,
-              isDark && styles.staffCtaBtnDark,
-              !designatedAgent && (isDark ? styles.staffCtaBtnEmptyDark : styles.staffCtaBtnEmpty),
-              pressed && styles.staffCtaBtnPressed,
-              Boolean(opening) && styles.disabledControl,
+        <Pressable
+          onPress={() => {
+            if (designatedAgent) {
+              openStaffConversation(designatedAgent);
+            } else {
+              void loadSupportContacts();
+            }
+          }}
+          disabled={!user || Boolean(opening)}
+          accessibilityRole="button"
+          accessibilityLabel="Nhân viên hỗ trợ trực tiếp"
+          style={({ pressed }) => [
+            styles.staffCtaBtn,
+            isDark && styles.staffCtaBtnDark,
+            !designatedAgent && (isDark ? styles.staffCtaBtnEmptyDark : styles.staffCtaBtnEmpty),
+            pressed && styles.staffCtaBtnPressed,
+            Boolean(opening) && styles.disabledControl,
+          ]}
+        >
+          {opening === 'staff' ? (
+            <ActivityIndicator size="small" color={brandScale[600]} />
+          ) : (
+            <MessageCircle
+              size={18}
+              color={designatedAgent ? (isDark ? '#F8FAFC' : '#0F172A') : '#94A3B8'}
+              strokeWidth={2}
+            />
+          )}
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.staffCtaText,
+              isDark && designatedAgent && { color: '#FFFFFF' },
+              !designatedAgent && { color: '#64748B' },
             ]}
           >
-            {opening === 'staff' ? (
-              <ActivityIndicator size="small" color="#DC2626" />
-            ) : (
-              <MessageCircle
-                size={17}
-                color={designatedAgent ? (isDark ? '#F8FAFC' : '#0F172A') : '#94A3B8'}
-                strokeWidth={2.3}
-              />
-            )}
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.staffCtaText,
-                isDark && designatedAgent && { color: '#FFFFFF' },
-                !designatedAgent && { color: '#94A3B8' },
-              ]}
-            >
-              {designatedAgent ? `Trò chuyện với ${designatedAgent.name}` : 'Chưa có chuyên viên phụ trách'}
-            </Text>
-          </Pressable>
-        )}
-      </DewCard>
+            {designatedAgent
+              ? t('Nhắn chuyên viên', 'Message specialist')
+              : t('Chưa có chuyên viên', 'No specialist available')}
+          </Text>
+        </Pressable>
+      </View>
 
-      {/* Quick Contact Cards */}
-      <View style={isWideContacts ? styles.contactsGridWide : styles.contactsGridStack}>
-        <DewCard
-          style={isWideContacts ? styles.contactCardFlex : undefined}
-          contentStyle={styles.contactCardContent}
-        >
+      {/* Quick contacts */}
+      <DewCard adaptive contentStyle={styles.contactSummaryContent}>
+        <View style={styles.contactSummaryRow}>
           <Pressable
             onPress={() => { void Linking.openURL('tel:0984623486'); }}
-            style={styles.contactMainPress}
+            style={styles.contactSummaryPress}
             accessibilityRole="button"
             accessibilityLabel="Gọi Hotline hỗ trợ 0984 623 486"
           >
-            <View style={[styles.contactIconBox, isDark && styles.contactIconBoxDark]}>
+            <View style={[styles.contactSummaryIcon, isDark && styles.contactIconBoxDark]}>
               <Phone size={18} color={isDark ? '#CBD5E1' : '#334155'} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.contactLabel, isDark && styles.textDarkMuted]}>
-                {nativeStore ? t('Hotline hỗ trợ', 'Support Hotline') : t('Hotline / Zalo hỗ trợ', 'Support Hotline / Zalo')}
+              <Text style={[styles.contactSummaryLabel, isDark && styles.textDarkMuted]}>
+                {t('Gọi hỗ trợ', 'Call support')}
               </Text>
-              <Text style={[styles.contactValue, isDark && styles.textDarkPrimary]} numberOfLines={1}>
+              <Text style={[styles.contactSummaryValue, isDark && styles.textDarkPrimary]} numberOfLines={1}>
                 0984 623 486
               </Text>
             </View>
@@ -581,61 +538,43 @@ export function SupportEntryScreen() {
               accessibilityLabel="Mở Zalo tư vấn"
             >
               <Text style={[styles.zaloBadgeText, isDark && { color: '#E2E8F0' }]}>Zalo</Text>
-              <ExternalLink size={11} color={isDark ? '#E2E8F0' : '#334155'} />
+              <ExternalLink size={12} color={isDark ? '#E2E8F0' : '#334155'} />
             </Pressable>
           ) : null}
-        </DewCard>
-
-        <DewCard
-          style={isWideContacts ? styles.contactCardFlex : undefined}
-          contentStyle={styles.contactCardContent}
+        </View>
+        <View style={[styles.contactDivider, isDark && styles.faqHeaderRowDark]} />
+        <Pressable
+          onPress={() => { void Linking.openURL('mailto:support@giasutinhoc24h.com'); }}
+          style={styles.contactSummaryPress}
+          accessibilityRole="button"
+          accessibilityLabel="Gửi email tới support@giasutinhoc24h.com"
         >
-          <Pressable
-            onPress={() => { void Linking.openURL('mailto:support@giasutinhoc24h.com'); }}
-            style={styles.contactMainPress}
-            accessibilityRole="button"
-            accessibilityLabel="Gửi email tới support@giasutinhoc24h.com"
-          >
-            <View style={[styles.contactIconBox, isDark && styles.contactIconBoxDark]}>
-              <Mail size={18} color={isDark ? '#CBD5E1' : '#334155'} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.contactLabel, isDark && styles.textDarkMuted]}>
-                {t('Email liên hệ', 'Contact Email')}
-              </Text>
-              <Text style={[styles.contactValue, isDark && styles.textDarkPrimary]} numberOfLines={1}>
-                support@giasutinhoc24h.com
-              </Text>
-            </View>
-          </Pressable>
-        </DewCard>
-
-        <DewCard
-          style={isWideContacts ? styles.contactCardFlex : undefined}
-          contentStyle={styles.contactCardContent}
-        >
-          <View style={styles.contactMainPress}>
-            <View style={[styles.contactIconBox, isDark && styles.contactIconBoxDark]}>
-              <Clock size={18} color={isDark ? '#CBD5E1' : '#334155'} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.contactLabel, isDark && styles.textDarkMuted]}>
-                {t('Thời gian làm việc', 'Support Hours')}
-              </Text>
-              <Text style={[styles.contactValue, isDark && styles.textDarkPrimary]}>
-                {t('08:00 – 21:30 hàng ngày', '08:00 AM – 09:30 PM daily')}
-              </Text>
-            </View>
+          <View style={[styles.contactSummaryIcon, isDark && styles.contactIconBoxDark]}>
+            <Mail size={18} color={isDark ? '#CBD5E1' : '#334155'} />
           </View>
-        </DewCard>
-      </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.contactSummaryLabel, isDark && styles.textDarkMuted]}>
+              {t('Email hỗ trợ', 'Support email')}
+            </Text>
+            <Text style={[styles.contactSummaryValue, isDark && styles.textDarkPrimary]} numberOfLines={1}>
+              support@giasutinhoc24h.com
+            </Text>
+          </View>
+        </Pressable>
+        <View style={styles.contactHoursRow}>
+          <Clock size={16} color={isDark ? '#94A3B8' : '#64748B'} />
+          <Text style={[styles.contactHoursText, isDark && styles.textDarkMuted]}>
+            {t('08:00 – 21:30 hàng ngày', '08:00 AM – 09:30 PM daily')}
+          </Text>
+        </View>
+      </DewCard>
 
       {/* Frequently Asked Questions (FAQ) */}
-      <DewCard contentStyle={styles.faqCardContent}>
+      <DewCard adaptive contentStyle={styles.faqCardContent}>
         <View style={[styles.faqHeaderRow, isDark && styles.faqHeaderRowDark]}>
           <HelpCircle size={20} color="#334155" />
           <Text style={[styles.faqTitle, isDark && styles.textDarkPrimary]}>
-            {t('Câu hỏi thường gặp (FAQ)', 'Frequently Asked Questions (FAQ)')}
+            {t('Câu hỏi thường gặp', 'FAQs')}
           </Text>
         </View>
 
@@ -682,15 +621,11 @@ export function SupportEntryScreen() {
         </View>
       </DewCard>
 
-      {/* Điều khoản & Bảo mật */}
-      <DewCard contentStyle={styles.legalCardContent}>
+      {/* Terms and privacy */}
+      <DewCard adaptive contentStyle={styles.legalCardContent}>
         <View style={styles.legalTextCol}>
           <Text style={[styles.legalTitle, isDark && styles.textDarkPrimary]}>
-            {t('Điều khoản sử dụng & Chính sách bảo mật', 'Terms of Use & Privacy Policy')}
-          </Text>
-          <Text style={[styles.legalSubtitle, isDark && styles.textDarkMuted]}>
-            {t('Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h.',
-              'Review learning data protection, device permissions, and account terms for GiaSuTinHoc24h.')}
+            {t('Điều khoản & quyền riêng tư', 'Terms & privacy')}
           </Text>
         </View>
         <View style={styles.legalActionsRow}>
@@ -774,27 +709,36 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 
-  heroCardContent: {
+  heroCard: {
+    minHeight: 128,
     padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
   },
   heroRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 11,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 100,
   },
   heroAvatarWrap: {
     position: 'relative',
-    width: 44,
-    height: 44,
-    borderRadius: 13,
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#DC2626',
+    backgroundColor: '#EF4444',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   heroTextCol: {
     flex: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
   heroPill: {
@@ -808,7 +752,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   heroPillDark: {
     backgroundColor: 'rgba(30, 41, 59, 0.9)',
@@ -837,6 +781,12 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: '#475569',
   },
+  heroSupportArt: {
+    width: 108,
+    height: 108,
+    marginRight: -6,
+    flexShrink: 0,
+  },
 
   errorBanner: {
     paddingHorizontal: 14,
@@ -851,27 +801,50 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(248, 113, 113, 0.4)',
   },
   errorBannerText: {
-    color: '#DC2626',
+    color: brandScale[600],
     fontSize: 13,
     fontWeight: '700',
     lineHeight: 19,
   },
 
-  channelCardContent: {
+  channelCard: {
     padding: 14,
-    gap: 10,
+    gap: 11,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  channelCardDark: {
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    backgroundColor: '#111827',
   },
   channelHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
+  },
+  aiRobotArt: {
+    width: 54,
+    height: 54,
+    flexShrink: 0,
+    borderRadius: 18,
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
   },
   channelTitleCol: {
     flex: 1,
     minWidth: 0,
   },
+  specialistTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    minWidth: 0,
+  },
   channelTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: '#0F172A',
   },
@@ -891,18 +864,7 @@ const styles = StyleSheet.create({
   greenStatusText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#16A34A',
-    flexShrink: 1,
-  },
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    marginTop: 4.5,
-  },
-  staffStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
+    color: '#15803D',
     flexShrink: 1,
   },
   aiIconBox: {
@@ -979,7 +941,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   channelDescription: {
-    fontSize: 13.5,
+    fontSize: 13,
     lineHeight: 20,
     color: '#475569',
   },
@@ -999,12 +961,15 @@ const styles = StyleSheet.create({
   },
   chipsWrap: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 7,
   },
   quickChip: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 5,
     paddingHorizontal: 11,
     paddingVertical: 7,
@@ -1047,45 +1012,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#64748B',
   },
-  agentInfoBox: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: '#F0F9FF',
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-  },
-  agentInfoBoxDark: {
-    backgroundColor: 'rgba(14, 116, 144, 0.18)',
-    borderColor: 'rgba(56, 189, 248, 0.3)',
-  },
-  agentInfoEyebrow: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-    color: '#0369A1',
-  },
-  agentInfoName: {
-    marginTop: 2,
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  agentStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexShrink: 0,
-  },
   agentStatusPillOnline: {
     backgroundColor: '#F1F5F9',
     borderColor: '#E2E8F0',
@@ -1107,6 +1033,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
+  agentStatusPillCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
   agentEmptyBox: {
     paddingHorizontal: 13,
     paddingVertical: 10,
@@ -1125,26 +1061,11 @@ const styles = StyleSheet.create({
     color: '#92400E',
   },
 
-  bulletsList: {
-    gap: 8,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  bulletText: {
-    flex: 1,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: '#475569',
-  },
-
   staffCtaBtn: {
-    minHeight: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#2563EB',
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -1171,38 +1092,31 @@ const styles = StyleSheet.create({
   staffCtaText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#1D4ED8',
     flexShrink: 1,
   },
 
-  contactsGridWide: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  contactsGridStack: {
+  contactSummaryContent: {
+    padding: 12,
     gap: 10,
   },
-  contactCardFlex: {
-    flex: 1,
-  },
-  contactCardContent: {
-    padding: 14,
+  contactSummaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
   },
-  contactMainPress: {
-    flex: 1,
-    minWidth: 0,
+  contactSummaryPress: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 10,
+    minWidth: 0,
+    flex: 1,
   },
-  contactIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  contactSummaryIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1211,16 +1125,31 @@ const styles = StyleSheet.create({
   contactIconBoxDark: {
     backgroundColor: '#1E293B',
   },
-  contactLabel: {
-    fontSize: 11.5,
+  contactSummaryLabel: {
+    fontSize: 11,
     fontWeight: '700',
     color: '#64748B',
   },
-  contactValue: {
-    marginTop: 2,
-    fontSize: 13.5,
+  contactSummaryValue: {
+    marginTop: 1,
+    fontSize: 12.5,
     fontWeight: '800',
     color: '#0F172A',
+  },
+  contactDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+  },
+  contactHoursRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingLeft: 2,
+  },
+  contactHoursText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#64748B',
   },
   zaloBadgeBtn: {
     flexDirection: 'row',
@@ -1345,22 +1274,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0F172A',
   },
-  legalSubtitle: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#64748B',
-  },
   legalActionsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 8,
   },
   legalBtnSecondary: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     borderRadius: 11,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
@@ -1371,16 +1297,20 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.25)',
   },
   legalBtnSecondaryText: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: 10.5,
+    lineHeight: 14,
     fontWeight: '700',
     color: '#334155',
   },
   legalBtnPrimary: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     borderRadius: 11,
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
@@ -1391,7 +1321,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.25)',
   },
   legalBtnPrimaryText: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: 10.5,
+    lineHeight: 14,
     fontWeight: '700',
     color: '#334155',
   },

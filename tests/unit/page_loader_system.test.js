@@ -17,7 +17,7 @@ test('hệ thống loader xịn xò: LoadingScreen, TopLoadingBar, HTML preloade
   // 2. Kiểm tra TopLoadingBar.jsx
   const topLoadingBarCode = fs.readFileSync(path.join(root, 'client/src/components/ui/TopLoadingBar.jsx'), 'utf8');
   assert.ok(topLoadingBarCode.includes('cms:api-loading'), 'TopLoadingBar phải lắng nghe sự kiện cms:api-loading');
-  assert.ok(topLoadingBarCode.includes('linear-gradient(90deg, #DC2626'), 'TopLoadingBar phải dùng gradient đỏ thương hiệu');
+  assert.ok(topLoadingBarCode.includes('linear-gradient(90deg, #C62828'), 'TopLoadingBar phải dùng gradient đỏ thương hiệu');
 
   // 3. Kiểm tra api.js bắt sự kiện mạng
   const apiCode = fs.readFileSync(path.join(root, 'client/src/services/api.js'), 'utf8');
@@ -53,7 +53,7 @@ test('hệ thống loader xịn xò: LoadingScreen, TopLoadingBar, HTML preloade
   assert.ok(kineticDotsCode.includes("bg-red-600 shadow-"), 'KineticDotsLoader phải dùng màu đỏ thương hiệu');
 
   // 8. Kiểm tra index.html dùng tone xanh lá
-  assert.ok(indexHtml.includes('#DC2626') || indexHtml.includes('#EF4444'), 'index.html preloader phải dùng màu đỏ thương hiệu');
+  assert.ok(indexHtml.includes('#C62828') || indexHtml.includes('#EF4444'), 'index.html preloader phải dùng màu đỏ thương hiệu');
 
   // 9. Kiểm tra mobile app đồng bộ KineticDotsLoader tone xanh lá
   const mobileLoaderCode = fs.readFileSync(path.join(root, 'thang-tin-hoc-mobile/src/components/KineticDotsLoader.tsx'), 'utf8');

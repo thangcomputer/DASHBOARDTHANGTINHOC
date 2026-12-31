@@ -1,9 +1,10 @@
+import { brandScale } from '../theme/tokens';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 import { Pause, Play } from 'lucide-react-native';
-import { DewGradientFill } from './dewskill/DewGradientFill';
+import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
 
 const ORB_GRADIENT = ['#4ADE80', '#22C55E', '#16A34A'] as const;
 
@@ -251,7 +252,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderWidth: 2,
     borderColor: 'rgba(248, 113, 113, 0.55)',
-    backgroundColor: 'rgba(220, 38, 38, 0.14)',
+    backgroundColor: 'rgba(198, 40, 40, 0.14)',
   },
   orbShadowWrap: {
     shadowColor: '#0F172A',
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   specularArc: {
     display: 'none',

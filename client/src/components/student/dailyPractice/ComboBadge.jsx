@@ -1,12 +1,12 @@
 import { Flame, Sparkles } from 'lucide-react';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 
 /**
- * Pill nổi hiển thị chuỗi trả lời đúng liên tiếp (Combo >= 3) phía trên card câu hỏi DewSkill.
+ * Pill nổi hiển thị chuỗi trả lời đúng liên tiếp (Combo >= 3) phía trên card câu hỏi GiaSuTinHoc24h.
  */
 export default function ComboBadge({ correctCombo = 0, bonusXp = 0, className = '' }) {
   const combo = Math.max(0, Number(correctCombo) || 0);
-  if (!isDewSkillAccount() || combo < 3) return null;
+  if (!isGiaSuTinHoc24hAccount() || combo < 3) return null;
 
   return (
     <div className={`relative z-10 mb-3 flex justify-center ${className}`}>

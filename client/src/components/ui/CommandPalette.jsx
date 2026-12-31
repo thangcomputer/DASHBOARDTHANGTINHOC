@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { normalizeAiSymbols } from '../../../../shared/ai/normalizeAiSymbols.mjs';
 import {
   Activity,
   ArrowUp,
@@ -192,10 +193,10 @@ function getAiComposerPlaceholder(roleKey, lang, mode = 'initial') {
   return pack[loc]?.[mode] || pack.vi.initial;
 }
 
-function DewSkillAiOrb({ size = 44 }) {
+function GiaSuTinHoc24hAiOrb({ size = 44 }) {
   return (
     <img
-      src="/dewskill-ai-icon.webp"
+      src="/giasutinhoc24h-ai-icon.webp"
       alt=""
       aria-hidden="true"
       width={size}
@@ -206,7 +207,7 @@ function DewSkillAiOrb({ size = 44 }) {
   );
 }
 
-function renderCodeOrPlain(text, keyPrefix = '') {
+function renderCodeOrPlain(text, keyPrefix = '', inTable = false) {
   return String(text || '')
     .split(/(`[^`]+`)/g)
     .map((seg, i) => {
@@ -214,7 +215,7 @@ function renderCodeOrPlain(text, keyPrefix = '') {
         return (
           <code
             key={`${keyPrefix}-c-${i}`}
-            className="rounded-md bg-[#F0FDF4] dark:bg-emerald-950/70 px-1.5 py-0.5 font-mono text-[12px] font-bold text-[#15803D] dark:text-emerald-300 border border-[#BBF7D0] dark:border-emerald-800/70"
+            className={`rounded-md bg-[#F0FDF4] dark:bg-emerald-950/70 ${inTable ? 'px-1 py-0.5 text-[11.5px]' : 'px-1.5 py-0.5 text-[12px]'} font-mono font-bold text-[#15803D] dark:text-emerald-300 border border-[#BBF7D0] dark:border-emerald-800/70`}
           >
             {seg.slice(1, -1)}
           </code>
@@ -224,21 +225,21 @@ function renderCodeOrPlain(text, keyPrefix = '') {
     });
 }
 
-function renderInlineMarkdown(text) {
+function renderInlineMarkdown(text, inTable = false) {
   const parts = String(text || '').split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
   return parts.map((part, idx) => {
     if (!part) return null;
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <strong key={idx} className="font-bold text-slate-900 dark:text-white">{renderCodeOrPlain(part.slice(2, -2), `b-${idx}`)}</strong>;
+      return <strong key={idx} className="font-bold text-slate-900 dark:text-white">{renderCodeOrPlain(part.slice(2, -2), `b-${idx}`, inTable)}</strong>;
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-      return <em key={idx} className="italic text-slate-600 dark:text-slate-300">{renderCodeOrPlain(part.slice(1, -1), `i-${idx}`)}</em>;
+      return <em key={idx} className="italic text-slate-600 dark:text-slate-300">{renderCodeOrPlain(part.slice(1, -1), `i-${idx}`, inTable)}</em>;
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
         <code
           key={idx}
-          className="rounded-md bg-[#F0FDF4] dark:bg-emerald-950/70 px-1.5 py-0.5 font-mono text-[12px] font-bold text-[#15803D] dark:text-emerald-300 border border-[#BBF7D0] dark:border-emerald-800/70"
+          className={`rounded-md bg-[#F0FDF4] dark:bg-emerald-950/70 ${inTable ? 'px-1 py-0.5 text-[11.5px]' : 'px-1.5 py-0.5 text-[12px]'} font-mono font-bold text-[#15803D] dark:text-emerald-300 border border-[#BBF7D0] dark:border-emerald-800/70`}
         >
           {part.slice(1, -1)}
         </code>
@@ -262,7 +263,7 @@ function parseTableRowCells(line) {
 }
 
 function parseMarkdownBlocks(rawText) {
-  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  const lines = normalizeAiSymbols(rawText || '').replace(/\r\n/g, '\n').split('\n');
   const blocks = [];
   let i = 0;
 
@@ -337,11 +338,10 @@ function AiMarkdownMessage({ text }) {
           return (
             <div
               key={`q-${idx}`}
-              className={`my-1.5 rounded-r-xl border-l-2 px-3 py-2 text-[12.5px] leading-relaxed ${
-                isWarn
+              className={`my-1.5 rounded-r-xl border-l-2 px-3 py-2 text-[12.5px] leading-relaxed ${isWarn
                   ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200'
                   : 'border-[#22C55E] bg-[#F0FDF4] dark:bg-emerald-950/45 text-[#166534] dark:text-emerald-200'
-              }`}
+                }`}
             >
               {block.lines.map((ql, qIdx) => (
                 <p key={qIdx} className={qIdx > 0 ? 'mt-1' : ''}>
@@ -362,7 +362,7 @@ function AiMarkdownMessage({ text }) {
                   <tr className="bg-[#F0FDF4] dark:bg-emerald-950/60 border-b border-[#BBF7D0] dark:border-emerald-800/70">
                     {block.headers.map((h, hIdx) => (
                       <th key={hIdx} className="px-3 py-2 font-bold text-[#166534] dark:text-emerald-300 whitespace-nowrap">
-                        {renderInlineMarkdown(h)}
+                        {renderInlineMarkdown(h, true)}
                       </th>
                     ))}
                   </tr>
@@ -376,13 +376,12 @@ function AiMarkdownMessage({ text }) {
                       {block.headers.map((_, cIdx) => (
                         <td
                           key={cIdx}
-                          className={`border-t border-slate-100 dark:border-slate-800 px-3 py-2 align-top leading-relaxed ${
-                            cIdx === 0
+                          className={`border-t border-slate-100 dark:border-slate-800 px-3 py-2 align-top leading-relaxed ${cIdx === 0
                               ? 'font-semibold text-[#0F172A] dark:text-slate-100'
                               : 'text-slate-700 dark:text-slate-200'
-                          }`}
+                            }`}
                         >
-                          {renderInlineMarkdown(row[cIdx] || '')}
+                          {renderInlineMarkdown(row[cIdx] || '', true)}
                         </td>
                       ))}
                     </tr>
@@ -1631,379 +1630,379 @@ export default function CommandPalette({
       {createPortal(
         <div
           className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center bg-slate-900/50 px-0 pt-4 pb-0 sm:px-3 sm:py-4 backdrop-blur-xs"
-      onClick={() => setOpen(false)}
-      role="presentation"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('Trợ lý AI, trợ lý cá nhân và tìm kiếm nhanh', 'AI Assistant, personal assistant and quick search')}
-        onClick={(e) => e.stopPropagation()}
-        onPaste={handlePaste}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`relative flex w-full max-w-[540px] flex-col overflow-hidden rounded-t-[24px] sm:rounded-[24px] border bg-[var(--cms-surface,#ffffff)] shadow-2xl max-h-[88vh] sm:max-h-[84vh] transition ${isDraggingOver
-          ? 'border-[#0F172A] ring-4 ring-slate-900/15'
-          : 'border-[#E2E8F0] dark:border-slate-800'
-          }`}
-      >
-        {isChatMode ? (
-          <>
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <DewSkillAiOrb size={28} />
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">{t('Trợ lý AI', 'AI Assistant')}</span>
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#16A34A] text-white" aria-hidden="true">
-                    <Check size={10} strokeWidth={3} />
-                  </span>
+          onClick={() => setOpen(false)}
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Trợ lý AI, trợ lý cá nhân và tìm kiếm nhanh', 'AI Assistant, personal assistant and quick search')}
+            onClick={(e) => e.stopPropagation()}
+            onPaste={handlePaste}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`relative flex w-full max-w-[540px] flex-col overflow-hidden rounded-t-[24px] sm:rounded-[24px] border bg-[var(--cms-surface,#ffffff)] shadow-2xl max-h-[88vh] sm:max-h-[84vh] transition ${isDraggingOver
+              ? 'border-[#0F172A] ring-4 ring-slate-900/15'
+              : 'border-[#E2E8F0] dark:border-slate-800'
+              }`}
+          >
+            {isChatMode ? (
+              <>
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <GiaSuTinHoc24hAiOrb size={28} />
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">{t('Trợ lý AI', 'AI Assistant')}</span>
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#16A34A] text-white" aria-hidden="true">
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={returnToLanding}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-2.5 py-1.5 text-[11.5px] font-bold text-[#475569] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+                    >
+                      <History size={12} />
+                      <span>{language === 'en' ? 'History' : 'Lịch sử'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={startNewChat}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] dark:border-emerald-800/70 bg-[#F0FDF4] dark:bg-emerald-950/60 px-2.5 py-1.5 text-[11.5px] font-bold text-[#15803D] dark:text-emerald-300 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/60 transition cursor-pointer"
+                    >
+                      <Plus size={12} />
+                      <span>{language === 'en' ? 'New chat' : 'Chat mới'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpen(false)}
+                      aria-label="Đóng bảng lệnh"
+                      className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 transition cursor-pointer"
+                    >
+                      <X size={17} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={returnToLanding}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-2.5 py-1.5 text-[11.5px] font-bold text-[#475569] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
-                >
-                  <History size={12} />
-                  <span>{language === 'en' ? 'History' : 'Lịch sử'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={startNewChat}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] dark:border-emerald-800/70 bg-[#F0FDF4] dark:bg-emerald-950/60 px-2.5 py-1.5 text-[11.5px] font-bold text-[#15803D] dark:text-emerald-300 hover:bg-[#DCFCE7] dark:hover:bg-emerald-900/60 transition cursor-pointer"
-                >
-                  <Plus size={12} />
-                  <span>{language === 'en' ? 'New chat' : 'Chat mới'}</span>
-                </button>
+
+                <div ref={chatScrollRef} className="flex-1 overflow-y-auto px-3.5 sm:px-4 py-3.5 space-y-3">
+                  {messages.map((msg) => (
+                    msg.role === 'user' ? (
+                      <div key={msg.id} className="flex justify-end">
+                        <div className="max-w-[82%] rounded-[20px] bg-[#334155] px-3.5 py-2.5 text-[13.5px] font-semibold text-white">
+                          {msg.attachment ? (
+                            msg.attachment.isImage && msg.attachment.previewUrl ? (
+                              <img
+                                src={msg.attachment.previewUrl}
+                                alt={msg.attachment.name || 'Ảnh đính kèm'}
+                                className={`max-h-48 max-w-full rounded-xl object-contain bg-white/10 ${msg.text ? 'mb-2' : ''}`}
+                              />
+                            ) : (
+                              <div className={`inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-2.5 py-1 text-xs font-bold ${msg.text ? 'mb-2' : ''}`}>
+                                <FileText size={13} />
+                                <span className="truncate max-w-[220px]">{msg.attachment.name || t('Tệp đính kèm')}</span>
+                              </div>
+                            )
+                          ) : null}
+                          {msg.text ? <div>{msg.text}</div> : null}
+                        </div>
+                      </div>
+                    ) : (
+                      <div key={msg.id} className="flex justify-start">
+                        <div className="w-full min-w-0 rounded-[20px] border border-slate-200/75 dark:border-slate-700/80 bg-[#F8FAFC] dark:bg-slate-800/90 px-4 py-3.5">
+                          <div className="mb-1.5 flex items-center gap-1.5">
+                            {msg.source === 'memory' ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] dark:bg-emerald-950/70 px-2 py-0.5 text-[10.5px] font-bold text-[#15803D] dark:text-emerald-300">
+                                <Zap size={10} />
+                                <span>Bộ nhớ nhanh</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 dark:bg-sky-950/80 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300">
+                                <Sparkles size={10} />
+                                <span>GiaSuTinHoc24h AI</span>
+                              </span>
+                            )}
+                          </div>
+                          <AiMarkdownMessage text={msg.text} />
+                          {Array.isArray(msg.actions) && msg.actions.length > 0 ? (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {msg.actions.map((act) => {
+                                const actionPath = act.path || act.href;
+                                return (
+                                  <button
+                                    key={`${actionPath}-${act.label}`}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpen(false);
+                                      if (actionPath) navigatePath(actionPath);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                                  >
+                                    <span>{act.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : null}
+                          {msg.source === 'fallback' && (msg.retryQuestion || msg.retryAttachment) ? (
+                            <div className="mt-2.5">
+                              <button
+                                type="button"
+                                disabled={asking}
+                                onClick={() => void askAiQuestion(msg.retryQuestion || '', msg.retryAttachment || null)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-60"
+                              >
+                                <RefreshCw size={12} />
+                                <span>{language === 'en' ? 'Retry' : 'Thử lại'}</span>
+                              </button>
+                            </div>
+                          ) : null}
+                          {msg.source !== 'fallback' ? (
+                            <QuickAiFeedbackBar msg={msg} language={language} />
+                          ) : null}
+                        </div>
+                      </div>
+                    )
+                  ))}
+
+                  {asking ? (
+                    <div className="flex justify-start">
+                      <div className="inline-flex items-center gap-2 rounded-[20px] border border-[#DCFCE7] dark:border-slate-700 bg-[#F0FDF4] dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-[#166534] dark:text-emerald-300">
+                        <Sparkles size={14} className="animate-pulse text-[#16A34A] dark:text-emerald-400" />
+                        <span>
+                          {messages[messages.length - 1]?.attachment
+                            ? 'GiaSuTinHoc24h AI Pro đang đọc tệp & giải bài chính xác…'
+                            : 'GiaSuTinHoc24h AI đang suy nghĩ…'}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="border-t border-[#F1F5F9] dark:border-slate-800 px-4 py-3 bg-[#F8FAFC] dark:bg-slate-950/40">
+                  {renderComposerPill(composerContinuePlaceholder)}
+                </div>
+              </>
+            ) : (
+              <>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Đóng bảng lệnh"
-                  className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 transition cursor-pointer"
+                  className="absolute right-4 top-4 z-10 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 transition cursor-pointer"
                 >
                   <X size={17} />
                 </button>
-              </div>
-            </div>
 
-            <div ref={chatScrollRef} className="flex-1 overflow-y-auto px-3.5 sm:px-4 py-3.5 space-y-3">
-              {messages.map((msg) => (
-                msg.role === 'user' ? (
-                  <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-[82%] rounded-[20px] bg-[#334155] px-3.5 py-2.5 text-[13.5px] font-semibold text-white">
-                      {msg.attachment ? (
-                        msg.attachment.isImage && msg.attachment.previewUrl ? (
-                          <img
-                            src={msg.attachment.previewUrl}
-                            alt={msg.attachment.name || 'Ảnh đính kèm'}
-                            className={`max-h-48 max-w-full rounded-xl object-contain bg-white/10 ${msg.text ? 'mb-2' : ''}`}
-                          />
-                        ) : (
-                          <div className={`inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-2.5 py-1 text-xs font-bold ${msg.text ? 'mb-2' : ''}`}>
-                            <FileText size={13} />
-                            <span className="truncate max-w-[220px]">{msg.attachment.name || t('Tệp đính kèm')}</span>
-                          </div>
-                        )
-                      ) : null}
-                      {msg.text ? <div>{msg.text}</div> : null}
+                <div className="overflow-y-auto px-4 pb-5 pt-4 max-h-[min(78vh,680px)] space-y-3.5">
+                  <div className="flex items-center gap-2.5 pr-10 pt-0.5">
+                    <GiaSuTinHoc24hAiOrb size={38} />
+                    <div className="min-w-0 text-left">
+                      <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
+                        {t('Trợ lý AI', 'AI Assistant')}
+                      </h2>
+                      <p className="mt-0.5 text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
+                        {language === 'en'
+                          ? 'Personal IT & LMS assistant · 30-day history'
+                          : 'Trợ lý cá nhân · lịch sử lưu 30 ngày'}
+                      </p>
                     </div>
                   </div>
-                ) : (
-                  <div key={msg.id} className="flex justify-start">
-                    <div className="w-full min-w-0 rounded-[20px] border border-slate-200/75 dark:border-slate-700/80 bg-[#F8FAFC] dark:bg-slate-800/90 px-4 py-3.5">
-                      <div className="mb-1.5 flex items-center gap-1.5">
-                        {msg.source === 'memory' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] dark:bg-emerald-950/70 px-2 py-0.5 text-[10.5px] font-bold text-[#15803D] dark:text-emerald-300">
-                            <Zap size={10} />
-                            <span>Bộ nhớ nhanh</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 dark:bg-sky-950/80 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300">
-                            <Sparkles size={10} />
-                            <span>GiaSuTinHoc24h AI</span>
-                          </span>
-                        )}
-                      </div>
-                      <AiMarkdownMessage text={msg.text} />
-                      {Array.isArray(msg.actions) && msg.actions.length > 0 ? (
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          {msg.actions.map((act) => {
-                            const actionPath = act.path || act.href;
-                            return (
-                              <button
-                                key={`${actionPath}-${act.label}`}
-                                type="button"
-                                onClick={() => {
-                                  setOpen(false);
-                                  if (actionPath) navigatePath(actionPath);
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                              >
-                                <span>{act.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : null}
-                      {msg.source === 'fallback' && (msg.retryQuestion || msg.retryAttachment) ? (
-                        <div className="mt-2.5">
-                          <button
-                            type="button"
-                            disabled={asking}
-                            onClick={() => void askAiQuestion(msg.retryQuestion || '', msg.retryAttachment || null)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-60"
-                          >
-                            <RefreshCw size={12} />
-                            <span>{language === 'en' ? 'Retry' : 'Thử lại'}</span>
-                          </button>
-                        </div>
-                      ) : null}
-                      {msg.source !== 'fallback' ? (
-                        <QuickAiFeedbackBar msg={msg} language={language} />
-                      ) : null}
-                    </div>
+
+                  <div>
+                    {renderComposerPill(composerPlaceholder)}
                   </div>
-                )
-              ))}
 
-              {asking ? (
-                <div className="flex justify-start">
-                  <div className="inline-flex items-center gap-2 rounded-[20px] border border-[#DCFCE7] dark:border-slate-700 bg-[#F0FDF4] dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-[#166534] dark:text-emerald-300">
-                    <Sparkles size={14} className="animate-pulse text-[#16A34A] dark:text-emerald-400" />
-                    <span>
-                      {messages[messages.length - 1]?.attachment
-                        ? 'GiaSuTinHoc24h AI Pro đang đọc tệp & giải bài chính xác…'
-                        : 'GiaSuTinHoc24h AI đang suy nghĩ…'}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="border-t border-[#F1F5F9] dark:border-slate-800 px-4 py-3 bg-[#F8FAFC] dark:bg-slate-950/40">
-              {renderComposerPill(composerContinuePlaceholder)}
-            </div>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Đóng bảng lệnh"
-              className="absolute right-4 top-4 z-10 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 transition cursor-pointer"
-            >
-              <X size={17} />
-            </button>
-
-            <div className="overflow-y-auto px-4 pb-5 pt-4 max-h-[min(78vh,680px)] space-y-3.5">
-              <div className="flex items-center gap-2.5 pr-10 pt-0.5">
-                <DewSkillAiOrb size={38} />
-                <div className="min-w-0 text-left">
-                  <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
-                    {t('Trợ lý AI', 'AI Assistant')}
-                  </h2>
-                  <p className="mt-0.5 text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
-                    {language === 'en'
-                      ? 'Personal IT & LMS assistant · 30-day history'
-                      : 'Trợ lý cá nhân · lịch sử lưu 30 ngày'}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                {renderComposerPill(composerPlaceholder)}
-              </div>
-
-              {!trimmedQuery && !attachment && sessionList.totalCount > 0 ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
-                      {language === 'en' ? 'Recent chats' : 'Lịch sử gần đây'}
-                    </span>
-                    {showAllHistory ? (
-                      <span className="text-[11px] font-medium text-[#94A3B8]">
-                        {language === 'en' ? `Last 30 days (${sessionList.totalCount})` : `30 ngày (${sessionList.totalCount})`}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className={`space-y-[7px] ${showAllHistory ? 'max-h-60 overflow-y-auto pr-0.5' : ''}`}>
-                    {sessionList.items.map((session) => (
-                      <button
-                        key={session.id}
-                        type="button"
-                        onClick={() => openSavedSession(session)}
-                        className="flex w-full items-center gap-2.5 rounded-[14px] border border-[#E2E8F0] dark:border-slate-700/80 bg-white dark:bg-slate-900/70 px-3.5 py-[11px] text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition cursor-pointer"
-                      >
-                        <History size={15} className="shrink-0 text-[#64748B]" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[13px] font-bold text-[#1E293B] dark:text-slate-100">
-                            {session.preview}
-                          </div>
-                          <div className="mt-0.5 text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
-                            {language === 'en'
-                              ? `${session.messages.length} msgs`
-                              : `${session.messages.length} tin`} · {formatSessionRelativeTime(session.updatedAt, language)}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                  {sessionList.hasMore ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllHistory((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 px-3 py-1.5 text-[12px] font-bold text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
-                    >
-                      {showAllHistory ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                      <span>
-                        {showAllHistory
-                          ? (language === 'en' ? 'Show less' : 'Thu gọn')
-                          : (language === 'en'
-                            ? `View more (${sessionList.hiddenCount} in 30 days)`
-                            : `Xem thêm (${sessionList.hiddenCount} lịch sử trong 30 ngày)`)}
-                      </span>
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {(() => {
-                if (trimmedQuery || attachment) return null;
-                const promptChips = sessionList.totalCount === 0
-                  ? starterPrompts.map((promptText) => ({ label: promptText, prompt: promptText }))
-                  : (showDewQuickChips ? DEW_QUICK_CHIPS : []);
-                if (promptChips.length === 0) return null;
-                return (
-                  <div className="space-y-2">
-                    <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
-                      {language === 'en' ? 'Example prompts' : 'Gợi ý câu hỏi mẫu'}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {promptChips.map((chip) => (
-                        <button
-                          key={chip.label}
-                          type="button"
-                          onClick={() => void askAiQuestion(chip.prompt)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/70 px-3 py-[7px] text-[12px] font-bold text-[#0F172A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
-                        >
-                          <Sparkles size={13} className="shrink-0 text-[#334155] dark:text-slate-300" />
-                          <span>{chip.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              <div className="space-y-2">
-                {trimmedQuery || attachment ? (
-                  <button
-                    type="button"
-                    onClick={() => void askAiQuestion(trimmedQuery, attachment)}
-                    className="flex w-full items-center justify-between gap-3 rounded-[18px] border-[1.5px] border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 p-3 text-left transition hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#334155] text-white">
-                        <Sparkles size={16} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-extrabold text-[#166534] dark:text-emerald-300">
-                          {trimmedQuery
-                            ? `Hỏi GiaSuTinHoc24h AI: “${trimmedQuery}”`
-                            : t('Phân tích ảnh/tệp đính kèm với GiaSuTinHoc24h AI')}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-400">
-                          {attachment
-                            ? (attachment.name || t('Ảnh đính kèm'))
-                            : (language === 'en' ? 'Quick memory, then AI' : 'Bộ nhớ nhanh, rồi AI')}
-                        </span>
-                      </span>
-                    </span>
-                    <CornerDownLeft size={14} className="shrink-0 text-[#334155] dark:text-slate-300" />
-                  </button>
-                ) : null}
-
-                {landingListItems.length > 0 ? (
-                  !trimmedQuery && !attachment ? (
+                  {!trimmedQuery && !attachment && sessionList.totalCount > 0 ? (
                     <div className="space-y-2">
-                      <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
-                        {language === 'en' ? 'Quick navigation' : 'Điều hướng nhanh'}
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
+                          {language === 'en' ? 'Recent chats' : 'Lịch sử gần đây'}
+                        </span>
+                        {showAllHistory ? (
+                          <span className="text-[11px] font-medium text-[#94A3B8]">
+                            {language === 'en' ? `Last 30 days (${sessionList.totalCount})` : `30 ngày (${sessionList.totalCount})`}
+                          </span>
+                        ) : null}
                       </div>
-                      <div className="flex flex-col gap-[7px]">
-                        {landingListItems.map((item) => {
-                          const Icon = item.icon || Search;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => executeItem(item)}
-                              className="flex w-full items-center gap-2.5 rounded-[14px] border border-[#E2E8F0] dark:border-slate-700/80 bg-white dark:bg-slate-900 px-[13px] py-[11px] text-left text-[13px] font-bold text-[#1E293B] dark:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition cursor-pointer"
-                            >
-                              <Icon size={16} className="shrink-0 text-[#334155] dark:text-slate-300" aria-hidden="true" />
-                              <span className="truncate">{item.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <ul role="listbox" className="space-y-[7px]">
-                      {landingListItems.map((item, idx) => {
-                        const Icon = item.icon || Search;
-                        const active = idx === activeIndex;
-                        const showGroupHeader = idx === 0 || landingListItems[idx - 1].group !== item.group;
-                        return (
-                          <li key={item.id}>
-                            {showGroupHeader ? (
-                              <div className="px-0.5 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
-                                {item.group}
+                      <div className={`space-y-[7px] ${showAllHistory ? 'max-h-60 overflow-y-auto pr-0.5' : ''}`}>
+                        {sessionList.items.map((session) => (
+                          <button
+                            key={session.id}
+                            type="button"
+                            onClick={() => openSavedSession(session)}
+                            className="flex w-full items-center gap-2.5 rounded-[14px] border border-[#E2E8F0] dark:border-slate-700/80 bg-white dark:bg-slate-900/70 px-3.5 py-[11px] text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <History size={15} className="shrink-0 text-[#64748B]" />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[13px] font-bold text-[#1E293B] dark:text-slate-100">
+                                {session.preview}
                               </div>
-                            ) : null}
+                              <div className="mt-0.5 text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
+                                {language === 'en'
+                                  ? `${session.messages.length} msgs`
+                                  : `${session.messages.length} tin`} · {formatSessionRelativeTime(session.updatedAt, language)}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                      {sessionList.hasMore ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllHistory((prev) => !prev)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 px-3 py-1.5 text-[12px] font-bold text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+                        >
+                          {showAllHistory ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                          <span>
+                            {showAllHistory
+                              ? (language === 'en' ? 'Show less' : 'Thu gọn')
+                              : (language === 'en'
+                                ? `View more (${sessionList.hiddenCount} in 30 days)`
+                                : `Xem thêm (${sessionList.hiddenCount} lịch sử trong 30 ngày)`)}
+                          </span>
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {(() => {
+                    if (trimmedQuery || attachment) return null;
+                    const promptChips = sessionList.totalCount === 0
+                      ? starterPrompts.map((promptText) => ({ label: promptText, prompt: promptText }))
+                      : (showDewQuickChips ? DEW_QUICK_CHIPS : []);
+                    if (promptChips.length === 0) return null;
+                    return (
+                      <div className="space-y-2">
+                        <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
+                          {language === 'en' ? 'Example prompts' : 'Gợi ý câu hỏi mẫu'}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {promptChips.map((chip) => (
                             <button
+                              key={chip.label}
                               type="button"
-                              role="option"
-                              aria-selected={active}
-                              onMouseEnter={() => setActiveIndex(idx)}
-                              onClick={() => executeItem(item)}
-                              className={`flex w-full items-center justify-between gap-2.5 rounded-[14px] border px-[13px] py-[11px] text-left transition cursor-pointer ${active
-                                ? 'border-[#E2E8F0] bg-[#F8FAFC] dark:border-slate-600 dark:bg-slate-800/90 text-[#0F172A] dark:text-slate-100'
-                                : 'border-[#E2E8F0] bg-white dark:border-slate-700/80 dark:bg-slate-900 text-[#1E293B] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/60'
-                                }`}
+                              onClick={() => void askAiQuestion(chip.prompt)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/70 px-3 py-[7px] text-[12px] font-bold text-[#0F172A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
                             >
-                              <span className="flex min-w-0 items-center gap-2.5">
-                                <span
-                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active
-                                    ? 'bg-[#334155] text-white'
-                                    : 'bg-[#F8FAFC] dark:bg-slate-800 text-[#334155] dark:text-slate-300'
+                              <Sparkles size={13} className="shrink-0 text-[#334155] dark:text-slate-300" />
+                              <span>{chip.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="space-y-2">
+                    {trimmedQuery || attachment ? (
+                      <button
+                        type="button"
+                        onClick={() => void askAiQuestion(trimmedQuery, attachment)}
+                        className="flex w-full items-center justify-between gap-3 rounded-[18px] border-[1.5px] border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 p-3 text-left transition hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#334155] text-white">
+                            <Sparkles size={16} />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px] font-extrabold text-[#166534] dark:text-emerald-300">
+                              {trimmedQuery
+                                ? `Hỏi GiaSuTinHoc24h AI: “${trimmedQuery}”`
+                                : t('Phân tích ảnh/tệp đính kèm với GiaSuTinHoc24h AI')}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-400">
+                              {attachment
+                                ? (attachment.name || t('Ảnh đính kèm'))
+                                : (language === 'en' ? 'Quick memory, then AI' : 'Bộ nhớ nhanh, rồi AI')}
+                            </span>
+                          </span>
+                        </span>
+                        <CornerDownLeft size={14} className="shrink-0 text-[#334155] dark:text-slate-300" />
+                      </button>
+                    ) : null}
+
+                    {landingListItems.length > 0 ? (
+                      !trimmedQuery && !attachment ? (
+                        <div className="space-y-2">
+                          <div className="px-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
+                            {language === 'en' ? 'Quick navigation' : 'Điều hướng nhanh'}
+                          </div>
+                          <div className="flex flex-col gap-[7px]">
+                            {landingListItems.map((item) => {
+                              const Icon = item.icon || Search;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => executeItem(item)}
+                                  className="flex w-full items-center gap-2.5 rounded-[14px] border border-[#E2E8F0] dark:border-slate-700/80 bg-white dark:bg-slate-900 px-[13px] py-[11px] text-left text-[13px] font-bold text-[#1E293B] dark:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition cursor-pointer"
+                                >
+                                  <Icon size={16} className="shrink-0 text-[#334155] dark:text-slate-300" aria-hidden="true" />
+                                  <span className="truncate">{item.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <ul role="listbox" className="space-y-[7px]">
+                          {landingListItems.map((item, idx) => {
+                            const Icon = item.icon || Search;
+                            const active = idx === activeIndex;
+                            const showGroupHeader = idx === 0 || landingListItems[idx - 1].group !== item.group;
+                            return (
+                              <li key={item.id}>
+                                {showGroupHeader ? (
+                                  <div className="px-0.5 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94A3B8]">
+                                    {item.group}
+                                  </div>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={active}
+                                  onMouseEnter={() => setActiveIndex(idx)}
+                                  onClick={() => executeItem(item)}
+                                  className={`flex w-full items-center justify-between gap-2.5 rounded-[14px] border px-[13px] py-[11px] text-left transition cursor-pointer ${active
+                                    ? 'border-[#E2E8F0] bg-[#F8FAFC] dark:border-slate-600 dark:bg-slate-800/90 text-[#0F172A] dark:text-slate-100'
+                                    : 'border-[#E2E8F0] bg-white dark:border-slate-700/80 dark:bg-slate-900 text-[#1E293B] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/60'
                                     }`}
                                 >
-                                  <Icon size={16} aria-hidden="true" />
-                                </span>
-                                <span className="min-w-0">
-                                  <span className="block truncate text-[13px] font-bold leading-tight">{item.label}</span>
-                                  {item.hint ? (
-                                    <span className="mt-0.5 block truncate text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">{item.hint}</span>
+                                  <span className="flex min-w-0 items-center gap-2.5">
+                                    <span
+                                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active
+                                        ? 'bg-[#334155] text-white'
+                                        : 'bg-[#F8FAFC] dark:bg-slate-800 text-[#334155] dark:text-slate-300'
+                                        }`}
+                                    >
+                                      <Icon size={16} aria-hidden="true" />
+                                    </span>
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-[13px] font-bold leading-tight">{item.label}</span>
+                                      {item.hint ? (
+                                        <span className="mt-0.5 block truncate text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">{item.hint}</span>
+                                      ) : null}
+                                    </span>
+                                  </span>
+                                  {active ? (
+                                    <CornerDownLeft size={14} className="shrink-0 text-[#334155] dark:text-slate-300" aria-hidden="true" />
                                   ) : null}
-                                </span>
-                              </span>
-                              {active ? (
-                                <CornerDownLeft size={14} className="shrink-0 text-[#334155] dark:text-slate-300" aria-hidden="true" />
-                              ) : null}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )
-                ) : null}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </div>,
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )
+                    ) : null}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>,
         document.body,
       )}
       <AIOutOfQuotaModal

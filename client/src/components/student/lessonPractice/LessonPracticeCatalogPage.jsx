@@ -38,8 +38,12 @@ import DailyPracticeSubjectBar from '../dailyPractice/DailyPracticeSubjectBar';
 import Mascot from '../dailyPractice/Mascot';
 import { CrystalPadlockSvg } from '../dailyPractice/VideoLessonWorkspace';
 import { VideoPane, NotePane, ExercisePane } from './LessonPracticeContentPanes';
+import PracticeFinishOverlay from '../dailyPractice/PracticeFinishOverlay';
+import { buildCenterLessonSummary, resumeDelayMs } from '../../../../../shared/dailyPractice/centerLessonFinish.mjs';
+import { PICKED_LETTER_CLASS, PICKED_OPTION_CLASS } from '../../../utils/quizPickedOption';
 import { LessonPracticeMatchInput, LessonPracticeSortInput } from './LessonPracticeInteractiveInputs';
 import '../dailyPractice/dailyPracticeDew.css';
+import './LessonPracticeQuizFeedback.css';
 
 const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written']);
 
@@ -81,7 +85,7 @@ function unitFooterLabel(target, dir) {
 function StatusPill({ status }) {
   if (status === 'completed') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-extrabold text-red-700 ring-1 ring-red-200">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-200 dark:ring-emerald-500/40">
         <CheckCircle2 size={14} /> Hoàn thành
       </span>
     );
@@ -362,18 +366,22 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                 key={opt.id}
                 type="button"
                 disabled={confirmed || busy || waiting}
+                aria-pressed={checked}
                 onClick={() => {
+                  GameSoundManager.pick();
                   setDirtySinceWrong(true);
                   setChoiceIds((cur) => (cur.includes(opt.id) ? cur.filter((x) => x !== opt.id) : [...cur, opt.id]));
                 }}
-                className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${checked
-                  ? 'border-red-600 bg-red-50/70 text-red-900'
+                className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${checked && confirmed
+                  ? '!opacity-100 border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-100'
+                  : checked
+                  ? PICKED_OPTION_CLASS
                   : 'border-slate-200 bg-white text-slate-800 hover:border-red-200'}`}
               >
                 <span className="shrink-0 font-black text-slate-600">{String.fromCharCode(65 + idx)}.</span>
                 <span className="min-w-0 flex-1">{opt.text}</span>
                 {checked && (
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white ${confirmed ? 'bg-emerald-600' : 'bg-sky-600'}`}>
                     <Check size={12} strokeWidth={3} />
                   </span>
                 )}
@@ -700,6 +708,12 @@ function LessonView({
   const [studyXp, setStudyXp] = useState(null);
   const displayXp = studyXp ?? walletXp;
   const [lastXpDelta, setLastXpDelta] = useState(0);
+  const [completionBonusXp, setCompletionBonusXp] = useState(0);
+  const [submittingChoiceId, setSubmittingChoiceId] = useState('');
+  const [resumePendingId, setResumePendingId] = useState('');
+  const [lessonFinished, setLessonFinished] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const lessonRunRef = useRef({ startedAt: Date.now(), xp: 0, wrongIds: new Set(), durationSeconds: 0 });
   const [outOfXpModalOpen, setOutOfXpModalOpen] = useState(false);
 
   const activeUnitData = detailUnit?.id === unit.id
@@ -771,6 +785,11 @@ function LessonView({
     let alive = true;
     setLoadingItems(true);
     setUnitItems([]);
+    setCompletionBonusXp(0);
+    setResumePendingId('');
+    setLessonFinished(false);
+    setSummaryOpen(false);
+    lessonRunRef.current = { startedAt: Date.now(), xp: 0, wrongIds: new Set(), durationSeconds: 0 };
     setActiveQuestionId('');
     setWrongState(null);
     setRetryWaitSec(0);
@@ -1005,6 +1024,7 @@ function LessonView({
       return;
     }
     setSubmittingId(itemId);
+    setSubmittingChoiceId(clickedChoiceId);
     try {
       const res = await lessonPracticeApi.student.confirm(itemId, body);
       const data = res?.data || {};
@@ -1037,6 +1057,7 @@ function LessonView({
       }
       if (data.retry) {
         GameSoundManager.wrong();
+        lessonRunRef.current.wrongIds.add(itemId);
         setWrongState({
           itemId,
           wrongChoiceId: clickedChoiceId,
@@ -1051,11 +1072,27 @@ function LessonView({
       setRetryDraftChoiceId('');
       setRetryWaitSec(0);
       GameSoundManager.correct();
+      lessonRunRef.current.xp += Math.max(0, Number(data.questionXpDelta) || 0);
       if (data.item) {
         setUnitItems((prev) => prev.map((row) => (row.id === itemId ? { ...row, ...data.item } : row)));
       }
       if (data.unitStatus === 'completed') {
         onUnitUpdated?.();
+      }
+      // Xong câu cuối, máy chủ cộng thêm thưởng sau điểm câu hỏi, nên đọc lại tổng XP để báo đủ.
+      const isLastAnswer = unitItems.every((row) => row.id === itemId || row.confirmed === true);
+      if (isLastAnswer) {
+        lessonRunRef.current.durationSeconds = (Date.now() - lessonRunRef.current.startedAt) / 1000;
+        setLessonFinished(true);
+      }
+      if (isLastAnswer && !isReviewUnit && typeof data.studyXpTotal === 'number') {
+        dailyPracticeApi.student.overview()
+          .then((next) => {
+            if (typeof next?.stats?.studyXpTotal !== 'number') return;
+            setCompletionBonusXp(Math.max(0, next.stats.studyXpTotal - data.studyXpTotal));
+            emitDailyPracticeStats({ studyXpTotal: next.stats.studyXpTotal });
+          })
+          .catch(() => {});
       }
       // Trả lời đúng câu hỏi trên video → hiển thị chúc mừng ngắn rồi tự ẩn popup và tự động phát tiếp video.
       if (selectedVideoHasUrl && !data.xpExhausted) {
@@ -1063,14 +1100,11 @@ function LessonView({
           setJustAnsweredId(itemId);
         }
         if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
-        resumeTimerRef.current = window.setTimeout(() => {
-          setGatedQuestionId('');
-          setJustAnsweredId('');
-          const curIdx = questionsRefLive.current.findIndex((q) => q.id === itemId);
-          const nextQ = curIdx >= 0 ? questionsRefLive.current[curIdx + 1] : null;
-          if (nextQ) setActiveQuestionId(nextQ.id);
-          playerControlRef.current?.play?.();
-        }, 550);
+        setResumePendingId(itemId);
+        resumeTimerRef.current = window.setTimeout(
+          () => resumeVideoAfterAnswer(itemId),
+          resumeDelayMs(data.item?.explanation, 550),
+        );
       } else {
         setGatedQuestionId('');
       }
@@ -1082,7 +1116,20 @@ function LessonView({
       });
     } finally {
       setSubmittingId('');
+      setSubmittingChoiceId('');
     }
+  };
+
+  const resumeVideoAfterAnswer = (itemId) => {
+    if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = null;
+    setResumePendingId('');
+    setGatedQuestionId('');
+    setJustAnsweredId('');
+    const curIdx = questionsRefLive.current.findIndex((q) => q.id === itemId);
+    const nextQ = curIdx >= 0 ? questionsRefLive.current[curIdx + 1] : null;
+    if (nextQ) setActiveQuestionId(nextQ.id);
+    playerControlRef.current?.play?.();
   };
 
   const questionsRefLive = useRef([]);
@@ -1197,33 +1244,42 @@ function LessonView({
                         const isCorrectOption = popupQuestion.confirmed && String(popupQuestion.correctOptionId) === String(opt.id);
                         const isWrongClicked = inWrongMode && String(wrongState?.wrongChoiceId) === String(opt.id) && String(retryDraftChoiceId) !== String(opt.id);
                         const isDraftPicked = inWrongMode && !isWaiting && String(retryDraftChoiceId) === String(opt.id);
+                        const isPicked = isDraftPicked || (busy && String(submittingChoiceId) === String(opt.id));
                         const optDisabled = popupQuestion.confirmed || busy || isWaiting || (inWrongMode && String(wrongState?.wrongChoiceId) === String(opt.id));
                         return (
                           <button
                             key={opt.id}
                             type="button"
                             disabled={optDisabled}
+                            aria-pressed={isCorrectOption || isPicked || (isWrongClicked && !retryDraftChoiceId)}
                             onClick={() => {
                               if (inWrongMode) {
                                 if (!isWaiting && String(wrongState?.wrongChoiceId) !== String(opt.id)) {
+                                  GameSoundManager.pick();
                                   setRetryDraftChoiceId(opt.id);
                                 }
                                 return;
                               }
                               submitAnswer(popupQuestion.id, { choiceId: opt.id }, opt.id);
                             }}
-                            className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${isCorrectOption || isDraftPicked
-                              ? 'border-red-600 bg-red-50 text-emerald-950 shadow-sm'
+                            className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${isCorrectOption
+                              ? '!opacity-100 border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-100 shadow-sm'
+                              : isPicked
+                              ? PICKED_OPTION_CLASS
                               : isWrongClicked
-                                ? 'border-rose-400 bg-rose-50 text-rose-900'
+                                ? 'lesson-option-shake border-rose-400 bg-rose-50 text-rose-900'
                                 : 'border-slate-200 bg-white text-slate-800 hover:border-red-200 hover:bg-red-50/70'}`}
                           >
-                            <span className={`shrink-0 font-black ${isCorrectOption || isDraftPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
+                            <span className={`shrink-0 font-black ${isCorrectOption ? 'text-emerald-700 dark:text-emerald-200' : isPicked ? PICKED_LETTER_CLASS : 'text-slate-700'}`}>
                               {String.fromCharCode(65 + idx)}.
                             </span>
-                            <span className="min-w-0 flex-1 leading-snug">{opt.text}</span>
+                            <span className="min-w-0 flex-1 leading-snug">
+                              {opt.text}
+                              {isCorrectOption && <span className="sr-only">{` (${tr('Đúng')})`}</span>}
+                              {isWrongClicked && <span className="sr-only">{` (${tr('Chưa đúng')})`}</span>}
+                            </span>
                             {isCorrectOption && (
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                                 <Check size={14} strokeWidth={3} />
                               </span>
                             )}
@@ -1258,12 +1314,21 @@ function LessonView({
           )}
 
           {popupQuestion.confirmed && (
-            <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/90 px-3.5 py-2.5">
+            <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 dark:border-emerald-500/40 dark:bg-emerald-500/15">
               <Mascot mood="happy" size={40} className="shrink-0" />
-              <p className="text-xs font-bold leading-relaxed text-emerald-950">
+              <p className="text-xs font-bold leading-relaxed text-emerald-950 dark:text-emerald-100">
                 {popupQuestion.explanation || 'Chính xác! Đang tiếp tục phát video...'}
               </p>
             </div>
+          )}
+          {resumePendingId === popupQuestion.id && (
+            <button
+              type="button"
+              onClick={() => resumeVideoAfterAnswer(popupQuestion.id)}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-red-700"
+            >
+              <Play size={15} fill="currentColor" /> <span>{tr('Tiếp tục xem video')}</span>
+            </button>
           )}
 
           {wrongState?.itemId === popupQuestion.id && !popupQuestion.confirmed && (
@@ -1286,9 +1351,34 @@ function LessonView({
   const progressPct = totalUnitQuestions ? Math.round((totalUnitConfirmed / totalUnitQuestions) * 100) : 0;
   const prevUnit = unitIndex > 0 ? units[unitIndex - 1] : null;
   const nextUnit = unitIndex < units.length - 1 ? units[unitIndex + 1] : null;
+  const nextOpenQuestion = questionsWithCheckpoints.find(
+    (q, idx) => q.id !== activeQuestion?.id && !q.confirmed && isQuestionUnlocked(q, idx),
+  ) || null;
+  const lessonSummary = summaryOpen
+    ? buildCenterLessonSummary({
+      id: unit.id,
+      items: unitItems,
+      wrongItemIds: lessonRunRef.current.wrongIds,
+      xp: lessonRunRef.current.xp,
+      bonusXp: completionBonusXp,
+      durationSeconds: lessonRunRef.current.durationSeconds,
+      review: isReviewUnit && lessonRunRef.current.xp + completionBonusXp <= 0,
+    })
+    : null;
 
   return (
     <div className="space-y-5">
+      {lessonSummary && (
+        <PracticeFinishOverlay
+          summary={lessonSummary}
+          onDismiss={() => setSummaryOpen(false)}
+          onContinue={() => {
+            setSummaryOpen(false);
+            if (nextUnit && !nextUnit.locked) onOpenUnit(nextUnit.id);
+            else if (!nextUnit) onBack();
+          }}
+        />
+      )}
       <header className="flex flex-wrap items-center gap-3 rounded-[20px] border border-slate-200 bg-white px-3 py-2.5 shadow-sm sm:px-4">
         <button
           type="button"
@@ -1314,8 +1404,8 @@ function LessonView({
         )}
         <div className="flex shrink-0 items-center gap-1.5">
           {lastXpDelta !== 0 && !isReviewUnit && (
-            <span className={`rounded-full px-2.5 py-1 text-xs font-black ${lastXpDelta > 0 ? 'bg-red-100 text-red-700' : 'bg-rose-100 text-rose-800'}`}>
-              {lastXpDelta > 0 ? `+${lastXpDelta} XP` : `${lastXpDelta} XP`}
+            <span className={`rounded-full px-2.5 py-1 text-xs font-black ${lastXpDelta > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-rose-100 text-rose-800'}`}>
+              {lastXpDelta > 0 ? `+${lastXpDelta} XP` : `${lastXpDelta} ví XP`}
             </span>
           )}
           <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white ${isReviewUnit ? 'bg-sky-600' : (typeof walletXp === 'number' && walletXp <= 0) ? 'bg-rose-600' : 'bg-red-600'}`}>
@@ -1396,7 +1486,7 @@ function LessonView({
               <Gamepad2 size={18} className="text-red-700" /> {tr('Câu hỏi kiểm tra nhanh')}
             </h3>
             {totalCount > 0 && (
-              <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-black tabular-nums text-red-700">
+              <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-black tabular-nums ${confirmedCount >= totalCount ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200' : 'border-red-200 bg-red-50 text-red-700'}`}>
                 {tr(`${confirmedCount}/${totalCount} câu đã xong`)}
               </span>
             )}
@@ -1430,7 +1520,7 @@ function LessonView({
                         className={`inline-flex items-center gap-1 rounded-[10px] border px-2.5 py-1.5 text-[11.5px] font-extrabold transition cursor-pointer ${selected
                           ? 'border-red-600 bg-red-600 text-white'
                           : q.confirmed
-                            ? 'border-green-200 bg-green-50 text-green-700 hover:border-green-300'
+                            ? 'border-green-200 bg-green-50 text-green-700 hover:border-green-300 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-200'
                             : unlocked
                               ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                               : 'border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100'}`}
@@ -1523,33 +1613,42 @@ function LessonView({
                           const isCorrectOption = activeQuestion.confirmed && String(activeQuestion.correctOptionId) === String(opt.id);
                           const isWrongClicked = inWrongMode && String(wrongState?.wrongChoiceId) === String(opt.id) && String(retryDraftChoiceId) !== String(opt.id);
                           const isDraftPicked = inWrongMode && !isWaiting && String(retryDraftChoiceId) === String(opt.id);
+                          const isPicked = isDraftPicked || (busy && String(submittingChoiceId) === String(opt.id));
                           const optDisabled = activeQuestion.confirmed || busy || isWaiting || (inWrongMode && String(wrongState?.wrongChoiceId) === String(opt.id));
                           return (
                             <button
                               key={opt.id}
                               type="button"
                               disabled={optDisabled}
+                              aria-pressed={isCorrectOption || isPicked || (isWrongClicked && !retryDraftChoiceId)}
                               onClick={() => {
                                 if (inWrongMode) {
                                   if (!isWaiting && String(wrongState?.wrongChoiceId) !== String(opt.id)) {
-                                    setRetryDraftChoiceId(opt.id);
+                                    GameSoundManager.pick();
+                                  setRetryDraftChoiceId(opt.id);
                                   }
                                   return;
                                 }
                                 submitAnswer(activeQuestion.id, { choiceId: opt.id }, opt.id);
                               }}
-                              className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition !shadow-none ${isCorrectOption || isDraftPicked
-                                ? 'border-red-600 bg-red-50/70 text-red-900'
+                              className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition !shadow-none ${isCorrectOption
+                                ? '!opacity-100 border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                : isPicked
+                                ? PICKED_OPTION_CLASS
                                 : isWrongClicked
-                                  ? 'border-rose-400 bg-rose-50 text-rose-900'
+                                  ? 'lesson-option-shake border-rose-400 bg-rose-50 text-rose-900'
                                   : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-red-200 hover:bg-red-50/70'}`}
                             >
-                              <span className={`shrink-0 font-black ${isCorrectOption || isDraftPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
+                              <span className={`shrink-0 font-black ${isCorrectOption ? 'text-emerald-700 dark:text-emerald-200' : isPicked ? PICKED_LETTER_CLASS : 'text-slate-700'}`}>
                                 {String.fromCharCode(65 + optIdx)}.
                               </span>
-                              <span className="min-w-0 flex-1 leading-snug">{opt.text}</span>
+                              <span className="min-w-0 flex-1 leading-snug">
+                              {opt.text}
+                              {isCorrectOption && <span className="sr-only">{` (${tr('Đúng')})`}</span>}
+                              {isWrongClicked && <span className="sr-only">{` (${tr('Chưa đúng')})`}</span>}
+                            </span>
                               {isCorrectOption && (
-                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                                   <Check size={12} strokeWidth={3} />
                                 </span>
                               )}
@@ -1569,12 +1668,41 @@ function LessonView({
                     )}
 
                     {activeQuestion.confirmed && (
-                      <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/90 px-3.5 py-2.5">
+                      <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 dark:border-emerald-500/40 dark:bg-emerald-500/15">
                         <Mascot mood="happy" size={40} className="shrink-0" />
-                        <p className="text-xs font-bold leading-relaxed text-emerald-950 sm:text-[13px]">
+                        <p className="text-xs font-bold leading-relaxed text-emerald-950 dark:text-emerald-100 sm:text-[13px]">
                           {activeQuestion.explanation || 'Chính xác! Bạn đã trả lời đúng câu hỏi ở mốc này.'}
+                          {completionBonusXp > 0 && (
+                            <span className="mt-0.5 block font-black text-emerald-700 dark:text-emerald-200">
+                              {tr(`Thưởng hoàn thành +${completionBonusXp} XP`)}
+                            </span>
+                          )}
                         </p>
                       </div>
+                    )}
+
+                    {activeQuestion.confirmed && (resumePendingId === activeQuestion.id || nextOpenQuestion || lessonFinished) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (resumePendingId === activeQuestion.id) {
+                            resumeVideoAfterAnswer(activeQuestion.id);
+                          } else if (nextOpenQuestion) {
+                            setActiveQuestionId(nextOpenQuestion.id);
+                            setWrongState(null);
+                          } else {
+                            setSummaryOpen(true);
+                          }
+                        }}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-red-700 sm:w-auto cursor-pointer"
+                      >
+                        <span>
+                          {tr(resumePendingId === activeQuestion.id
+                            ? 'Xem tiếp video'
+                            : nextOpenQuestion ? 'Câu hỏi tiếp theo' : 'Xem tổng kết')}
+                        </span>
+                        <ArrowRight size={16} />
+                      </button>
                     )}
 
                     {inWrongMode && (
@@ -1635,7 +1763,7 @@ function LessonView({
                 type="button"
                 onClick={() => setContentExpanded((prev) => !prev)}
                 aria-expanded={contentExpanded}
-                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50/80 px-3.5 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100/80 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50/80 px-3.5 py-1.5 text-xs font-bold text-red-700 dark:text-white transition hover:bg-red-100/80 cursor-pointer"
               >
                 <span>{contentExpanded ? 'Thu gọn' : 'Xem nội dung'}</span>
                 {contentExpanded ? <ChevronUp size={14} strokeWidth={2.2} /> : <ChevronDown size={14} strokeWidth={2.2} />}

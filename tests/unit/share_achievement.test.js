@@ -130,7 +130,7 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
     const src = read(file);
     assert.ok(src.includes('ShareAchievementModal'), `${file} phải gắn ShareAchievementModal`);
     if (file.endsWith('PracticeCompletionModal.jsx')) {
-      assert.ok(src.includes('Share2') && /Chia sẻ|SHARE/.test(src), `${file} phải có nút chia sẻ thành tích`);
+      assert.ok(src.includes('ShareTriggerButton') && /Chia sẻ/.test(src), `${file} phải có nút chia sẻ thành tích`);
     } else {
       assert.ok(src.includes('ShareTriggerButton'), `${file} phải dùng ShareTriggerButton`);
       assert.ok(/SHARE|Chia sẻ/.test(src), `${file} phải hiển thị nút chia sẻ`);
@@ -171,7 +171,7 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
   assert.ok(!webCardBlock.includes('-mt-3'), 'Hero badge không dùng negative margin đẩy lệch chữ');
 
   const mobileModal = read('thang-tin-hoc-mobile/src/components/ShareAchievementModal.tsx');
-  assert.ok(mobileModal.includes('SHARE'), 'Mobile Share modal phải có nút SHARE');
+  assert.ok(mobileModal.includes('Chia sẻ ngay'), 'Mobile Share modal phải có nút chia sẻ chính');
   assert.ok(mobileModal.includes('NativeShare.share'), 'Mobile Share modal phải hỗ trợ native OS Share');
   const mobileCardStart = mobileModal.indexOf('<View style={styles.card}>');
   const mobileCardEnd = mobileModal.indexOf(

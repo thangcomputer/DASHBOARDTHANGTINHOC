@@ -21,6 +21,7 @@ require('./config/validateEnv')();
 const logger = require('./config/logger');
 const { buildConversationId } = require('./utils/chatConversationId');
 const { getMessagingRole } = require('./utils/messagingRoles');
+const { canInitiateCall } = require('./services/callDirectionPolicy');
 const { logDelivery } = require('./services/messagingObservability');
 
 const app = express();
@@ -168,7 +169,11 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
-app.use(cors({ origin: corsOriginFn, credentials: true }));
+app.use(cors({ origin: corsOriginFn, credentials: true, exposedHeaders: ['X-Server-Time', 'Date'] }));
+app.use('/api', (_req, res, next) => {
+  res.setHeader('X-Server-Time', String(Date.now()));
+  next();
+});
 app.use(cookieParser(cookieSecret));
 
 const { csrfProtection } = require('./middleware/csrf');
@@ -328,6 +333,9 @@ const {
   resolveCallEndStatus,
   getCallDurationSeconds,
   findCallRecipientSockets,
+  CALL_RECONNECT_GRACE_MS,
+  callSideOf,
+  mayControlCall,
 } = require('./utils/callSessionRegistry');
 
 function socketUserId(user) {
@@ -407,6 +415,33 @@ presenceStore.onPresenceChange(() => {
 
 const activeCallSessions = new Map();
 const activeCallByParticipant = new Map();
+app.set('activeCallSessions', activeCallSessions);
+
+function emitCallHistoryUpdated(callMeta = {}, patch = {}) {
+  if (!io) return;
+  const rooms = [...new Set([
+    callMeta.callerSocketRoom,
+    callMeta.callerId,
+    callMeta.caller?.id,
+    callMeta.peerSocketRoom,
+    callMeta.peerId,
+    callMeta.peer?.id,
+  ].map((value) => String(value || '').trim()).filter(Boolean))];
+  if (!rooms.length) return;
+  const payload = {
+    callId: String(callMeta.callId || ''),
+    conversationId: String(callMeta.conversationId || ''),
+    ...(patch.status ? { status: patch.status } : {}),
+    ...(typeof patch.durationSeconds === 'number' ? { durationSeconds: patch.durationSeconds } : {}),
+    ...(patch.endedAt
+      ? { endedAt: patch.endedAt instanceof Date ? patch.endedAt.toISOString() : patch.endedAt }
+      : {}),
+    ...(patch.reason != null ? { reason: String(patch.reason).slice(0, 100) } : {}),
+  };
+  for (const room of rooms) {
+    io.to(room).emit('call:history-updated', payload);
+  }
+}
 
 function persistCallHistory(entry) {
   return CallHistory.findOneAndUpdate(
@@ -604,6 +639,7 @@ io.on('connection', (socket) => {
     scheduleBroadcastOnlinePresence();
     // Gửi lại lịch sử truy cập gần nhất cho socket mới sau khi reload trang.
     socket.emit('users:lastSeen', Object.fromEntries(lastSeenMap));
+    socket.emit('server:time', { nowMs: Date.now() });
   });
 
   // ── Nhắn tin 1-1 - luôn lấy người gửi từ JWT (socket.user), không tin client ──
@@ -639,22 +675,60 @@ io.on('connection', (socket) => {
     const call = activeCallSessions.get(callId);
     if (!call) return null;
     clearTimeout(call.timeout);
+    for (const hold of Object.values(call.lost)) clearTimeout(hold?.timer);
     activeCallSessions.delete(callId);
     releaseCallParticipants(activeCallByParticipant, call);
     return call;
   }
-  function sendCallError(code, callId) {
-    socket.emit('call:error', { code, callId: String(callId || '') });
+  // Máy khách chỉ nhận tin có đủ callId và conversationId, thiếu một mã là màn hình gọi đứng im
+  function sendCallError(code, data) {
+    socket.emit('call:error', {
+      code,
+      callId: String(data?.callId || ''),
+      conversationId: String(data?.conversationId || ''),
+    });
+  }
+  function currentCallParticipant() {
+    return { id: socketUserId(socket.user), role: getMessagingRole(socket.user) };
+  }
+  // Tin báo hiệu chỉ gửi tới thiết bị đang gọi; đang rớt mạng thì giữ lại tới khi nối lại
+  function sendCallSignal(call, side, eventName, payload) {
+    const hold = call.lost[side];
+    if (hold) {
+      if (hold.queue.length < 200) hold.queue.push([eventName, payload]);
+      return;
+    }
+    io.to(call.sockets[side] || call[side].id).emit(eventName, payload);
+  }
+  function attachCallDevice(call, side) {
+    const hold = call.lost[side];
+    call.sockets[side] = socket.id;
+    call.lost[side] = null;
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    for (const [eventName, payload] of hold.queue) socket.emit(eventName, payload);
+  }
+  function endLostCall(call, side) {
+    const peerRoom = side === 'caller' ? call.peerSocketRoom : call.callerSocketRoom;
+    const status = call.status === 'ringing' ? 'missed' : 'completed';
+    return finishCall(call, 'call:ended', 'disconnected', peerRoom, status, call[side].id);
+  }
+  function holdCallForReconnect(call, side) {
+    if (call.lost[side]) return;
+    call.lost[side] = {
+      queue: [],
+      timer: setTimeout(() => { void endLostCall(call, side); }, CALL_RECONNECT_GRACE_MS),
+    };
   }
   function callSignalPeer(callId, conversationId) {
     const call = activeCallSessions.get(String(callId || ''));
     if (!call || call.conversationId !== String(conversationId || '')) return null;
-    const currentId = socketUserId(socket.user);
-    const currentRole = getMessagingRole(socket.user);
     if (!getCallPeer(call.conversationId)) return null;
-    if (call.caller.id === currentId && call.caller.role === currentRole) return { call, sender: call.caller, peer: call.peer };
-    if (call.peer.id === currentId && call.peer.role === currentRole) return { call, sender: call.peer, peer: call.caller };
-    return null;
+    const side = callSideOf(call, currentCallParticipant());
+    if (!side || !mayControlCall(call, side, socket.id)) return null;
+    if (call.lost[side]) attachCallDevice(call, side);
+    const peerSide = side === 'caller' ? 'peer' : 'caller';
+    return { call, side, peerSide, sender: call[side], peer: call[peerSide] };
   }
   function emitMissedCallToPeer(call, status, endedAt, reason) {
     if (status !== 'missed' && status !== 'cancelled') return;
@@ -676,12 +750,13 @@ io.on('connection', (socket) => {
     const removed = removeCall(call.callId);
     if (!removed) return Promise.resolve();
     const endedAt = new Date();
+    const durationSeconds = getCallDurationSeconds(removed.answeredAt, endedAt);
     return updateCallHistory(removed, {
       status,
       endedAt,
       endedById: String(endedById || ''),
       reason: String(reason || '').slice(0, 100),
-      durationSeconds: getCallDurationSeconds(removed.answeredAt, endedAt),
+      durationSeconds,
     }).then(() => {
       io.to(recipientRoom || removed.peerSocketRoom).emit(eventName, {
         callId: removed.callId,
@@ -689,6 +764,7 @@ io.on('connection', (socket) => {
         reason,
       });
       emitMissedCallToPeer(removed, status, endedAt, reason);
+      emitCallHistoryUpdated(removed, { status, durationSeconds, endedAt, reason });
     });
   }
 
@@ -696,13 +772,15 @@ io.on('connection', (socket) => {
     const removed = removeCall(call.callId);
     if (!removed) return Promise.resolve();
     const endedAt = new Date();
+    const durationSeconds = getCallDurationSeconds(removed.answeredAt, endedAt);
     return updateCallHistory(removed, {
       status,
       endedAt,
       reason: String(reason || '').slice(0, 100),
-      durationSeconds: getCallDurationSeconds(removed.answeredAt, endedAt),
+      durationSeconds,
     }).then(() => {
       emitMissedCallToPeer(removed, status, endedAt, reason);
+      emitCallHistoryUpdated(removed, { status, durationSeconds, endedAt, reason });
     });
   }
 
@@ -723,6 +801,12 @@ io.on('connection', (socket) => {
       endedById: '',
       reason: String(reason || '').slice(0, 100),
       durationSeconds: 0,
+    }).then((doc) => {
+      emitCallHistoryUpdated(
+        { callId, conversationId, callerId: caller.id, peerId: peer.id },
+        { status, durationSeconds: 0, endedAt: now, reason },
+      );
+      return doc;
     });
   }
 
@@ -731,21 +815,25 @@ io.on('connection', (socket) => {
     const callId = String(data.callId || '');
     const conversationId = String(data.conversationId || '');
     if (!/^[\w-]{8,100}$/.test(callId) || conversationId.length > 200 || data.callType !== 'audio') {
-      sendCallError('INVALID_CALL', callId);
+      sendCallError('INVALID_CALL', data);
       return;
     }
 
     const now = Date.now();
     while (callInviteAttempts.length && now - callInviteAttempts[0] > 60_000) callInviteAttempts.shift();
     if (callInviteAttempts.length >= 5) {
-      sendCallError('CALL_RATE_LIMITED', callId);
+      sendCallError('CALL_RATE_LIMITED', data);
       return;
     }
     callInviteAttempts.push(now);
 
     const peerToken = getCallPeer(conversationId);
     if (!peerToken || activeCallSessions.has(callId)) {
-      sendCallError('CALL_NOT_ALLOWED', callId);
+      sendCallError('CALL_NOT_ALLOWED', data);
+      return;
+    }
+    if (!canInitiateCall(socket.user, peerToken.role)) {
+      sendCallError('CALL_NOT_ALLOWED', data);
       return;
     }
 
@@ -763,11 +851,11 @@ io.on('connection', (socket) => {
         }),
       ]);
       if (!sendDecision.allowed || blocked) {
-        sendCallError('CALL_NOT_ALLOWED', callId);
+        sendCallError('CALL_NOT_ALLOWED', data);
         return;
       }
     } catch {
-      sendCallError('CALL_NOT_ALLOWED', callId);
+      sendCallError('CALL_NOT_ALLOWED', data);
       return;
     }
 
@@ -785,18 +873,22 @@ io.on('connection', (socket) => {
     const callerKey = callParticipantKey(caller);
     const peerKey = callParticipantKey(peer);
     if (!caller.id) {
-      sendCallError('CALL_NOT_ALLOWED', callId);
+      sendCallError('CALL_NOT_ALLOWED', data);
       return;
     }
+    // Gọi lại ngay sau khi rớt mạng: kết thúc cuộc gọi cũ thay vì tự báo bận
+    const ownCall = activeCallSessions.get(activeCallByParticipant.get(callerKey));
+    const ownSide = ownCall ? callSideOf(ownCall, caller) : null;
+    if (ownSide && ownCall.lost[ownSide]) void endLostCall(ownCall, ownSide);
     if (activeCallByParticipant.has(callerKey) || activeCallByParticipant.has(peerKey)) {
       void recordRejectedAttempt({ callId, conversationId, caller, peer, status: 'busy', reason: 'busy' })
-        .then(() => sendCallError('USER_BUSY', callId));
+        .then(() => sendCallError('USER_BUSY', data));
       return;
     }
 
     if (activeCallSessions.has(callId) || !reserveCallParticipants(activeCallByParticipant, callId, caller, peer)) {
       void recordRejectedAttempt({ callId, conversationId, caller, peer, status: 'busy', reason: 'busy' })
-        .then(() => sendCallError('USER_BUSY', callId));
+        .then(() => sendCallError('USER_BUSY', data));
       return;
     }
 
@@ -808,6 +900,9 @@ io.on('connection', (socket) => {
       peer,
       peerSocketRoom: peer.id,
       callerSocketRoom: caller.id,
+      sockets: { caller: socket.id, peer: null },
+      lost: { caller: null, peer: null },
+      offered: false,
       status: 'ringing',
       startedAt,
       answeredAt: null,
@@ -836,6 +931,9 @@ io.on('connection', (socket) => {
       endedById: '',
       reason: '',
       durationSeconds: 0,
+    }).then((doc) => {
+      if (doc) emitCallHistoryUpdated(call, { status: 'ringing' });
+      return doc;
     });
 
     socket.emit('call:checking', { callId, conversationId });
@@ -844,7 +942,7 @@ io.on('connection', (socket) => {
       const peerPreferences = await getCommunicationPreferences(peer.id, peer.role);
       if (peerPreferences.rejectCalls) {
         await abandonCall(call, 'rejected', 'recipient_rejected_calls');
-        sendCallError('CALL_REJECTED_BY_RECIPIENT', callId);
+        sendCallError('CALL_REJECTED_BY_RECIPIENT', data);
         return;
       }
 
@@ -864,7 +962,7 @@ io.on('connection', (socket) => {
         );
         if (!pushScheduled) {
           await abandonCall(call, 'missed', 'offline');
-          sendCallError('USER_OFFLINE', callId);
+          sendCallError('USER_OFFLINE', data);
           return;
         }
         socket.emit('call:ringing', { callId, conversationId });
@@ -912,30 +1010,70 @@ io.on('connection', (socket) => {
     })().catch(async (error) => {
       logger.error({ err: error.message, callId, conversationId }, 'Call recipient lookup failed');
       await abandonCall(call, 'failed', 'delivery_failed');
-      sendCallError('CALL_DELIVERY_FAILED', callId);
+      sendCallError('CALL_DELIVERY_FAILED', data);
     });
   });
 
   socket.on('call:accept', (data = {}) => {
     const signal = callSignalPeer(data.callId, data.conversationId);
     if (!signal || signal.sender.id !== signal.call.peer.id || signal.call.status !== 'ringing') {
-      sendCallError('CALL_NOT_AVAILABLE', data.callId);
+      sendCallError('CALL_NOT_AVAILABLE', data);
       return;
     }
     clearTimeout(signal.call.timeout);
+    attachCallDevice(signal.call, 'peer');
     signal.call.status = 'active';
     signal.call.answeredAt = new Date();
-    void updateCallHistory(signal.call, { status: 'active', answeredAt: signal.call.answeredAt });
-    io.to(signal.peer.id).emit('call:accepted', {
+    void updateCallHistory(signal.call, { status: 'active', answeredAt: signal.call.answeredAt })
+      .then(() => {
+        emitCallHistoryUpdated(signal.call, { status: 'active' });
+      });
+    sendCallSignal(signal.call, 'caller', 'call:accepted', {
       callId: signal.call.callId,
       conversationId: signal.call.conversationId,
     });
+    // Các thiết bị khác của người nhận tắt chuông
+    io.to(signal.call.peerSocketRoom).except(socket.id).emit('call:ended', {
+      callId: signal.call.callId,
+      conversationId: signal.call.conversationId,
+      reason: 'answered_elsewhere',
+    });
+  });
+
+  // Thiết bị đang gọi nối lại sau khi rớt mạng
+  socket.on('call:resume', (data = {}) => {
+    if (!socket.user) return;
+    const call = activeCallSessions.get(String(data?.callId || ''));
+    const side = call && call.conversationId === String(data.conversationId || '')
+      ? callSideOf(call, currentCallParticipant())
+      : null;
+    if (!side || !call.sockets[side]) {
+      sendCallError('CALL_NOT_AVAILABLE', data);
+      return;
+    }
+    attachCallDevice(call, side);
+    if (side === 'caller' && call.status === 'active' && !call.offered) {
+      sendCallSignal(call, 'caller', 'call:accepted', {
+        callId: call.callId,
+        conversationId: call.conversationId,
+      });
+    }
   });
 
   socket.on('call:reject', (data = {}) => {
-    const signal = callSignalPeer(data.callId, data.conversationId);
-    if (!signal || signal.sender.id !== signal.call.peer.id || signal.call.status !== 'ringing') return;
-    void finishCall(signal.call, 'call:rejected', 'declined', signal.call.callerSocketRoom, 'rejected', signal.sender.id);
+    const call = activeCallSessions.get(String(data.callId || ''));
+    if (!call || call.conversationId !== String(data.conversationId || '') || call.status !== 'ringing') return;
+    const senderId = socketUserId(socket.user);
+    if (!senderId || senderId !== call.peer.id) return;
+    void finishCall(call, 'call:rejected', 'declined', call.callerSocketRoom, 'rejected', senderId)
+      .then(() => {
+        // Báo cả người gọi lẫn các thiết bị khác của người nhận để cùng tắt chuông
+        io.to([call.callerSocketRoom, call.peerSocketRoom]).emit('call:ended', {
+          callId: call.callId,
+          conversationId: call.conversationId,
+          reason: 'declined',
+        });
+      });
   });
 
   for (const eventName of ['call:offer', 'call:answer', 'call:ice']) {
@@ -943,7 +1081,7 @@ io.on('connection', (socket) => {
       if (!data || typeof data !== 'object') return;
       const signal = callSignalPeer(data.callId, data.conversationId);
       if (!signal || signal.call.status !== 'active') {
-        sendCallError('CALL_NOT_AVAILABLE', data.callId);
+        sendCallError('CALL_NOT_AVAILABLE', data);
         return;
       }
       if (eventName === 'call:offer' && signal.sender.id !== signal.call.caller.id) return;
@@ -952,7 +1090,8 @@ io.on('connection', (socket) => {
       if (!signalData || typeof signalData !== 'object') return;
       if (eventName !== 'call:ice' && (typeof signalData.sdp !== 'string' || signalData.sdp.length > 65_536)) return;
       if (eventName === 'call:ice' && typeof signalData.candidate === 'string' && signalData.candidate.length > 4_096) return;
-      io.to(signal.peer.id).emit(eventName, {
+      if (eventName === 'call:offer') signal.call.offered = true;
+      sendCallSignal(signal.call, signal.peerSide, eventName, {
         callId: signal.call.callId,
         conversationId: signal.call.conversationId,
         description: eventName === 'call:ice' ? undefined : signalData,
@@ -1003,7 +1142,11 @@ io.on('connection', (socket) => {
         const isStaffOrSupport = u.role === 'staff' || u.adminRole === 'STAFF' || u.adminRole === 'SUPPORT';
         if (isHigh && (data.receiverId === 'ALL_STUDENTS' || data.receiverId === 'ALL_USERS')) return;
         if (!isSuper && !isHigh && data.receiverId === 'ALL_USERS') return;
-        if (isStaffOrSupport && u.adminRole === 'STAFF' && !u.branchId && !u.branchCode) return;
+        if (isStaffOrSupport && !isSuper && !isHigh) {
+          if (!u.branchCode) return;
+          const branchTarget = String(data.receiverId).startsWith('ALL_BRANCH_');
+          if (branchTarget && data.receiverId !== `ALL_BRANCH_${u.branchCode}`) return;
+        }
         const senderMessagingRole = getMessagingRole(u);
         const convId = buildConversationId(
           senderMessagingRole,
@@ -1169,6 +1312,12 @@ io.on('connection', (socket) => {
     } = require('./utils/messagingRoles');
     const { canViewConversation } = require('./services/messagingPolicy');
     const cid = String(conversationId || '');
+    if (cid.startsWith('group_')) {
+      const gid = cid.slice('group_'.length);
+      if (!socket.rooms.has(`group_${gid}`)) return;
+      socket.to(`group_${gid}`).emit('typing:hide', { conversationId: cid, userId });
+      return;
+    }
     if (!canViewConversation(socket.user, cid).allowed) return;
     for (const t of listTypingReadPeerTokens(cid, userId)) {
       const rooms = resolveTypingReadPeerRooms(t);
@@ -1322,11 +1471,9 @@ io.on('connection', (socket) => {
       const callId = activeCallByParticipant.get(`${getMessagingRole(socket.user)}:${socketUserId(socket.user)}`);
       const call = callId ? activeCallSessions.get(callId) : null;
       if (call) {
-        const isCaller = call.caller.id === socketUserId(socket.user)
-          && call.caller.role === getMessagingRole(socket.user);
-        const peerRoom = isCaller ? call.peerSocketRoom : call.callerSocketRoom;
-        const status = call.status === 'ringing' ? 'missed' : 'completed';
-        void finishCall(call, 'call:ended', 'disconnected', peerRoom, status, socketUserId(socket.user));
+        // Đóng thẻ khác không ảnh hưởng; đúng thiết bị đang gọi thì chờ nối lại
+        const side = callSideOf(call, currentCallParticipant());
+        if (side && call.sockets[side] === socket.id) holdCallForReconnect(call, side);
       }
     }
     const hit = presenceStore.findPresenceBySocketId(socket.id);
@@ -1477,8 +1624,8 @@ app.use('/api/center-info', centerInfoRoutes);
 app.use('/api/cert-prep', certPrepRoutes);
 app.use('/api/lesson-practice', lessonPracticeRoutes);
 app.use('/api/daily-practice', dailyPracticeRoutes);
-app.use('/api/dewskill-classes', require('./routes/dewskillClassRoutes'));
-app.use('/api/dewskill-students', require('./routes/dewskillStudentRoutes'));
+app.use('/api/dewskill-classes', require('./routes/giaSuTinHoc24hClassRoutes'));
+app.use('/api/dewskill-students', require('./routes/giaSuTinHoc24hStudentRoutes'));
 app.use('/api/lms-progress', lmsProgressRoutes);
 app.use('/api/subscription', require('./routes/subscriptionRoutes'));
 app.use('/api/meet-classes', require('./routes/meetClassRoutes'));
@@ -1597,11 +1744,11 @@ const runSubscriptionReminders = async () => {
 if (!isTest) {
   cron.schedule('0 8 * * *', runSubscriptionReminders, { timezone: 'Asia/Ho_Chi_Minh' });
 
-  const runExpiredDewskillCourseSweep = async () => {
+  const runExpiredGiaSuTinHoc24hCourseSweep = async () => {
     try {
-      const dewskillClassService = require('./services/dewskillClassService');
+      const giaSuTinHoc24hClassService = require('./services/giaSuTinHoc24hClassService');
       const NotificationService = require('./services/NotificationService');
-      const { lockedCount, affectedStudents } = await dewskillClassService.enforceExpiredCourseAccessAndReset({ io });
+      const { lockedCount, affectedStudents } = await giaSuTinHoc24hClassService.enforceExpiredCourseAccessAndReset({ io });
       for (const item of affectedStudents || []) {
         await NotificationService.send(io, {
           type: 'FINANCE',
@@ -1617,7 +1764,7 @@ if (!isTest) {
       logger.error({ err: err.message }, '[CRON] expired dewskill courses sweep');
     }
   };
-  cron.schedule('*/15 * * * *', runExpiredDewskillCourseSweep, { timezone: 'Asia/Ho_Chi_Minh' });
+  cron.schedule('*/15 * * * *', runExpiredGiaSuTinHoc24hCourseSweep, { timezone: 'Asia/Ho_Chi_Minh' });
 }
 
 // ==========================================
@@ -1626,7 +1773,7 @@ if (!isTest) {
 const Schedule = require('./models/Schedule');
 const MeetClass = require('./models/MeetClass');
 
-// Chạy mỗi 1 phút - kiểm tra lịch học sắp tới (trước 1 phút) và đang diễn ra để gửi nhắc nhở
+// Chạy mỗi 1 phút - kiểm tra lịch học đúng giờ bắt đầu và đang diễn ra (theo giờ VN UTC+7) để gửi nhắc nhở
 if (!isTest) cron.schedule('* * * * *', async () => {
   try {
     const nowMs = Date.now();
@@ -1652,9 +1799,14 @@ if (!isTest) cron.schedule('* * * * *', async () => {
     }
 
     for (const sched of upcomingSchedules) {
-      const sDateObj = new Date(sched.date);
-      const sVnDate = new Date(sDateObj.getTime() + 7 * 3600 * 1000);
-      const sDayStr = `${sVnDate.getUTCFullYear()}-${String(sVnDate.getUTCMonth() + 1).padStart(2, '0')}-${String(sVnDate.getUTCDate()).padStart(2, '0')}`;
+      let sDayStr = /^\d{4}-\d{2}-\d{2}$/.test(String(sched.vnDateKey || ''))
+        ? String(sched.vnDateKey)
+        : '';
+      if (!sDayStr) {
+        const sDateObj = new Date(sched.date);
+        const sVnDate = new Date(sDateObj.getTime() + 7 * 3600 * 1000);
+        sDayStr = `${sVnDate.getUTCFullYear()}-${String(sVnDate.getUTCMonth() + 1).padStart(2, '0')}-${String(sVnDate.getUTCDate()).padStart(2, '0')}`;
+      }
       if (sDayStr !== todayStr) continue;
 
       const [sh, sm] = String(sched.startTime || '').split(':').map(Number);
@@ -1664,15 +1816,10 @@ if (!isTest) cron.schedule('* * * * *', async () => {
       const [eh, em] = String(sched.endTime || '').split(':').map(Number);
       const endMinutes = Number.isFinite(eh) ? eh * 60 + (Number.isFinite(em) ? em : 0) : startMinutes + 60;
 
-      // Cửa sổ nhắc: từ 1 phút trước giờ học cho đến khi kết thúc ca
-      if (nowMinutes >= startMinutes - 1 && nowMinutes < endMinutes) {
-        const isLive = nowMinutes >= startMinutes;
-        const studentMsg = isLive
-          ? `🔴 Đã đến giờ vào học! Môn: ${sched.course} (${sched.startTime} - ${sched.endTime})`
-          : `⏰ Sắp đến giờ vào học (còn 1 phút)! Môn: ${sched.course} lúc ${sched.startTime}`;
-        const teacherMsg = isLive
-          ? `🔴 Đã đến giờ vào lớp dạy! Môn: ${sched.course} (${sched.startTime} - ${sched.endTime})`
-          : `⏰ Sắp đến giờ dạy học (còn 1 phút)! Môn: ${sched.course} lúc ${sched.startTime}`;
+      // Cửa sổ nhắc: đúng giờ bắt đầu (giờ VN) cho đến khi kết thúc ca
+      if (nowMinutes >= startMinutes && nowMinutes < endMinutes) {
+        const studentMsg = `🔴 Đã đến giờ vào học! Môn: ${sched.course} (${sched.startTime} - ${sched.endTime})`;
+        const teacherMsg = `🔴 Đã đến giờ vào lớp dạy! Môn: ${sched.course} (${sched.startTime} - ${sched.endTime})`;
 
         const resolvedLinkHoc = String(sched.linkHoc || '').trim();
         const reminderPayloadBase = {
@@ -1686,7 +1833,9 @@ if (!isTest) cron.schedule('* * * * *', async () => {
           startTime: sched.startTime,
           endTime: sched.endTime,
           linkHoc: resolvedLinkHoc,
-          isLive,
+          isLive: true,
+          offsetMinutes: 0,
+          serverNow: nowMs,
         };
 
         // 1. Gửi notification real-time qua socket và mobile push
@@ -1727,12 +1876,9 @@ if (!isTest) cron.schedule('* * * * *', async () => {
       const [eh, em] = String(mc.endTime || '').split(':').map(Number);
       const endMinutes = Number.isFinite(eh) ? eh * 60 + (Number.isFinite(em) ? em : 0) : startMinutes + 60;
 
-      if (nowMinutes >= startMinutes - 1 && nowMinutes < endMinutes) {
-        const isLive = nowMinutes >= startMinutes;
+      if (nowMinutes >= startMinutes && nowMinutes < endMinutes) {
         const classTitle = String(mc.title || 'Học Meet').trim() || 'Học Meet';
-        const studentMsg = isLive
-          ? `🔴 Đã đến giờ vào học! Lớp: ${classTitle} (${mc.startTime} - ${mc.endTime})`
-          : `⏰ Sắp đến giờ vào học (còn 1 phút)! Lớp: ${classTitle} lúc ${mc.startTime}`;
+        const studentMsg = `🔴 Đã đến giờ vào học! Lớp: ${classTitle} (${mc.startTime} - ${mc.endTime})`;
         const recipientIds = [...new Set((Array.isArray(mc.studentIds) ? mc.studentIds : []).map((id) => String(id || '')).filter(Boolean))];
         const payload = {
           scheduleId: mc._id,
@@ -1743,16 +1889,16 @@ if (!isTest) cron.schedule('* * * * *', async () => {
           startTime: mc.startTime,
           endTime: mc.endTime,
           linkHoc: String(mc.linkHoc || '').trim(),
-          isLive,
+          isLive: true,
+          offsetMinutes: 0,
+          serverNow: nowMs,
           message: studentMsg,
         };
         for (const studentId of recipientIds) {
           app.notifyUser('student', studentId, 'class:reminder', payload);
         }
         if (mc.teacherId) {
-          const teacherMsg = isLive
-            ? `🔴 Đã đến giờ vào lớp dạy! Lớp: ${classTitle} (${mc.startTime} - ${mc.endTime})`
-            : `⏰ Sắp đến giờ dạy học (còn 1 phút)! Lớp: ${classTitle} lúc ${mc.startTime}`;
+          const teacherMsg = `🔴 Đã đến giờ vào lớp dạy! Lớp: ${classTitle} (${mc.startTime} - ${mc.endTime})`;
           app.notifyUser('teacher', mc.teacherId, 'class:reminder', {
             ...payload,
             teacherId: mc.teacherId,

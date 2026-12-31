@@ -39,8 +39,8 @@ const SURVEY_LEVELS = new Set(['beginner', 'some', 'advanced']);
 const SURVEY_FEARS = new Set(['scam', 'no_guidance', 'not_understand', 'no_support', 'none']);
 
 function freePortalFlags(student) {
-  const isDewskill = Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
-  if (!isDewskill) {
+  const isGiaSuTinHoc24h = Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
+  if (!isGiaSuTinHoc24h) {
     return {
       accountType: 'center',
       freePortal: false,

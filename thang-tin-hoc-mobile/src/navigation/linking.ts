@@ -172,8 +172,24 @@ export async function openDeepLinkInApp(rawUrl: string): Promise<boolean> {
       });
       return true;
     }
+    if (host === 'assignments') {
+      navigationRef.navigate('Assignments', parts[0] ? { assignmentId: parts[0] } : undefined);
+      return true;
+    }
     if (host === 'messages' && parts[0]) {
       navigationRef.navigate('Conversation', { conversationId: parts[0] });
+      return true;
+    }
+    if (host === 'messages') {
+      navigationRef.navigate('MainTabs', { screen: 'Messages' });
+      return true;
+    }
+    if (host === 'feed') {
+      navigationRef.navigate('Feed', parts[0] ? { postId: parts[0] } : undefined);
+      return true;
+    }
+    if (host === 'legal') {
+      navigationRef.navigate('LegalDocument', { tab: parts[0] === 'privacy' ? 'privacy' : 'terms' });
       return true;
     }
     if (host === 'exam' && parts[0]) {

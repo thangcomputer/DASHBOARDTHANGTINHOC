@@ -40,7 +40,10 @@ export default function AttendanceMakeupRequestModal({
     course: schedule?.course || schedule?.courseName || student?.course,
   }), [schedule, student]);
 
-  const alreadyPending = Boolean(pendingKey && getMakeupPending(pendingKey));
+  const alreadyPending = Boolean(
+    schedule?.makeupRequestPending
+    || (pendingKey && getMakeupPending(pendingKey)),
+  );
 
   const handleSend = useCallback(async () => {
     if (alreadyPending || sending) return;
@@ -58,7 +61,18 @@ export default function AttendanceMakeupRequestModal({
           requestType: 'makeup',
           reason: draft,
         });
-        if (created && created.success === false && created.code !== 'MAKEUP_REQUEST_ALREADY_PENDING') {
+        if (created?.code === 'MAKEUP_REQUEST_ALREADY_PENDING') {
+          if (pendingKey) {
+            markMakeupPending(pendingKey, {
+              scheduleId,
+              studentId: String(student?._id || student?.id || ''),
+            });
+          }
+          onClose?.();
+          toast.info('Buổi học này đã được gửi yêu cầu điểm danh bù cho Admin trước đó.');
+          return;
+        }
+        if (created && created.success === false) {
           throw new Error(created.message || 'Không lưu được yêu cầu điểm danh bù');
         }
       }
@@ -166,8 +180,8 @@ export default function AttendanceMakeupRequestModal({
             </p>
           </div>
           {alreadyPending ? (
-            <p className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
-              Đã gửi yêu cầu - chờ Admin xét duyệt điểm danh bù.
+            <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+              Đã gửi cho Admin - đang chờ Admin xét duyệt điểm danh bù.
             </p>
           ) : null}
         </div>
@@ -184,10 +198,10 @@ export default function AttendanceMakeupRequestModal({
             type="button"
             onClick={handleSend}
             disabled={sending || alreadyPending}
-            className="dew-btn-amber flex-[1.4] py-3 text-white font-black flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="dew-btn-amber flex-[1.4] py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black shadow-lg shadow-orange-200 transition-all hover:from-amber-600 hover:to-orange-700 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-            {alreadyPending ? 'Đã gửi Admin' : 'Gửi'}
+            {alreadyPending ? 'Đã gửi cho Admin' : 'Gửi'}
           </button>
         </div>
       </div>

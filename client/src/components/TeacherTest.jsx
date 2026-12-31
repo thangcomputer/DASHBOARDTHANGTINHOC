@@ -4,6 +4,7 @@ import {
   Upload, Lock, FileText, ClipboardCheck, Camera,
   ChevronRight, ChevronLeft, CheckCircle, User, Clock,
   RefreshCw, Video, Monitor, LayoutGrid, ArrowLeft, Download,
+  Check,
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { useModal } from '../utils/Modal.jsx';
@@ -202,7 +203,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
             onClick={onLogin}
             className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-sm sm:text-base"
           >
-            ✓ Quay lại đăng nhập
+            Quay lại đăng nhập
           </button>
         </div>
       </div>
@@ -212,7 +213,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
   return (
     <div className="flex h-full min-h-0 max-h-[100dvh] w-full flex-col overflow-hidden bg-black items-center justify-center p-4 sm:p-5">
       <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-t-[10px] border-green-600">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 font-black text-2xl" aria-hidden="true">✓</div>
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 font-black text-2xl" aria-hidden="true"><Check size={32} /></div>
         <h2 className="text-xl sm:text-2xl font-black  italic text-green-600">Đạt trắc nghiệm</h2>
 
         <div className="relative mx-auto mt-4 mb-1">
@@ -246,7 +247,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
           onClick={onContinue}
           className="w-full mt-5 py-4 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-base sm:text-lg"
         >
-          ✓ Tiếp tục phần tự luận
+          Tiếp tục phần tự luận
         </button>
       </div>
     </div>
@@ -1086,7 +1087,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
         <div className="bg-red-50 p-6 rounded-3xl mt-6 border border-red-100">
           <p className="text-red-900 font-bold leading-relaxed">{banReason}</p>
         </div>
-        <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all">✓ Quay lại đăng nhập</button>
+        <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all">Quay lại đăng nhập</button>
       </div>
     </div>
   );
@@ -1397,7 +1398,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
               Bạn không nộp bài tự luận/thực hành đúng thời hạn. Tài khoản đã bị khóa.
             </p>
             <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl">
-              ✓ Quay lại đăng nhập
+              Quay lại đăng nhập
             </button>
           </div>
         </div>
@@ -1447,7 +1448,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-black  leading-tight text-white sm:text-base">
-                    Phần 1: Trắc nghiệm - Đạt ✓
+                    Phần 1: Trắc nghiệm - Đạt
                   </p>
                   <p className="text-xs font-bold text-white/85 sm:text-sm">
                     Đúng {correctCount}/{mcTotal || '-'} · Sai {wrongCount} · {grade.total}/100 điểm
@@ -1496,7 +1497,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                             type="button"
                             onClick={handleStartPractical}
                             disabled={practicalSubjectsWithFiles.length === 0}
-                            className="shrink-0 w-full rounded-xl bg-[#203DB5] py-3.5 text-base font-black text-white shadow-lg hover:bg-black disabled:cursor-not-allowed disabled:opacity-50 sm:py-4 sm:text-lg"
+                            className="shrink-0 w-full rounded-xl bg-red-600 hover:bg-red-700 py-3.5 text-base font-black text-white shadow-lg hover:bg-black disabled:cursor-not-allowed disabled:opacity-50 sm:py-4 sm:text-lg"
                           >
                             ▶ Bắt đầu phần tự luận
                           </button>
@@ -1619,9 +1620,9 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                     <button
                       type="button"
                       onClick={() => logoutToLogin()}
-                      className="w-full rounded-xl bg-[#203DB5] py-3.5 text-base font-black text-white shadow-lg sm:text-lg"
+                      className="w-full rounded-xl bg-red-600 hover:bg-red-700 py-3.5 text-base font-black text-white shadow-lg sm:text-lg"
                     >
-                      ✓ Hoàn tất & đăng xuất
+                      Hoàn tất & đăng xuất
                     </button>
                   </div>
                 )}
@@ -1632,7 +1633,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
 
         {warningOverlay && (
           <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/95 backdrop-blur-xl p-6">
-            <div className="bg-white rounded-[48px] p-10 max-w-sm w-full text-center shadow-[0_0_80px_rgba(220,38,38,0.3)] border border-red-100 animate-in zoom-in duration-300">
+            <div className="bg-white rounded-[48px] p-10 max-w-sm w-full text-center shadow-[0_0_80px_rgba(198,40,40,0.3)] border border-red-100 animate-in zoom-in duration-300">
               <div className="w-24 h-24 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 relative">
                 <AlertTriangle size={48} className="text-red-600 animate-pulse" />
                 <div className="absolute inset-0 border-2 border-red-200 rounded-full animate-ping scale-150 opacity-20" />
@@ -1756,7 +1757,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
       {/* ─── VIOLATION OVERLAY ─── */}
       {warningOverlay && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 backdrop-blur-xl p-6">
-          <div className="bg-white rounded-[48px] p-10 max-w-sm w-full text-center shadow-[0_0_80px_rgba(220,38,38,0.3)] border border-red-100 animate-in zoom-in duration-300">
+          <div className="bg-white rounded-[48px] p-10 max-w-sm w-full text-center shadow-[0_0_80px_rgba(198,40,40,0.3)] border border-red-100 animate-in zoom-in duration-300">
             <div className="w-24 h-24 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 relative">
               <AlertTriangle size={48} className="text-red-600 animate-pulse" />
               <div className="absolute inset-0 border-2 border-red-200 rounded-full animate-ping scale-150 opacity-20" />

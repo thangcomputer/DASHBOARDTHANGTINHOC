@@ -14,14 +14,14 @@ const groupSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
-  // Phân loại nhóm: 'general' (nhóm chat thường) | 'dewskill_class' (nhóm theo lớp DewSkill)
+  // Phân loại nhóm: 'general' (nhóm chat thường) | 'dewskill_class' (nhóm theo lớp GiaSuTinHoc24h)
   groupType: {
     type: String,
     enum: ['general', 'dewskill_class'],
     default: 'general',
     index: true,
   },
-  // Lớp DewSkill liên kết (nếu là nhóm theo lớp DewSkill)
+  // Lớp GiaSuTinHoc24h liên kết (nếu là nhóm theo lớp GiaSuTinHoc24h)
   dewskillClassId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'DewskillClass',

@@ -5,13 +5,13 @@ import { resolvePracticeFinishState } from '../../../../../shared/dailyPractice/
 import { buildPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { practiceFinishXpDisplay } from '../../../utils/dailyPractice';
 import { GameSoundManager } from '../../../utils/sound';
-import { dewClass, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { dewClass, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { triggerDewHaptic } from '../../../utils/dewHaptics';
-import DewFinishMascotSvg from '../../dewskill/DewFinishMascotSvg';
-import ShareAchievementModal from '../ShareAchievementModal';
+import DewFinishMascotSvg from '../../giasutinhoc24h/DewFinishMascotSvg';
+import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { DewSplashParticles } from './DewFeedbackFx';
 import Mascot from './Mascot';
-import { DEWSKILL_ANIMATION, useAnimatedNumber, useReducedMotion } from './animationConstants';
+import { GIASUTINHOC24H_ANIMATION, useAnimatedNumber, useReducedMotion } from './animationConstants';
 
 function formatDuration(seconds) {
   const total = Math.max(0, Math.round(Number(seconds) || 0));
@@ -61,7 +61,7 @@ function CrystalStar3D({ filled = true, large = false, delay = '0ms', extraDelay
 
 /**
  * Popup Tổng kết luyện tập:
- * - Tài khoản DewSkill ([data-theme="dewskill"]): Mascot Hạt Nước thuần SVG + CSS Keyframes 60fps
+ * - Tài khoản GiaSuTinHoc24h ([data-theme="giasutinhoc24h"]): Mascot Hạt Nước thuần SVG + CSS Keyframes 60fps
  *   (KHÔNG GIF): mắt buồn rớt 6 giọt nước mắt như mưa khi chưa vượt qua; nhún vui + nháy mắt khi vượt qua.
  * - Tài khoản Trung tâm: giữ nguyên giao diện & <Mascot /> riêng, không bị ảnh hưởng.
  */
@@ -92,7 +92,7 @@ export default function PracticeCompletionModal({
     headline,
   } = finishState;
   const xpDisplay = practiceFinishXpDisplay(summary || {});
-  const animatedXp = useAnimatedNumber(xpDisplay.amount, DEWSKILL_ANIMATION.XP_FLOAT_MS, true);
+  const animatedXp = useAnimatedNumber(xpDisplay.amount, GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, true);
   const durationFormatted = formatDuration(summary?.durationSeconds);
   const earnedXpText = xpDisplay.prefix ? `${xpDisplay.prefix}${animatedXp}` : `${animatedXp}`;
   const closeHandler = onDismiss || onClose;
@@ -111,18 +111,18 @@ export default function PracticeCompletionModal({
       ? 'Đạt yêu cầu · Không tính XP'
       : (xpDisplay.amount > 0 ? `+${xpDisplay.amount} XP` : (xpDisplay.caption || 'Đạt yêu cầu')));
 
-  const isDewSkill = isDewSkillAccount();
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
 
   useEffect(() => {
     if (suppressSound) return;
-    if (isDewSkill) {
+    if (isGiaSuTinHoc24h) {
       triggerDewHaptic(passed ? 'complete' : 'wrong');
     }
     GameSoundManager.play(soundKey);
-  }, [suppressSound, isDewSkill, passed, soundKey]);
+  }, [suppressSound, isGiaSuTinHoc24h, passed, soundKey]);
 
-  // ── Thiết kế riêng cho tài khoản DewSkill ([data-theme="dewskill"], thuần SVG + CSS 60fps) ──
-  if (isDewSkill) {
+  // ── Thiết kế riêng cho tài khoản GiaSuTinHoc24h ([data-theme="giasutinhoc24h"], thuần SVG + CSS 60fps) ──
+  if (isGiaSuTinHoc24h) {
     const dewHeadline = !passed
       ? 'Cố lên nhé, chưa đạt rồi!'
       : isPerfect
@@ -142,7 +142,7 @@ export default function PracticeCompletionModal({
     const isXpZero = xpDisplay.amount === 0;
 
     return (
-      <div data-theme="dewskill" className="dew-modal-in relative mx-auto w-full max-w-[390px]">
+      <div data-theme="giasutinhoc24h" className="dew-modal-in relative mx-auto w-full max-w-[390px]">
         <div
           data-achievement-popup="true"
           className={`dew-modal dew-student-theme relative w-full overflow-hidden rounded-[28px] border bg-white text-center shadow-[0_24px_60px_-12px_rgba(15,23,42,0.28)] ${
@@ -377,6 +377,9 @@ export default function PracticeCompletionModal({
               </p>
             </div>
           </div>
+          {xpDisplay.breakdown ? (
+            <p className="mt-2.5 px-6 text-center text-[12px] font-semibold text-slate-600">{xpDisplay.breakdown}</p>
+          ) : null}
 
           {/* Nút hành động chính + 2 nút phụ dạng pill cân đối */}
           <div className="mt-5 px-6 pb-6">
@@ -414,7 +417,7 @@ export default function PracticeCompletionModal({
                     GameSoundManager.click();
                     onReviewResults();
                   }}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap"
+                  className="cms-btn cms-btn-outline flex-1 whitespace-nowrap"
                 >
                   <Eye size={14} aria-hidden="true" />
                   <span>Xem lại kết quả</span>
@@ -428,22 +431,19 @@ export default function PracticeCompletionModal({
                     GameSoundManager.click();
                     (closeHandler || onContinue)?.();
                   }}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap"
+                  className="cms-btn cms-btn-outline flex-1 whitespace-nowrap"
                 >
                   <span>Để sau</span>
                 </button>
               ) : (
-                <button
-                  type="button"
+                <ShareTriggerButton
                   onClick={() => {
                     GameSoundManager.click();
                     setShareOpen(true);
                   }}
-                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap"
-                >
-                  <Share2 size={14} aria-hidden="true" />
-                  <span>Chia sẻ</span>
-                </button>
+                  label="Chia sẻ"
+                  className="flex-1"
+                />
               )}
             </div>
           </div>
@@ -561,7 +561,7 @@ export default function PracticeCompletionModal({
 
         <div className="mt-5 space-y-3 px-6 pb-6">
           {(onReplay || onReviewResults) ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid gap-3 ${onReplay && onReviewResults ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {onReplay ? (
                 <button
                   type="button"
@@ -577,7 +577,7 @@ export default function PracticeCompletionModal({
                   <RotateCcw size={14} aria-hidden="true" />
                   <span>Làm lại</span>
                 </button>
-              ) : <span />}
+              ) : null}
               {onReviewResults ? (
                 <button
                   type="button"
@@ -593,22 +593,19 @@ export default function PracticeCompletionModal({
                   <Eye size={14} aria-hidden="true" />
                   <span>Xem lại kết quả</span>
                 </button>
-              ) : <span />}
+              ) : null}
             </div>
           ) : null}
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                GameSoundManager.click();
-                setShareOpen(true);
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer sm:text-sm"
-            >
-              <Share2 size={14} aria-hidden="true" />
-              <span>Chia sẻ</span>
-            </button>
+            <ShareTriggerButton
+                  onClick={() => {
+                    GameSoundManager.click();
+                    setShareOpen(true);
+                  }}
+                  label="Chia sẻ"
+                  className="flex-1"
+                />
 
             <button
               type="button"

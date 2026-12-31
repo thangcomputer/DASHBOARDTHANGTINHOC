@@ -1430,7 +1430,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             isFreePortalOnly ? (
               <div className="mb-5 lg:mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div
-                  className="inline-flex max-w-full flex-wrap gap-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-white p-1.5 shadow-[0_8px_24px_-10px_rgba(185,28,28,0.14)]"
+                  className="inline-flex max-w-full flex-wrap gap-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-white p-1.5 shadow-[0_8px_24px_-10px_rgba(166,30,30,0.14)]"
                   role="tablist"
                 >
                   {[
@@ -1745,7 +1745,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                       return (
                         <div
                           key={fKey}
-                          className="rounded-[24px] bg-white/90 backdrop-blur-xl border border-white p-5 shadow-[0_14px_30px_-14px_rgba(185,28,28,0.16),inset_0_2px_0_rgba(255,255,255,0.9)] flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all"
+                          className="rounded-[24px] bg-white/90 backdrop-blur-xl border border-white p-5 shadow-[0_14px_30px_-14px_rgba(166,30,30,0.16),inset_0_2px_0_rgba(255,255,255,0.9)] flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3">
@@ -2774,10 +2774,10 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
 
   // ── PLAYER VIEW ─────────────────────────────────────────────────────────────
   const playerView = (
-    <div className="fixed inset-0 z-[100] flex flex-col w-full h-[100dvh] max-h-[100dvh] bg-[#0d1117] text-white overflow-hidden" data-theme="dewskill" data-lms-ui>
+    <div className="fixed inset-0 z-[100] flex flex-col w-full h-[100dvh] max-h-[100dvh] bg-[#0d1117] text-white overflow-hidden" data-theme="giasutinhoc24h" data-lms-ui>
 
       {/* ─── TOPBAR ───────────────────────────────────────────────────────────── */}
-      <div className="relative flex-shrink-0 z-50" style={{ background: 'linear-gradient(180deg,#090e18 0%,#0d1117 100%)' }}>
+      <div className="cms-dark-panel relative flex-shrink-0 z-50" style={{ background: 'linear-gradient(180deg,#090e18 0%,#0d1117 100%)' }}>
         {/* Progress rail */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/5">
           <div
@@ -2826,7 +2826,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
       </div>
 
       {/* ─── BODY: Udemy-style - cột trái scroll; video+tabs sticky; sidebar độc lập ─── */}
-      <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden" style={{ background: '#0b1018' }}>
+      <div className="cms-dark-panel flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden" style={{ background: '#0b1018' }}>
 
         {/* ══ LEFT COLUMN ══ */}
         <div
@@ -3035,10 +3035,8 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   </button>
                   <ShareTriggerButton
                     onClick={() => setShareCourseOpen(true)}
-                    label="SHARE"
+                    label="Chia sẻ"
                     size="sm"
-                    variant="dark"
-                    className="!py-2"
                   />
                 </div>
               </div>

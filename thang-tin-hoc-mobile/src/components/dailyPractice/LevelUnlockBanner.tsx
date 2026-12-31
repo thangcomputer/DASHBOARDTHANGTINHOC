@@ -79,14 +79,14 @@ export function LevelUnlockBanner({
       </View>
       <View style={styles.body}>
         <View style={styles.badge}>
-          <Unlock size={11} color="#15803D" />
-          <Text style={styles.badgeText}>Mở khóa chặng mới</Text>
+          <Unlock size={12} color="#15803D" />
+          <Text style={styles.badgeText}>Mở khóa chủ đề mới</Text>
         </View>
         <Text style={styles.title} numberOfLines={2}>
-          {unit.index ? `Chặng ${unit.index}: ` : ''}
-          {unit.title || 'Chặng tiếp theo đã sẵn sàng!'}
+          {unit.index ? `Chủ đề ${unit.index}: ` : ''}
+          {unit.title || 'Chủ đề tiếp theo đã sẵn sàng!'}
         </Text>
-        <Text style={styles.sub}>Đường dẫn tới chặng mới đã bừng sáng - tiếp tục chinh phục nhé!</Text>
+        <Text style={styles.sub}>Đường dẫn tới chủ đề mới đã bừng sáng - tiếp tục chinh phục nhé!</Text>
       </View>
       <Mascot mood="celebrate" size={52} />
     </Animated.View>

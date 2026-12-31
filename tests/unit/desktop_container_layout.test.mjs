@@ -46,7 +46,7 @@ test('All card-based pages neutralize conflicting inner desktop max-w/px padding
   const profile = read('client/src/components/student/StudentProfileTab.jsx');
   const dailyPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   const pathVideoModal = read('client/src/components/student/dailyPractice/PathVideoModal.jsx');
-  const xpShop = read('client/src/components/student/dailyPractice/DewSkillXPShop.jsx');
+  const xpShop = read('client/src/components/student/dailyPractice/GiaSuTinHoc24hXPShop.jsx');
   const teacherOverview = read('client/src/components/teacher/TeacherOverviewTab.jsx');
   const teacherProfile = read('client/src/components/teacher/TeacherProfileTab.jsx');
 
@@ -93,6 +93,6 @@ test('All card-based pages neutralize conflicting inner desktop max-w/px padding
   assert.match(dailyPractice, /dp-shell mx-auto w-full min-w-0 max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6/, 'DailyPracticePage home view must fill 1180px container with lg:space-y-6');
   assert.ok(dailyPractice.includes('lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5'), 'DailyPracticePage 2-col grid must use lg:gap-5');
   assert.ok(pathVideoModal.includes('max-w-5xl mx-auto'), 'PathVideoModal must use max-w-5xl mx-auto');
-  assert.ok(xpShop.includes('lg:px-0 lg:py-0 lg:!bg-none lg:!bg-transparent'), 'DewSkillXPShop must clear double canvas padding on desktop');
-  assert.ok(xpShop.includes('max-w-5xl lg:max-w-none space-y-6'), 'DewSkillXPShop must fill 1180px container on desktop');
+  assert.ok(xpShop.includes('lg:px-0 lg:py-0 lg:!bg-none lg:!bg-transparent'), 'GiaSuTinHoc24hXPShop must clear double canvas padding on desktop');
+  assert.ok(xpShop.includes('max-w-5xl lg:max-w-none space-y-6'), 'GiaSuTinHoc24hXPShop must fill 1180px container on desktop');
 });

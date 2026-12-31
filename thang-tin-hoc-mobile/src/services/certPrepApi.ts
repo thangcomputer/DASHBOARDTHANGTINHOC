@@ -4,6 +4,7 @@
  * Ôn thi MOS/IC3: catalog, levels, tests, sessions.
  */
 import { mobileApiRequest } from './apiClient';
+import { appendMobileFormDataFile } from '../utils/mobileFormData';
 
 export type CertPrepCourse = {
   id: string;
@@ -118,7 +119,10 @@ function normalizeSession(session: Record<string, unknown>): CertPrepSession {
     questions: questions.map((question) => normalizeQuestion(question as Record<string, unknown>)),
     remainingSeconds: Number(session.remainingSeconds) || 0,
     feedbackMode,
-    essayAnswerFile: (session.essayAnswerFile as CertPrepEssayFile | null | undefined) || null,
+    // Chưa nộp thì máy chủ vẫn trả một khung rỗng, chỉ coi là đã nộp khi có đường dẫn file
+    essayAnswerFile: (session.essayAnswerFile as CertPrepEssayFile | null | undefined)?.url
+      ? (session.essayAnswerFile as CertPrepEssayFile)
+      : null,
   } as CertPrepSession;
 }
 
@@ -270,16 +274,12 @@ const certPrepApi = {
     file: { uri: string; name: string; mimeType?: string; webFile?: Blob | File },
   ): Promise<CertPrepSession> {
     const formData = new FormData();
-    if (file.webFile) {
-      formData.append('file', file.webFile, file.name);
-    } else {
-      const part = {
-        uri: file.uri,
-        name: file.name,
-        type: file.mimeType || 'application/octet-stream',
-      } as unknown as Blob;
-      formData.append('file', part);
-    }
+    await appendMobileFormDataFile(formData, 'file', {
+      uri: file.uri,
+      name: file.name,
+      mimeType: file.mimeType || 'application/octet-stream',
+      file: file.webFile,
+    });
     const session = await requestData<Record<string, unknown>>(
       `/cert-prep/sessions/${encodeURIComponent(sessionId)}/answer-file`,
       { method: 'POST', body: formData },

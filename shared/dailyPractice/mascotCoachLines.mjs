@@ -127,13 +127,13 @@ export function buildStageCoachLine({
   const rawTitle = String(stageTitle || '').trim();
   const translator = normalizedLang === 'en' && rawTitle ? resolveStageTitleTranslator(translateFn) : null;
   const cleanTitle = (translator ? translator(rawTitle, 'en') : rawTitle)
-    || (normalizedLang === 'en' ? 'this stage' : 'chặng này');
+    || (normalizedLang === 'en' ? 'this topic' : 'chủ đề này');
 
   if (done || pct >= 100) {
     if (normalizedLang === 'en') {
       return `${cap} finished ${cleanTitle} brilliantly! Review it or jump to the next stage!`;
     }
-    return `${cap} đã hoàn thành xuất sắc ${cleanTitle} rồi, ôn lại hoặc sang chặng tiếp nhé!`;
+    return `${cap} đã hoàn thành xuất sắc ${cleanTitle} rồi, ôn lại hoặc sang chủ đề tiếp nhé!`;
   }
 
   if (pct >= 70) {

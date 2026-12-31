@@ -60,7 +60,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
             <h2 className="text-sm font-black text-white  tracking-wider leading-tight">
               {tr('Trung tâm kiểm soát')}
             </h2>
-            <p className="text-red-100/90 text-[10px] font-bold  tracking-wide truncate">
+            <p className="text-red-100/90 text-xs font-bold  tracking-wide truncate">
               {tr('Nguy hiểm cấp 1 · Không hoàn tác')}
             </p>
           </div>
@@ -69,7 +69,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
         <div className="px-4 py-3 space-y-3 overflow-y-auto custom-scrollbar flex-1 min-h-0">
           {/* Bước 1 */}
           <div className="space-y-2">
-            <p className="text-[10px] font-black text-slate-400  tracking-wider">
+            <p className="text-xs font-black text-slate-500  tracking-wider">
               {tr('1. Chọn dữ liệu làm mới')}
             </p>
 
@@ -126,7 +126,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
 
           {/* Bước 2 */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
-            <p className="text-[10px] font-black text-slate-400  tracking-wider">
+            <p className="text-xs font-black text-slate-500  tracking-wider">
               {tr('2. Xác thực Super Admin')}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

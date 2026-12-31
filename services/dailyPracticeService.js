@@ -208,6 +208,12 @@ function requireId(value, label) {
   return new mongoose.Types.ObjectId(String(value));
 }
 
+const TOPIC_UNLOCK_MODES = ['sequential', 'open', 'locked'];
+
+function normalizeTopicUnlockMode(raw) {
+  return TOPIC_UNLOCK_MODES.includes(raw) ? raw : 'sequential';
+}
+
 function topicView(topic, counts = {}) {
   return {
     id: String(topic._id),
@@ -217,6 +223,7 @@ function topicView(topic, counts = {}) {
     color: topic.color || 'red',
     sortOrder: topic.sortOrder || 0,
     active: topic.active !== false,
+    unlockMode: normalizeTopicUnlockMode(topic.unlockMode),
     requireSubscription: Boolean(topic.requireSubscription),
     lessonSubjectId: topic.lessonSubjectId ? String(topic.lessonSubjectId) : '',
     lessonUnitIds: (topic.lessonUnitIds || []).map(String),
@@ -244,6 +251,11 @@ function questionAdminView(q) {
     text: q.text,
     distractors: q.distractors,
     groups: q.groups,
+    app: q.app,
+    tabs: q.tabs,
+    correctTabId: q.correctTabId,
+    correctCommandId: q.correctCommandId,
+    xpReward: q.xpReward,
     unitId: q.unitId ? String(q.unitId) : '',
     nodeKey: String(q.nodeKey || ''),
     forTestOut: Boolean(q.forTestOut),
@@ -276,10 +288,10 @@ async function listTopics({ includeInactive = false } = {}) {
   return topics.map((topic) => topicView(topic, counts.get(String(topic._id))));
 }
 
-function topicInput(body = {}) {
+function topicInput(body = {}, { isCreate = false } = {}) {
   const name = String(body.name || '').trim().slice(0, 80);
   if (!name) throw httpError(400, 'Tên chủ đề không được để trống');
-  return {
+  const input = {
     name,
     description: String(body.description || '').trim().slice(0, 240),
     icon: rules.TOPIC_ICONS.includes(body.icon) ? body.icon : 'book',
@@ -288,6 +300,15 @@ function topicInput(body = {}) {
     active: body.active !== false,
     requireSubscription: body.requireSubscription === true,
   };
+  if (Object.prototype.hasOwnProperty.call(body, 'unlockMode')) {
+    if (!TOPIC_UNLOCK_MODES.includes(body.unlockMode)) {
+      throw httpError(400, 'Chế độ mở khóa chủ đề không hợp lệ (sequential, open, locked)');
+    }
+    input.unlockMode = body.unlockMode;
+  } else if (isCreate) {
+    input.unlockMode = 'sequential';
+  }
+  return input;
 }
 
 /** Môn + buổi video khớp với chủ đề; chỉ nhận buổi thuộc đúng môn đã chọn. */
@@ -308,7 +329,7 @@ async function lessonLinkInput(body = {}) {
 }
 
 async function createTopic(body) {
-  const topic = await DailyPracticeTopic.create({ ...topicInput(body), ...(await lessonLinkInput(body)) });
+  const topic = await DailyPracticeTopic.create({ ...topicInput(body, { isCreate: true }), ...(await lessonLinkInput(body)) });
   pathService.invalidateCurriculumPathCache?.();
   return topicView(topic.toObject());
 }
@@ -327,14 +348,19 @@ async function deleteTopic(id) {
   const topic = await DailyPracticeTopic.findByIdAndDelete(topicId);
   if (!topic) throw httpError(404, 'Không tìm thấy chủ đề');
   const { deletedCount } = await DailyPracticeQuestion.deleteMany({ topicId });
-  await DailyPracticeUnit.deleteMany({ topicId });
-  await DailyPracticePathProgress.deleteMany({ topicId });
+  const units = await DailyPracticeUnit.deleteMany({ topicId });
+  const progress = await DailyPracticePathProgress.deleteMany({ topicId });
   pathService.invalidateCurriculumPathCache?.();
-  return { deletedQuestions: deletedCount || 0 };
+  return {
+    name: topic.name,
+    deletedQuestions: deletedCount || 0,
+    deletedUnits: units.deletedCount || 0,
+    deletedProgress: progress.deletedCount || 0,
+  };
 }
 
 // ── Admin: câu hỏi ──────────────────────────────────────────────────────────
-async function listQuestions({ topicId, difficulty, type, status, unitId, forTestOut, nodeKey } = {}) {
+async function listQuestions({ topicId, difficulty, type, status, unitId, forTestOut, nodeKey, limit, offset } = {}) {
   const filter = { topicId: requireId(topicId, 'Chủ đề') };
   if (rules.DIFFICULTIES.includes(difficulty)) filter.difficulty = difficulty;
   if (rules.TYPES.includes(type)) filter.type = type;
@@ -345,7 +371,17 @@ async function listQuestions({ topicId, difficulty, type, status, unitId, forTes
   else if (forTestOut === 'false' || forTestOut === false) filter.forTestOut = { $ne: true };
   if (nodeKey === '__unit__') filter.nodeKey = { $in: ['', null] };
   else if (String(nodeKey || '').trim()) filter.nodeKey = String(nodeKey).trim();
-  const questions = await DailyPracticeQuestion.find(filter).sort({ status: 1, updatedAt: -1 }).limit(500).lean();
+  const pageSize = Number.isFinite(Number(limit)) && Number(limit) > 0
+    ? Math.min(500, Math.floor(Number(limit)))
+    : 500;
+  const skip = Number.isFinite(Number(offset)) && Number(offset) > 0
+    ? Math.floor(Number(offset))
+    : 0;
+  const questions = await DailyPracticeQuestion.find(filter)
+    .sort({ status: 1, updatedAt: -1 })
+    .skip(skip)
+    .limit(pageSize)
+    .lean();
   return questions.map(questionAdminView);
 }
 
@@ -463,11 +499,11 @@ async function getProfile(studentId) {
 /** Đặt ví về mức gói theo chu kỳ (mỗi ngày, mỗi tháng hoặc không reset). */
 async function refillDailyXp(studentId) {
   const today = learningGoalService.vnDayKey();
-  const dewskillClassService = require('./dewskillClassService');
+  const giaSuTinHoc24hClassService = require('./giaSuTinHoc24hClassService');
   const [xpConfig, student, ownedClassSummary] = await Promise.all([
     subscriptionService.getXpConfig(),
     Student.findById(studentId).select('subscription freePortal').lean(),
-    dewskillClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
+    giaSuTinHoc24hClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
   ]);
   const status = subscriptionService.statusOf(student, new Date(), xpConfig, ownedClassSummary);
   const allowance = rules.allowanceForSubscription(status, student, xpConfig);
@@ -941,11 +977,11 @@ async function adjustProfileXp(studentId, delta, { source = 'reward' } = {}) {
 
 async function enrichXpInsufficientError(studentId, err) {
   if (!err) return err;
-  const dewskillClassService = require('./dewskillClassService');
+  const giaSuTinHoc24hClassService = require('./giaSuTinHoc24hClassService');
   const [student, xpConfig, ownedClassSummary] = await Promise.all([
     Student.findById(studentId).select('subscription freePortal').lean(),
     subscriptionService.getXpConfig(),
-    dewskillClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
+    giaSuTinHoc24hClassService.getStudentOwnedClassXpSummary(studentId).catch(() => null),
   ]);
   const subStatus = subscriptionService.statusOf(student, new Date(), xpConfig, ownedClassSummary);
   const isFreeTier = Boolean(subStatus?.freeTier);
@@ -1020,7 +1056,7 @@ async function getOverview(studentId) {
     sumRecoveryXpEarnedToday(sid, today),
     learningGoalService.getLearningGoal(sid).catch(() => null),
   ]);
-  const isDewskill = Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
+  const isGiaSuTinHoc24h = Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
   const todayVideos = goalData?.progress?.todayVideos || 0;
   const todayQuestions = Math.max(
     goalData?.progress?.todayQuestions || 0,
@@ -1032,7 +1068,7 @@ async function getOverview(studentId) {
     sumTodayPracticeDisplayXp(sid, today),
     getClaimedDailyQuestIds(sid, today),
     subscriptionService.getXpConfig(),
-    require('./dewskillClassService').getStudentOwnedClassXpSummary(sid).catch(() => null),
+    require('./giaSuTinHoc24hClassService').getStudentOwnedClassXpSummary(sid).catch(() => null),
     referralConfigService.getReferralConfig().catch(() => null),
   ]);
   const subStatus = subscriptionService.statusOf(student || {}, new Date(), xpConfig, ownedClassSummary);
@@ -1041,8 +1077,8 @@ async function getOverview(studentId) {
   const spacedRepetition = spacedSummaryFromQueue(profile?.spacedQueue, today);
   const referral = referralSummaryView(profile, student || { _id: sid }, referralConfig);
   return {
-    accountType: isDewskill ? 'dewskill' : 'center',
-    allowedPracticeMode: isDewskill ? 'path' : 'free',
+    accountType: isGiaSuTinHoc24h ? 'dewskill' : 'center',
+    allowedPracticeMode: isGiaSuTinHoc24h ? 'path' : 'free',
     /** Luyện tự do: chỉ câu chưa xếp chặng (không dùng câu lộ trình). */
     topics: topics
       .map((topic) => topicView(topic, freeCounts.get(String(topic._id))))
@@ -1158,11 +1194,11 @@ async function startSession(studentId, { topicId, difficulty, mode, unitId, step
   const sid = requireId(studentId, 'Học viên');
   const student = await Student.findById(sid).select('_id freePortal accountType').lean();
   if (!student) throw httpError(404, 'Không tìm thấy tài khoản học viên');
-  const isDewskill = student.accountType === 'dewskill' || student.freePortal === true;
-  if (mode === 'path' && !isDewskill) {
+  const isGiaSuTinHoc24h = student.accountType === 'dewskill' || student.freePortal === true;
+  if (mode === 'path' && !isGiaSuTinHoc24h) {
     throw httpError(403, 'Chế độ luyện tập theo lộ trình chỉ dành cho tài khoản GiaSuTinHoc24h.');
   }
-  if (mode !== 'path' && isDewskill) {
+  if (mode !== 'path' && isGiaSuTinHoc24h) {
     throw httpError(403, 'Tài khoản GiaSuTinHoc24h chỉ hỗ trợ luyện tập theo lộ trình.');
   }
   if (mode === 'path') return startPathSession(sid, { unitId, step, nodeKey, testOut: Boolean(testOut) });

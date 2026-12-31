@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, Platform, StyleSheet, Easing } from 'react-native';
-import { colors, typography } from '../theme/tokens';
+import { brandScale, colors, typography } from '../theme/tokens';
 
 interface KineticDotsLoaderProps {
   dots?: number;
@@ -13,7 +13,7 @@ export function KineticDotsLoader({
   dots = 4,
   message,
   size = 'medium',
-  color = colors.brand, // #DC2626
+  color = colors.brand, // #C62828
 }: KineticDotsLoaderProps) {
   const isSmall = size === 'small';
   const isLarge = size === 'large';
@@ -109,7 +109,7 @@ export function KineticDotsLoader({
                   {
                     width: dotSize * 2,
                     height: dotSize * 0.6,
-                    borderColor: 'rgba(220, 38, 38, 0.35)',
+                    borderColor: 'rgba(198, 40, 40, 0.35)',
                     opacity: rippleOpacity,
                     transform: [{ scale: rippleScale }],
                   },
@@ -123,7 +123,7 @@ export function KineticDotsLoader({
                   {
                     width: dotSize * 1.1,
                     height: dotSize * 0.3,
-                    backgroundColor: 'rgba(220, 38, 38, 0.32)',
+                    backgroundColor: 'rgba(198, 40, 40, 0.32)',
                     opacity: shadowOpacity,
                     transform: [{ scale: shadowScale }],
                   },
@@ -149,7 +149,7 @@ export function KineticDotsLoader({
                       height: dotSize,
                       borderRadius: dotSize / 2,
                       backgroundColor: color,
-                      shadowColor: '#DC2626',
+                      shadowColor: brandScale[600],
                       borderColor: '#F87171',
                     },
                   ]}

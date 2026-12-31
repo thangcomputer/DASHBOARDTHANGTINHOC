@@ -4,10 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CalendarX2, Flame, Gamepad2, Play, Trophy, Users, X, Zap } from 'lucide-react-native';
 import { navigationRef } from '../../navigation/navigationRef';
 import { dailyPracticeApi, reminderCopy, type DpStats } from '../../services/dailyPracticeApi';
-import { colors, radius, spacing, theme, createThemedStyles } from '../../theme/tokens';
+import { brandScale, colors, radius, spacing, theme, createThemedStyles } from '../../theme/tokens';
 import { Mascot } from './Mascot';
 import { useGameSounds } from './useGameSounds';
-import { setMobileOverlay, setMobileOverlayCheckPending } from '../../utils/mobileOverlayGate';
+import { isMobileOverlayOpen, setMobileOverlay, setMobileOverlayCheckPending, subscribeMobileOverlays } from '../../utils/mobileOverlayGate';
 
 const STORAGE_PREFIX = 'mobile_daily_practice_reminder:';
 
@@ -20,7 +20,15 @@ function vnTodayKey(date = new Date()) {
  * Nhắc luyện tập hằng ngày: tối đa một lần mỗi ngày, chỉ khi hôm nay chưa luyện tập.
  * `ready` do LearningGoalHost quyết định - sau popup mục tiêu học và không khi đang khóa PIN.
  */
-export function DailyPracticeReminder({ userId, ready }: { userId: string; ready: boolean }) {
+export function DailyPracticeReminder({ userId, ready: hostReady }: { userId: string; ready: boolean }) {
+  // Nhường khảo sát đăng ký lần đầu: không chồng hai hộp thoại lên nhau.
+  const [surveyOpen, setSurveyOpen] = useState(() => isMobileOverlayOpen('free-survey'));
+  useEffect(() => {
+    const sync = () => setSurveyOpen(isMobileOverlayOpen('free-survey'));
+    sync();
+    return subscribeMobileOverlays(sync);
+  }, []);
+  const ready = hostReady && !surveyOpen;
   const play = useGameSounds();
   const [data, setData] = useState<{ stats: DpStats; topicCount: number } | null>(null);
   const [open, setOpen] = useState(false);
@@ -82,13 +90,13 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
   const tiles = lost
     ? [
       { icon: CalendarX2, value: stats.missedDays || 0, label: 'ngày đã nghỉ', color: '#475569', bg: '#F1F5F9' },
-      { icon: Flame, value: stats.lostStreak || 0, label: 'chuỗi vừa mất', color: '#EA580C', bg: '#FFF7ED' },
-      { icon: Trophy, value: stats.bestStreak || 0, label: 'kỷ lục chuỗi', color: '#D97706', bg: '#FFFBEB' },
+      { icon: Flame, value: stats.lostStreak || 0, label: 'chuỗi vừa mất', color: '#C2410C', bg: '#FFF7ED' },
+      { icon: Trophy, value: stats.bestStreak || 0, label: 'kỷ lục chuỗi', color: '#B45309', bg: '#FFFBEB' },
     ]
     : [
-      { icon: Flame, value: stats.streak || 0, label: 'ngày liên tiếp', color: '#EA580C', bg: '#FFF7ED' },
-      { icon: Zap, value: stats.xpTotal || 0, label: 'tổng XP', color: '#D97706', bg: '#FFFBEB' },
-      { icon: Trophy, value: stats.bestStreak || 0, label: 'kỷ lục chuỗi', color: '#D97706', bg: '#FFFBEB' },
+      { icon: Flame, value: stats.streak || 0, label: 'ngày liên tiếp', color: '#C2410C', bg: '#FFF7ED' },
+      { icon: Zap, value: stats.xpTotal || 0, label: 'tổng XP', color: '#B45309', bg: '#FFFBEB' },
+      { icon: Trophy, value: stats.bestStreak || 0, label: 'kỷ lục chuỗi', color: '#B45309', bg: '#FFFBEB' },
     ];
 
   return (
@@ -107,7 +115,7 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
             </Pressable>
             <Mascot mood={copy.mood} size={100} />
             <View style={[styles.pill, lost && styles.pillLost]}>
-              <Gamepad2 size={13} color="#FFFFFF" />
+              <Gamepad2 size={14} color="#FFFFFF" />
               <Text style={styles.pillText}>{copy.badge}</Text>
             </View>
             <Text style={styles.title}>{copy.title}</Text>
@@ -161,14 +169,14 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: '#E2E8F0',
   } as never,
   close: {
-    position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 18, zIndex: 2,
+    position: 'absolute', top: 12, right: 12, width: 40, height: 40, borderRadius: 20, zIndex: 2,
     alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.85)',
   },
   heroLost: {
     backgroundColor: '#F0F9FF',
     backgroundImage: 'linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 50%, #F1F5F9 100%)',
   } as never,
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: '#DC2626' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: brandScale[600] },
   pillLost: { backgroundColor: '#475569' },
   social: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginHorizontal: spacing.lg, marginTop: spacing.md,
@@ -190,7 +198,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   secondaryText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   primary: {
     flex: 1.4, minHeight: 40, borderRadius: 10, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#DC2626',
+    backgroundColor: brandScale[600], borderWidth: 1, borderColor: brandScale[600],
     boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },

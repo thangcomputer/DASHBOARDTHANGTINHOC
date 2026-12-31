@@ -16,7 +16,7 @@ import {
   evaluateTryDemoAnswer,
   summarizeTryDemoSession,
 } from '../../../shared/dailyPractice/tryDemoQuestions.mjs';
-import { DewButton } from './dewskill/DewButton';
+import { DewButton } from './giasutinhoc24h/DewButton';
 import { Mascot } from './dailyPractice/Mascot';
 import { triggerMobileHaptic, useGameSounds } from './dailyPractice/useGameSounds';
 
@@ -130,7 +130,7 @@ export function Try30sMiniQuizModal({ visible, onClose, onCompleteToRegister }: 
               <View style={styles.finishBox}>
                 <Mascot mood="celebrate" size={92} />
                 <View style={styles.finishBadge}>
-                  <Sparkles size={13} color="#15803D" />
+                  <Sparkles size={14} color="#15803D" />
                   <Text style={styles.finishBadgeText}>{finishedSummary.badgeLabel}</Text>
                 </View>
                 <Text style={styles.finishTitle}>
@@ -142,7 +142,7 @@ export function Try30sMiniQuizModal({ visible, onClose, onCompleteToRegister }: 
                   size="md"
                   fullWidth
                   label={`Lưu +${finishedSummary.earnedXp} XP & tạo tài khoản`}
-                  rightIcon={<ArrowRight size={15} color="#FFFFFF" />}
+                  rightIcon={<ArrowRight size={16} color="#FFFFFF" />}
                   onPress={() => {
                     play('tap');
                     onCompleteToRegister(finishedSummary);
@@ -218,7 +218,7 @@ export function Try30sMiniQuizModal({ visible, onClose, onCompleteToRegister }: 
                       size="sm"
                       fullWidth
                       label={stepIndex + 1 < TRY_DEMO_QUESTIONS.length ? 'Câu tiếp theo' : 'Xem tổng kết XP'}
-                      rightIcon={<ArrowRight size={15} color="#FFFFFF" />}
+                      rightIcon={<ArrowRight size={16} color="#FFFFFF" />}
                       onPress={handleNext}
                     />
                   </View>
@@ -285,9 +285,9 @@ const styles = StyleSheet.create({
   },
   xpPillText: { color: '#92400E', fontSize: 11, fontWeight: '800' },
   closeBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',

@@ -1,3 +1,4 @@
+import { brandScale } from '../theme/tokens';
 import { mobileApiRequest } from './apiClient';
 import { coalesceCached, invalidateCache, setCached } from '../utils/requestCache';
 
@@ -40,10 +41,10 @@ export const LEARNING_GOAL_HOURS = [1, 2, 3, 4, 5];
 /** Mức độ theo số giờ/ngày - đồng bộ màu thương hiệu với web. */
 export const LEARNING_GOAL_LEVELS: Record<number, { label: string; color: string; soft: string }> = {
   1: { label: 'Nhẹ nhàng', color: '#16A34A', soft: '#F0FDF4' },
-  2: { label: 'Vừa sức', color: '#DC2626', soft: '#FEF2F2' },
+  2: { label: 'Vừa sức', color: brandScale[600], soft: '#FEF2F2' },
   3: { label: 'Tập trung', color: '#D97706', soft: '#FFFBEB' },
   4: { label: 'Chuyên sâu', color: '#EA580C', soft: '#FFF7ED' },
-  5: { label: 'Bứt phá', color: '#B91C1C', soft: '#FEF2F2' },
+  5: { label: 'Bứt phá', color: brandScale[700], soft: '#FEF2F2' },
 };
 
 const MOTIVATION: Record<number, string> = {
