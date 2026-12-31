@@ -157,7 +157,8 @@ test('Web App replaces native alert/confirm/prompt and practice beforeunload dia
       if (/(?:window\.(?:alert|confirm|prompt)(?:\?\.)?\s*\()|(?:(?:^|[^.\w$])alert\s*\()/m.test(code)) {
         violations.push(`${rel} calls native alert/confirm/prompt`);
       }
-      if (/addEventListener\s*\(\s*['"]beforeunload['"]/.test(code)) {
+      // Cuộc gọi đang diễn ra cần cảnh báo của trình duyệt; popup riêng không chặn được việc đóng thẻ.
+      if (!rel.endsWith('/WebCallManager.jsx') && /addEventListener\s*\(\s*['"]beforeunload['"]/.test(code)) {
         violations.push(`${rel} attaches beforeunload handler`);
       }
     }

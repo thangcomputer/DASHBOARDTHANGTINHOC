@@ -140,10 +140,10 @@ test('Schedule routes dayRange and mobile/web schedule helpers use pure VN UTC+7
   assert.ok(features.includes("item.date === todayKey || item.dateLabel === 'Hôm nay'"), 'Mobile Hôm nay filter compares YYYY-MM-DD');
 
   const webAlert = readUtf8('client/src/components/student/MeetStartAlert.jsx');
-  assert.ok(webAlert.includes('hasPaidCourseAccess(session)'), 'Web MeetStartAlert does not skip /schedules for upgraded DewSkill accounts');
+  assert.ok(webAlert.includes('hasRealCourseEnrollment(session)'), 'Web MeetStartAlert does not skip /schedules for upgraded DewSkill accounts');
   assert.ok(webAlert.includes('nextStartTimerRef'), 'Web MeetStartAlert schedules exact HH:mm:00 timeout');
 
   const mobileAlert = readUtf8('thang-tin-hoc-mobile/src/components/MeetStartAlert.tsx');
-  assert.ok(mobileAlert.includes('hasPaidCourseAccess(currentUser)'), 'Mobile MeetStartAlert does not skip /schedules for upgraded DewSkill accounts');
+  assert.ok(mobileAlert.includes('hasRealCourseEnrollment(currentUser)'), 'Mobile MeetStartAlert does not skip /schedules for upgraded DewSkill accounts');
   assert.ok(mobileAlert.includes('nextStartTimerRef'), 'Mobile MeetStartAlert schedules exact HH:mm:00 timeout');
 });

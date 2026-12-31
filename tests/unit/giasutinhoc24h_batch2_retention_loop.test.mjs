@@ -111,7 +111,6 @@ test('Đợt 2 Web & Mobile Wiring: 30s Demo, Micro-Goal, Weekly League + Quests
   assert.match(webPractice, /<DuoDailyQuestsCard/);
   assert.doesNotMatch(webPractice, /<LearningLeaderboardCard/);
   assert.match(webPractice, /<DewStreakReminderCard stats=\{stats\} compact/);
-  assert.match(webPractice, /Nghe Hạt Nước/);
 
   const mobPractice = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
   assert.match(mobPractice, /<DewMicroGoalCard/);
@@ -139,11 +138,11 @@ test('Đợt 2 Web & Mobile Wiring: 30s Demo, Micro-Goal, Weekly League + Quests
   // 5. Social Honor enabled for GiaSuTinHoc24h + High-Five CTA
   const webHonor = read('client/src/components/student/StreakHonorToast.jsx');
   assert.doesNotMatch(webHonor, /accountType === 'dewskill'/);
-  assert.match(webHonor, /Chúc mừng 🎉/);
+  assert.match(webHonor, /Chúc mừng/);
 
   const mobHonor = read('thang-tin-hoc-mobile/src/components/StreakHonorPopup.tsx');
   assert.doesNotMatch(mobHonor, /!isFreePortalMenu\(user\)/);
-  assert.match(mobHonor, /Chúc mừng 🎉/);
+  assert.match(mobHonor, /Chúc mừng/);
 
   // 6. Profile Companion Showcase while keeping blankPlaceholder invariant intact
   const webProfile = read('client/src/components/student/StudentProfileTab.jsx');

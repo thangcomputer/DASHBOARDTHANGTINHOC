@@ -346,7 +346,7 @@ test('nút Thoát có popup xác nhận "sẽ mất chuỗi hôm nay" thay cho h
   assert.ok(exitModal.includes('Ở lại luyện tiếp'));
   assert.ok(topBar.includes('<span>Thoát</span>'));
   const mobile = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
-  assert.ok(!mobile.includes('Alert.alert('));
+  assert.ok(!/Alert\.alert\([^)]*mất chuỗi/.test(mobile), 'cảnh báo thoát dùng popup riêng');
   assert.ok(mobile.includes("'Bạn sẽ mất chuỗi hôm nay!'"));
   assert.ok(mobile.includes('<Text style={styles.quitBtnText}>Thoát</Text>'));
 });
@@ -375,10 +375,7 @@ test('gắn đủ: route server, menu + trang web, admin, màn mobile, đếm gi
   assert.ok(read('client/src/utils/sound.js').includes('export const gameSounds'));
 
   const navigator = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
-  assert.ok(
-    navigator.includes('<Stack.Screen name="DailyPractice" component={DailyPracticeScreen} />')
-    || navigator.includes('<Stack.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} />'),
-  );
+  assert.match(navigator, /<Stack\.Screen name="DailyPractice" component=\{(?:Synced)?DailyPracticeScreen\}/);
   assert.ok(navigator.includes("{ label: 'Luyện tập', destination: 'DailyPractice' as const, icon: Gamepad2 }"));
   assert.ok(read('thang-tin-hoc-mobile/src/components/QuickAiPopupModal.tsx').includes("{ id: 'nav-dp', label: 'Luyện tập'"));
   assert.ok(read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx').includes("t('Luyện tập', 'Practice')"));

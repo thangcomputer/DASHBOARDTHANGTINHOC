@@ -86,7 +86,7 @@ test('computeUnits: mặc định khóa theo trình tự (sequential), hỗ tr�
   const adminTab = read('client/src/components/admin/tabs/AdminDailyPracticeTab.jsx');
   assert.ok(adminTab.includes('dp-unit-lock-mode') && adminTab.includes('Theo lộ trình') && adminTab.includes('Khóa bài'));
   const pathSvc = read('services/dailyPracticePathService.js');
-  assert.ok(pathSvc.includes('unlocksAllTopics = true'), 'Khóa trọn gói chưa giới hạn chủ đề phải mở toàn bộ chủ đề lộ trình');
+  assert.ok(!pathSvc.includes('unlocksAllTopics'), 'Mỗi khóa chỉ mở các chủ đề được gắn với khóa đó');
 });
 
 test('Chủ đề mặc định tuần tự chờ chủ đề trước hoàn thành; hỗ trợ open/locked và bài học có chế độ mở riêng', () => {

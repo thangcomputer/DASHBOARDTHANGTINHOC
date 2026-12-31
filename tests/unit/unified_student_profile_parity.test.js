@@ -82,7 +82,7 @@ test('Mobile student profile unifies all 7 sections and 7-row menu while preserv
   assert.doesNotMatch(mobProfile, /Môn học &amp; Chứng nhận/);
   assert.match(mobProfile, /Lịch sử thanh toán/);
   assert.match(mobProfile, /title="Thông tin cá nhân"/);
-  assert.match(mobProfile, /title="Cài đặt và hỗ trợ"/);
+  assert.match(mobProfile, />Cài đặt và hỗ trợ</);
   assert.match(mobProfile, /\{isTeacher && !user\?\.previewMode \?/);
 });
 

@@ -51,7 +51,7 @@ test('mobile app registers native push tokens and configures notification handli
     'utf8',
   );
 
-  assert.ok(appConfig.plugins.includes('expo-notifications'));
+  assert.ok(appConfig.plugins.some((plugin) => [plugin].flat()[0] === 'expo-notifications'));
   assert.ok(pushService.includes('Notifications.getExpoPushTokenAsync({ projectId })'));
   assert.ok(pushService.includes("mobileApiRequest('/mobile-push-tokens'"));
   assert.ok(authContext.includes('registerMobilePushNotifications'));

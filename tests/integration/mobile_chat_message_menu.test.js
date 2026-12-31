@@ -14,7 +14,7 @@ describe('mobile chat message options menu', () => {
     assert.ok(screen.includes('const menuAlignLeft = isMine'));
     assert.ok(screen.includes('bubbleWidth >= windowWidth * 0.45'));
     assert.ok(screen.includes('bubbleWidth < windowWidth * 0.45'));
-    assert.ok(screen.includes('width: Math.min(164, windowWidth - 32)'));
+    assert.ok(screen.includes('width: Math.min(188, windowWidth - 32)'));
     assert.ok(screen.includes('left: menuAlignLeft ? 0 : undefined'));
   });
 

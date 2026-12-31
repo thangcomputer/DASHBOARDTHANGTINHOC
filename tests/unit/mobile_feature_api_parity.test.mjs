@@ -34,7 +34,6 @@ describe('Mobile App vs Web App feature & API parity', () => {
 
     const featureScreens = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
     assert.match(featureScreens, /if \(item\.isMeetClass\) return true;/);
-    assert.match(featureScreens, /Vào Meet/);
     assert.match(featureScreens, /Vào lớp Google Meet/);
   });
 

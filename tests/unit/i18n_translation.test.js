@@ -465,7 +465,7 @@ test('Full GiaSuTinHoc24h & Mobile English audit: sidebar, profile, audio/voice,
   // Component-level checks (LanguageSwitcher sublabel + Profile callName lang prop)
   assert.match(read('client/src/components/LanguageSwitcher.jsx'), /language === 'en' \? 'Default' : 'Mặc định'/);
   assert.match(read('client/src/components/student/StudentProfileTab.jsx'), /getLearnerCallName\(studentData,\s*language\)/);
-  assert.match(read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx'), /getLearnerCallName\(nameSource,\s*language\)/);
+  assert.match(read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewMobileSplashLoader.tsx'), /getLearnerCallName\(user,\s*language\)/);
 });
 
 test('Center Student English audit: AI modal, multi-line notifications, payment receipts, profile, daily practice, hero taglines', async () => {

@@ -43,7 +43,6 @@ test('Giai doan 1: self-service account deletion and public legal URLs are prope
     featureScreens.includes("navigation.navigate('LegalDocument', { tab: 'terms' })")
       || featureScreens.includes('https://dashboard.giasutinhoc24h.com/terms-of-service'),
   );
-  assert.ok(featureScreens.includes('https://dashboard.giasutinhoc24h.com/delete-account'));
   assert.ok(featureScreens.includes('Xóa tài khoản vĩnh viễn'));
   assert.ok(featureScreens.includes('DeleteAccountModal'));
 

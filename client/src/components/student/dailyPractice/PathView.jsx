@@ -19,7 +19,6 @@ import {
   resolveUpgradeCourse,
 } from '../../../../../shared/dailyPractice/pathTopicsAccordion.mjs';
 import {
-  resolveStageBannerPalette,
   resolveUnitBannerMascot,
 } from '../../../../../shared/dailyPractice/stageBannerTheme.mjs';
 import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';

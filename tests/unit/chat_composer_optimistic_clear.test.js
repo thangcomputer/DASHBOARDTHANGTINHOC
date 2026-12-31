@@ -34,7 +34,7 @@ test('Inbox clears input draft synchronously before network send, prevents doubl
   const keyPressBody = inbox.slice(keyPressStart, keyPressStart + 300);
   assert.ok(keyPressBody.includes('e.isComposing') && keyPressBody.includes('229'), 'handleKeyPress guards IME composition');
   assert.ok(keyPressBody.includes('e.repeat || sendingRef.current'), 'handleKeyPress guards key repeat and in-flight send');
-  assert.ok(inbox.includes('disabled={isSending || (!newMsg.trim() && !pendingImage)}'), 'Send button disables while sending');
+  assert.match(inbox, /disabled=\{isSending \|\| \([\s\S]{0,120}?!newMsg\.trim\(\)\s*&& !pendingImage\s*\)\}/, 'Send button disables while sending');
 });
 
 test('FloatingMessenger clears input synchronously before onSend, locks concurrent submits, and guards IME composition', () => {

@@ -81,7 +81,7 @@ test('All card-based pages neutralize conflicting inner desktop max-w/px padding
 
   // Hỗ trợ
   assert.ok(support.includes('max-w-5xl lg:max-w-none pt-4 pb-12 px-3 sm:px-6 lg:px-0 lg:py-0 space-y-6'), 'SupportEntryPage must align flush to 1180px container on desktop');
-  assert.ok(support.includes('sm:grid-cols-3 gap-3.5 lg:gap-5'), 'SupportEntryPage contact strip must use lg:gap-5');
+  assert.ok(support.includes('grid grid-cols-1 sm:grid-cols-2 gap-3'), 'SupportEntryPage contact strip must stack on phones and use two columns above');
 
   // Hồ sơ (Học viên & Giảng viên)
   assert.ok(profile.includes('max-w-6xl lg:max-w-none mx-auto space-y-4 sm:space-y-5 lg:space-y-6 py-2 sm:py-4 lg:py-0 px-1 sm:px-2 lg:px-0'), 'StudentProfileTab must align flush to 1180px container on desktop');

@@ -30,7 +30,7 @@ test('shareAchievement helpers format Duolingo-style 4-stat payloads for all com
     path: { passed: true, unitCompleted: true, unitTitle: 'Chặng 1: Windows', scorePercent: 100 },
   });
   assert.equal(practice.stats.length, 4);
-  assert.equal(practice.eyebrow, 'CHINH PHỤC CHẶNG');
+  assert.equal(practice.eyebrow, 'CHINH PHỤC CHỦ ĐỀ');
   assert.match(practice.headline, /Chặng 1: Windows/);
   assert.equal(practice.stats[0].value, '100%');
   assert.equal(practice.stats[1].value, '7 ngày');
