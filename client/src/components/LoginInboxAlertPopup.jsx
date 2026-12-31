@@ -17,7 +17,7 @@ import {
 } from '../utils/loginOverlayGate';
 import { visibleInboxUnread } from '../lib/inboxUnread';
 import { LMS_PLAYER_OPEN_EVENT, isLmsPlayerOpen } from '../utils/lmsPlayerOverlay';
-import { isFreePortalLocked, isStudentSchedulesApiBlocked } from './student/dailyPractice/FreeFeatureLock';
+import { isStudentSchedulesApiBlocked } from './student/dailyPractice/FreeFeatureLock';
 
 export const LOGIN_ALERT_STORAGE_PREFIX = 'cms_login_alert';
 
@@ -226,12 +226,7 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
     };
 
     const run = async () => {
-      let session = null;
-      try {
-        session = JSON.parse(localStorage.getItem('student_user') || 'null');
-      } catch { /* ignore */ }
-      const skipMsgSync = role === 'student' && isFreePortalLocked(session);
-      if (!skipMsgSync && typeof syncRef.current === 'function') {
+      if (typeof syncRef.current === 'function') {
         try { await syncRef.current(userId); } catch { /* ignore */ }
       }
       // Đợi React cập nhật messages - tránh đếm nhầm lời chào AI.

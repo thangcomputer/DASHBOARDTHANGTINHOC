@@ -8,6 +8,7 @@
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
 const Branch = require('../models/Branch');
+const { isMessagingLimitedToSupport } = require('./freePortal');
 
 function isGiaSuTinHoc24hStudentDoc(doc) {
   if (!doc) return false;
@@ -402,13 +403,15 @@ async function loadCandidateDocs(actorUser, { queryBranchId, compact = false } =
     pushStudents(activeAssignedStudents, { assigned: true });
   } else if (userRole === 'student') {
     const student = await Student.findById(userId)
-      .select('branchId teacherId enrollments.teacherId enrollments.status accountType freePortal')
+      .select('branchId teacherId enrollments.teacherId enrollments.status enrollments.courseName enrollments.learningAccess enrollments.completedSessions enrollments.totalSessions accountType freePortal freeUnlocked subscription')
       .lean();
     const isGiaSuTinHoc24hStudent = isGiaSuTinHoc24hStudentDoc(student);
     const studentBranchId = student?.branchId ? String(student.branchId) : null;
     const enrollments = Array.isArray(student?.enrollments) ? student.enrollments : [];
     const myTeacherIds = new Set();
-    if (enrollments.length > 0) {
+    if (await isMessagingLimitedToSupport(student)) {
+      // Tài khoản miễn phí chưa có gói: danh bạ chỉ có chuyên viên hỗ trợ
+    } else if (enrollments.length > 0) {
       enrollments.forEach((e) => {
         if (e?.teacherId && e.status !== 'cancelled' && e.status !== 'refunded') {
           myTeacherIds.add(String(e.teacherId));

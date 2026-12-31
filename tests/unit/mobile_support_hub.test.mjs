@@ -34,7 +34,7 @@ test('mobile SupportEntryScreen renders a concise support hub without the old mo
   );
   assert.ok(!src.includes('styles.agentInfoBox'), 'Duplicate specialist info row should be removed');
   assert.ok(!src.includes('No specialist is assigned yet.'));
-  assert.ok(src.includes('isFreePortalLocked'));
+  assert.ok(!src.includes('isFreeLockedStaff'));
   assert.ok(src.includes('designatedAgent?.name || t'));
 });
 
@@ -65,17 +65,17 @@ test('web SupportEntryPage keeps the same concise support options and quick cont
   assert.ok(src.includes('designatedAgent?.name || t'));
 });
 
-test('free accounts are blocked from messaging, calls and AI support until they buy a package', () => {
+test('free accounts are not blocked from support messaging endpoints', () => {
   const authSrc = read('middleware/auth.js');
   const socketSrc = read('middleware/socketAuth.js');
   const mobileApiSrc = read('thang-tin-hoc-mobile/src/services/messageApi.ts');
   const mockSrc = read('thang-tin-hoc-mobile/src/services/mockService.ts');
 
   const lockedBlock = authSrc.match(/const locked = \[([\s\S]*?)\];/)?.[1] || '';
-  assert.ok(lockedBlock.includes("'/api/messages'"), 'Free-account middleware must block the messaging API.');
-  assert.ok(lockedBlock.includes("'/api/calls'"), 'Free-account middleware must block calls.');
-  assert.ok(lockedBlock.includes("'/api/ai-support'"), 'Free-account middleware must block the AI support chat.');
-  assert.match(socketSrc, /user\.accountLocked \|\| \(user\.freePortal === true && user\.freeUnlocked !== true\)/);
+  assert.ok(!lockedBlock.includes("'/api/messages'"), 'Free-account middleware must not block the support messaging API.');
+  assert.ok(lockedBlock.includes("'/api/calls'"), 'Free accounts still cannot use calls.');
+  assert.ok(!lockedBlock.includes("'/api/ai-support'"), 'Free-account middleware must not block the AI support service.');
+  assert.match(socketSrc, /\&\& user\.accountLocked/);
   assert.ok(mobileApiSrc.includes('export async function getSupportMessageContacts'));
   assert.ok(mockSrc.includes('getSupportMessageContacts(user)'));
 });
@@ -90,8 +90,8 @@ test('support can open student course details and free AI remains limited to two
   assert.match(messageScreen, /studentCard\.data\.isRegistered[\s\S]*studentCard\.data\.courseNames\.join\(', '\)/);
   assert.ok(quickAi.includes("navigateTab('Messages')"));
   assert.ok(!quickAi.includes("navigateTab('Messages', freeLocked)"));
-  assert.ok(quickAi.includes("targetTab === 'Messages'"));
-  assert.ok(quickAi.includes("targetStack === 'Support'"));
+  assert.ok(!quickAi.includes("targetTab === 'Messages'"));
+  assert.ok(!quickAi.includes("targetStack === 'Support'"));
   assert.match(messageScreen, /const aiQuotaLocked = isAiSupportConversation && aiQuota\.isOutOfQuota/);
   assert.ok(messageScreen.includes('Đã hết lượt hỏi AI hôm nay'));
   assert.ok(quickAi.includes('disabled={!canSend || asking || questionQuotaBlocked}'));
@@ -121,7 +121,7 @@ test('Conversation route and screen wire initialPrompt auto-send cleanly', () =>
   assert.ok(msgSrc.includes('includeFontPadding: false'));
 });
 
-test('free students cannot open messages or support until they buy a package', () => {
+test('free students can enter support while other free-tier sections remain locked', () => {
   const mobileNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
   const mobileSupport = read('thang-tin-hoc-mobile/src/screens/SupportEntryScreen.tsx');
   const mobileMessages = read('thang-tin-hoc-mobile/src/screens/MessageScreens.tsx');
@@ -133,26 +133,26 @@ test('free students cannot open messages or support until they buy a package', (
 
   assert.ok(mobileLocks, 'Mobile free-tier navigation locks should be configured');
   assert.ok(webLocks, 'Web free-tier navigation locks should be configured');
-  assert.ok(mobileLocks[1].includes("'Support'"));
-  assert.ok(webLocks[1].includes("'support'"));
-  assert.ok(mobileLocks[1].includes("'Messages'"));
-  assert.ok(webLocks[1].includes("'inbox'"));
+  assert.ok(!mobileLocks[1].includes("'Support'"));
+  assert.ok(!webLocks[1].includes("'support'"));
+  assert.ok(!mobileLocks[1].includes("'Messages'"));
+  assert.ok(!webLocks[1].includes("'inbox'"));
   assert.ok(!mobileSupport.includes('Hỗ trợ 1-1 dành cho học viên khóa học chính thức.'));
   assert.ok(mobileSupport.includes('messageService.supportContacts(user)'));
   assert.ok(mobileSupport.includes('SOCKET_EVENTS.ONLINE_USERS'));
   assert.ok(mobileSupport.includes('designatedAgentOnline'));
   assert.ok(mobileMessages.includes('messageService.supportContacts(user)'));
-  assert.ok(mobileMessages.includes('Vui lòng đăng ký gói khóa học để mở khóa nhắn tin'));
-  assert.ok(mobileMessages.includes('Tính năng nhắn tin trực tiếp cùng Giảng viên chỉ dành cho'));
+  assert.ok(!mobileMessages.includes('Vui lòng đăng ký gói khóa học để mở khóa nhắn tin'));
+  assert.ok(!mobileMessages.includes('Tính năng nhắn tin trực tiếp cùng Giảng viên chỉ dành cho'));
   assert.match(mobileMessages, /composerBar:\s*\{[^}]*marginHorizontal:\s*10[^}]*marginBottom:\s*8/);
   const conversationsBlock = mobileMessageService.slice(
     mobileMessageService.indexOf('async conversations'),
     mobileMessageService.indexOf('async supportContacts'),
   );
-  assert.ok(conversationsBlock.includes('isFreePortalWithoutRealCourse(user)'), 'Mobile conversations must stay locked for free accounts.');
+  assert.ok(!conversationsBlock.includes('isFreePortalWithoutRealCourse(user)'), 'Mobile general conversations must not re-lock free accounts.');
   assert.match(mobileMessageService, /async supportContacts[\s\S]*getSupportMessageContacts\(user\)/);
   assert.ok(
-    /Route path="\/student\/support" element=\{\s*<ErrorBoundary inline>\s*<FreeFeatureLock session=\{session\}>\s*<SelfStudyLock><SupportEntryPage \/>/.test(webApp),
-    'Web support route should use the free-feature lock wrapper',
+    /Route path="\/student\/support" element=\{\s*<ErrorBoundary inline>\s*<SupportEntryPage \/>/.test(webApp),
+    'Web support route should bypass the free-feature lock wrapper',
   );
 });

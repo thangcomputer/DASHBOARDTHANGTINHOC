@@ -553,7 +553,7 @@ const AppSidebar = ({
     return 'bg-white/25 text-white';
   };
   const freeLocked = useFreePortalLock(session) && freeMenu;
-  const freeLockKeys = new Set(['inbox', 'schedule', 'feed', 'materials-files', 'exam', 'support']);
+  const freeLockKeys = new Set(['schedule', 'feed', 'materials-files', 'exam']);
   const itemFreeLocked = (item) => freeLocked && freeLockKeys.has(item?.key);
   const studentSubContext = useStudentSubscription();
   const feedLocked = role === 'student' && !hasFeedPostAccess({

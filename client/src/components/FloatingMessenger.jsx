@@ -1841,11 +1841,6 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
   const [fmContacts, setFmContacts] = useState([]);
   const [fmContactsLoaded, setFmContactsLoaded] = useState(false);
   useEffect(() => {
-    if (freePortalApiLocked) {
-      setFmContacts([]);
-      setFmContactsLoaded(true);
-      return undefined;
-    }
     const fetchContacts = () => {
       messagesAPI.getContacts().then((res) => {
         const data = res?.success && Array.isArray(res.data) ? res.data : [];
@@ -1862,7 +1857,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
       return unsub;
     }
     return undefined;
-  }, [usePresenceDirectory, onContactListUpdated, freePortalApiLocked]);
+  }, [usePresenceDirectory, onContactListUpdated]);
 
   const conversations = useMemo(() => {
     const raw = meId ? (getConversations(meId) || []) : [];

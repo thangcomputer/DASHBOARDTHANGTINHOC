@@ -93,7 +93,7 @@ const Stack = createNativeStackNavigator<AppStackParamList>();
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 const FREE_SURVEY_SKIPPED_PREFIX = 'dewskill_free_survey_skipped:';
 const MOBILE_OPEN_FREE_LOCK_MODAL_EVENT = 'mobile:open-free-lock-modal';
-const FREE_LOCKED_DESTINATIONS = new Set<string>(['Schedule', 'Messages', 'Feed', 'Assignments', 'Materials', 'StudentExam', 'Support']);
+const FREE_LOCKED_DESTINATIONS = new Set<string>(['Schedule', 'Feed', 'Assignments', 'Materials', 'StudentExam']);
 
 function noteUserActivity() {
   notePinActivity();
@@ -2188,7 +2188,7 @@ const MainTabs = React.memo(function MainTabs() {
     }
 
     const [conversationsResult, schedulesResult, financeResult] = await Promise.allSettled([
-      freeLocked ? Promise.resolve([]) : messageService.conversations(user.role, user),
+      messageService.conversations(user.role, user),
       freeMenu ? Promise.resolve([]) : scheduleService.list(user.role),
       isTeacher ? teacherFinanceService.overview(user) : Promise.resolve(null),
     ]);

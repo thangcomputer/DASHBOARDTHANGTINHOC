@@ -27,6 +27,7 @@ const {
 } = require('./messagingIdentity');
 const { buildCanonicalConversationId } = require('./messagingPairing');
 const { assertCanDirectMessage } = require('./chatAccessService');
+const { isMessagingLimitedToSupport } = require('./freePortal');
 const { sanitizeMessageDoc, resolveDiskPath } = require('../utils/messageFileRetention');
 const { emitToRooms } = require('../utils/realtimeEmit');
 const {
@@ -128,6 +129,13 @@ async function sendCanonicalMessageInner({
     const isMember = (group.participants || []).some((p) => String(p.userId) === senderId);
     if (!isMember && !isSuperAdminAccount(sender)) {
       return { ok: false, status: 403, message: 'Bạn không thuộc nhóm chat này' };
+    }
+    if (senderRole === 'student') {
+      const student = await Student.findById(senderId)
+        .select('accountType freePortal freeUnlocked subscription enrollments').lean();
+      if (await isMessagingLimitedToSupport(student)) {
+        return { ok: false, status: 403, message: 'Tính năng này đang khóa. Đăng ký gói khóa học để mở.', code: 'FREE_PORTAL_LOCKED' };
+      }
     }
   } else {
     // Phase 4: REST + Socket share MessagingPolicy via assertCanDirectMessage

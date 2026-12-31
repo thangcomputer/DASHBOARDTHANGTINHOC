@@ -444,7 +444,6 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
 
   const syncMessages = useCallback(async (userId) => {
     if (!userId) return;
-    if (currentUser?.role === 'student' && isFreePortalLocked(currentUser)) return;
     try {
       const json = await api.messages.syncByUser(userId);
       if (json.success) {

@@ -43,20 +43,6 @@ function isStudentExamPath(url) {
   return /\/api\/students\/[^/]+\/exam-/.test(url);
 }
 
-const FREE_PORTAL_QUICK_ASK_PATHS = new Set([
-  '/api/ai-support/status',
-  '/api/ai-support/quick-ask',
-  '/api/ai-support/quick-ask/feedback',
-  '/api/ai-support/quick-ask/client-event',
-  '/api/ai-support/packages',
-  '/api/ai-support/packages/checkout',
-  '/api/ai-support/packages/simulate-paid',
-]);
-
-function isAiPackagePath(url) {
-  return url === '/api/ai-support/packages' || url.startsWith('/api/ai-support/packages/');
-}
-
 function normalizeRequestPath(req) {
   const raw = String(req?.originalUrl || req?.url || '').split('?')[0];
   return raw.length > 1 ? raw.replace(/\/+$/, '') : (raw || '/');
@@ -78,15 +64,13 @@ function isFreePortalRequestBlocked(req, student) {
   const unlockedAndValid = student.freeUnlocked === true
     && (!isSubscriptionExpired(student) || student._hasActiveGiaSuTinHoc24hClass === true);
   if (unlockedAndValid) return false;
-  if (FREE_PORTAL_QUICK_ASK_PATHS.has(url) || isAiPackagePath(url)) return false;
   if (isStudentExamPath(url)) return true;
+  // Chat AI trừ chung hạn mức miễn phí; tin nhắn chỉ tới chuyên viên hỗ trợ (services/messagingPolicy.js).
   const locked = [
-    '/api/messages',
     '/api/assignments',
     '/api/quizzes',
     '/api/exam-results',
     '/api/proctor',
-    '/api/ai-support',
     '/api/calls',
   ];
   return locked.some((prefix) => url === prefix || url.startsWith(`${prefix}/`));
@@ -96,7 +80,7 @@ function isAllowedWhenExpired(req, student = null) {
   const url = normalizeRequestPath(req);
   if (isStudentExamPath(url)) return false;
   if (isGiaSuTinHoc24hStudent(student) && !hasRealCourseEnrollment(student)) {
-    if (FREE_PORTAL_QUICK_ASK_PATHS.has(url)) return true;
+    if (url.startsWith('/api/ai-support/')) return true;
     if (url === '/api/daily-practice/my' || url.startsWith('/api/daily-practice/my/')) return true;
   }
   return EXPIRED_ALLOWED_PREFIXES.some((prefix) => url === prefix.replace(/\/$/, '') || url.startsWith(prefix));

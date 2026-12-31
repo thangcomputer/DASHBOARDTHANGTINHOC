@@ -32,6 +32,7 @@ const mongoose = require('mongoose');
 const Branch = require('../models/Branch');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
+const { isMessagingLimitedToSupport } = require('./freePortal');
 
 const POLICY_CODES = Object.freeze({
   AUTH_REQUIRED: 'MESSAGING_AUTH_REQUIRED',
@@ -45,6 +46,8 @@ const POLICY_CODES = Object.freeze({
   SUPER_ADMIN_SEND_ONLY: 'MESSAGING_SUPER_ADMIN_SEND_ONLY',
   ALLOWED: 'MESSAGING_ALLOWED',
 });
+
+const FREE_SUPPORT_ONLY_MESSAGE = 'Tài khoản miễn phí chỉ nhắn được chuyên viên hỗ trợ và AI Tin học. Đăng ký gói khóa học để nhắn giảng viên.';
 
 /** Hội thoại với Admin Super chỉ một chiều; HIGH_ADMIN và STAFF giữ quyền nhắn như cũ. */
 const SUPER_ADMIN_SEND_ONLY_MESSAGE = 'Chỉ Admin Super được gửi tin nhắn trong cuộc trò chuyện này';
@@ -130,7 +133,7 @@ async function enrichActorIdentity(actor = {}) {
   try {
     if (role === 'student') {
       const s = await Student.findById(id)
-        .select('branchId branchCode accountType freePortal teacherId enrollments')
+        .select('branchId branchCode accountType freePortal freeUnlocked subscription teacherId enrollments')
         .lean();
       if (!s) return actor;
       return {
@@ -140,6 +143,7 @@ async function enrichActorIdentity(actor = {}) {
         accountType: s.accountType || (s.freePortal ? 'dewskill' : 'center'),
         teacherId: s.teacherId,
         enrollments: s.enrollments,
+        supportOnly: await isMessagingLimitedToSupport(s),
       };
     }
     const t = await Teacher.findById(id).select('branchId branchCode adminRole role').lean();
@@ -882,6 +886,21 @@ async function evaluateDirectSendFromPreloaded({
 
   const isAiSupportRecipient = resolved.recipient?.productRole === PRODUCT_ROLES.AI_SUPPORT
     || String(resolved.recipient?.id || receiverId || '') === 'ai_support';
+
+  if (
+    enrichedActor?.supportOnly === true
+    && !isAiSupportRecipient
+    && resolved.recipient?.productRole !== PRODUCT_ROLES.SUPPORT
+  ) {
+    return decision({
+      allowed: false,
+      reason: FREE_SUPPORT_ONLY_MESSAGE,
+      policy: 'FREE_SUPPORT_ONLY',
+      scope: 'RECIPIENT',
+      code: POLICY_CODES.PAIR_DENIED,
+      extra: { actorProductRole: actorN.productRole, targetProductRole: resolved.recipient?.productRole || null },
+    });
+  }
 
   if (!resolved.isBroadcast && !isAiSupportRecipient) {
     let aligned = alignMessagingTenants(

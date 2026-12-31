@@ -1189,7 +1189,6 @@ function isSupportConversation(contact: Conversation) {
 export const messageService = {
   async conversations(_role: UserRole = 'student', user?: DemoUser | null) {
     if (!user) throw new Error('Không thể tải danh bạ khi chưa đăng nhập.');
-    if (isFreePortalWithoutRealCourse(user) && user.freeUnlocked !== true) return [];
     if (user.previewMode || (__DEV__ && qaState)) {
       return getMessageContacts(user);
     }
@@ -1197,7 +1196,6 @@ export const messageService = {
   },
   async supportContacts(user?: DemoUser | null) {
     if (!user) throw new Error('Không thể tải danh bạ hỗ trợ khi chưa đăng nhập.');
-    if (isFreePortalWithoutRealCourse(user) && user.freeUnlocked !== true) return [];
     const loadSupportContacts = async () => getSupportMessageContacts(user);
     if (user.previewMode || (__DEV__ && qaState)) {
       return loadSupportContacts();

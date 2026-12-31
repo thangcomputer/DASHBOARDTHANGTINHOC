@@ -17,6 +17,7 @@ import { extractClipboardChatFile, isChatImageFile, validateChatUploadFile } fro
 import { MESSAGE_REACTIONS } from '../utils/chatReactions';
 import { MessageReactionCorner } from './chat/MessageReactionControls';
 import { useToast } from '../utils/useToast';
+import { isFreePortalLocked } from '../utils/freePortalSession';
 import { messagesAPI, studentsAPI, callHistoryAPI, aiSupportAPI, resolveMediaUrl } from '../services/api';
 import { mapStudent } from '../lib/entityMaps';
 import TeacherStudentWeekSlotSheet from './teacher/TeacherStudentWeekSlotSheet';
@@ -253,6 +254,20 @@ const isImageMessage = (msg) => {
   if (msg.messageType === 'image') return true;
   return IMAGE_EXT_RE.test(`${msg.fileName || ''} ${msg.fileUrl || ''}`);
 };
+
+const AI_SUGGESTION_TAG = /\[GỢI Ý:\s*([^\]]*)\]/gi;
+
+function stripAiSuggestions(text) {
+  return String(text || '').replace(AI_SUGGESTION_TAG, '').trim();
+}
+
+function aiSuggestionChips(text) {
+  return [...String(text || '').matchAll(AI_SUGGESTION_TAG)]
+    .flatMap((match) => match[1].split('|'))
+    .map((label) => label.trim())
+    .filter(Boolean)
+    .map((label, index) => ({ id: `sug-${index}`, label }));
+}
 
 function attachmentCaption(msg) {
   const t = String(msg?.content || '').trim();
@@ -1825,6 +1840,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     && !activeConv?.isGroup
     && !activeConv?.isAiHandoff
     && !activeConv?.isAiSupport
+    && !isFreePortalLocked(currentUser)
     && ['student', 'teacher', 'staff', 'support'].includes(getMessagingRole({
       id: currentUserId,
       role: currentUserRole,
@@ -2143,6 +2159,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         .includes(normalizedMessageSearch)
     ))
     : conversationItemsToRender;
+  const lastAiReply = displayedMessages[displayedMessages.length - 1]?.content;
+  const aiReplyChips = displayedMessages.length === 0 || isAiWelcomeReply(lastAiReply)
+    ? STUDENT_WELCOME_CHIPS
+    : aiSuggestionChips(lastAiReply);
 
   const markedReadConvRef = useRef('');
   useEffect(() => {
@@ -4731,7 +4751,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                   </div>
                                 ) : (
                                   <div className="whitespace-pre-wrap break-words">
-                                    <MessageRichText text={msg.content} payload={msg.payload} mine={isMine} highlight={normalizedMessageSearch} />
+                                    <MessageRichText text={isMine ? msg.content : stripAiSuggestions(msg.content)} payload={msg.payload} mine={isMine} highlight={normalizedMessageSearch} />
                                   </div>
                                 )}
                                 {isAiAutoReplyMsg && !msg.isRecalled ? (
@@ -4909,11 +4929,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     </React.Fragment>
                   );
                 })}
-                {activeConv?.isAiSupport && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !awaitingDewAiReply && (
-                  displayedMessages.length === 0 || isAiWelcomeReply(displayedMessages[displayedMessages.length - 1]?.content)
-                ) ? (
+                {activeConv?.isAiSupport && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !awaitingDewAiReply && aiReplyChips.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5 px-1 py-2">
-                    {STUDENT_WELCOME_CHIPS.map((chip) => (
+                    {aiReplyChips.map((chip) => (
                       <button
                         key={chip.id}
                         type="button"

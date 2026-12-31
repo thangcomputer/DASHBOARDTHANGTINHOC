@@ -36,8 +36,7 @@ import { DewButton } from '../components/giasutinhoc24h/DewButton';
 import { DewCard } from '../components/giasutinhoc24h/DewCard';
 import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
 import { useAuth } from '../app/AuthContext';
-import { isFreePortalLocked } from '../utils/freePortalHelper';
-import { isNativeCompanionMode, isNativeStorePlatform } from '../services/nativeIapService';
+import { isNativeStorePlatform } from '../services/nativeIapService';
 import { useAppTheme } from '../theme/ThemeContext';
 import { dewGradients } from '../theme/giaSuTinHoc24hTokens';
 import type { AppStackParamList } from '../navigation/types';
@@ -264,9 +263,7 @@ export function SupportEntryScreen() {
     }
   };
 
-  const isFreeLockedStaff = user?.role === 'student' && isFreePortalLocked(user);
   const nativeStore = isNativeStorePlatform();
-  const nativeCompanion = isNativeCompanionMode();
 
   const welcomeChips = AI_SUPPORT_WELCOME_CHIPS[isTeacher ? 'teacher' : 'student'];
   const faqs = isTeacher ? TEACHER_FAQS : STUDENT_FAQS;
@@ -465,64 +462,47 @@ export function SupportEntryScreen() {
           )}
         </Text>
 
-        {isFreeLockedStaff ? (
-          <View style={[styles.agentEmptyBox, isDark && styles.agentEmptyBoxDark, { gap: 10 }]}>
-            <Text style={[styles.agentEmptyText, isDark && { color: '#FDE68A' }]}>
-              Hỗ trợ 1-1 cùng chuyên viên dành cho học viên các khóa đào tạo chính thức. Bạn có thể hỏi Trợ lý AI 24/7 hoặc gửi email hỗ trợ bên dưới.
-            </Text>
-            {!nativeCompanion ? (
-              <DewButton
-                variant="primary"
-                size="sm"
-                fullWidth
-                label="Xem lộ trình khóa học"
-                onPress={() => navigation.navigate('StudentCourses')}
-              />
-            ) : null}
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => {
-              if (designatedAgent) {
-                openStaffConversation(designatedAgent);
-              } else {
-                void loadSupportContacts();
-              }
-            }}
-            disabled={!user || Boolean(opening)}
-            accessibilityRole="button"
-            accessibilityLabel="Nhân viên hỗ trợ trực tiếp"
-            style={({ pressed }) => [
-              styles.staffCtaBtn,
-              isDark && styles.staffCtaBtnDark,
-              !designatedAgent && (isDark ? styles.staffCtaBtnEmptyDark : styles.staffCtaBtnEmpty),
-              pressed && styles.staffCtaBtnPressed,
-              Boolean(opening) && styles.disabledControl,
+        <Pressable
+          onPress={() => {
+            if (designatedAgent) {
+              openStaffConversation(designatedAgent);
+            } else {
+              void loadSupportContacts();
+            }
+          }}
+          disabled={!user || Boolean(opening)}
+          accessibilityRole="button"
+          accessibilityLabel="Nhân viên hỗ trợ trực tiếp"
+          style={({ pressed }) => [
+            styles.staffCtaBtn,
+            isDark && styles.staffCtaBtnDark,
+            !designatedAgent && (isDark ? styles.staffCtaBtnEmptyDark : styles.staffCtaBtnEmpty),
+            pressed && styles.staffCtaBtnPressed,
+            Boolean(opening) && styles.disabledControl,
+          ]}
+        >
+          {opening === 'staff' ? (
+            <ActivityIndicator size="small" color={brandScale[600]} />
+          ) : (
+            <MessageCircle
+              size={18}
+              color={designatedAgent ? (isDark ? '#F8FAFC' : '#0F172A') : '#94A3B8'}
+              strokeWidth={2}
+            />
+          )}
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.staffCtaText,
+              isDark && designatedAgent && { color: '#FFFFFF' },
+              !designatedAgent && { color: '#64748B' },
             ]}
           >
-            {opening === 'staff' ? (
-              <ActivityIndicator size="small" color={brandScale[600]} />
-            ) : (
-              <MessageCircle
-                size={18}
-                color={designatedAgent ? (isDark ? '#F8FAFC' : '#0F172A') : '#94A3B8'}
-                strokeWidth={2}
-              />
-            )}
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.staffCtaText,
-                isDark && designatedAgent && { color: '#FFFFFF' },
-                !designatedAgent && { color: '#64748B' },
-              ]}
-            >
-              {designatedAgent
-                ? t('Nhắn chuyên viên', 'Message specialist')
-                : t('Chưa có chuyên viên', 'No specialist available')}
-            </Text>
-          </Pressable>
-        )}
+            {designatedAgent
+              ? t('Nhắn chuyên viên', 'Message specialist')
+              : t('Chưa có chuyên viên', 'No specialist available')}
+          </Text>
+        </Pressable>
       </View>
 
       {/* Quick contacts */}

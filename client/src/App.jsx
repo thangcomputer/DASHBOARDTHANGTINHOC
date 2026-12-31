@@ -516,9 +516,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/inbox" element={
           <ErrorBoundary inline>
-            <FreeFeatureLock session={session}>
-              <Inbox currentUserId={session?.id} currentUserName={session?.name} currentUserRole={getMessagingRole(session)} onNavigate={go} />
-            </FreeFeatureLock>
+            <Inbox currentUserId={session?.id} currentUserName={session?.name} currentUserRole={getMessagingRole(session)} onNavigate={go} />
           </ErrorBoundary>
         } />
         <Route path="/student/feed" element={
@@ -545,9 +543,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/support" element={
           <ErrorBoundary inline>
-            <FreeFeatureLock session={session}>
-              <SelfStudyLock><SupportEntryPage /></SelfStudyLock>
-            </FreeFeatureLock>
+            <SupportEntryPage />
           </ErrorBoundary>
         } />
         <Route path="/student/cert-prep" element={
