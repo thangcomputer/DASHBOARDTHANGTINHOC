@@ -952,7 +952,7 @@ export function MessagesScreen() {
               size="md"
               fullWidth
               icon={<Sparkles size={16} color="#FFFFFF" />}
-              label="Đăng ký gói khóa học để mở khóa"
+              label="Đăng ký gói để mở khóa"
               onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT)}
             />
           </View>
@@ -3703,7 +3703,7 @@ export function ConversationScreen() {
               size="md"
               fullWidth
               icon={<Sparkles size={16} color="#FFFFFF" />}
-              label="Đăng ký gói khóa học để mở khóa"
+              label="Đăng ký gói để mở khóa"
               onPress={() => {
                 DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
               }}
