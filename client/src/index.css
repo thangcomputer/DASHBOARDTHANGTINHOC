@@ -6863,17 +6863,17 @@ body .cms-glass-card {
   border-bottom-color: var(--brand-600);
 }
 
-/* Đồng bộ con trỏ linh vật cử nhân GiaSuTinHoc24h cho toàn bộ LMS */
+/* Con trỏ đỏ thương hiệu kèm mũ cử nhân cho toàn bộ LMS. Hình gốc: public/brand/lms-cursor-*.svg */
 :root {
-  --lms-cursor-arrow: url('/brand/cursor-32.png') 11 1, auto;
-  --lms-cursor-hand: url('/brand/cursor-pointer-32.png') 8 1, pointer;
+  --lms-cursor-arrow: url('/brand/lms-cursor-arrow-32.png') 3 2, auto;
+  --lms-cursor-hand: url('/brand/lms-cursor-hand-32.png') 9 2, pointer;
 }
 
-@media (-webkit-min-device-pixel-ratio: 1.5),
-(min-resolution: 144dpi) {
+/* Màn hình nét cao: dùng ảnh 64px nhưng giữ nguyên cỡ 32px. */
+@supports (cursor: image-set(url('/brand/lms-cursor-arrow-32.png') 1x) 3 2, auto) {
   :root {
-    --lms-cursor-arrow: url('/brand/cursor-48.png') 16 1, auto;
-    --lms-cursor-hand: url('/brand/cursor-pointer-48.png') 14 1, pointer;
+    --lms-cursor-arrow: image-set(url('/brand/lms-cursor-arrow-32.png') 1x, url('/brand/lms-cursor-arrow-64.png') 2x) 3 2, auto;
+    --lms-cursor-hand: image-set(url('/brand/lms-cursor-hand-32.png') 1x, url('/brand/lms-cursor-hand-64.png') 2x) 9 2, pointer;
   }
 }
 
