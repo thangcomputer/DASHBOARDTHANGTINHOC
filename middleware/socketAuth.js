@@ -41,7 +41,7 @@ async function fetchLiveSocketUser(decoded) {
 
   const status = String(user.status || '').toLowerCase();
   if (['inactive', 'suspended'].includes(status)) return { ok: false, reason: 'Account unavailable' };
-  if (decoded.role === 'student'   && user.accountLocked) {
+  if (decoded.role === 'student' && (user.accountLocked || (user.freePortal === true && user.freeUnlocked !== true))) {
     return { ok: false, reason: 'Account unavailable' };
   }
   if (decoded.role !== 'student' && user.isLocked) return { ok: false, reason: 'Account unavailable' };

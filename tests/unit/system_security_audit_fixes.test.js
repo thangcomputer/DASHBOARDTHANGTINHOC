@@ -267,14 +267,14 @@ test('monitoring ingest prevents source/user spoofing, formService escapes CSV f
       { originalUrl: '/api/ai-support/open', url: '/api/ai-support/open' },
       { freePortal: true, freeUnlocked: false, enrollments: [] },
     ),
-    false,
+    true,
   );
   assert.equal(
     isFreePortalRequestBlocked(
       { originalUrl: '/api/ai-support/message', url: '/api/ai-support/message' },
       { freePortal: true, freeUnlocked: false, enrollments: [] },
     ),
-    false,
+    true,
   );
 
   const centerInfoPageSrc = read('client/src/components/centerInfo/CenterInfoPage.jsx');

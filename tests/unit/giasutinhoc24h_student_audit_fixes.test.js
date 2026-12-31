@@ -33,10 +33,10 @@ test('isFreePortalRequestBlocked recognizes accountType=dewskill and re-locks wh
     subscription: { plan: '1m', expiresAt: past },
     _hasActiveGiaSuTinHoc24hClass: false,
   };
-  assert.equal(isFreePortalRequestBlocked({ originalUrl: '/api/assignments' }, expiredUnlocked), true);
+  assert.equal(isFreePortalRequestBlocked({ originalUrl: '/api/messages/conversations' }, expiredUnlocked), true);
   assert.equal(
     isFreePortalRequestBlocked(
-      { originalUrl: '/api/assignments' },
+      { originalUrl: '/api/messages/conversations' },
       { ...expiredUnlocked, _hasActiveGiaSuTinHoc24hClass: true },
     ),
     false,

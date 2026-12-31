@@ -927,14 +927,14 @@ export function QuickAiPopupModal({
     onClose();
     if (mapped.tab) {
       const targetTab = mapped.tab as keyof MainTabsParamList;
-    if (freeLocked && targetTab === 'Feed') {
+      if (freeLocked && (targetTab === 'Messages' || targetTab === 'Feed')) {
         DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
         return;
       }
       navigationRef.navigate('MainTabs', { screen: targetTab });
     } else if (mapped.stack) {
       const targetStack = mapped.stack as keyof AppStackParamList;
-      if (freeLocked && (targetStack === 'Assignments' || targetStack === 'Materials' || targetStack === 'StudentExam')) {
+      if (freeLocked && (targetStack === 'Assignments' || targetStack === 'Materials' || targetStack === 'StudentExam' || targetStack === 'Support')) {
         DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
         return;
       }
@@ -1027,7 +1027,7 @@ export function QuickAiPopupModal({
           { id: 'nav-videos', label: 'Bài giảng', subtitle: 'Video & thực hành bài học', keywords: 'bai giang video thuc hanh course', icon: BookOpen, onSelect: () => navigateTab('DailyPractice') },
           { id: 'nav-schedule', label: 'Lịch học', subtitle: 'Lịch học trực tuyến qua Meet', keywords: 'lich hoc meet schedule', icon: CalendarDays, onSelect: () => navigateTab('Schedule') },
         ] : []),
-        { id: 'nav-messages', label: 'Hộp thư', subtitle: 'Trao đổi với giảng viên và hỗ trợ', keywords: 'hop thu tin nhan chat messages', icon: MessageCircle, onSelect: () => navigateTab('Messages') },
+        { id: 'nav-messages', label: 'Hộp thư', subtitle: 'Trao đổi với giảng viên và hỗ trợ', keywords: 'hop thu tin nhan chat messages', icon: MessageCircle, locked: freeLocked, onSelect: () => navigateTab('Messages') },
         { id: 'nav-feed', label: 'Bảng tin', subtitle: 'Cộng đồng & thông báo mới', keywords: 'bang tin feed', icon: Radio, locked: freeLocked, onSelect: () => navigateTab('Feed', freeLocked) },
         {
           id: 'nav-support',
@@ -1035,10 +1035,14 @@ export function QuickAiPopupModal({
           subtitle: 'Liên hệ & giải đáp thắc mắc',
           keywords: 'ho tro support',
           icon: Headphones,
-          locked: false,
+          locked: freeLocked,
           onSelect: () => {
             triggerMobileHaptic('light');
             onClose();
+            if (freeLocked) {
+              DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
+              return;
+            }
             navigationRef.navigate('Support');
           },
         },
@@ -1607,11 +1611,17 @@ export function QuickAiPopupModal({
             <Text style={styles.attachErrorText}>{attachError}</Text>
             {questionQuotaBlocked && !isNativeCompanionMode() ? (
               <DewButton
-                variant="white"
+                variant={freeLocked ? 'primary' : 'white'}
                 size="xs"
-                label={isEn ? 'Chat with Support' : 'Nhắn chuyên viên hỗ trợ'}
+                label={freeLocked
+                  ? (isEn ? 'Upgrade Unlimited' : 'Nâng cấp Không giới hạn')
+                  : (isEn ? 'Chat with Support' : 'Nhắn chuyên viên hỗ trợ')}
                 onPress={() => {
                   onClose();
+                  if (freeLocked) {
+                    openAiPackagesModal(null);
+                    return;
+                  }
                   navigationRef.navigate('Support');
                 }}
               />

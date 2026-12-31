@@ -34,7 +34,7 @@ import { useAuth } from '../app/AuthContext';
 import { DewButton } from '../components/giasutinhoc24h/DewButton';
 import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
 import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
-import { isFreePortalMenu } from '../components/FreePortalModals';
+import { isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
 import { dewGradients } from '../theme/giaSuTinHoc24hTokens';
 import { useIsGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 import { messageService, scheduleService } from '../services/mockService';
@@ -602,6 +602,7 @@ export function MessagesScreen() {
   const isDewStudent = useIsGiaSuTinHoc24hAccount();
   const isTeacher = user?.role === 'teacher';
   const canManageGroups = isTeacher || ['admin', 'staff'].includes(String(user?.role || '').toLowerCase());
+  const isLocked = !canManageGroups && isFreePortalLocked(user);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | 'student' | 'teacher' | 'recruitment' | 'admin' | 'support' | 'group'>('all');
   const [classGroupFilter, setClassGroupFilter] = useState<string>('all');
@@ -654,8 +655,8 @@ export function MessagesScreen() {
       { id: 'group' as const, label: 'Nhóm' },
     ];
   const loader = useCallback(
-    () => messageService.conversations(isTeacher ? 'teacher' : 'student', user),
-    [isTeacher, user],
+    () => (isLocked ? Promise.resolve([]) : messageService.conversations(isTeacher ? 'teacher' : 'student', user)),
+    [isLocked, isTeacher, user],
   );
   const resource = useMockResource(loader);
   const inboxReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -927,6 +928,38 @@ export function MessagesScreen() {
       setIsCreatingGroup(false);
     }
   };
+
+  if (isLocked) {
+    return (
+      <AppScreen
+        contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
+        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
+      >
+        <DewScreenBackdrop />
+        <AppHeader title="Hộp thư" icon={MessageCircle} showBackButton={false} />
+        <View style={styles.inboxLockedContainer}>
+          <View style={styles.inboxLockedCard}>
+            <View style={styles.inboxLockedIconCircle}>
+              <Lock size={34} color="#D97706" strokeWidth={2.4} />
+            </View>
+            <Text style={styles.inboxLockedTitle}>Hộp thư đang khóa</Text>
+            <Text style={styles.inboxLockedDesc}>
+              Tính năng nhắn tin trực tiếp cùng Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
+            </Text>
+
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
+              onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT)}
+            />
+          </View>
+        </View>
+      </AppScreen>
+    );
+  }
 
   const showPinnedAiRow = (isDewStudent || user?.role === 'student')
     && category === 'all'
@@ -3647,6 +3680,39 @@ export function ConversationScreen() {
     markCurrentConversationRead();
     return () => connectedSubscription.remove();
   }, [isFocused, isPreview, markCurrentConversationRead, resource.error, resource.loading, user]);
+
+  if (user?.role === 'student' && isFreePortalLocked(user)) {
+    return (
+      <AppScreen
+        contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
+        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
+      >
+        <DewScreenBackdrop />
+        <AppHeader title="Cuộc trò chuyện" icon={MessageCircle} />
+        <View style={styles.inboxLockedContainer}>
+          <View style={styles.inboxLockedCard}>
+            <View style={styles.inboxLockedIconCircle}>
+              <Lock size={34} color="#D97706" strokeWidth={2.4} />
+            </View>
+            <Text style={styles.inboxLockedTitle}>Hộp thư đang khóa</Text>
+            <Text style={styles.inboxLockedDesc}>
+              Vui lòng đăng ký gói khóa học để mở khóa nhắn tin trực tiếp cùng Giảng viên.
+            </Text>
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
+              onPress={() => {
+                DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
+              }}
+            />
+          </View>
+        </View>
+      </AppScreen>
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}>

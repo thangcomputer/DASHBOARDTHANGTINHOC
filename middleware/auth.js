@@ -26,6 +26,7 @@ const EXPIRED_ALLOWED_PREFIXES = [
   '/api/messages',
   '/api/schedules',
   '/api/meet-classes',
+  '/api/calls',
   '/api/class-room',
   '/api/invoices',
   '/api/files',
@@ -80,10 +81,13 @@ function isFreePortalRequestBlocked(req, student) {
   if (FREE_PORTAL_QUICK_ASK_PATHS.has(url) || isAiPackagePath(url)) return false;
   if (isStudentExamPath(url)) return true;
   const locked = [
+    '/api/messages',
     '/api/assignments',
     '/api/quizzes',
     '/api/exam-results',
     '/api/proctor',
+    '/api/ai-support',
+    '/api/calls',
   ];
   return locked.some((prefix) => url === prefix || url.startsWith(`${prefix}/`));
 }

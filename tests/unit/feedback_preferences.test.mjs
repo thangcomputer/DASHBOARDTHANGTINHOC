@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import postcss from '../../client/node_modules/postcss/lib/postcss.mjs';
 import { createHapticGate } from '../../shared/feedback/hapticGate.mjs';
 import { normalizeEffectVolume } from '../../shared/feedback/effectVolume.mjs';
+
+// Job backend trên CI không cài gói của client: bài cần postcss được ghi là bỏ qua.
+const postcss = await import('../../client/node_modules/postcss/lib/postcss.mjs').then((m) => m.default, () => null);
 
 const read = (file) => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 
@@ -89,7 +91,7 @@ test('web: lệnh rung và AudioContext của hiệu ứng chỉ nằm ở một
   assert.match(read('client/src/utils/dewHaptics.js'), /createHapticGate\(fireHaptic\)/);
 });
 
-test('web: công tắc giảm chuyển động dùng lại mọi luật prefers-reduced-motion', async () => {
+test('web: công tắc giảm chuyển động dùng lại mọi luật prefers-reduced-motion', { skip: !postcss && 'chưa cài gói của client' }, async () => {
   const { default: config } = await import('../../client/postcss.config.js');
   const plugin = config.plugins.at(-1);
   const { css } = await postcss([plugin]).process(

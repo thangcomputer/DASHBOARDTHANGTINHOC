@@ -9,7 +9,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const app = path.join(root, 'thang-tin-hoc-mobile');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const requireApp = createRequire(path.join(app, 'package.json'));
-const ts = requireApp('typescript');
+// Job backend trên CI không cài gói của app: bài cần TypeScript được ghi là bỏ qua.
+let ts = null;
+try { ts = requireApp('typescript'); } catch { /* chưa cài gói của app */ }
+const needsTs = { skip: !ts && 'chưa cài gói của app' };
 
 function load(file) {
   const { outputText } = ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
@@ -23,9 +26,9 @@ const lum = (hex) => rgb(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v /
   .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-const dark = load('thang-tin-hoc-mobile/src/theme/darkAdapt.ts');
+const dark = ts ? load('thang-tin-hoc-mobile/src/theme/darkAdapt.ts') : null;
 
-test('chế độ tối: nền trắng thành nền tối, chữ đậm thành chữ sáng đủ tương phản', () => {
+test('chế độ tối: nền trắng thành nền tối, chữ đậm thành chữ sáng đủ tương phản', needsTs, () => {
   for (const bg of ['#FFFFFF', '#F8FAFC', '#FEF2F2', '#ECFDF5', '#FFFBEB']) {
     const surface = dark.toDarkColor(bg, 'background');
     assert.ok(surface && lum(surface) < 0.1, `${bg} -> ${surface}`);
@@ -36,7 +39,7 @@ test('chế độ tối: nền trắng thành nền tối, chữ đậm thành c
   }
 });
 
-test('chế độ tối: đổi màu lần hai không làm sai màu; màu cố định giữ nguyên', () => {
+test('chế độ tối: đổi màu lần hai không làm sai màu; màu cố định giữ nguyên', needsTs, () => {
   for (const [c, role] of [['#FFFFFF', 'background'], ['#0F172A', 'text'], ['#FEF2F2', 'background'], ['#E2E8F0', 'border']]) {
     const once = dark.toDarkColor(c, role);
     assert.ok([null, undefined, once].includes(dark.toDarkColor(once, role)), `${c} ${once}`);
@@ -45,13 +48,13 @@ test('chế độ tối: đổi màu lần hai không làm sai màu; màu cố �
   assert.ok([null, undefined, fixed].includes(dark.toDarkColor(fixed, 'background')));
 });
 
-test('chế độ tối: nền đỏ thương hiệu dưới chữ trắng vẫn là đỏ đậm', () => {
+test('chế độ tối: nền đỏ thương hiệu dưới chữ trắng vẫn là đỏ đậm', needsTs, () => {
   assert.equal(dark.toDarkColor('#F87171', 'background'), '#C62828');
   assert.equal(dark.toDarkColor('#EF4444', 'background'), '#C62828');
   assert.ok(contrast('#FFFFFF', '#C62828') >= 4.5);
 });
 
-test('vùng chạm của nút app đạt 44', () => {
+test('vùng chạm của nút app đạt 44', needsTs, () => {
   const { touchSlop, MIN_TOUCH } = load('thang-tin-hoc-mobile/src/utils/touchTarget.ts');
   assert.equal(MIN_TOUCH, 44);
   for (const file of ['giasutinhoc24h/DewButton.tsx', 'duo/DuoButton.tsx']) {

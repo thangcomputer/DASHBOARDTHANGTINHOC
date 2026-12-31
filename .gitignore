@@ -78,8 +78,8 @@ deploy/full_deploy.cjs
 
 backups/
 
-# Separate standalone project
-giasutinhoc24h/
+# Separate standalone project (chỉ thư mục ở gốc, không ẩn components/giasutinhoc24h)
+/giasutinhoc24h/
 
 # Internal AI Knowledge Base (never commit)
 ai-knowledge/
