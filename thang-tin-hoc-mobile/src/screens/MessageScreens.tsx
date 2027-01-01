@@ -103,6 +103,7 @@ import { formatCompactContactStatus } from '../../../shared/students/teacherAssi
 import { useMockResource } from '../hooks/useMockResource';
 import { useAiQuota } from '../hooks/useAiQuota';
 import { AiQuotaOutNotice } from '../components/ai/AiQuotaOutNotice';
+import { VoiceInputButton } from '../components/ai/VoiceInputButton';
 import { useAppTheme } from '../theme/ThemeContext';
 import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
@@ -1450,6 +1451,15 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
   }, [conversationId, conversationReadOnly, isPreview, stopTyping, typingActiveRef, typingStopTimerRef, updateDraft, userName]);
 
   const sendDisabled = sending || (!isAiSupportConversation && !draft.trim() && !hasSelectedAttachment);
+  // Màn hẹp không đủ chỗ cho thêm một nút: ô còn trống thì nút ghi âm thế chỗ nút gửi (vốn đang tắt).
+  const [micActive, setMicActive] = useState(false);
+  const micInSendSlot = !isAiSupportConversation && !isPreview && !conversationReadOnly
+    && (micActive || (!draft.trim() && !hasSelectedAttachment));
+  const appendSpoken = (spoken: string) => updateDraft(`${draftRef.current.trim()} ${spoken}`.trim().slice(0, 500));
+  const showVoiceNotice = (message: string) => Alert.alert('Ghi âm', message);
+  // Giảng viên trên màn hẹp có thêm nút AI: khi đang có chữ thì thu bớt nút để còn đọc được tin nhắn.
+  const tightComposer = canManageAiAutoReply && windowWidth < 400;
+  const hideExtraTools = tightComposer && Boolean(draft.trim());
 
   return (
     <View style={styles.composerBar}>
@@ -1462,28 +1472,32 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
         >
           <ImagePlus size={20} color="#64748B" />
         </Pressable>
-        <Pressable
-          onPress={onPickCamera}
-          style={styles.composerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Chụp ảnh"
-        >
-          <Camera size={20} color="#64748B" />
-        </Pressable>
-        <Pressable
-          onPress={onPickDocument}
-          style={styles.composerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Đính kèm tệp"
-        >
-          <Paperclip size={20} color="#64748B" />
-        </Pressable>
+        {!hideExtraTools ? (
+          <>
+            <Pressable
+              onPress={onPickCamera}
+              style={styles.composerIcon}
+              accessibilityRole="button"
+              accessibilityLabel="Chụp ảnh"
+            >
+              <Camera size={20} color="#64748B" />
+            </Pressable>
+            <Pressable
+              onPress={onPickDocument}
+              style={styles.composerIcon}
+              accessibilityRole="button"
+              accessibilityLabel="Đính kèm tệp"
+            >
+              <Paperclip size={20} color="#64748B" />
+            </Pressable>
+          </>
+        ) : null}
       </View>
       <View style={styles.composerInputPill}>
         <TextInput
           value={draft}
           onChangeText={handleDraftChange}
-          placeholder="Nhắn tin..."
+          placeholder={tightComposer ? 'Aa' : 'Nhắn tin...'}
           placeholderTextColor="#94A3B8"
           style={styles.composerTextInput}
           multiline
@@ -1501,6 +1515,14 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
             <Smile size={20} color="#94A3B8" />
           </Pressable>
         ) : null}
+        {isAiSupportConversation && !isPreview && !conversationReadOnly ? (
+          <VoiceInputButton
+            key={conversationId}
+            disabled={sending}
+            onText={appendSpoken}
+            onNotice={showVoiceNotice}
+          />
+        ) : null}
       </View>
       {canManageAiAutoReply ? (
         <Pressable
@@ -1508,14 +1530,14 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           style={[
             styles.composerAiBtn,
             aiAutoReplyEnabled && styles.composerAiBtnActive,
-            windowWidth < 360 && styles.composerAiBtnCompact,
+            tightComposer && styles.composerAiBtnCompact,
           ]}
           accessibilityRole="button"
           accessibilityLabel="Cài đặt AI tự động trả lời"
           accessibilityState={{ selected: aiAutoReplyEnabled }}
         >
           <Sparkles size={14} color={aiAutoReplyEnabled ? '#0F172A' : '#64748B'} />
-          {windowWidth >= 360 ? (
+          {!tightComposer ? (
             <Text style={[styles.composerAiBtnText, aiAutoReplyEnabled && styles.composerAiBtnTextActive]}>
               AI
             </Text>
@@ -1527,6 +1549,16 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           ) : null}
         </Pressable>
       ) : null}
+      {micInSendSlot ? (
+        <VoiceInputButton
+          key={conversationId}
+          size={38}
+          disabled={sending}
+          onActiveChange={setMicActive}
+          onText={appendSpoken}
+          onNotice={showVoiceNotice}
+        />
+      ) : (
       <Pressable
         onPress={onSend}
         disabled={sendDisabled}
@@ -1537,6 +1569,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
       >
         <Send size={18} color="#FFFFFF" />
       </Pressable>
+      )}
     </View>
   );
 });

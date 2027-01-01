@@ -19,6 +19,7 @@ import ScheduleMessagePreviewModal, {
 import AiUsageIndicator, { AI_QUOTA_UPDATED_EVENT, emitAiQuotaUpdated } from './ui/AiUsageIndicator';
 import { dispatchOpenAiPackagesModal } from '../hooks/useAIQuota';
 import AiQuotaOutNotice from './ai/AiQuotaOutNotice';
+import VoiceInputButton from './ui/VoiceInputButton';
 import { useLocation } from 'react-router-dom';
 import { useSocket } from '../context/SocketContext';
 import { getPresenceUserId } from '../utils/presence';
@@ -1606,6 +1607,15 @@ function ChatWindow({
                   onSendSticker={handleStickerSend}
                 />
               ) : null}
+              <VoiceInputButton
+                key={tab.id}
+                size={32}
+                disabled={uploading || sending || questionBlocked}
+                onText={(spoken) => {
+                  setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken));
+                  inputRef.current?.focus();
+                }}
+              />
             </div>
             <AiAutoReplyComposerControl
               compact

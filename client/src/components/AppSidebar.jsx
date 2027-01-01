@@ -1205,10 +1205,10 @@ const AppSidebar = ({
                   >
                     <span
                       className={`relative flex items-center justify-center transition-all duration-200 ${isHome
-                        ? 'w-11 h-11 rounded-full border-2 border-white bg-red-600 text-white'
+                        ? 'w-11 h-11 rounded-full border-2 border-white bg-red-600 text-white -mt-2 shadow-md shadow-red-600/30'
                         : active
-                        ? 'w-[36px] h-[36px] rounded-full dew-dock-droplet text-red-600 dark:text-red-400'
-                        : 'w-8 h-8 rounded-full text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400'
+                        ? 'w-9 h-9 rounded-full dew-dock-droplet text-red-600 dark:text-red-400'
+                        : 'w-9 h-9 rounded-full text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400'
                         }`}
                     >
                       <TabIcon size={isHome ? 23 : 18} strokeWidth={isHome || active ? 2.4 : 2} aria-hidden="true" />
@@ -1233,7 +1233,7 @@ const AppSidebar = ({
                       ) : null}
                     </span>
                     <span
-                      className={`max-w-[66px] truncate text-[10px] leading-none ${isHome || active
+                      className={`whitespace-nowrap tracking-tight text-[10px] leading-[14px] ${isHome || active
                         ? 'font-extrabold text-red-700 dark:text-red-300'
                         : 'font-semibold text-slate-500 dark:text-slate-400'
                         }`}

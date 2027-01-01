@@ -54,6 +54,7 @@ const {
 } = require('../services/ai/aiPlanPolicyService');
 const aiPackageService = require('../services/aiPackageService');
 const logger = require('../config/logger');
+const { transcribeAudio } = require('../services/ai/speechToText');
 const { buildConversationId } = require('../utils/chatConversationId');
 
 const quickAskLimiter = rateLimit({
@@ -560,6 +561,32 @@ router.post('/reply', authMiddleware, async (req, res) => {
       logger.error({ err: err?.message, stack: err?.stack, userId: req.user?.id }, '[AI Support] unhandled error');
     }
     return res.status(status).json({ success: false, message: err.message || 'Lỗi server' });
+  }
+});
+
+// Nút ghi âm ở ô hỏi AI và mọi ô nhắn tin: trả chữ để người dùng xem lại rồi tự bấm gửi, nên không trừ lượt hỏi.
+const transcribeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  keyGenerator: (req) => `transcribe:${req.user?.id || (req.ip ? ipKeyGenerator(req.ip) : 'anon')}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Bạn ghi âm hơi nhiều rồi, đợi ít phút rồi thử lại nhé.' },
+});
+
+router.post('/transcribe', authMiddleware, transcribeLimiter, async (req, res) => {
+  try {
+    if (!isAiSupportEnabled()) {
+      return res.status(503).json({ success: false, message: 'Ghi âm thành chữ đang tạm tắt. Bạn gõ chữ giúp mình nhé.' });
+    }
+    const text = await transcribeAudio(req.body || {}, { lang: req.body?.lang === 'en' ? 'en' : 'vi' });
+    return res.json({ success: true, data: { text } });
+  } catch (err) {
+    if (!err.expose) logger.warn({ err: err?.message, userId: req.user?.id }, '[AI Support] transcribe failed');
+    return res.status(err.expose ? err.status : 502).json({
+      success: false,
+      message: err.expose ? err.message : 'Chưa chép được đoạn ghi âm. Bạn thử lại hoặc gõ chữ nhé.',
+    });
   }
 });
 

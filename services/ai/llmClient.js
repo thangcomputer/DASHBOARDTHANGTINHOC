@@ -421,6 +421,7 @@ async function chatCompletion(opts) {
 module.exports = {
   isAiConfigured,
   getConfig,
+  isGeminiProvider,
   chatCompletion,
   humanizeAiError,
   parseGeminiKeys,

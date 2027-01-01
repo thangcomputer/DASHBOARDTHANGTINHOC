@@ -85,6 +85,7 @@ import AiAutoReplyComposerControl, {
 } from './AiAutoReplyComposerControl';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../hooks/useAIQuota';
 import AiQuotaOutNotice from './ai/AiQuotaOutNotice';
+import VoiceInputButton from './ui/VoiceInputButton';
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const showFileName = (name) => displayFileName(name);
 
@@ -5131,6 +5132,15 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               onSendSticker={handleStickerSend}
                             />
                           ) : null}
+                        <VoiceInputButton
+                          key={activeConv?.id || 'no-conversation'}
+                          size={32}
+                          disabled={isUploading || !activeConv}
+                          onText={(text) => {
+                            setNewMsg((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                            inputRef.current?.focus();
+                          }}
+                        />
                       </div>
                     </div>
                     <AiAutoReplyComposerControl
@@ -5496,7 +5506,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black text-slate-400  tracking-widest block mb-2 px-1">Nội dung thông báo</label>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <label className="text-[10px] font-black text-slate-400  tracking-widest block px-1">Nội dung thông báo</label>
+                    <VoiceInputButton
+                      size={32}
+                      disabled={isBroadcasting}
+                      onText={(text) => setBroadcastContent((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))}
+                    />
+                  </div>
                   <textarea
                     value={broadcastContent}
                     onChange={(e) => setBroadcastContent(e.target.value)}

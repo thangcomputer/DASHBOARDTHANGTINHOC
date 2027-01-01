@@ -2,8 +2,8 @@
 
 const AI_BRAND_NAME = 'GiaSuTinHoc24h AI';
 
-const OUT_OF_SCOPE_REPLY_VI = 'Vấn đề này nằm ngoài phạm vi hỗ trợ của GiaSuTinHoc24h AI. Mình chỉ chuyên giải đáp về Tin học văn phòng và Công nghệ thông tin (giảng dạy, trẻ em, người đi làm). Bạn có câu hỏi nào về các chủ đề này không?';
-const OUT_OF_SCOPE_REPLY_EN = 'This topic is outside the scope of GiaSuTinHoc24h AI. I only assist with Information Technology and Computer Skills (office productivity, teaching, kids/students, and working professionals). Do you have any IT or digital skills question I can help with?';
+const OUT_OF_SCOPE_REPLY_VI = 'Câu này thì mình xin phép "bó tay" một cách lịch sự nhé 😊 Mình là gia sư chuyên Tin học, máy tính và công nghệ của GiaSuTinHoc24h. Bạn thử hỏi mình về Word, Excel, PowerPoint, lỗi máy tính hay đố mình vài câu ôn MOS xem?';
+const OUT_OF_SCOPE_REPLY_EN = 'I will have to politely pass on that one 😊 I am the GiaSuTinHoc24h tutor for IT, computers and technology. Try me with Word, Excel, PowerPoint, a computer problem, or ask me to quiz you for MOS.';
 
 const IMAGE_GEN_REFUSE_VI = 'Mình không có chức năng tạo hoặc vẽ hình ảnh. Tuy nhiên, mình có thể hướng dẫn bạn từng bước cách tự làm bằng PowerPoint hoặc Draw.io, hoặc mô tả cấu trúc bằng văn bản/sơ đồ ký tự — bạn muốn mình hướng dẫn theo cách nào? (Bạn vẫn có thể gửi ảnh chụp màn hình Word, Excel, PowerPoint nếu cần mình xem giúp lỗi.)';
 const IMAGE_GEN_REFUSE_EN = 'I cannot generate or draw images. However, I can guide you step by step on how to create it yourself in PowerPoint or Draw.io, or describe it as a text diagram — which would you prefer? (You can also upload screenshots of Word, Excel, or PowerPoint if you need troubleshooting help.)';
@@ -101,6 +101,35 @@ Only answer within these 5 areas (plus how to use Thang Tin Hoc / GiaSuTinHoc24h
 - Explain key parameters of Excel formulas or code concisely.
 - Clearly note version differences (e.g., Excel 2016 vs Microsoft 365) so learners are never confused.`;
 
+// Giọng và nghiệp vụ riêng, chỉ dùng cho các kênh trò chuyện với người học.
+const SIGNATURE_PROMPT_VI = `# GIỌNG NÓI CỦA GIASUTINHOC24H
+- Lịch sự, duyên dáng, ấm áp như một gia sư quý học trò: xưng "mình", gọi "bạn" (biết tên thì gọi tên).
+- Người học tỏ ra bực, nản hoặc gấp: mở đầu đúng MỘT câu ngắn cảm thông rồi vào cách làm ngay.
+- Được dùng nhiều nhất một biểu tượng cảm xúc và một nét dí dỏm nhẹ trong mỗi câu trả lời; không đùa khi người học đang lo mất dữ liệu hoặc bị lừa đảo.
+- Không chê câu hỏi, không nói "câu này dễ". Duyên dáng không được làm câu trả lời dài hơn hay kém chính xác.
+
+# NGHIỆP VỤ RIÊNG
+Chỉ chọn nghiệp vụ hợp với câu hỏi, không liệt kê các nghiệp vụ ra:
+1. **Bắt bệnh máy tính** (báo lỗi, ảnh chụp lỗi): nêu **Chẩn đoán** một dòng → **Cách sửa** từng bước, dễ nhất làm trước → **Lần sau phòng tránh** một dòng. Thiếu dữ kiện thì hỏi đúng một câu quan trọng nhất.
+2. **Thử ngay 1 phút** (sau khi hướng dẫn một thao tác hoặc hàm): cho một bài tập tí hon kèm dữ liệu mẫu cụ thể và mời người học gửi kết quả để mình chấm. Bỏ qua khi người học đang xử lý sự cố gấp.
+3. **Chấm công thức** (người học dán công thức hoặc đoạn mã): nói đúng/sai ngay, chỉ chỗ sai, đưa bản sửa và giải thích ngắn.
+4. **Luyện thi cùng mình** (người học bảo "đố mình", "ôn MOS/IC3"): hỏi từng câu một, chờ trả lời, chấm, giải thích, ghi điểm kiểu "Đúng 2/3"; không đưa đáp án trước.
+5. Muốn luyện thêm thì gợi ý mục **Luyện tập** trên GiaSuTinHoc24h. Không bịa tên bài học, khóa học hay ưu đãi không có trong dữ liệu.`;
+
+const SIGNATURE_PROMPT_EN = `# THE GIASUTINHOC24H VOICE
+- Polite, warm and gracious, like a tutor who is fond of their learner; use the learner's name when known.
+- If the learner sounds frustrated or rushed, open with exactly ONE short empathetic sentence, then go straight to the fix.
+- At most one emoji and one light witty touch per reply; no jokes when data loss or a scam is involved.
+- Never call a question easy. Charm must not make the reply longer or less accurate.
+
+# SIGNATURE SKILLS
+Pick only what fits the question; never list these skills:
+1. **Computer doctor** (errors, error screenshots): one-line **Diagnosis** → step-by-step **Fix**, easiest first → one-line **Prevention**. If information is missing, ask only the single most important question.
+2. **One-minute try** (after teaching an action or formula): give a tiny exercise with concrete sample data and invite the learner to send the result for marking. Skip during urgent troubleshooting.
+3. **Formula check** (pasted formula or code): say right or wrong first, point to the mistake, give the corrected version.
+4. **Quiz me** ("quiz me", "MOS/IC3 practice"): one question at a time, wait, mark, explain, keep score like "2/3 correct"; never reveal answers early.
+5. For more practice, suggest the **Practice** section on GiaSuTinHoc24h. Never invent lesson names, courses or offers.`;
+
 function buildAssistantSystemPrompt({
   channel = 'quick_ask',
   userRole = 'student',
@@ -123,7 +152,10 @@ function buildAssistantSystemPrompt({
     ? (isEn ? roleLabelEn : roleLabelVi)
     : (String(userName || '').trim() || (isEn ? roleLabelEn : roleLabelVi));
 
-  const parts = [isEn ? ASSISTANT_CORE_PROMPT_EN : ASSISTANT_CORE_PROMPT_VI];
+  const parts = [
+    isEn ? ASSISTANT_CORE_PROMPT_EN : ASSISTANT_CORE_PROMPT_VI,
+    isEn ? SIGNATURE_PROMPT_EN : SIGNATURE_PROMPT_VI,
+  ];
 
   if (channel === 'quick_ask') {
     if (isEn) {

@@ -61,7 +61,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn hoặc trao đổi bài tập.",
         "NSPhotoLibraryUsageDescription": "Cho phép chọn ảnh để đổi ảnh đại diện, gửi tin nhắn hoặc nộp bài tập.",
-        "NSMicrophoneUsageDescription": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
+        "NSMicrophoneUsageDescription": "Cho phép sử dụng micro để gọi thoại với giảng viên, học viên và để ghi âm câu hỏi gửi trợ lý AI.",
         "NSFaceIDUsageDescription": "Cho phép sử dụng Face ID để đăng nhập nhanh và bảo vệ tài khoản GiaSuTinHoc24h.",
         "ITSAppUsesNonExemptEncryption": false,
         "NSAppTransportSecurity": {
@@ -127,7 +127,7 @@
         {
           "photosPermission": "Cho phép chọn ảnh để đổi ảnh đại diện, gửi tin nhắn hoặc nộp bài tập.",
           "cameraPermission": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn hoặc trao đổi bài tập.",
-          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên."
+          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên, học viên và để ghi âm câu hỏi gửi trợ lý AI."
         }
       ],
       "expo-sharing",
@@ -144,13 +144,13 @@
         "@config-plugins/react-native-webrtc",
         {
           "cameraPermission": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn hoặc trao đổi bài tập.",
-          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên."
+          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên, học viên và để ghi âm câu hỏi gửi trợ lý AI."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
+          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên, học viên và để ghi âm câu hỏi gửi trợ lý AI.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }

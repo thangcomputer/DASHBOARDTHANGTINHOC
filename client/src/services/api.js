@@ -1718,6 +1718,14 @@ export const aiSupportAPI = {
     const res = await apiFetch('/ai-support/clear-history', { method: 'POST', body: '{}' });
     return res.json();
   },
+  transcribe: async ({ audioBase64, mimeType, lang = 'vi' }) => {
+    const res = await apiFetch('/ai-support/transcribe', {
+      method: 'POST',
+      headers: { 'X-Client-Platform': 'web' },
+      body: JSON.stringify({ audioBase64, mimeType, lang }),
+    });
+    return res.json();
+  },
   quickAsk: async ({ question = '', history = [], preferredLang = 'vi', attachment = null }) => {
     const cleanAttachment = attachment
       ? {

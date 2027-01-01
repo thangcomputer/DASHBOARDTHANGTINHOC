@@ -78,6 +78,7 @@ import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
 import { deriveSidebarAiPlan, formatAiPlanExpiry } from '../data/aiPackagesData';
 import { useAiQuota } from '../hooks/useAiQuota';
 import { AiQuotaOutNotice } from './ai/AiQuotaOutNotice';
+import { VoiceInputButton } from './ai/VoiceInputButton';
 import { isNativeCompanionMode } from '../services/nativeIapService';
 import { readLastStudySession, type LastStudySession } from '../utils/resumeLearning';
 import { MobileApiError } from '../services/apiClient';
@@ -239,9 +240,10 @@ async function processWebBlobToAttachment(blob: Blob, rawName = 'pasted-image.pn
 
 const STARTER_PROMPTS: Record<'student' | 'teacher', string[]> = {
   student: [
-    'Excel: SUMIFS nhiều điều kiện thế nào?',
+    'Đố mình 5 câu Excel, chấm điểm giúp nhé',
+    'Máy tính của mình chạy chậm, bắt bệnh giúp',
+    'Chấm công thức: =VLOOKUP(A2,B:D,3)',
     'Word: tạo mục lục tự động từng bước',
-    'LMS: xem lịch học và nộp bài trắc nghiệm',
   ],
   teacher: [
     'Excel: SUMIFS khác SUMIF như thế nào?',
@@ -1663,6 +1665,16 @@ export function QuickAiPopupModal({
               {attachHintText}
             </Text>
           </Pressable>
+
+          <VoiceInputButton
+            lang={isEn ? 'en' : 'vi'}
+            disabled={asking || questionQuotaBlocked}
+            onText={(spoken) => {
+              setAttachError('');
+              setQuery((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+            }}
+            onNotice={setAttachError}
+          />
 
           <Pressable
             disabled={!canSend || asking || questionQuotaBlocked}
