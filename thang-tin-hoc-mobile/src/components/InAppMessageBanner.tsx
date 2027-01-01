@@ -98,6 +98,9 @@ export const InAppMessageBanner = React.memo(function InAppMessageBanner({
         if (route?.name === 'Conversation' && params?.conversationId === conversationId) {
           return;
         }
+        // Đang ở trang tin nhắn thì AI trả lời không cần báo thêm.
+        const fromAi = senderId === 'ai_support' || conversationId.includes('system_ai_support');
+        if (fromAi && (route?.name === 'Messages' || route?.name === 'Conversation')) return;
       }
 
       const senderName = String(raw.senderName || 'Tin nhắn mới').trim() || 'Tin nhắn mới';

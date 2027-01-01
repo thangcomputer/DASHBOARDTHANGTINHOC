@@ -1312,7 +1312,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
   // ── COURSE LIST VIEW ────────────────────────────────────────────────────────
   if (!selectedCourse) {
     return (
-      <div className="w-full animate-in fade-in duration-500 min-h-full" data-lms-ui>
+      <div className="w-full animate-in fade-in duration-500 min-h-full max-lg:pt-4" data-lms-ui>
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-5">
           <div className="min-w-0">
@@ -1343,7 +1343,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         )}
 
         {/* TOP TABS FOR TEACHER */}
-        <div className="grid grid-cols-4 gap-2 border-b border-slate-200 pb-3 mb-6 mt-1 sm:gap-3">
+        <div className="grid grid-cols-4 gap-2 border-b border-slate-200 pb-3 mb-6 mt-1 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
           {[
             { key: 'courses', icon: Video, label: 'Khóa học', count: courses.length },
             { key: 'guides', icon: FileText, label: 'Quy trình', count: visibleTraining?.guides?.length || 0 },

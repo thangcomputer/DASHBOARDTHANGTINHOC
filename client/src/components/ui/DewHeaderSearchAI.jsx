@@ -10,7 +10,7 @@ function detectMacPlatform() {
 
 /**
  * Cụm Tìm kiếm + AI dùng chung trên Header Web App (áp dụng cho cả Trung tâm & GiaSuTinHoc24h):
- * - Mobile (< 1024px): hai nút rời cùng cao 40 với nút chuông
+ * - Mobile (< 1024px): thanh tìm kiếm gọn có nút Hỏi AI, cao 40 như nút chuông
  * - Desktop (>= 1024px): Mẫu 3 - Thanh Tìm kiếm AI ([🔍 Tìm bài học, khóa học hoặc hỏi AI... | Hỏi AI | Ctrl K])
  */
 export default function DewHeaderSearchAI({
@@ -53,17 +53,18 @@ export default function DewHeaderSearchAI({
   };
 
   return (
-    <div className={`inline-flex min-w-0 max-w-full items-center shrink ${className}`.trim()}>
-      {/* ── MOBILE (< 1024px) - TÌM KIẾM + AI ── */}
-      <div className="lg:hidden inline-flex items-center gap-2">
+    <div className={`flex min-w-0 max-w-full flex-1 items-center justify-end lg:flex-none ${className}`.trim()}>
+      {/* ── MOBILE (< 1024px) - cùng kiểu thanh tìm kiếm như desktop, chiếm phần chỗ còn trống ── */}
+      <div className="lg:hidden flex h-10 w-full min-w-0 max-w-[300px] items-center rounded-full border border-slate-200/90 bg-white pl-2.5 pr-1 shadow-xs dark:border-slate-700/80 dark:bg-slate-800/95">
         <button
           type="button"
           onClick={handleOpenSearch}
-          aria-label={tr('Tìm kiếm')}
+          aria-label={tr('Tìm bài học, khóa học hoặc hỏi AI')}
           title={`${tr('Tìm kiếm')} (${shortcutLabel})`}
-          className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
+          className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
         >
-          <Search size={20} strokeWidth={2.2} aria-hidden="true" />
+          <Search size={16} strokeWidth={2.2} className="shrink-0 text-slate-400" aria-hidden="true" />
+          <span className="truncate text-[13px] text-slate-400 max-[379px]:sr-only">{tr('Tìm bài học hoặc hỏi AI...')}</span>
         </button>
 
         <button
@@ -71,10 +72,10 @@ export default function DewHeaderSearchAI({
           onClick={handleOpenAI}
           aria-label={tr('Mở Trợ lý AI GiaSuTinHoc24h')}
           title={tr('Mở Trợ lý AI')}
-          className="h-10 px-3 rounded-full bg-[#FEECEC] hover:bg-[#FDDCDC] dark:bg-[#4A2226] active:scale-95 text-[#C62828] dark:text-[#FCA5A5] text-sm font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
+          className="ml-1 inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#FEECEC] px-1.5 text-xs font-bold text-[#C62828] transition hover:bg-[#FDDCDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 active:scale-95 dark:bg-[#4A2226] dark:text-[#FCA5A5]"
         >
-          <Sparkles size={16} strokeWidth={2.2} aria-hidden="true" />
-          AI
+          <Sparkles size={12} strokeWidth={2.2} aria-hidden="true" />
+          Hỏi AI
         </button>
       </div>
 

@@ -1110,7 +1110,7 @@ export default function StudentOverviewTab({
             variant="secondary"
             size="md"
             className="w-full sm:w-auto sm:min-w-[148px] shrink-0"
-            icon={<Video size={16} color="#0F172A" aria-hidden="true" />}
+            icon={<Video size={16} aria-hidden="true" />}
             label="Vào bài học"
             onClick={() => navigate('/student/daily-practice')}
           />

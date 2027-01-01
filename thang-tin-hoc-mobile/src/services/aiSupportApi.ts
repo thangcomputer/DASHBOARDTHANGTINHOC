@@ -344,6 +344,23 @@ export type QuickAiAttachment = {
   size?: number;
 };
 
+export async function transcribeSpeech({
+  audioBase64,
+  mimeType,
+  lang = 'vi',
+}: {
+  audioBase64: string;
+  mimeType: string;
+  lang?: 'vi' | 'en';
+}): Promise<string> {
+  const payload = await mobileApiRequest<{ data?: { text?: string } }>('/ai-support/transcribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Client-Platform': 'mobile' },
+    body: JSON.stringify({ audioBase64, mimeType, lang }),
+  });
+  return String(payload?.data?.text || '').trim();
+}
+
 export async function quickAskAi({
   question = '',
   history = [],

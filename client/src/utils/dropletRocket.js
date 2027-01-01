@@ -14,7 +14,7 @@ export function preloadDropletRocket() {
 }
 
 /**
- * Hạt nước bật ra từ nút, nhún lấy đà rồi phóng lên như tên lửa.
+ * Tia lửa bật ra từ nút, nhún lấy đà rồi phóng lên như tên lửa.
  * onLaunch chạy đúng một lần, lúc bắt đầu phóng; chạm để bỏ qua. Giảm chuyển động: chạy ngay, không hiệu ứng.
  */
 export function launchDropletRocket(origin, onLaunch) {
@@ -34,12 +34,12 @@ export function launchDropletRocket(origin, onLaunch) {
   layer.style.cssText = 'position:fixed;inset:0;z-index:4000;overflow:hidden;cursor:pointer';
   const drops = Array.from({ length: 14 }, (_, i) => {
     const size = 8 + (i % 4) * 4;
-    return `<i style="position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:${i % 3 ? '#38A9EC' : '#7CC8F5'}"></i>`;
+    return `<i style="position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:${i % 3 ? '#EF4444' : '#F59E0B'}"></i>`;
   }).join('');
   layer.innerHTML = `${drops}
     <div style="position:absolute;left:${x - SIZE / 2}px;top:${y - SIZE}px;width:${SIZE}px;height:${SIZE}px;transform-origin:50% 100%;will-change:transform">
       <svg viewBox="0 0 104 200" style="position:absolute;left:0;top:0;width:104px;max-width:none;height:200px">
-        <g><path d="M34 92 Q52 220 70 92Z" fill="#7CC8F5" /><path d="M42 92 Q52 176 62 92Z" fill="#E0F2FE" /></g>
+        <g><path d="M34 92 Q52 220 70 92Z" fill="#F97316" /><path d="M42 92 Q52 176 62 92Z" fill="#FDE68A" /></g>
         <path d="M30 58 L6 98 L36 90Z M74 58 L98 98 L68 90Z" fill="#C62828" />
       </svg>
       <img src="${MASCOT_SRC}" alt="" style="position:absolute;inset:0;width:${SIZE}px;height:${SIZE}px;max-width:none;object-fit:contain" />

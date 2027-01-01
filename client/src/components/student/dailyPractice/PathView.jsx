@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../../utils/useToast';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
   Award, BookOpen, Check, ChevronDown, ChevronUp, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Loader2, Lock, Paperclip, Play, PlayCircle, Route, Sparkles, Star, Trophy, X,
@@ -1026,6 +1028,8 @@ export default function PathView({
   const [lessonOpen, setLessonOpen] = useState(null);
   const [milestoneOpen, setMilestoneOpen] = useState(null);
   const [welcomeLesson, setWelcomeLesson] = useState(null);
+  const toast = useToast();
+  const navigate = useNavigate();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeTopicId, setUpgradeTopicId] = useState('');
   const [lockedUpgradeCourse, setLockedUpgradeCourse] = useState(null);
@@ -1228,9 +1232,12 @@ export default function PathView({
       return;
     }
     if (!coursesLoading && !lockedUpgradeCourse && !resolvedUpgradeCourse) {
+      // Không có khóa nào để đề xuất: đưa sang danh mục thay vì để nút bấm im lặng.
       setUpgradeOpen(false);
+      toast.info('Chưa có khóa học nào mở bán cho bài này. Bạn xem danh mục khóa học hoặc liên hệ hỗ trợ nhé.');
+      navigate('/student/courses');
     }
-  }, [upgradeOpen, coursesLoading, lockedUpgradeCourse, resolvedUpgradeCourse]);
+  }, [upgradeOpen, coursesLoading, lockedUpgradeCourse, resolvedUpgradeCourse, toast, navigate]);
   const newlyUnlockedUnitId = useNewlyUnlockedUnit(current?.units || []);
   const newlyUnlockedUnit = useMemo(
     () => (newlyUnlockedUnitId ? current?.units?.find((u) => u.id === newlyUnlockedUnitId) || null : null),
@@ -1635,8 +1642,8 @@ export default function PathView({
 
                 <div
                   className={isExpanded
-                    ? 'space-y-3 rounded-[24px] border-[1.5px] p-2.5 sm:p-3.5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.18)] transition-colors'
-                    : 'rounded-[22px] border p-1.5 transition-colors'}
+                    ? 'dp-topic-shell space-y-3 rounded-[24px] border-[1.5px] p-2.5 sm:p-3.5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.18)] transition-colors'
+                    : 'dp-topic-shell rounded-[22px] border p-1.5 transition-colors'}
                   style={{
                     background: `linear-gradient(180deg, ${shell.bg} 0%, ${shell.bgEnd} 100%)`,
                     borderColor: shell.borderColor,

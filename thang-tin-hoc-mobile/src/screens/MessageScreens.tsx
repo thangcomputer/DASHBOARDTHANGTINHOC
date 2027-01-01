@@ -26,7 +26,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
-  Ban, Bot, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Clock, Copy, Download, EyeOff, FileText, Flag, Headphones, ImagePlus, Info, Lock, LogOut, MessageCircle, MessageSquare,
+  Ban, Bot, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Clock, Copy, Download, EyeOff, FileText, Flag, Headphones, ImagePlus, Lock, LogOut, MessageCircle, MessageSquare,
   MoreHorizontal, Paperclip, Phone, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, Pin, PinOff, Plus, Reply, RotateCcw, Search, Send, Smile, Sparkles, ThumbsUp, Trash2, UserPlus, UserRound, Users, Video, X,
 } from 'lucide-react-native';
 import { AppHeader, AppScreen, Avatar, Card, ChromeScrollView, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton, SearchField } from '../components/ui';
@@ -50,6 +50,7 @@ import {
   isAiSupportWelcome,
   lastMeaningfulAiReplyId,
   openAiSupportConversation,
+  openAiPackagesModal,
   resetAiSupportConversation,
   type AiSupportStatus,
 } from '../services/aiSupportApi';
@@ -101,6 +102,8 @@ import { translateText } from '../i18n/lazyTranslate';
 import { formatCompactContactStatus } from '../../../shared/students/teacherAssignedStudents.mjs';
 import { useMockResource } from '../hooks/useMockResource';
 import { useAiQuota } from '../hooks/useAiQuota';
+import { AiQuotaOutNotice } from '../components/ai/AiQuotaOutNotice';
+import { VoiceInputButton } from '../components/ai/VoiceInputButton';
 import { useAppTheme } from '../theme/ThemeContext';
 import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
@@ -1448,6 +1451,15 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
   }, [conversationId, conversationReadOnly, isPreview, stopTyping, typingActiveRef, typingStopTimerRef, updateDraft, userName]);
 
   const sendDisabled = sending || (!isAiSupportConversation && !draft.trim() && !hasSelectedAttachment);
+  // Màn hẹp không đủ chỗ cho thêm một nút: ô còn trống thì nút ghi âm thế chỗ nút gửi (vốn đang tắt).
+  const [micActive, setMicActive] = useState(false);
+  const micInSendSlot = !isAiSupportConversation && !isPreview && !conversationReadOnly
+    && (micActive || (!draft.trim() && !hasSelectedAttachment));
+  const appendSpoken = (spoken: string) => updateDraft(`${draftRef.current.trim()} ${spoken}`.trim().slice(0, 500));
+  const showVoiceNotice = (message: string) => Alert.alert('Ghi âm', message);
+  // Giảng viên trên màn hẹp có thêm nút AI: khi đang có chữ thì thu bớt nút để còn đọc được tin nhắn.
+  const tightComposer = canManageAiAutoReply && windowWidth < 400;
+  const hideExtraTools = tightComposer && Boolean(draft.trim());
 
   return (
     <View style={styles.composerBar}>
@@ -1460,28 +1472,32 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
         >
           <ImagePlus size={20} color="#64748B" />
         </Pressable>
-        <Pressable
-          onPress={onPickCamera}
-          style={styles.composerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Chụp ảnh"
-        >
-          <Camera size={20} color="#64748B" />
-        </Pressable>
-        <Pressable
-          onPress={onPickDocument}
-          style={styles.composerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Đính kèm tệp"
-        >
-          <Paperclip size={20} color="#64748B" />
-        </Pressable>
+        {!hideExtraTools ? (
+          <>
+            <Pressable
+              onPress={onPickCamera}
+              style={styles.composerIcon}
+              accessibilityRole="button"
+              accessibilityLabel="Chụp ảnh"
+            >
+              <Camera size={20} color="#64748B" />
+            </Pressable>
+            <Pressable
+              onPress={onPickDocument}
+              style={styles.composerIcon}
+              accessibilityRole="button"
+              accessibilityLabel="Đính kèm tệp"
+            >
+              <Paperclip size={20} color="#64748B" />
+            </Pressable>
+          </>
+        ) : null}
       </View>
       <View style={styles.composerInputPill}>
         <TextInput
           value={draft}
           onChangeText={handleDraftChange}
-          placeholder="Nhập tin nhắn..."
+          placeholder={tightComposer ? 'Aa' : 'Nhắn tin...'}
           placeholderTextColor="#94A3B8"
           style={styles.composerTextInput}
           multiline
@@ -1499,6 +1515,14 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
             <Smile size={20} color="#94A3B8" />
           </Pressable>
         ) : null}
+        {isAiSupportConversation && !isPreview && !conversationReadOnly ? (
+          <VoiceInputButton
+            key={conversationId}
+            disabled={sending}
+            onText={appendSpoken}
+            onNotice={showVoiceNotice}
+          />
+        ) : null}
       </View>
       {canManageAiAutoReply ? (
         <Pressable
@@ -1506,14 +1530,14 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           style={[
             styles.composerAiBtn,
             aiAutoReplyEnabled && styles.composerAiBtnActive,
-            windowWidth < 360 && styles.composerAiBtnCompact,
+            tightComposer && styles.composerAiBtnCompact,
           ]}
           accessibilityRole="button"
           accessibilityLabel="Cài đặt AI tự động trả lời"
           accessibilityState={{ selected: aiAutoReplyEnabled }}
         >
           <Sparkles size={14} color={aiAutoReplyEnabled ? '#0F172A' : '#64748B'} />
-          {windowWidth >= 360 ? (
+          {!tightComposer ? (
             <Text style={[styles.composerAiBtnText, aiAutoReplyEnabled && styles.composerAiBtnTextActive]}>
               AI
             </Text>
@@ -1525,6 +1549,16 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           ) : null}
         </Pressable>
       ) : null}
+      {micInSendSlot ? (
+        <VoiceInputButton
+          key={conversationId}
+          size={38}
+          disabled={sending}
+          onActiveChange={setMicActive}
+          onText={appendSpoken}
+          onNotice={showVoiceNotice}
+        />
+      ) : (
       <Pressable
         onPress={onSend}
         disabled={sendDisabled}
@@ -1535,6 +1569,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
       >
         <Send size={18} color="#FFFFFF" />
       </Pressable>
+      )}
     </View>
   );
 });
@@ -1588,11 +1623,13 @@ export function ConversationScreen() {
     ? 'Chỉ Admin Super được gửi tin nhắn trong cuộc trò chuyện này.'
     : (threadReadOnlyReason || 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.');
   const aiQuota = useAiQuota({ autoFetch: isAiSupportConversation && !isPreview });
-  const aiQuotaLocked = isAiSupportConversation && aiQuota.isOutOfQuota;
   const [aiSupportStatus, setAiSupportStatus] = useState<AiSupportStatus>(
     () => resolveAiSupportStatus(route.params.supportStatus),
   );
   const [aiSupportBusy, setAiSupportBusy] = useState(false);
+  // Chỉ khoá khi đang hỏi AI; đã chuyển sang nhân viên thì vẫn nhắn được dù hết lượt.
+  const aiQuotaLocked = isAiSupportConversation && aiQuota.isOutOfQuota
+    && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE;
   const [aiSupportError, setAiSupportError] = useState('');
   const groupId = isGroupConversation ? route.params.conversationId.slice('group_'.length) : '';
   const [groupDetails, setGroupDetails] = useState<Conversation | null>(null);
@@ -3201,7 +3238,8 @@ export function ConversationScreen() {
   }, [canManageAiAutoReply, isPreview, resource.data, route.params.conversationId, user]);
 
   const send = async (quickPrompt?: string) => {
-    if (conversationReadOnly || aiQuotaLocked) return;
+    if (conversationReadOnly) return;
+    if (aiQuotaLocked) return;
     stopTyping();
     const sendingDraftKey = draftKey;
     const isQuickPrompt = typeof quickPrompt === 'string';
@@ -3665,6 +3703,12 @@ export function ConversationScreen() {
           >
             <ChevronLeft size={22} color={isDark ? '#F1F5F9' : colors.ink} />
           </Pressable>
+          <Pressable
+            onPress={() => setShowInfo(true)}
+            style={({ pressed }) => [styles.chatHeaderIdentity, pressed && { opacity: 0.6 }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
+            accessibilityRole="button"
+            accessibilityLabel={`Thông tin và tìm tin nhắn: ${resolvedConversationName}`}
+          >
           <View style={styles.chatHeaderAvatarWrap}>
             {(() => {
               const headerAvatarSource = getContactAvatarSource(
@@ -3716,6 +3760,7 @@ export function ConversationScreen() {
               {contactStatus}
             </Text>
           </View>
+          </Pressable>
           {canShowMeetButton ? (
             <Pressable
               onPress={() => {
@@ -3750,53 +3795,6 @@ export function ConversationScreen() {
               <CheckCircle2 size={20} color="#16A34A" />
             </Pressable>
           ) : null}
-          <Pressable
-            onPress={() => {
-              setIsSearching((current) => !current);
-              setSearchText('');
-            }}
-            style={styles.chatHeaderAction}
-            accessibilityRole="button"
-            accessibilityLabel="Tìm kiếm tin nhắn cũ"
-          >
-            <Search size={20} color={colors.muted} />
-          </Pressable>
-          {isGroupConversation && (isGroupCreator || (isTeacher && groupDetails?.groupType === 'dewskill_class')) ? (
-            <Pressable
-              onPress={() => {
-                setSelectedGroupMemberIds([]);
-                setGroupMemberSearch('');
-                setShowAddGroupMembers(true);
-              }}
-              style={[styles.chatHeaderAction, styles.groupAddHeaderAction]}
-              disabled={groupManagementBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Thêm thành viên vào nhóm"
-            >
-              <UserPlus size={20} color="#2563EB" />
-            </Pressable>
-          ) : null}
-          {isGroupConversation && isGroupCreator && user?.role !== 'student' ? (
-            <Pressable
-              onPress={confirmDeleteGroup}
-              style={[styles.chatHeaderAction, styles.groupDeleteHeaderAction, groupManagementBusy && styles.groupActionDisabled]}
-              disabled={groupManagementBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Xóa nhóm vĩnh viễn"
-            >
-              <Trash2 size={20} color="#475569" />
-            </Pressable>
-          ) : isGroupConversation && groupDetails && !isGroupCreator ? (
-            <Pressable
-              onPress={confirmLeaveGroup}
-              style={[styles.chatHeaderAction, styles.groupLeaveHeaderAction, groupManagementBusy && styles.groupActionDisabled]}
-              disabled={groupManagementBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Rời nhóm"
-            >
-              <LogOut size={18} color="#C2410C" />
-            </Pressable>
-          ) : null}
           {!conversationReadOnly
             && user
             && (
@@ -3826,9 +3824,6 @@ export function ConversationScreen() {
               <Phone size={20} color={colors.muted} />
             </Pressable>
           ) : null}
-          <Pressable onPress={() => setShowInfo(true)} style={styles.chatHeaderAction} accessibilityRole="button" accessibilityLabel="Thông tin liên hệ">
-            <Info size={20} color={colors.muted} />
-          </Pressable>
         </View>
         {/* Chuyển sang nhân viên hỗ trợ khi cần thiết */}
         {false ? (
@@ -4833,21 +4828,11 @@ export function ConversationScreen() {
               <Text style={styles.composerLockedText}>{conversationReadOnlyReason}</Text>
             </View>
           ) : aiQuotaLocked ? (
-            <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
-              <Lock size={16} color="#94A3B8" />
-              <Text style={styles.composerLockedText}>
-                Đã hết lượt hỏi AI hôm nay. Bạn có thể nhắn chuyên viên hỗ trợ.
-              </Text>
-              <Pressable
-                onPress={() => { void navigateToHumanSupport(); }}
-                disabled={aiSupportBusy}
-                style={({ pressed }) => [styles.aiRestartFooterBtn, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Nhắn chuyên viên hỗ trợ"
-              >
-                <Text style={styles.aiRestartFooterBtnText}>Chuyên viên hỗ trợ</Text>
-              </Pressable>
-            </View>
+            <AiQuotaOutNotice
+              onUpgrade={user?.role === 'student' ? () => openAiPackagesModal(null) : null}
+              onAskStaff={() => { void navigateToHumanSupport(); }}
+              askingStaff={aiSupportBusy}
+            />
           ) : aiSessionEnded ? (
             <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
               <Check size={16} color="#16A34A" />
@@ -5643,6 +5628,66 @@ export function ConversationScreen() {
                   ) : null}
                 </View>
 
+                <Pressable
+                  onPress={() => {
+                    setShowInfo(false);
+                    setSearchText('');
+                    setIsSearching(true);
+                  }}
+                  style={[styles.infoActionButton, isDark && styles.infoActionButtonDark]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tìm kiếm tin nhắn cũ"
+                >
+                  <Search size={16} color={isDark ? '#E2E8F0' : '#334155'} />
+                  <Text style={[styles.infoActionText, isDark && { color: '#E2E8F0' }]}>Tìm kiếm tin nhắn</Text>
+                </Pressable>
+                {isGroupConversation && (isGroupCreator || (isTeacher && groupDetails?.groupType === 'dewskill_class')) ? (
+                  <Pressable
+                    onPress={() => {
+                      setShowInfo(false);
+                      setSelectedGroupMemberIds([]);
+                      setGroupMemberSearch('');
+                      // Chờ bảng thông tin đóng hẳn rồi mới mở bảng chọn (iOS không chồng hai Modal).
+                      setTimeout(() => setShowAddGroupMembers(true), 250);
+                    }}
+                    style={[styles.infoActionButton, isDark && styles.infoActionButtonDark, groupManagementBusy && styles.groupActionDisabled]}
+                    disabled={groupManagementBusy}
+                    accessibilityRole="button"
+                    accessibilityLabel="Thêm thành viên vào nhóm"
+                  >
+                    <UserPlus size={16} color="#2563EB" />
+                    <Text style={[styles.infoActionText, isDark && { color: '#E2E8F0' }]}>Thêm thành viên</Text>
+                  </Pressable>
+                ) : null}
+                {isGroupConversation && isGroupCreator && user?.role !== 'student' ? (
+                  <Pressable
+                    onPress={() => {
+                      setShowInfo(false);
+                      setTimeout(confirmDeleteGroup, 250);
+                    }}
+                    style={[styles.infoActionButton, isDark && styles.infoActionButtonDark, groupManagementBusy && styles.groupActionDisabled]}
+                    disabled={groupManagementBusy}
+                    accessibilityRole="button"
+                    accessibilityLabel="Xóa nhóm vĩnh viễn"
+                  >
+                    <Trash2 size={16} color="#C2410C" />
+                    <Text style={[styles.infoActionText, { color: '#C2410C' }]}>Xóa nhóm</Text>
+                  </Pressable>
+                ) : isGroupConversation && groupDetails && !isGroupCreator ? (
+                  <Pressable
+                    onPress={() => {
+                      setShowInfo(false);
+                      setTimeout(confirmLeaveGroup, 250);
+                    }}
+                    style={[styles.infoActionButton, isDark && styles.infoActionButtonDark, groupManagementBusy && styles.groupActionDisabled]}
+                    disabled={groupManagementBusy}
+                    accessibilityRole="button"
+                    accessibilityLabel="Rời nhóm"
+                  >
+                    <LogOut size={16} color="#C2410C" />
+                    <Text style={[styles.infoActionText, { color: '#C2410C' }]}>Rời nhóm</Text>
+                  </Pressable>
+                ) : null}
                 {isGroupConversation ? (
                   <View style={styles.groupInfoMembers}>
                     <Text style={[styles.groupInfoHeading, isDark && { color: '#F1F5F9' }]}>Thành viên nhóm</Text>
@@ -6252,6 +6297,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   chatHeaderBack: { width: 40, height: 40, borderRadius: 20, flexShrink: 0, zIndex: 20, alignItems: 'center', justifyContent: 'center' },
   chatHeaderBackPressed: { backgroundColor: '#F1F5F9' },
   chatHeaderBackPressedDark: { backgroundColor: '#1E293B' },
+  chatHeaderIdentity: { flex: 1, minWidth: 0, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  infoActionButton: { width: '100%', height: 40, marginTop: 10, borderRadius: 999, backgroundColor: '#F1F5F9', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  infoActionButtonDark: { backgroundColor: '#1E293B' },
+  infoActionText: { fontSize: 14, fontWeight: '600', color: '#334155' },
   chatHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
   chatHeaderName: { color: '#1E293B', fontSize: typography.body, fontWeight: '700' },
   chatHeaderStatus: { color: '#64748B', fontSize: typography.micro, fontWeight: '500' },
@@ -6706,7 +6755,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   loadOlderButton: { minHeight: 34, minWidth: 150, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   loadOlderText: { color: colors.brand, fontSize: typography.caption, fontWeight: '700' },
   loadOlderError: { color: '#DC2626', fontSize: 12, textAlign: 'center' },
-  dateDividerPill: { backgroundColor: '#BFC1C5', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  dateDividerPill: { backgroundColor: '#64748B', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   dateDividerText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '700' },
   threadSurface: { flex: 1, minHeight: 0, overflow: 'hidden', borderRadius: 14, backgroundColor: '#EAEBEE' },
   threadScroll: { flex: 1, backgroundColor: 'transparent' },
@@ -6793,7 +6842,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   replyPreviewTextOther: { color: '#64748B', fontSize: typography.micro, fontStyle: 'italic' },
   msgFooterMine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4, paddingRight: 4, zIndex: 1 },
   messageRejectedNotice: { marginTop: 2, paddingRight: 4, color: brandScale[600], fontSize: typography.micro, fontWeight: '700', textAlign: 'right' },
-  readStatusWrap: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#BFC1C5', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+  readStatusWrap: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#64748B', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
   readStatusText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '600' },
   messageRowOther: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 14 },
   messageRowAiAssistant: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },

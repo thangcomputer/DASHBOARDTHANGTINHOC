@@ -2264,6 +2264,9 @@ async function persistBotReply({
   messageType = 'text',
 }) {
   const type = messageType === 'system' ? 'system' : 'text';
+  // AI đôi khi chỉ trả về phần gợi ý: thêm một câu dẫn để khung chat không hiện ô trống.
+  const onlyHints = /^\s*\[GỢI Ý:[^\]]*\]\s*$/i.test(String(content || ''));
+  if (onlyHints) content = `Bạn muốn mình hỗ trợ phần nào?\n\n${content}`;
   const message = await Message.create({
     conversationId: String(conversationId),
     senderId: AI_PEER_ID,
@@ -2415,13 +2418,15 @@ async function replyToUserMessage({
         ? /Office IT AI Assistant/i.test(String(lastBot.content || ''))
         : /Trợ lý AI Tin Học/i.test(String(lastBot.content || ''))
     );
-    if (lastBotMatchesLang) return lastBot;
+    // Vừa chào xong thì đáp ngắn, không lặp lời giới thiệu; không được im lặng (khung chat đang chờ).
     return persistBotReply({
       conversationId,
       humanUserId,
       humanRole,
       humanName,
-      content: buildWelcomeMessage(humanRole, humanName, lang),
+      content: lastBotMatchesLang
+        ? (lang === 'en' ? IDLE_STILL_HERE_EN : IDLE_STILL_HERE)
+        : buildWelcomeMessage(humanRole, humanName, lang),
       io,
       notifyUser,
     });

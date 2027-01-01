@@ -93,7 +93,9 @@ test('support can open student course details and free AI remains limited to two
   assert.ok(!quickAi.includes("targetTab === 'Messages'"));
   assert.ok(!quickAi.includes("targetStack === 'Support'"));
   assert.match(messageScreen, /const aiQuotaLocked = isAiSupportConversation && aiQuota\.isOutOfQuota/);
-  assert.ok(messageScreen.includes('Đã hết lượt hỏi AI hôm nay'));
+  // Lời báo hết lượt nằm trong khối dùng chung thay cho ô nhập.
+  assert.ok(messageScreen.includes('<AiQuotaOutNotice'));
+  assert.ok(read('thang-tin-hoc-mobile/src/components/ai/AiQuotaOutNotice.tsx').includes('Bạn đã dùng hết lượt hỏi AI hôm nay'));
   assert.ok(quickAi.includes('disabled={!canSend || asking || questionQuotaBlocked}'));
   assert.ok(aiService.includes("pickFirstEnv('AI_SUPPORT_QUESTION_DAILY_LIMIT_FREE_STUDENT'), 2"));
   assert.match(studentRoute, /isAdminOrStaff\s*=.*isSupportViewer/);

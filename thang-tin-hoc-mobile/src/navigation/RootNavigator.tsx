@@ -63,7 +63,7 @@ import { LearningGoalHost } from '../components/LearningGoalModal';
 import { FreeFeatureLockModal, FreeSurveyModal, isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
 import { DewAiPlanCard } from '../components/giasutinhoc24h/DewAiPlanCard';
 import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
-import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/giasutinhoc24h/DewMobileSplashLoader';
+import { DewMobileSplashLoader, resetDewMobileSplashSession, useDewSplashBusy } from '../components/giasutinhoc24h/DewMobileSplashLoader';
 import { DewPremiere } from '../components/giasutinhoc24h/DewPremiere';
 import { DropletRocketHost } from '../components/DropletRocketHost';
 import { DewRewardHost } from '../components/giasutinhoc24h/DewRewardHost';
@@ -914,6 +914,7 @@ export function RootNavigator() {
     void refreshUser();
     void refreshSubscription();
   }, [refreshSubscription, refreshUser]);
+  const dewSplashBusy = useDewSplashBusy();
   useEffect(() => {
     setMobileOverlay('session-restore', Boolean(isRestoringSession));
     return () => setMobileOverlay('session-restore', false);
@@ -1015,7 +1016,7 @@ export function RootNavigator() {
             onUnlocked={handleUnlocked}
           />
           <FreeSurveyModal
-            visible={Boolean(!recordingQuiet && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed && surveySkipLoadedFor === user.id)}
+            visible={Boolean(!dewSplashBusy && !recordingQuiet && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed && surveySkipLoadedFor === user.id)}
             userName={user.name}
             onDone={handleFreeSurveyDone}
           />

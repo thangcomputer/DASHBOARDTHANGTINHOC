@@ -84,6 +84,8 @@ import AiAutoReplyComposerControl, {
   isAiAutoReplyMessage,
 } from './AiAutoReplyComposerControl';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../hooks/useAIQuota';
+import AiQuotaOutNotice from './ai/AiQuotaOutNotice';
+import VoiceInputButton from './ui/VoiceInputButton';
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const showFileName = (name) => displayFileName(name);
 
@@ -911,6 +913,18 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     setShowMessageSearch(false);
     setMessageSearch('');
   }, [activeConv?.id]);
+
+  // Đầu khung chat chỉ còn Meet và gọi; thông tin và tìm tin nhắn mở bằng tên hoặc ảnh đại diện.
+  const openConversationInfo = () => {
+    if (!activeConv) return;
+    if (activeConv.isAiSupport) {
+      setShowMessageSearch((open) => !open);
+      return;
+    }
+    setShowMessageSearch(false);
+    if (activeConv.isGroup) setShowGroupInfo((open) => !open);
+    else setShowPeerInfo((open) => !open);
+  };
 
   useEffect(() => {
     if (!showPeerInfo && !showMessageSearch) return undefined;
@@ -1956,6 +1970,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE
     && isAwaitingAiReply(messages, currentUserId),
   );
+  // Hết lượt trong ngày và đang nói chuyện với AI (không phải nhân viên) thì không cho gửi.
+  const aiQuotaOut = Boolean(
+    activeConv?.isAiSupport
+    && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE
+    && aiQuota.applies
+    && !aiQuota.isUnlimited
+    && aiQuota.aiQuotaPercent <= 0,
+  );
 
   useEffect(() => {
     if (!activeConv?.isAiSupport || !activeConvId) return undefined;
@@ -2787,6 +2809,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
   const handleSend = async (messageOverride, payloadOverride = null) => {
     if (conversationReadOnly) return false;
+    if (aiQuotaOut) return false;
     if (sendingRef.current) return false;
     const hasMessageOverride = typeof messageOverride === 'string' && Boolean(messageOverride);
     const sendingDraftKey = activeDraftStorageKey;
@@ -3901,7 +3924,17 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   >
                     <ChevronLeft size={22} />
                   </button>
-                  <div className="relative shrink-0">
+                  <div
+                    onClick={openConversationInfo}
+                    data-chat-popup
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 md:gap-3 rounded-xl transition-colors hover:bg-slate-50"
+                    title="Xem thông tin và tìm tin nhắn"
+                  >
+                  <button
+                    type="button"
+                    aria-label="Thông tin và tìm tin nhắn"
+                    className="relative shrink-0 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                  >
                     <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-white ${activeConv.isAiSupport
                       ? 'shadow-xs'
                       : activeConv.isGroup
@@ -3934,12 +3967,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         />
                       )}
                     </div>
-                  </div>
+                  </button>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <p className="font-semibold text-slate-900 text-[15px] xl:text-base truncate">{formatDisplayName(activeConv.user.name)}</p>
+                      <button type="button" className="min-w-0 cursor-pointer truncate text-left font-semibold text-slate-900 text-[15px] xl:text-base focus-visible:outline-none focus-visible:underline">{formatDisplayName(activeConv.user.name)}</button>
                       {activeConv.isAiSupport && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
+                        <span className="hidden shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700 sm:inline-flex">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                           <span className="whitespace-nowrap">
                             {aiSupportStatus === AI_SUPPORT_STATUS.WAITING_FOR_SUPPORT
@@ -3960,6 +3993,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           href={`https://zalo.me/${(activeConv.user.branchPhone || activeConv.user.phone).replace(/\s+/g, '')}`}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
                           className="shrink-0 hover:scale-110 transition-transform cursor-pointer"
                           title="Chat Zalo"
                         >
@@ -3980,6 +4014,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           })()
                           : getUserStatusText(activeConv.user.id, isUserOnline(activeConv.user.id))}
                     </p>
+                  </div>
                   </div>
                 </div>
                 {activeConv.isAiSupport ? (
@@ -4062,32 +4097,6 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     <Phone size={18} />
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => setShowMessageSearch((open) => !open)}
-                  data-chat-popup
-                  className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center transition-colors ${showMessageSearch ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-100'}`}
-                  aria-label="Tìm kiếm tin nhắn cũ"
-                  title="Tìm kiếm tin nhắn cũ"
-                  aria-expanded={showMessageSearch}
-                >
-                  <Search size={19} />
-                </button>
-                {!activeConv.isGroup && !activeConv.isAiSupport && (
-                  <div className="relative shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setShowPeerInfo((open) => !open)}
-                      data-chat-popup
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors"
-                      aria-label="Thông tin liên hệ"
-                      title="Thông tin liên hệ"
-                      aria-expanded={showPeerInfo}
-                    >
-                      <Info size={19} />
-                    </button>
-                  </div>
-                )}
                 {activeConv.isGroup && (() => {
                   const groupIdStr = activeConv.id.replace('group_', '');
                   const groupObj = groups?.find(g => String(g._id) === groupIdStr || String(g.id) === groupIdStr);
@@ -4108,19 +4117,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     || (groupObj?.groupType === 'dewskill_class' && currentUserRole !== 'student')
                   );
                   return (
-                    <div className="flex items-center gap-1.5 ml-2 relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowGroupInfo((open) => !open)}
-                        data-chat-popup
-                        className={`flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl transition-all shadow-sm ${showGroupInfo ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                          }`}
-                        title="Thành viên nhóm"
-                        aria-label="Thành viên nhóm"
-                        aria-expanded={showGroupInfo}
-                      >
-                        <Info size={16} />
-                      </button>
+                    <div className="relative h-10 w-0">
                       {showGroupInfo && (
                         <div
                           data-chat-popup
@@ -4143,6 +4140,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               <X size={14} />
                             </button>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => { setShowGroupInfo(false); setShowMessageSearch(true); }}
+                            className="mb-2 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-slate-100 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+                          >
+                            <Search size={16} aria-hidden="true" />
+                            <span>Tìm kiếm tin nhắn</span>
+                          </button>
                           <div className="space-y-2">
                             {participantsList.map((member) => {
                               const mRole = String(member?.role || 'student').toLowerCase();
@@ -4182,37 +4187,43 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               );
                             })}
                           </div>
+                          <div className="mt-3 grid gap-2">
+                            {canAddMembers && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowGroupInfo(false);
+                                  setSelectedParticipants([]);
+                                  setMemberSearch('');
+                                  setShowAddMemberModal(true);
+                                }}
+                                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-blue-50 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100"
+                              >
+                                <UserPlus size={16} aria-hidden="true" />
+                                <span>Thêm thành viên</span>
+                              </button>
+                            )}
+                            {(isCreator || isSuperAdmin) ? (
+                              <button
+                                type="button"
+                                onClick={() => { setShowGroupInfo(false); setGroupToDelete(groupIdStr); }}
+                                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-red-50 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100"
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                                <span>Xóa nhóm</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => { setShowGroupInfo(false); setGroupToLeave(groupIdStr); }}
+                                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-orange-50 text-sm font-semibold text-orange-600 transition-colors hover:bg-orange-100"
+                              >
+                                <LogOut size={16} aria-hidden="true" />
+                                <span>Rời nhóm</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      )}
-                      {canAddMembers && (
-                        <button
-                          onClick={() => {
-                            setSelectedParticipants([]);
-                            setMemberSearch('');
-                            setShowAddMemberModal(true);
-                          }}
-                          className="flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl transition-all shadow-sm"
-                          title="Thêm thành viên"
-                        >
-                          <UserPlus size={16} />
-                        </button>
-                      )}
-                      {(isCreator || isSuperAdmin) ? (
-                        <button
-                          onClick={() => setGroupToDelete(groupIdStr)}
-                          className="flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white rounded-xl transition-all shadow-sm"
-                          title="Xóa nhóm vĩnh viễn"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => setGroupToLeave(groupIdStr)}
-                          className="flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-orange-50 text-orange-500 hover:bg-orange-500 hover:text-white rounded-xl transition-all shadow-sm"
-                          title="Rời nhóm"
-                        >
-                          <LogOut size={16} />
-                        </button>
                       )}
                     </div>
                   );
@@ -4434,7 +4445,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   const showDateDivider = messageDate && messageDate.key !== previousMessageDate?.key;
                   const dateDivider = showDateDivider ? (
                     <div className="my-2 flex justify-center px-2" aria-label={messageDate.label}>
-                      <span className="rounded-lg bg-[#BFC1C5] px-2.5 py-1 text-[11px] font-bold text-white">
+                      <span className="rounded-lg bg-slate-500 px-2.5 py-1 text-[11px] font-bold text-white">
                         {messageDate.label}
                       </span>
                     </div>
@@ -4914,7 +4925,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     </React.Fragment>
                   );
                 })}
-                {activeConv?.isAiSupport && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !awaitingDewAiReply && aiReplyChips.length > 0 ? (
+                {activeConv?.isAiSupport && aiSupportStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !awaitingDewAiReply && !aiQuotaOut && aiReplyChips.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5 px-1 py-2">
                     {aiReplyChips.map((chip) => (
                       <button
@@ -4982,6 +4993,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     <Lock size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
                     <span>{conversationReadOnlyReason}</span>
                   </div>
+                ) : aiQuotaOut ? (
+                  <AiQuotaOutNotice
+                    className="mx-auto max-w-4xl"
+                    onUpgrade={normalizeRole(currentUserRole) === 'student' ? () => dispatchOpenAiPackagesModal(null) : null}
+                    onAskStaff={() => { void handleEscalateDewAi(); }}
+                  />
                 ) : (
                   <div className="flex items-center gap-2 relative max-w-4xl mx-auto">
                     <input type="file" ref={fileInputRef} accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.txt,.mp4,.webm,.mp3,.wav" className="hidden" onChange={handleFileUpload} />
@@ -5115,6 +5132,15 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               onSendSticker={handleStickerSend}
                             />
                           ) : null}
+                        <VoiceInputButton
+                          key={activeConv?.id || 'no-conversation'}
+                          size={32}
+                          disabled={isUploading || !activeConv}
+                          onText={(text) => {
+                            setNewMsg((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                            inputRef.current?.focus();
+                          }}
+                        />
                       </div>
                     </div>
                     <AiAutoReplyComposerControl
@@ -5480,7 +5506,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black text-slate-400  tracking-widest block mb-2 px-1">Nội dung thông báo</label>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <label className="text-[10px] font-black text-slate-400  tracking-widest block px-1">Nội dung thông báo</label>
+                    <VoiceInputButton
+                      size={32}
+                      disabled={isBroadcasting}
+                      onText={(text) => setBroadcastContent((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))}
+                    />
+                  </div>
                   <textarea
                     value={broadcastContent}
                     onChange={(e) => setBroadcastContent(e.target.value)}
@@ -5988,6 +6021,18 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     </div>
                   </div>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPeerInfo(false);
+                    setShowMessageSearch(true);
+                  }}
+                  className="mt-3.5 w-full h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Search size={16} aria-hidden="true" />
+                  <span>Tìm kiếm tin nhắn</span>
+                </button>
 
                 {canSchedulePeer && (
                   <button

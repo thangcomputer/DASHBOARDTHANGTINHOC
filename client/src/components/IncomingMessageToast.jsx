@@ -336,10 +336,14 @@ export default function IncomingMessageToast({ session, role }) {
             && normalizeChatRole(t.user?.role) === normalizeChatRole(peer.role))
         )
       ));
-      const isViewingInInbox = location.pathname.includes('/inbox')
+      const onInboxPage = location.pathname.includes('/inbox');
+      const isViewingInInbox = onInboxPage
         && Boolean(convId)
         && getActiveInboxConvId() === convId;
-      if (openFloating || isViewingInInbox) return;
+      // Đang ở trang tin nhắn thì AI trả lời không cần báo góc màn hình
+      // (tin chào còn đến trước cả lúc khung chat AI mở xong).
+      const isAiOnInboxPage = onInboxPage && peer.id === AI_SUPPORT_PEER.id;
+      if (openFloating || isViewingInInbox || isAiOnInboxPage) return;
 
       const senderLabel = isGroupMessage
         ? (data.sender?.displayName || data.senderName || '')

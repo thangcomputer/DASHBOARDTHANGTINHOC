@@ -18,6 +18,8 @@ import ScheduleMessagePreviewModal, {
 } from './ScheduleMessagePreviewModal';
 import AiUsageIndicator, { AI_QUOTA_UPDATED_EVENT, emitAiQuotaUpdated } from './ui/AiUsageIndicator';
 import { dispatchOpenAiPackagesModal } from '../hooks/useAIQuota';
+import AiQuotaOutNotice from './ai/AiQuotaOutNotice';
+import VoiceInputButton from './ui/VoiceInputButton';
 import { useLocation } from 'react-router-dom';
 import { useSocket } from '../context/SocketContext';
 import { getPresenceUserId } from '../utils/presence';
@@ -822,7 +824,7 @@ function ChatWindow({
     const body = text.trim();
     if (uploading || sending || submitLockRef.current) return;
     if (questionBlocked) {
-      toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bấm Cần nhân viên hỗ trợ nếu vẫn cần giúp.');
+      toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bạn có thể hỏi nhân viên trực tiếp.');
       return;
     }
     if (!body && !pendingImage) return;
@@ -1254,24 +1256,12 @@ function ChatWindow({
       {/* ── Feedback panel: đặt NGOÀI body để không che nội dung chat ── */}
       {isAiPeer ? (
         <div className="cms-fm-feedback-panel">
-          {aiStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !peerTyping && (questionBlocked || (imageBlocked && !imageDisallowed)) ? (
-            <div className="space-y-2">
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-[11px] font-semibold leading-snug text-amber-900">
-                Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại).
-                <span className="block mt-0.5 font-medium text-amber-800">
-                  Reset 00:00 (giờ Việt Nam). Cần gấp → chuyển nhân viên hỗ trợ.
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled={escalating}
-                onClick={() => onEscalate?.(tab)}
-                className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-amber-200 bg-amber-100 text-amber-900 text-[10px] font-black  tracking-wide hover:bg-amber-200 disabled:opacity-50 transition-colors"
-              >
-                {escalating ? <Loader2 size={14} className="animate-spin" /> : <UserRound size={14} />}
-                Chuyển sang hỗ trợ trực tiếp
-              </button>
-            </div>
+          {aiStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !peerTyping && questionBlocked ? (
+            <AiQuotaOutNotice
+              onUpgrade={viewerRole === 'student' ? () => dispatchOpenAiPackagesModal(null) : null}
+              onAskStaff={() => onEscalate?.(tab)}
+              askingStaff={escalating}
+            />
           ) : null}
 
           {/* Reset AI khi đã escalate/resolved */}
@@ -1470,7 +1460,7 @@ function ChatWindow({
             Phiên mới
           </button>
         </div>
-      ) : (
+      ) : questionBlocked && aiStatus === AI_SUPPORT_STATUS.AI_ACTIVE && !peerTyping ? null : (
         <form className="cms-fm-window__foot" onSubmit={submit}>
           <AiAutoReplyStatusBanner compact visible={canManageAiAutoReply} state={aiAutoReplyState} />
           {pendingImage ? (
@@ -1617,6 +1607,15 @@ function ChatWindow({
                   onSendSticker={handleStickerSend}
                 />
               ) : null}
+              <VoiceInputButton
+                key={tab.id}
+                size={32}
+                disabled={uploading || sending || questionBlocked}
+                onText={(spoken) => {
+                  setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken));
+                  inputRef.current?.focus();
+                }}
+              />
             </div>
             <AiAutoReplyComposerControl
               compact
@@ -2580,7 +2579,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     }
     if (isAi && aiQuestionQuota.applies && !(Number(aiQuestionQuota.remaining) > 0)) {
       if (aiIsProcessing && !isAiFaqChipLabel(body, meRole)) {
-        toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bấm Cần nhân viên hỗ trợ nếu vẫn cần giúp.');
+        toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bạn có thể hỏi nhân viên trực tiếp.');
         return false;
       }
     }
@@ -2638,7 +2637,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     const status = aiStatusMap[tab.id] || AI_SUPPORT_STATUS.AI_ACTIVE;
     const quotaApplies = isAi && status === AI_SUPPORT_STATUS.AI_ACTIVE;
     if (quotaApplies && aiQuestionQuota.applies && !(Number(aiQuestionQuota.remaining) > 0)) {
-      toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bấm Cần nhân viên hỗ trợ nếu vẫn cần giúp.');
+      toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bạn có thể hỏi nhân viên trực tiếp.');
       return false;
     }
     if (isImage && quotaApplies && (aiImageQuota.allowed === false || Number(aiImageQuota.limit) === 0)) {
@@ -2711,7 +2710,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     const status = aiStatusMap[tab.id] || AI_SUPPORT_STATUS.AI_ACTIVE;
     const quotaApplies = isAi && status === AI_SUPPORT_STATUS.AI_ACTIVE;
     if (quotaApplies && aiQuestionQuota.applies && !(Number(aiQuestionQuota.remaining) > 0)) {
-      toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bấm Cần nhân viên hỗ trợ nếu vẫn cần giúp.');
+      toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bạn có thể hỏi nhân viên trực tiếp.');
       return false;
     }
     const content = String(caption || '').trim() || '[Hình ảnh]';

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   Bot,
@@ -128,6 +128,15 @@ export default function SupportEntryPage() {
   const chooseSupport = (mode, prompt = '', contact = null) => {
     window.dispatchEvent(new CustomEvent('cms:open-support-choice', { detail: { mode, prompt, contact } }));
   };
+
+  // Đến từ nút "Hỏi nhân viên trực tiếp": mở luôn khung chat khi đã biết chuyên viên.
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!location.state?.openStaffChat || !designatedAgent) return;
+    navigate(location.pathname, { replace: true, state: null });
+    chooseSupport('staff', '', designatedAgent);
+  }, [location, navigate, designatedAgent]);
 
   const toggleFaq = (index) => {
     setOpenFaqIndex((prev) => (prev === index ? null : index));

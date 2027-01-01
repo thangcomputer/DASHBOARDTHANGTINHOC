@@ -315,7 +315,8 @@ test('popup nhắc luyện tập: một lần mỗi ngày, sau popup mục tiêu
   assert.equal(isPreservedPreferenceKey('cms_daily_practice_reminder:abc'), true, 'đăng xuất/đăng nhập lại trong ngày không hiện lại');
 
   const host = read('thang-tin-hoc-mobile/src/components/LearningGoalModal.tsx');
-  assert.ok(host.includes('<DailyPracticeReminder userId={user.id} ready={goalSettled && !pinLocked} />'));
+  // Popup còn phải đợi màn chào chạy xong.
+  assert.ok(host.includes('<DailyPracticeReminder userId={user.id} ready={goalSettled && !pinLocked && !splashBusy} />'));
   const reminder = read('thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeReminder.tsx');
   assert.match(reminder, /if \(data\.stats\.playedToday \|\| !data\.topicCount\)\s*(?:return;|\{[\s\S]*?return;[\s\S]*?\})/);
   assert.ok(reminder.includes('if (seen === today) return;'));

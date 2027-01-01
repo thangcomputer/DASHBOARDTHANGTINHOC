@@ -388,7 +388,7 @@
     [class*="bg-[#d4edda]" i],
     [class*="bg-[#B9F5C5]" i]
   ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
-    background-color: rgba(198, 40, 40, 0.16) !important;
+    background-color: rgba(16, 185, 129, 0.16) !important;
   }
 
   html[data-theme="dark"] :is(
@@ -499,7 +499,7 @@
     [class*="text-[#1E5C2A]" i],
     [class*="text-[#008945]" i]
   ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper *):not(#invoice-template *):not(#th-digital-cert-sheet *):not([class*="dark:text-"]) {
-    color: #fca5a5 !important;
+    color: #6ee7b7 !important;
   }
 
   html[data-theme="dark"] :is(
@@ -856,6 +856,71 @@
 
   html[data-theme="dark"] .cms-skeleton::after {
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  }
+
+  /* Nền nhạt của lộ trình/thẻ: nền tối phải dùng sắc trầm, nếu không chữ trắng chìm hẳn. */
+  html[data-theme="dark"] :is([data-theme="center"], [data-theme="giasutinhoc24h"]) {
+    --dew-primary-soft: #3b1d26;
+    --dew-primary-tint: #2a1820;
+    --dew-blue-soft: #12314d;
+    --dew-amber-soft: #37300f;
+  }
+
+  /* Khung chủ đề: nền chuyển màu nhạt thành viền sáng hai bên trên nền tối. */
+  html[data-theme="dark"] .dp-topic-shell {
+    background: #0f172a !important;
+    border-color: rgba(148, 163, 184, 0.24) !important;
+  }
+
+  /* Thẻ kính mờ có viền trắng đặc ở giao diện sáng: nền tối thì viền trắng rất gắt. */
+  html[data-theme="dark"] .border-white:is([class*="bg-white/8"], [class*="bg-white/9"]) {
+    border-color: rgba(148, 163, 184, 0.22) !important;
+  }
+
+  html[data-theme="dark"] [class*="inset_0_2px_0_#fff"] {
+    box-shadow: none !important;
+  }
+
+  /* Bong bóng tin nhắn của mình: xanh trầm thay cho xanh nhạt chói trên nền tối. */
+  html[data-theme="dark"] :is(.cms-bubble-mine, .cms-fm-bubble.is-mine, .cms-fm-root.is-page-chat .cms-fm-bubble.is-mine, [class*="bg-[#E4F0FF]" i].cms-chat-message-bubble) {
+    background: #1d3a5f !important;
+    border-color: #2f5685 !important;
+    color: #f1f5f9 !important;
+  }
+
+  html[data-theme="dark"] .cms-chat-message-bubble[class*="bg-[#E4F0FF]" i] * {
+    color: inherit;
+  }
+
+  html[data-theme="dark"] :is(.text-red-600\/80, .text-red-600\/70) {
+    color: #fca5a5 !important;
+  }
+
+  /* Nhãn trên thẻ chào đặt màu trắng bằng style nội tuyến: nền tối cần nền trầm. */
+  html[data-theme="dark"] .cms-hero-chip {
+    background-color: rgba(15, 23, 42, 0.62) !important;
+    border-color: rgba(148, 163, 184, 0.34) !important;
+    color: #f1f5f9 !important;
+  }
+
+  /* Hạt giọt nước pha lê trắng thành đốm xám trên nền tối. */
+  html[data-theme="dark"] .dew-water-orb {
+    display: none !important;
+  }
+
+  /* Đầu thẻ bài học lấy màu sáng từ bảng màu dùng chung (inline style). */
+  html[data-theme="dark"] .dp-unit-head {
+    background: #131d31 !important;
+    border-color: rgba(148, 163, 184, 0.24) !important;
+    color: #f8fafc !important;
+  }
+
+  html[data-theme="dark"] .dp-unit-head .dp-unit-title {
+    color: #f8fafc !important;
+  }
+
+  html[data-theme="dark"] .dp-unit-head :is(.dp-unit-sub, .dp-unit-count) {
+    color: #a8b4c6 !important;
   }
 
   /* 8. GiaSuTinHoc24h Dark Mode Surface & Contrast Overrides */

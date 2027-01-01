@@ -203,7 +203,7 @@ export function UnitStageHeader({
   return (
     <div className="w-full">
       <div
-        className={`relative overflow-hidden px-3.5 py-3 sm:px-4 sm:py-3 ${attachedBottom
+        className={`dp-unit-head relative overflow-hidden px-3.5 py-3 sm:px-4 sm:py-3 ${attachedBottom
           ? 'rounded-t-[15px] rounded-b-none border-0 shadow-none'
           : 'rounded-2xl border shadow-xs'} ${cardClickable ? 'cursor-pointer hover:brightness-[0.99] transition' : ''}`}
         style={{
@@ -243,7 +243,7 @@ export function UnitStageHeader({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <h3
-                  className="min-w-0 flex-1 text-[15px] sm:text-[16px] font-extrabold leading-snug tracking-tight"
+                  className="dp-unit-title min-w-0 flex-1 text-[15px] sm:text-[16px] font-extrabold leading-snug tracking-tight"
                   style={{ color: palette.textColor }}
                 >
                   {tr(formatUnitBannerTitle(unit))}
@@ -257,7 +257,7 @@ export function UnitStageHeader({
               </div>
               {subtitleText ? (
                 <p
-                  className="mt-1 line-clamp-2 text-[12px] sm:text-[12.5px] font-medium leading-relaxed"
+                  className="dp-unit-sub mt-1 line-clamp-2 text-[12px] sm:text-[12.5px] font-medium leading-relaxed"
                   style={{ color: palette.subTextColor }}
                 >
                   {subtitleText}
@@ -310,7 +310,7 @@ export function UnitStageHeader({
                 />
               </div>
               <span
-                className="whitespace-nowrap text-[11px] sm:text-[12px] font-extrabold tabular-nums"
+                className="dp-unit-count whitespace-nowrap text-[11px] sm:text-[12px] font-extrabold tabular-nums"
                 style={{ color: palette.countTextColor }}
               >
                 {t(`${doneSteps}/${totalSteps} bài · ${progressPct}%`, `${doneSteps}/${totalSteps} lessons · ${progressPct}%`)}

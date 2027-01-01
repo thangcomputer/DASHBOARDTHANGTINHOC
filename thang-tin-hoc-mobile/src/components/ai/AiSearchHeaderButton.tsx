@@ -13,10 +13,10 @@ type Props = {
 };
 
 /**
- * Tìm kiếm + Trợ lý AI trên header mobile: hai nút rời cùng cao 40 với nút chuông,
- * nút AI nền đỏ nhạt để không tranh với nút chính của trang.
+ * Thanh tìm kiếm gọn trên header mobile (cùng kiểu với web app): chạm vào chữ để tìm,
+ * nút "Hỏi AI" nền đỏ nhạt ở cuối thanh. Chiếm phần chỗ còn trống, cao 40 như nút chuông.
  */
-export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props) {
+export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI, iconOnly }: Props) {
   const { isDark } = useAppTheme();
   const handleSearch = onOpenSearch || onPress;
   const handleAI = onOpenAI || onPress;
@@ -25,20 +25,18 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
     : undefined;
 
   return (
-    <View style={styles.controlGroup}>
+    <View style={[styles.bar, isDark && styles.barDark]}>
       <Pressable
         onPress={handleSearch}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 2 }}
         accessibilityRole="button"
         accessibilityLabel="Tìm kiếm"
-        style={({ pressed }) => [
-          styles.searchBtn,
-          isDark && styles.searchBtnDark,
-          webNoOutline,
-          pressed && (isDark ? styles.searchBtnPressedDark : styles.searchBtnPressed),
-        ]}
+        style={({ pressed }) => [styles.searchArea, webNoOutline, pressed && styles.pressed]}
       >
-        <Search size={20} strokeWidth={2} color={isDark ? '#E2E8F0' : '#475569'} />
+        <Search size={16} strokeWidth={2.2} color="#94A3B8" />
+        {iconOnly ? null : (
+          <Text style={styles.placeholder} numberOfLines={1}>Tìm bài học hoặc hỏi AI...</Text>
+        )}
       </Pressable>
 
       <Pressable
@@ -50,12 +48,12 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
           styles.aiBtn,
           isDark && styles.aiBtnDark,
           webNoOutline,
-          pressed && styles.aiBtnPressed,
+          pressed && styles.pressed,
         ]}
       >
         <View pointerEvents="none" style={styles.aiBtnContent}>
-          <Sparkles size={16} strokeWidth={2} color={isDark ? '#FCA5A5' : brandScale[600]} />
-          <Text style={[styles.aiBtnText, isDark && styles.aiBtnTextDark]}>AI</Text>
+          <Sparkles size={12} strokeWidth={2.2} color={isDark ? '#FCA5A5' : brandScale[600]} />
+          <Text style={[styles.aiBtnText, isDark && styles.aiBtnTextDark]}>Hỏi AI</Text>
         </View>
       </Pressable>
     </View>
@@ -63,32 +61,43 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
 }
 
 const styles = StyleSheet.create({
-  controlGroup: {
+  bar: {
+    flex: 1,
+    minWidth: 0,
+    maxWidth: 300,
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  searchBtn: {
-    width: 40,
-    height: 40,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingLeft: 10,
+    paddingRight: 3,
   },
-  searchBtnDark: {
+  barDark: {
     backgroundColor: '#1E293B',
+    borderColor: '#334155',
   },
-  searchBtnPressed: {
-    backgroundColor: '#E2E8F0',
+  searchArea: {
+    flex: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
-  searchBtnPressedDark: {
-    backgroundColor: '#334155',
+  placeholder: {
+    flex: 1,
+    minWidth: 0,
+    color: '#94A3B8',
+    fontSize: 13,
   },
   aiBtn: {
-    height: 40,
-    paddingHorizontal: 13,
-    borderRadius: 20,
+    height: 32,
+    marginLeft: 4,
+    paddingHorizontal: 7,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FEECEC',
@@ -99,14 +108,14 @@ const styles = StyleSheet.create({
   aiBtnContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
-  aiBtnPressed: {
+  pressed: {
     opacity: 0.75,
   },
   aiBtnText: {
     color: brandScale[600],
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '800',
   },
   aiBtnTextDark: {

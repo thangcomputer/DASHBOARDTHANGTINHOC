@@ -479,7 +479,12 @@ test('giao diện lộ trình: web + mobile có màn lộ trình, luyện tự d
     'backend chặn thi nhảy cóc (testOut)',
   );
   const pathView = read('client/src/components/student/dailyPractice/PathView.jsx');
-  assert.ok(!pathView.includes('useNavigate'), 'nút Video trên chặng mở popup tại chỗ, không chuyển trang');
+  // Chuyển trang duy nhất được phép: sang danh mục khi bấm nâng cấp mà không có khóa nào để đề xuất.
+  assert.deepEqual(
+    pathView.match(/\bnavigate\([^)]*\)/g),
+    ["navigate('/student/courses')"],
+    'nút Video trên chặng mở popup tại chỗ, không chuyển trang',
+  );
   assert.ok(!webVideo.includes('Mở trang bài giảng'), 'popup video không còn nút Mở trang bài giảng');
   assert.ok(webVideo.includes('dailyPracticeApi.student.unitVideos'));
   assert.ok(mobile.includes('<PathVideoModal'), 'mobile: bấm nút video mở popup');

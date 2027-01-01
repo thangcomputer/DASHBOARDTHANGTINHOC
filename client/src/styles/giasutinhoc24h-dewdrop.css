@@ -71,6 +71,57 @@
   100% { transform: translateY(14px); opacity: 0; }
 }
 
+/* Màn chào 3 giây: linh vật nhảy vào, chớp mắt, nháy một mắt rồi nhún vào trang. */
+[data-theme="giasutinhoc24h"] .dew-hello-bubble { animation: dew-hello-bubble 3s ease both; }
+[data-theme="giasutinhoc24h"] .dew-hello-mascot { transform-origin: 50% 92%; animation: dew-hello-jump 3s ease-in-out both; }
+[data-theme="giasutinhoc24h"] .dew-hello-eye-l { transform-box: fill-box; transform-origin: center; animation: dew-hello-blink-l 3s linear both; }
+[data-theme="giasutinhoc24h"] .dew-hello-eye-r { transform-box: fill-box; transform-origin: center; animation: dew-hello-blink-r 3s linear both; }
+[data-theme="giasutinhoc24h"] .dew-hello-wink { opacity: 0; animation: dew-hello-wink 3s linear both; }
+[data-theme="giasutinhoc24h"] .dew-hello-star { opacity: 0; animation: dew-hello-star 3s ease-out both; }
+[data-theme="giasutinhoc24h"] .dew-hello-fill { transform-origin: left; animation: dew-hello-fill 3s cubic-bezier(0.4, 0.1, 0.3, 1) both; }
+
+@keyframes dew-hello-jump {
+  0% { transform: translateY(60px) scale(0.6); opacity: 0; }
+  11% { transform: translateY(-14px) scale(1.06); opacity: 1; }
+  17% { transform: translateY(0) scale(1.08, 0.92); }
+  22%, 48% { transform: none; }
+  55%, 64% { transform: rotate(-6deg); }
+  70% { transform: none; }
+  78% { transform: translateY(4px) scale(1.08, 0.9); }
+  84% { transform: translateY(-26px) scale(0.96, 1.05); }
+  90% { transform: translateY(0) scale(1.06, 0.94); }
+  94%, 100% { transform: none; }
+}
+@keyframes dew-hello-blink-l {
+  0%, 23%, 27%, 32%, 36%, 73%, 77%, 100% { transform: scaleY(1); }
+  25%, 34%, 75% { transform: scaleY(0.08); }
+}
+@keyframes dew-hello-blink-r {
+  0%, 23%, 27%, 32%, 36%, 73%, 77%, 100% { transform: scaleY(1); opacity: 1; }
+  25%, 34%, 75% { transform: scaleY(0.08); }
+  49.9% { opacity: 1; }
+  50%, 66% { transform: scaleY(1); opacity: 0; }
+  66.1% { opacity: 1; }
+}
+@keyframes dew-hello-wink {
+  0%, 49.9%, 66.1%, 100% { opacity: 0; }
+  50%, 66% { opacity: 1; }
+}
+@keyframes dew-hello-star {
+  0%, 50% { opacity: 0; transform: scale(0.2) rotate(0); }
+  57% { opacity: 1; transform: scale(1.25) rotate(30deg); }
+  68%, 100% { opacity: 0; transform: scale(0.7) rotate(60deg); }
+}
+@keyframes dew-hello-bubble {
+  0%, 9% { opacity: 0; transform: scale(0.5); }
+  17% { opacity: 1; transform: scale(1.08); }
+  21%, 100% { opacity: 1; transform: none; }
+}
+@keyframes dew-hello-fill {
+  0%, 5% { transform: scaleX(0.04); }
+  92%, 100% { transform: scaleX(1); }
+}
+
 @keyframes dew-splash-particle {
   0% {
     transform: translate(-50%, -50%) scale(0.45);
@@ -388,6 +439,13 @@
   [data-theme="giasutinhoc24h"] .dew-splash-bounce,
   [data-theme="giasutinhoc24h"] .dew-real-blink,
   [data-theme="giasutinhoc24h"] .dew-ripple-out,
+  [data-theme="giasutinhoc24h"] .dew-hello-bubble,
+  [data-theme="giasutinhoc24h"] .dew-hello-mascot,
+  [data-theme="giasutinhoc24h"] .dew-hello-eye-l,
+  [data-theme="giasutinhoc24h"] .dew-hello-eye-r,
+  [data-theme="giasutinhoc24h"] .dew-hello-wink,
+  [data-theme="giasutinhoc24h"] .dew-hello-star,
+  [data-theme="giasutinhoc24h"] .dew-hello-fill,
   [data-theme="giasutinhoc24h"] [class*="animate-[dew-pop"] {
     animation: none !important;
   }

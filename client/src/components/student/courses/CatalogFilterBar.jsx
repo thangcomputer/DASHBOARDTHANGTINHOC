@@ -118,7 +118,7 @@ export default function CatalogFilterBar({
           <div
             role="group"
             aria-label="Lọc theo trình độ"
-            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-slate-100/80 border border-slate-200/70"
+            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl sm:rounded-full bg-slate-100/80 border border-slate-200/70"
           >
             {CATALOG_LEVEL_FILTERS.map((lvl) => {
               const active = selectedLevel === lvl.id;
@@ -154,7 +154,7 @@ export default function CatalogFilterBar({
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder="Tìm kiếm khóa học..."
             aria-label="Tìm kiếm khóa học"
-            className="min-w-0 flex-1 bg-transparent text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none"
+            className="cms-no-dark-input min-w-0 flex-1 bg-transparent text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none"
           />
           {searchQuery ? (
             <button
