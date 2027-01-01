@@ -189,7 +189,7 @@ export function VoiceInputButton({ onText, onNotice, disabled = false, lang = 'v
         ) : recording ? (
           <Square size={12} color="#FFFFFF" fill="#FFFFFF" />
         ) : (
-          <Mic size={17} color="#475569" />
+          <Mic size={18} color="#475569" />
         )}
       </Pressable>
     </View>
