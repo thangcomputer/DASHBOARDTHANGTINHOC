@@ -1,5 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const { MAX_AUDIO_BASE64, parseAudioInput, cleanTranscript } = require('../../services/ai/speechToText');
 
@@ -26,5 +28,16 @@ describe('Ghi âm thành chữ: kiểm tra đầu vào', () => {
     assert.equal(cleanTranscript('{"hasSpeech":true,"text":" Xin chào "}'), 'Xin chào');
     assert.equal(cleanTranscript('{"hasSpeech":false,"text":"câu tự bịa"}'), '');
     assert.equal(cleanTranscript('không phải JSON'), '');
+  });
+});
+
+describe('nút ghi âm trong ô chat', () => {
+  it('không dùng chung khóa React với nút mặt cười đứng cạnh', () => {
+    for (const file of ['Inbox.jsx', 'FloatingMessenger.jsx']) {
+      const src = fs.readFileSync(path.join(__dirname, '../../client/src/components', file), 'utf8');
+      const keys = [...src.matchAll(/<VoiceInputButton\s+key=\{([^\r\n]+)\}/g)].map((m) => m[1]);
+      assert.equal(keys.length, 1, file);
+      assert.match(keys[0], /^`mic-/, `${file}: ${keys[0]}`);
+    }
   });
 });
