@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import { ActivityIndicator, Alert, AppState, DeviceEventEmitter, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
@@ -15,8 +16,8 @@ import { translateText } from '../i18n/lazyTranslate';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
 import { isFreePortalLocked, isFreePortalMenu } from '../utils/freePortalHelper';
-import { useIsDewSkillAccount } from '../utils/dewskillTheme';
-import { DewButton } from '../components/dewskill/DewButton';
+import { useIsGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
+import { DewButton } from '../components/giasutinhoc24h/DewButton';
 import { StudentExamScreen as MobileStudentExamScreen } from './StudentExamScreen';
 import { DailyPracticeScreen } from './DailyPracticeScreen';
 import { AssignmentsScreen } from './FeatureScreens';
@@ -25,10 +26,11 @@ import {
   ClipboardList, Clock3, CreditCard, Download, FileSpreadsheet, FileText, Flag, Frown, Globe,
   EyeOff, GraduationCap, Grid2X2, Heart, ImagePlus, Laugh, List, MessageCircle, MoreVertical, Pin, PinOff,
   MessageSquare, Newspaper, Paperclip, Pencil, Play, Radio, Reply, Search, Send, Sparkles, Star, ThumbsUp, Trash2, TrendingUp, WalletCards, X,
-  Users, Video, Link2, Plus, Lock,
+  Users, Video, Link2, Plus, Lock, UserX,
 } from 'lucide-react-native';
 import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
 import { isNativeCompanionMode, restoreViaNativeStore } from '../services/nativeIapService';
+import { blockChatUser, getBlockedChatUsers, unblockChatUser } from '../services/messageApi';
 import { triggerDewHaptic } from '../utils/dewHaptics';
 import {
   AppHeader, AppScreen, Avatar, Card, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton,
@@ -44,7 +46,7 @@ import {
   evaluationService, feedService, quizService,
   softwareService, studentPaymentService, studentProfileService, studentService, trainingService,
 } from '../services/mockService';
-import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import { getMobileApiBaseUrl, getMobileImageSource, resolveMobileProtectedUrl, resolveMobilePublicUrl } from '../services/apiClient';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { createTeacherQuizQuestionWorkbook, parseTeacherQuizQuestionsExcel } from '../services/teacherQuizExcel';
@@ -483,7 +485,7 @@ function FeedMarkdownText({ content }: { content: string }) {
 
 export function FeedScreen() {
   const { user, subscription } = useAuth();
-  const isDewStudent = useIsDewSkillAccount();
+  const isDewStudent = useIsGiaSuTinHoc24hAccount();
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
   const isFreeLockedFeed = Boolean(
     user?.role === 'student'
@@ -509,6 +511,7 @@ export function FeedScreen() {
   const [posts, setPosts] = useState<DemoFeedPost[] | null>(null);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [hiddenPostIds, setHiddenPostIds] = useState<string[]>([]);
+  const [blockedAuthorIds, setBlockedAuthorIds] = useState<string[]>([]);
   const [postMenuId, setPostMenuId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshError, setRefreshError] = useState('');
@@ -544,6 +547,7 @@ export function FeedScreen() {
   }, [canModerateFeed, isFreeLockedFeed, live]);
   useEffect(() => { void loadPendingReports(); }, [loadPendingReports]);
   const hiddenPostsStorageKey = `mobile-feed-hidden:${user?.id || 'preview'}`;
+  const blockedAuthorsStorageKey = `mobile-feed-blocked-authors:${user?.id || 'preview'}`;
   const personalPinsStorageKey = `mobile-feed-pins:${user?.id || 'preview'}`;
   const [personalPinnedPostIds, setPersonalPinnedPostIds] = useState<string[]>([]);
   // Popup ba chấm render trong Modal (trên cùng) nên không bị overflow/zIndex của Card hay bình luận bên dưới che.
@@ -585,6 +589,38 @@ export function FeedScreen() {
     void loadHiddenPosts();
     return () => { active = false; };
   }, [hiddenPostsStorageKey]);
+  useEffect(() => {
+    let active = true;
+    const loadBlockedAuthors = async () => {
+      let localIds: string[] = [];
+      try {
+        const stored = Platform.OS === 'web'
+          ? globalThis.localStorage.getItem(blockedAuthorsStorageKey)
+          : await AsyncStorage.getItem(blockedAuthorsStorageKey);
+        const parsed: unknown = stored ? JSON.parse(stored) : [];
+        localIds = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+      } catch {
+        localIds = [];
+      }
+      if (active) setBlockedAuthorIds(localIds);
+      if (live) {
+        try {
+          const serverIds = await getBlockedChatUsers();
+          if (active && Array.isArray(serverIds)) {
+            const merged = [...new Set([...localIds, ...serverIds.map(String)])];
+            setBlockedAuthorIds(merged);
+            const serialized = JSON.stringify(merged);
+            if (Platform.OS === 'web') globalThis.localStorage.setItem(blockedAuthorsStorageKey, serialized);
+            else await AsyncStorage.setItem(blockedAuthorsStorageKey, serialized);
+          }
+        } catch {
+          // Ignore network error when syncing blocked authors list.
+        }
+      }
+    };
+    void loadBlockedAuthors();
+    return () => { active = false; };
+  }, [blockedAuthorsStorageKey, live]);
   useEffect(() => {
     let active = true;
     const loadPersonalPins = async () => {
@@ -832,6 +868,7 @@ export function FeedScreen() {
   const items = posts || resource.data || [];
   const visibleItems = items
     .filter((post) => !hiddenPostIds.includes(post.id))
+    .filter((post) => !(post.authorId && blockedAuthorIds.includes(String(post.authorId))))
     .map((post, index) => ({ post, index }))
     .sort((a, b) => Number(personalPinnedPostIds.includes(b.post.id)) - Number(personalPinnedPostIds.includes(a.post.id)) || a.index - b.index)
     .map(({ post }) => post);
@@ -982,6 +1019,59 @@ export function FeedScreen() {
     const serialized = JSON.stringify(ids);
     if (Platform.OS === 'web') globalThis.localStorage.setItem(hiddenPostsStorageKey, serialized);
     else await AsyncStorage.setItem(hiddenPostsStorageKey, serialized);
+  };
+  const persistBlockedAuthors = async (ids: string[]) => {
+    const serialized = JSON.stringify(ids);
+    if (Platform.OS === 'web') globalThis.localStorage.setItem(blockedAuthorsStorageKey, serialized);
+    else await AsyncStorage.setItem(blockedAuthorsStorageKey, serialized);
+  };
+  const blockFeedAuthor = (post: DemoFeedPost) => {
+    if (!post.authorId || ownPost(post)) return;
+    const authorId = String(post.authorId);
+    Alert.alert(
+      'Chặn người dùng?',
+      `Bạn sẽ không còn thấy bài viết và bình luận từ ${post.author} trên bảng tin.`,
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Chặn người dùng',
+          style: 'destructive',
+          onPress: () => {
+            const next = [...new Set([...blockedAuthorIds, authorId])];
+            setBlockedAuthorIds(next);
+            void persistBlockedAuthors(next).catch(() => {});
+            setFeedActionError('');
+            setFeedActionNotice('Đã chặn người dùng. Bài viết và bình luận của họ đã được ẩn khỏi bảng tin.');
+            if (live) {
+              void blockChatUser(authorId, post.role || '', 'Blocked by user from mobile feed').catch(() => {});
+            }
+          },
+        },
+      ],
+    );
+  };
+  const unblockAllFeedAuthors = () => {
+    if (!blockedAuthorIds.length) return;
+    const idsToUnblock = [...blockedAuthorIds];
+    Alert.alert(
+      'Bỏ chặn người dùng?',
+      `Khôi phục hiển thị bài viết và bình luận từ ${idsToUnblock.length} người dùng đã chặn?`,
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Bỏ chặn',
+          onPress: () => {
+            setBlockedAuthorIds([]);
+            void persistBlockedAuthors([]).catch(() => {});
+            setFeedActionError('');
+            setFeedActionNotice('Đã bỏ chặn tất cả người dùng trên bảng tin.');
+            if (live) {
+              void Promise.allSettled(idsToUnblock.map((id) => unblockChatUser(id)));
+            }
+          },
+        },
+      ],
+    );
   };
   const persistPersonalPins = async (ids: string[]) => {
     const serialized = JSON.stringify(ids);
@@ -1179,6 +1269,9 @@ export function FeedScreen() {
     parentAuthor: string,
     isLastSibling = true,
   ): React.ReactNode => {
+    if (node.authorId && blockedAuthorIds.includes(String(node.authorId))) {
+      return null;
+    }
     const children = (post.replies || []).filter((reply) => reply.parentId === node.id);
     const expanded = expandedReplyThreads[node.id] === true;
     const visibleChildren = expanded ? children : children.slice(0, 10);
@@ -1244,7 +1337,7 @@ export function FeedScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Trả lời ${node.author}`}
               >
-                <Reply size={11} color="#4F46E5" />
+                <Reply size={12} color="#4F46E5" />
                 <Text style={styles.feedCommentActionText}>Trả lời</Text>
               </Pressable>
             </View>
@@ -1275,7 +1368,7 @@ export function FeedScreen() {
         <View style={styles.feedLockedContainer}>
           <View style={styles.feedLockedCard}>
             <View style={styles.feedLockedIconCircle}>
-              <Lock size={34} color="#D97706" strokeWidth={2.4} />
+              <Lock size={34} color="#D97706" strokeWidth={2} />
             </View>
             <Text style={styles.feedLockedTitle}>Bảng tin đang khóa</Text>
             <Text style={styles.feedLockedDesc}>
@@ -1338,7 +1431,7 @@ export function FeedScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Xóa bài viết bị báo cáo"
                   >
-                    <Trash2 size={15} color={colors.red} />
+                    <Trash2 size={16} color={colors.red} />
                     <Text style={[styles.feedReportResolveText, styles.feedReportDeleteText]}>{resolvingReportId === report.id ? 'Đang xử lý' : 'Xóa bài viết'}</Text>
                   </Pressable>
                   <Pressable
@@ -1348,7 +1441,7 @@ export function FeedScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Giữ lại bài viết"
                   >
-                    <Check size={15} color="#15803D" />
+                    <Check size={16} color="#15803D" />
                     <Text style={styles.feedReportResolveText}>{resolvingReportId === report.id ? 'Đang xử lý' : 'Giữ lại bài viết'}</Text>
                   </Pressable>
                 </View>
@@ -1362,7 +1455,7 @@ export function FeedScreen() {
               <View style={styles.feedLockIconWrap}>
                 <Send size={18} color={colors.muted} />
                 <View style={styles.feedLockBadge}>
-                  <Lock size={9} color="#FFFFFF" strokeWidth={3} />
+                  <Lock size={10} color="#FFFFFF" strokeWidth={3} />
                 </View>
               </View>
               <View style={styles.flex}>
@@ -1394,7 +1487,7 @@ export function FeedScreen() {
                   accessibilityLabel="Chọn quyền riêng tư bài đăng"
                   accessibilityState={{ expanded: showAudienceMenu }}
                 >
-                  <Globe size={13} color="#334155" />
+                  <Globe size={14} color="#334155" />
                   <Text numberOfLines={1} style={[styles.privacyText, { color: '#334155' }]}>{audience}</Text>
                   <ChevronDown size={12} color="#334155" />
                 </Pressable>
@@ -1458,7 +1551,7 @@ export function FeedScreen() {
                 variant="primary"
                 size="sm"
                 disabled={busy}
-                icon={<Send size={15} color="#FFFFFF" />}
+                icon={<Send size={16} color="#FFFFFF" />}
                 label="Đăng bài"
                 accessibilityLabel="Đăng bài"
                 onPress={() => {
@@ -1502,7 +1595,7 @@ export function FeedScreen() {
         <View style={styles.feedListHeading}>
           <Text style={styles.feedListTitle}>Bài viết mới nhất</Text>
           <View style={[styles.feedListCount, { backgroundColor: '#F1F5F9' }]}>
-            <Newspaper size={13} color={isBrandStudent ? '#16A34A' : theme.brand} />
+            <Newspaper size={14} color={isBrandStudent ? '#16A34A' : theme.brand} />
             <Text style={[styles.feedListCountText, { color: '#334155' }]}>{visibleItems.length} bài</Text>
           </View>
         </View>
@@ -1511,6 +1604,21 @@ export function FeedScreen() {
         {refreshError ? <Text style={styles.note}>Không thể cập nhật bảng tin: {refreshError}</Text> : null}
         {feedActionError ? <Text style={styles.note}>Không thể hoàn tất thao tác: {feedActionError}</Text> : null}
         {feedActionNotice ? <Text style={styles.feedActionNotice}>{feedActionNotice}</Text> : null}
+        {blockedAuthorIds.length > 0 ? (
+          <View style={styles.feedBlockedNoticeBar}>
+            <Text style={styles.feedBlockedNoticeText}>
+              {`Đang ẩn nội dung từ ${blockedAuthorIds.length} người dùng đã chặn`}
+            </Text>
+            <Pressable
+              onPress={unblockAllFeedAuthors}
+              style={styles.feedBlockedNoticeButton}
+              accessibilityRole="button"
+              accessibilityLabel="Bỏ chặn người dùng"
+            >
+              <Text style={styles.feedBlockedNoticeButtonText}>Bỏ chặn</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {visiblePosts.map((post) => (
           <View
             key={post.id}
@@ -1543,7 +1651,7 @@ export function FeedScreen() {
               </View>
               {editingPostId === post.id ? (
                 <View style={styles.feedEditBox}>
-                  <TextInput value={editDraft} onChangeText={setEditDraft} multiline style={styles.feedDraft} accessibilityLabel="Chỉnh sửa bài đăng demo" />
+                  <TextInput value={editDraft} onChangeText={setEditDraft} multiline style={styles.feedDraft} accessibilityLabel="Chỉnh sửa bài viết" />
                   <View style={styles.rowBetween}>
                     <Pressable onPress={() => setEditingPostId(null)} style={styles.feedInlineAction}><Text style={styles.feedInlineActionText}>Hủy</Text></Pressable>
                     <Pressable onPress={() => {
@@ -1651,12 +1759,12 @@ export function FeedScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={post.myReaction ? 'Đổi cảm xúc' : 'Thả cảm xúc'}
                     >
-                      {post.myReaction === 'heart' ? <Heart size={15} color={colors.red} fill={colors.red} />
-                        : post.myReaction === 'like' ? <ThumbsUp size={15} color={theme.brand} fill={theme.brand} />
-                          : post.myReaction === 'haha' ? <Laugh size={15} color={colors.gold} />
-                            : post.myReaction === 'wow' ? <Sparkles size={15} color={theme.brand} />
-                              : post.myReaction === 'sad' ? <Frown size={15} color={colors.muted} />
-                                : <Heart size={15} color={colors.muted} />}
+                      {post.myReaction === 'heart' ? <Heart size={16} color={colors.red} fill={colors.red} />
+                        : post.myReaction === 'like' ? <ThumbsUp size={16} color={theme.brand} fill={theme.brand} />
+                          : post.myReaction === 'haha' ? <Laugh size={16} color={colors.gold} />
+                            : post.myReaction === 'wow' ? <Sparkles size={16} color={theme.brand} />
+                              : post.myReaction === 'sad' ? <Frown size={16} color={colors.muted} />
+                                : <Heart size={16} color={colors.muted} />}
                       <Text numberOfLines={1} style={styles.feedActionButtonText}>{post.myReaction ? ({ heart: 'Tim', like: 'Like', haha: 'Haha', wow: 'Wow', sad: 'Buồn' })[post.myReaction] : 'Thích'}</Text>
                     </Pressable>
                   </View>
@@ -1666,7 +1774,7 @@ export function FeedScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={commentsOpen[post.id] ? 'Ẩn bình luận' : 'Viết bình luận'}
                   >
-                    <MessageCircle size={15} color={commentsOpen[post.id] ? theme.brand : colors.muted} />
+                    <MessageCircle size={16} color={commentsOpen[post.id] ? theme.brand : colors.muted} />
                     <Text numberOfLines={1} style={styles.feedActionButtonText}>{commentsOpen[post.id] ? 'Ẩn bình luận' : 'Viết bình luận'}</Text>
                   </Pressable>
                 </View>
@@ -1691,8 +1799,9 @@ export function FeedScreen() {
           if (!post) return null;
           const own = ownPost(post);
           const showReport = live && !own;
-          const itemCount = (own ? 2 : 0) + 1 + (showReport ? 1 : 0) + 1;
-          const menuWidth = 174;
+          const showBlock = !own && Boolean(post.authorId);
+          const itemCount = (own ? 2 : 0) + 1 + (showReport ? 1 : 0) + (showBlock ? 1 : 0) + 1;
+          const menuWidth = 184;
           const menuHeight = itemCount * 40 + 10;
           const edge = 12;
           const gap = 4;
@@ -1725,7 +1834,7 @@ export function FeedScreen() {
                       setEditDraft(post.content);
                       setPostMenuId(null);
                     }} style={styles.feedPostMenuItem} accessibilityRole="button">
-                      <Pencil size={15} color={theme.brand} /><Text style={styles.feedPostMenuText}>Chỉnh sửa</Text>
+                      <Pencil size={16} color={theme.brand} /><Text style={styles.feedPostMenuText}>Chỉnh sửa</Text>
                     </Pressable>
                     <Pressable onPress={() => {
                       setPostMenuId(null);
@@ -1734,7 +1843,7 @@ export function FeedScreen() {
                         { text: 'Xóa', style: 'destructive', onPress: () => (live ? void apiRun(() => deleteFeedPost(post.id)) : setPosts(items.filter((item) => item.id !== post.id))) },
                       ]);
                     }} style={styles.feedPostMenuItem} accessibilityRole="button">
-                      <Trash2 size={15} color={colors.red} /><Text style={[styles.feedPostMenuText, styles.feedPostMenuDelete]}>Xóa</Text>
+                      <Trash2 size={16} color={colors.red} /><Text style={[styles.feedPostMenuText, styles.feedPostMenuDelete]}>Xóa</Text>
                     </Pressable>
                   </>
                 ) : null}
@@ -1746,7 +1855,7 @@ export function FeedScreen() {
                   style={styles.feedPostMenuItem}
                   accessibilityRole="button"
                 >
-                  {personalPinnedPostIds.includes(post.id) ? <PinOff size={15} color={theme.brand} /> : <Pin size={15} color={theme.brand} />}
+                  {personalPinnedPostIds.includes(post.id) ? <PinOff size={16} color={theme.brand} /> : <Pin size={16} color={theme.brand} />}
                   <Text style={styles.feedPostMenuText}>{personalPinnedPostIds.includes(post.id) ? 'Bỏ ghim bài viết' : 'Ghim bài viết'}</Text>
                 </Pressable>
                 {showReport ? (
@@ -1762,11 +1871,23 @@ export function FeedScreen() {
                     style={styles.feedPostMenuItem}
                     accessibilityRole="button"
                   >
-                    <Flag size={15} color={colors.muted} /><Text style={styles.feedPostMenuText}>Báo cáo bài viết</Text>
+                    <Flag size={16} color={colors.muted} /><Text style={styles.feedPostMenuText}>Báo cáo bài viết</Text>
+                  </Pressable>
+                ) : null}
+                {showBlock ? (
+                  <Pressable
+                    onPress={() => {
+                      setPostMenuId(null);
+                      blockFeedAuthor(post);
+                    }}
+                    style={styles.feedPostMenuItem}
+                    accessibilityRole="button"
+                  >
+                    <UserX size={16} color={colors.red} /><Text style={[styles.feedPostMenuText, styles.feedPostMenuDelete]}>Chặn người dùng</Text>
                   </Pressable>
                 ) : null}
                 <Pressable onPress={() => hidePost(post.id)} style={styles.feedPostMenuItem} accessibilityRole="button">
-                  <EyeOff size={15} color={colors.muted} /><Text style={styles.feedPostMenuText}>Ẩn bài viết</Text>
+                  <EyeOff size={16} color={colors.muted} /><Text style={styles.feedPostMenuText}>Ẩn bài viết</Text>
                 </Pressable>
               </View>
             </Modal>
@@ -1824,7 +1945,7 @@ export function FeedScreen() {
                   style={[styles.feedReportSubmit, (!reportReason || reportSubmitting) && styles.feedReportSubmitDisabled]}
                   accessibilityRole="button"
                 >
-                  <Flag size={15} color="#FFFFFF" />
+                  <Flag size={16} color="#FFFFFF" />
                   <Text style={styles.feedReportSubmitText}>{reportSubmitting ? 'Đang gửi…' : 'Gửi báo cáo'}</Text>
                 </Pressable>
               </View>
@@ -1908,13 +2029,13 @@ export function NewsScreen() {
       <AppHeader title="Tin tức" showBackButton={false} centered />
       <View style={styles.newsToolbar}>
         <View style={styles.newsSearch}>
-          <Search size={17} color={colors.muted} />
+          <Search size={18} color={colors.muted} />
           <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => setQuery(draft.trim())} returnKeyType="search" placeholder="Tìm bài viết..." placeholderTextColor={colors.muted} style={styles.newsSearchInput} />
           {draft ? <Pressable onPress={() => { setDraft(''); setQuery(''); }} accessibilityRole="button" accessibilityLabel="Xóa từ khóa tìm kiếm"><Text style={styles.newsSearchClear}>×</Text></Pressable> : null}
           <Pressable onPress={() => setQuery(draft.trim())} style={styles.newsSearchButton} accessibilityRole="button" accessibilityLabel="Tìm tin tức"><Text style={styles.newsSearchButtonText}>Tìm</Text></Pressable>
         </View>
         <Pressable onPress={() => setLayout((current) => current === 'list' ? 'grid' : 'list')} style={styles.newsLayoutButton} accessibilityRole="button" accessibilityLabel={`Chuyển sang chế độ ${layout === 'list' ? 'lưới' : 'danh sách'}`}>
-          {layout === 'list' ? <Grid2X2 size={17} color={theme.brand} /> : <List size={17} color={theme.brand} />}
+          {layout === 'list' ? <Grid2X2 size={18} color={theme.brand} /> : <List size={18} color={theme.brand} />}
         </Pressable>
       </View>
       <View style={styles.newsFilters}>
@@ -1997,7 +2118,7 @@ export function NewsDetailScreen() {
         ) : <Text style={styles.body}>{news.content}</Text>}
         {news.attachments.map((file) => (
           <Pressable key={file.id} onPress={() => { void openExternalUrl(file.url, file.name); }} style={styles.newsAttachment} accessibilityRole="button" accessibilityLabel={`Mở tệp đính kèm ${file.name}`}>
-            <Paperclip size={17} color={theme.brand} />
+            <Paperclip size={18} color={theme.brand} />
             <Text style={styles.newsAttachmentText}>{file.name} · {file.type}</Text><Text style={styles.newsAttachmentAction}>{file.url ? 'Mở' : '-'}</Text>
           </Pressable>
         ))}
@@ -2066,7 +2187,7 @@ export function CenterInfoScreen() {
               item.hours && `Giờ: ${item.hours}`,
               item.duration && `Thời lượng: ${item.duration}`,
               item.learningMode && `Hình thức: ${item.learningMode}`,
-              item.priceInfo && `Học phí: ${item.priceInfo}`,
+              !isNativeCompanionMode() && item.priceInfo && `Học phí: ${item.priceInfo}`,
               item.examType && `Loại kỳ thi: ${item.examType}`,
               item.capacity && `Sức chứa: ${item.capacity}`,
               item.issuer && `Đơn vị cấp: ${item.issuer}`,
@@ -2668,13 +2789,13 @@ export function TeacherQuizzesScreen() {
                 <View style={styles.quizModalHeader}>
                   <View style={styles.quizModalHeaderCopy}>
                     <View style={styles.quizModalHeaderTitleRow}>
-                      <View style={styles.quizModalHeaderIcon}><Plus size={17} color="#FFFFFF" /></View>
+                      <View style={styles.quizModalHeaderIcon}><Plus size={18} color="#FFFFFF" /></View>
                       <Text style={styles.quizModalTitle}>Tạo bài thi trắc nghiệm theo buổi học</Text>
                     </View>
                     <Text style={styles.quizModalSubtitle}>Soạn nội dung trắc nghiệm và giao cho học viên.</Text>
                   </View>
                   <Pressable onPress={() => setShowCreate(false)} style={styles.quizModalClose} accessibilityRole="button" accessibilityLabel="Đóng cửa sổ tạo bài">
-                    <X size={19} color={colors.muted} />
+                    <X size={20} color={colors.muted} />
                   </Pressable>
                 </View>
                 <ScrollView
@@ -2709,7 +2830,7 @@ export function TeacherQuizzesScreen() {
                               accessibilityState={{ selected: !courseName }}
                             >
                               <Text style={[styles.quizAssignmentChoiceText, !courseName && styles.quizAssignmentChoiceTextActive]}>Tất cả</Text>
-                              {!courseName ? <Text style={styles.quizAssignmentChoiceCheck}>✓</Text> : null}
+                              {!courseName ? <Check size={14} color={colors.brand} strokeWidth={3} /> : null}
                             </Pressable>
                             {courses.map((course) => {
                               const selected = courseName === course;
@@ -2722,7 +2843,7 @@ export function TeacherQuizzesScreen() {
                                   accessibilityState={{ selected }}
                                 >
                                   <Text style={[styles.quizAssignmentChoiceText, selected && styles.quizAssignmentChoiceTextActive]}>{course}</Text>
-                                  {selected ? <Text style={styles.quizAssignmentChoiceCheck}>✓</Text> : null}
+                                  {selected ? <Check size={14} color={colors.brand} strokeWidth={3} /> : null}
                                 </Pressable>
                               );
                             })}
@@ -2734,11 +2855,11 @@ export function TeacherQuizzesScreen() {
                           <View style={styles.quizAssignmentChoices}>
                             <Pressable onPress={() => setTargetAll(true)} style={[styles.quizAssignmentChoice, targetAll && styles.quizAssignmentChoiceActive]} accessibilityRole="button" accessibilityState={{ selected: targetAll }}>
                               <Text style={[styles.quizAssignmentChoiceText, targetAll && styles.quizAssignmentChoiceTextActive]}>Tất cả</Text>
-                              {targetAll ? <Text style={styles.quizAssignmentChoiceCheck}>✓</Text> : null}
+                              {targetAll ? <Check size={14} color={colors.brand} strokeWidth={3} /> : null}
                             </Pressable>
                             <Pressable onPress={() => setTargetAll(false)} style={[styles.quizAssignmentChoice, !targetAll && styles.quizAssignmentChoiceActive]} accessibilityRole="button" accessibilityState={{ selected: !targetAll }}>
                               <Text style={[styles.quizAssignmentChoiceText, !targetAll && styles.quizAssignmentChoiceTextActive]}>Chọn học viên</Text>
-                              {!targetAll ? <Text style={styles.quizAssignmentChoiceCheck}>✓</Text> : null}
+                              {!targetAll ? <Check size={14} color={colors.brand} strokeWidth={3} /> : null}
                             </Pressable>
                           </View>
                           {!targetAll ? (
@@ -2775,7 +2896,7 @@ export function TeacherQuizzesScreen() {
                       <View style={styles.quizScheduleField}>
                         <Text style={styles.quizModalFieldLabel}>Thời điểm bắt đầu (tuỳ chọn)</Text>
                         <Pressable onPress={() => openSchedulePicker('start')} style={styles.quizDateTimeButton} accessibilityRole="button" accessibilityLabel={startTime ? `Thời điểm bắt đầu: ${startTime}` : 'Chọn thời điểm bắt đầu'}>
-                          <CalendarDays size={17} color={theme.brand} />
+                          <CalendarDays size={18} color={theme.brand} />
                           <Text style={[styles.quizDateTimeText, !startTime && styles.quizDateTimePlaceholder]}>{startTime || 'Chọn ngày và giờ'}</Text>
                           <Clock3 size={16} color={colors.muted} />
                         </Pressable>
@@ -2783,7 +2904,7 @@ export function TeacherQuizzesScreen() {
                       <View style={styles.quizScheduleField}>
                         <Text style={styles.quizModalFieldLabel}>Hạn chót (tuỳ chọn)</Text>
                         <Pressable onPress={() => openSchedulePicker('deadline')} style={styles.quizDateTimeButton} accessibilityRole="button" accessibilityLabel={deadline ? `Hạn chót: ${deadline}` : 'Chọn hạn chót'}>
-                          <CalendarDays size={17} color={theme.brand} />
+                          <CalendarDays size={18} color={theme.brand} />
                           <Text style={[styles.quizDateTimeText, !deadline && styles.quizDateTimePlaceholder]}>{deadline || 'Chọn ngày và giờ'}</Text>
                           <Clock3 size={16} color={colors.muted} />
                         </Pressable>
@@ -2877,7 +2998,7 @@ export function TeacherQuizzesScreen() {
                       <View style={styles.rowBetween}>
                         <Text style={styles.quizQuestionNumber}>Câu hỏi số {questionIndex + 1}</Text>
                         <Pressable onPress={() => setQuestions((current) => current.filter((_, index) => index !== questionIndex))} style={styles.questionRemove} accessibilityRole="button" accessibilityLabel={`Xóa câu hỏi ${questionIndex + 1}`}>
-                          <Trash2 size={13} color={colors.red} />
+                          <Trash2 size={14} color={colors.red} />
                           <Text style={styles.quizDeleteText}>Xóa câu</Text>
                         </Pressable>
                       </View>
@@ -2931,7 +3052,7 @@ export function TeacherQuizzesScreen() {
               <View style={styles.quizDatePickerCard}>
                 <View style={styles.quizDatePickerHeader}>
                   <View style={styles.quizDatePickerTitleGroup}>
-                    <View style={styles.quizDatePickerIcon}><CalendarDays size={17} color="#FFFFFF" /></View>
+                    <View style={styles.quizDatePickerIcon}><CalendarDays size={18} color="#FFFFFF" /></View>
                     <View>
                       <Text style={styles.quizDatePickerTitle}>{schedulePickerTarget === 'start' ? 'Thời điểm bắt đầu' : 'Hạn chót'}</Text>
                       <Text style={styles.quizDatePickerSubtitle}>Chọn ngày và giờ</Text>
@@ -3125,8 +3246,8 @@ export function TeacherTrainingScreen() {
   const trainingTabs = [
     { label: 'Khóa học', count: courses.length, icon: Video, color: '#EF4056' },
     { label: 'Quy trình', count: guides.length, icon: FileText, color: '#3B82F6' },
-    { label: 'Tài liệu', count: files.length, icon: Download, color: '#F97316' },
-    { label: 'Phần mềm', count: softwareLinks.length, icon: Link2, color: '#22C55E' },
+    { label: 'Tài liệu', count: files.length, icon: Download, color: '#C2410C' },
+    { label: 'Phần mềm', count: softwareLinks.length, icon: Link2, color: '#15803D' },
   ];
   return (
     <AppScreen>
@@ -3381,7 +3502,7 @@ function TeacherTrainingPlayer({
               <Text style={styles.metaText}>{progress.completed ? 'Đã hoàn thành' : `${Math.floor(progress.watchedSeconds)} giây đã xem`}</Text>
             </View>
             <Pressable onPress={onClose} style={styles.trainingPlayerClose} accessibilityRole="button" accessibilityLabel="Đóng video">
-              <X size={21} color={colors.ink} />
+              <X size={22} color={colors.ink} />
             </Pressable>
           </View>
           <View style={styles.trainingPlayerFrame}>
@@ -3455,19 +3576,22 @@ export function TuitionScreen() {
       }) : null}
       {!profileResource.loading && !profileResource.error && !enrollments.length ? <EmptyState title="Chưa có khóa học" message="Thông tin học phí sẽ xuất hiện theo khóa học." /> : null}
       <PrimaryButton
-        title="Khôi phục giao dịch mua"
+        title={isNativeCompanionMode() ? 'Đồng bộ khóa học & quyền học' : 'Khôi phục giao dịch mua'}
         variant="secondary"
         onPress={() => {
           triggerDewHaptic('tap');
           void restoreViaNativeStore()
             .then((res) => {
-              Alert.alert('Khôi phục giao dịch', res.message);
+              Alert.alert(isNativeCompanionMode() ? 'Đồng bộ khóa học' : 'Khôi phục giao dịch', res.message);
               profileResource.reload();
               paymentResource.reload();
             })
             .catch((err: unknown) => {
               triggerDewHaptic('wrong');
-              Alert.alert('Không thể khôi phục', err instanceof Error ? err.message : 'Vui lòng thử lại.');
+              Alert.alert(
+                isNativeCompanionMode() ? 'Không thể đồng bộ' : 'Không thể khôi phục',
+                err instanceof Error ? err.message : 'Vui lòng thử lại.',
+              );
             });
         }}
       />
@@ -3498,15 +3622,15 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   assignmentTabText: { color: colors.muted, fontSize: typography.caption, fontWeight: '700', textAlign: 'center' },
   assignmentTabActiveText: { color: colors.brand },
   evaluationSubmitted: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
-  evaluationRating: { color: colors.gold, fontSize: typography.body, fontWeight: '800' },
-  evaluationSuccess: { color: colors.green, fontSize: typography.caption, fontWeight: '700', padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.greenSoft },
+  evaluationRating: { color: colors.goldText, fontSize: typography.body, fontWeight: '800' },
+  evaluationSuccess: { color: colors.greenText, fontSize: typography.caption, fontWeight: '700', padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.greenSoft },
   validationText: { color: colors.red, fontSize: typography.caption, fontWeight: '600' },
   evaluationLocked: { marginVertical: spacing.sm, backgroundColor: colors.canvas },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   feedComposerLocked: { padding: spacing.md, backgroundColor: '#F8FAFC', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
   feedLockRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   feedLockIconWrap: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  feedLockBadge: { position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  feedLockBadge: { position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: brandScale[600], alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   feedLockTitle: { color: colors.ink, fontSize: typography.caption, fontWeight: '800' },
   feedLockText: { color: colors.muted, fontSize: typography.micro, lineHeight: 16, marginTop: 2 },
   feedComposer: { gap: spacing.md, padding: spacing.md, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
@@ -3528,7 +3652,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   privacyOptionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   privacyOptionTitle: { flexShrink: 1, color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   privacyOptionDescription: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 2 },
-  feedDraft: { minHeight: 92, textAlignVertical: 'top', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, padding: spacing.md, backgroundColor: '#F8FAFC', color: colors.ink, fontSize: typography.caption, lineHeight: 20 },
+  feedDraft: { minHeight: 64, maxHeight: 96, textAlignVertical: 'top', borderWidth: 0, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, backgroundColor: '#F1F5F9', color: colors.ink, fontSize: 15, lineHeight: 21, includeFontPadding: false },
   feedImagePreviewList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   feedImagePreview: { position: 'relative', width: 76, height: 76, overflow: 'hidden', borderRadius: radius.sm, backgroundColor: colors.canvas },
   feedImagePreviewImage: { width: '100%', height: '100%' },
@@ -3537,20 +3661,24 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedComposerActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E8EEF2' },
   feedImageAction: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F1F5F9' },
   feedImageActionText: { color: '#334155', fontSize: typography.caption, fontWeight: '700' },
-  feedSubmitButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 9999, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#B91C1C', shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  feedSubmitButtonBrand: { backgroundColor: '#DC2626', borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#B91C1C' },
+  feedSubmitButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 9999, backgroundColor: brandScale[600], borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', shadowColor: brandScale[700], shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  feedSubmitButtonBrand: { backgroundColor: brandScale[600], borderColor: 'rgba(255,255,255,0.34)', shadowColor: brandScale[700] },
   feedSubmitButtonPressed: { transform: [{ translateY: 1 }], opacity: 0.92 },
   feedSubmitButtonDisabled: { opacity: 0.6 },
   feedSubmitButtonText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800', letterSpacing: 0.2 },
   feedAuthorRow: { position: 'relative', zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  feedPostCard: { gap: spacing.md, padding: spacing.md, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.035, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  feedPostBody: { color: colors.ink, fontSize: typography.caption, lineHeight: 21 },
+  feedPostCard: { gap: 10, padding: 14, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, backgroundColor: '#FFFFFF', shadowColor: '#0F172A', shadowOpacity: 0.045, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  feedPostBody: { color: '#1E293B', fontSize: 15, lineHeight: 22 },
   feedMarkdownStack: { gap: 4 },
   feedPostHeading: { color: '#0F172A', fontSize: 15.5, fontWeight: '900', lineHeight: 22, marginTop: 2 },
   feedPostBold: { fontWeight: '800', color: '#0F172A' },
   feedBulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4 },
-  feedBulletDot: { color: '#16A34A', fontSize: typography.caption, fontWeight: '900', lineHeight: 21 },
+  feedBulletDot: { color: '#15803D', fontSize: typography.caption, fontWeight: '900', lineHeight: 21 },
   feedActionNotice: { padding: spacing.sm, borderRadius: radius.md, backgroundColor: '#F0FDF4', color: '#15803D', fontSize: typography.caption, fontWeight: '700' },
+  feedBlockedNoticeBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 8, borderRadius: radius.md, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
+  feedBlockedNoticeText: { flex: 1, color: '#64748B', fontSize: typography.caption, fontWeight: '600' },
+  feedBlockedNoticeButton: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1' },
+  feedBlockedNoticeButtonText: { color: '#334155', fontSize: typography.caption, fontWeight: '700' },
   feedModerationCard: { gap: spacing.sm, borderColor: '#FDE68A', backgroundColor: '#FFFEF7' },
   feedModerationHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   feedModerationHeadingIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' },
@@ -3575,7 +3703,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedReportModalIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' },
   feedReportModalTitle: { color: colors.ink, fontSize: typography.body, fontWeight: '800' },
   feedReportModalSubtitle: { color: colors.muted, fontSize: typography.micro, marginTop: 2 },
-  feedReportClose: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.canvas },
+  feedReportClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.canvas },
   feedReportTarget: { maxHeight: 58, overflow: 'hidden', padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.canvas, color: colors.muted, fontSize: typography.caption, lineHeight: 18 },
   feedReportReasonList: { gap: spacing.xs },
   feedReportReasonOption: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface },
@@ -3612,7 +3740,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedReactionSummaryChip: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, borderWidth: 1, borderColor: '#DBEAFE', borderRadius: radius.pill, backgroundColor: '#F8FAFC' },
   feedReactionSummaryEmoji: { fontSize: 11 },
   feedReactionSummaryCount: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  feedCommentSummary: { color: '#94A3B8', fontSize: 10 },
+  feedCommentSummary: { color: '#64748B', fontSize: 10 },
   feedActionBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   feedReactionActionWrap: { position: 'relative', flex: 1, minWidth: 0, zIndex: 30 },
   feedReactionPicker: { position: 'absolute', zIndex: 50, bottom: 44, left: 0, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs, paddingVertical: 4, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, backgroundColor: colors.surface, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 10 },
@@ -3620,7 +3748,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedReactionOptionActive: { backgroundColor: '#EEF2FF', borderWidth: 1, borderColor: '#C7D2FE' },
   feedReactionOptionPressed: { transform: [{ scale: 1.2 }], backgroundColor: '#EEF2FF' },
   feedReactionEmoji: { fontSize: 20 },
-  feedActionButton: { minWidth: 0, minHeight: 38, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: radius.md, backgroundColor: colors.surface },
+  feedActionButton: { minWidth: 0, minHeight: 40, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderWidth: 0, borderRadius: 10, backgroundColor: '#FFFFFF' },
   feedActionButtonActive: { backgroundColor: '#EEF2FF' },
   feedActionButtonText: { flexShrink: 1, color: colors.muted, fontSize: 10, fontWeight: '700', textAlign: 'center' },
   feedCommentsSection: { gap: spacing.sm, marginTop: spacing.sm, marginHorizontal: -spacing.md, marginBottom: -spacing.md, padding: spacing.md, borderTopWidth: 1, borderTopColor: '#F1F5F9', backgroundColor: '#F8FAFC', borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
@@ -3636,7 +3764,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedCommentAuthor: { flexShrink: 1, color: '#0F172A', fontSize: 12, fontWeight: '700' },
   feedCommentRoleBadge: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999 },
   feedCommentRole: { overflow: 'hidden', fontSize: 9, fontWeight: '700' },
-  feedCommentTime: { color: '#94A3B8', fontSize: 11 },
+  feedCommentTime: { color: '#64748B', fontSize: 11 },
   feedCommentDelete: { marginLeft: 'auto', padding: 2 },
   feedCommentText: { color: '#1E293B', fontSize: 12, lineHeight: 18, marginTop: 4 },
   feedCommentImages: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 6 },
@@ -3721,18 +3849,18 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   centerPickerWrap: { position: 'relative', zIndex: 1, elevation: 1, marginBottom: spacing.sm },
   centerPickerWrapOpen: { zIndex: 50, elevation: 30 },
   centerDropdown: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: '#FFFFFF', outlineStyle: 'none' as never },
-  centerDropdownOpen: { borderColor: '#DC2626' },
+  centerDropdownOpen: { borderColor: brandScale[600] },
   centerDropdownText: { color: colors.ink, fontSize: typography.small, fontWeight: '700' },
   centerDropdownMenu: { position: 'absolute', top: 48, left: 0, right: 0, zIndex: 60, padding: 4, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: '#FFFFFF', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.14, shadowRadius: 12, elevation: 32 },
   centerDropdownOption: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm, borderRadius: 8 },
-  centerDropdownOptionSelected: { backgroundColor: '#DC2626' },
+  centerDropdownOptionSelected: { backgroundColor: brandScale[600] },
   centerDropdownOptionText: { color: colors.ink, fontSize: typography.caption, fontWeight: '500' },
   centerDropdownOptionTextSelected: { color: '#FFFFFF', fontWeight: '700' },
   centerBannerImage: { width: '100%', aspectRatio: 2.3, borderRadius: radius.md, backgroundColor: colors.canvas },
   centerOverview: { gap: spacing.md },
   centerOverviewHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   centerFounded: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 0.6, marginTop: spacing.sm },
-  centerLogoImage: { width: 80, height: 80, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FFFFFF' },
+  centerLogoImage: { width: 80, height: 80, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: fixedColor('#FFFFFF') },
   centerPillarTitle: { color: colors.brand, fontSize: 11, fontWeight: '900', letterSpacing: 0.6, marginBottom: spacing.xs },
   centerContactCard: { gap: spacing.xs },
   centerContactHeading: { color: colors.muted, fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
@@ -3801,7 +3929,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizAssignmentChoiceActive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   quizAssignmentChoiceText: { flex: 1, minWidth: 0, color: '#334155', fontSize: typography.micro, lineHeight: 16, fontWeight: '600' },
   quizAssignmentChoiceTextActive: { color: colors.brandDark, fontWeight: '800' },
-  quizAssignmentChoiceCheck: { color: colors.brand, fontSize: typography.caption, fontWeight: '900' },
   quizAssignmentActions: { flexDirection: 'row', gap: spacing.xs },
   quizAssignmentAction: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: radius.md, backgroundColor: '#FFFFFF' },
   quizAssignmentActionText: { color: colors.brandDark, fontSize: typography.micro, fontWeight: '700', textAlign: 'center' },
@@ -3818,7 +3945,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizDatePickerIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.brand },
   quizDatePickerTitle: { color: colors.ink, fontSize: typography.caption, fontWeight: '900' },
   quizDatePickerSubtitle: { marginTop: 2, color: colors.muted, fontSize: typography.micro },
-  quizDatePickerClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.canvas },
+  quizDatePickerClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.canvas },
   quizDatePickerMonthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   quizDatePickerMonthButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.canvas },
   quizDatePickerMonth: { color: colors.ink, fontSize: typography.small, fontWeight: '900', textTransform: 'capitalize' },
@@ -3877,7 +4004,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizAiHint: { color: colors.muted, fontSize: typography.micro, lineHeight: 16 },
   quizQuestionSectionHeader: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderWidth: 1, borderColor: '#EEF0F4', borderRadius: radius.lg, backgroundColor: '#F8FAFC' },
   quizQuestionSectionTitle: { flex: 1, color: colors.ink, fontSize: typography.small, fontWeight: '900' },
-  quizAddQuestionButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: '#DC2626' },
+  quizAddQuestionButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: brandScale[600] },
   quizAddQuestionText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '900' },
   quizEmptyQuestions: { alignItems: 'center', justifyContent: 'center', gap: 4, padding: spacing.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, borderRadius: radius.lg, backgroundColor: '#F8FAFC' },
   quizEmptyQuestionsTitle: { color: colors.ink, fontSize: typography.caption, fontWeight: '800' },
@@ -3904,7 +4031,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   trainingTabText: { maxWidth: '100%', color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   trainingTabTextActive: { color: colors.ink },
   trainingTabCount: { position: 'absolute', top: 3, right: 3, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderRadius: radius.pill, backgroundColor: '#EEF2F7' },
-  trainingTabCountActive: { backgroundColor: '#DC2626' },
+  trainingTabCountActive: { backgroundColor: brandScale[600] },
   trainingTabCountText: { color: '#64748B', fontSize: typography.micro, lineHeight: 16, fontWeight: '800' },
   trainingTabCountTextActive: { color: '#FFFFFF' },
   trainingCard: { overflow: 'hidden' },
@@ -3999,6 +4126,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedLockedIconCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   feedLockedTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A', marginBottom: 6, textAlign: 'center' },
   feedLockedDesc: { fontSize: 12.5, lineHeight: 19, color: '#64748B', textAlign: 'center', marginBottom: 16 },
-  feedLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 12, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  feedLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 12, backgroundColor: brandScale[600], borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   feedLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 }));

@@ -80,6 +80,7 @@ export const MobileSoundEffects = React.memo(function MobileSoundEffects({ incom
     }
     const player = ringtonePlayerRef.current;
     player.loop = true;
+    player.volume = 1;
     void player.seekTo(0)
       .then(() => {
         if (!stopped) player.play();

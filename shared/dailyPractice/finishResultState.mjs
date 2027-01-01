@@ -36,7 +36,8 @@ export function resolvePracticeFinishState(summary) {
     : (accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : accuracy >= 40 ? 1 : 0);
 
   const stars = passed ? Math.max(2, rawStars) : Math.min(1, rawStars);
-  const isReview = Boolean(summary?.path?.review || summary?.review || summary?.xpDisabled);
+  // summary.review còn là danh sách câu sai để xem lại; danh sách đó không có nghĩa đây là lượt ôn tập.
+  const isReview = Boolean(summary?.path?.review || summary?.xpDisabled || (summary?.review && !Array.isArray(summary.review)));
 
   return {
     totalCount,

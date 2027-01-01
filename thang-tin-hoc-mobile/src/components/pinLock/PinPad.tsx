@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   dotDark: { borderColor: 'rgba(255,255,255,0.6)', backgroundColor: 'transparent' },
   dotFilled: { borderColor: colors.brand, backgroundColor: colors.brand, transform: [{ scale: 1.1 }] },
-  error: { minHeight: 20, color: '#EF4444', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  error: { minHeight: 20, color: '#DC2626', fontSize: 14, fontWeight: '600', textAlign: 'center' },
   errorHidden: { color: 'transparent' },
   grid: { width: 3 * 68 + 2 * 14, flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   key: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },

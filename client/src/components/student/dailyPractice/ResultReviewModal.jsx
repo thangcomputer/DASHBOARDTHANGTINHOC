@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { reviewItemFollowUpLine } from '../../../../../shared/dailyPractice/reviewDisplay.mjs';
 
 /**
@@ -34,7 +34,7 @@ export default function ResultReviewModal({ review = [], onClose }) {
   if (!items.length) {
     return createPortal(
       <div
-        data-theme={getDewSkillThemeAttr()}
+        data-theme={getGiaSuTinHoc24hThemeAttr()}
         className="fixed inset-0 z-[9700] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
         role="presentation"
         onClick={(e) => {
@@ -63,7 +63,7 @@ export default function ResultReviewModal({ review = [], onClose }) {
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[9700] flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-sm sm:p-4"
       role="presentation"
       onClick={(e) => {

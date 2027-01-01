@@ -22,11 +22,11 @@ export const PERMISSIONS = {
   MANAGE_TEACHERS: 'manage_teachers',      // Duyệt / chấm / từ chối giảng viên
   VIEW_CENTER_INFO: 'view_center_info',     // Xem Thông tin trung tâm
   MANAGE_CENTER_INFO: 'manage_center_info',   // Quản trị Thông tin trung tâm (Super)
-  MANAGE_DEWSKILL_STUDENTS: 'manage_dewskill_students',         // Học viên DewSkill
-  MANAGE_DEWSKILL_CLASSES: 'manage_dewskill_classes',           // Lớp học DewSkill
-  MANAGE_DEWSKILL_PRACTICE: 'manage_dewskill_practice',         // Luyện tập & Tài nguyên DewSkill
-  MANAGE_DEWSKILL_XP: 'manage_dewskill_xp',                     // Điểm XP học bài DewSkill
-  MANAGE_DEWSKILL_SUBSCRIPTIONS: 'manage_dewskill_subscriptions', // Mã kích hoạt & Gói DewSkill
+  MANAGE_GIASUTINHOC24H_STUDENTS: 'manage_dewskill_students',         // Học viên GiaSuTinHoc24h
+  MANAGE_GIASUTINHOC24H_CLASSES: 'manage_dewskill_classes',           // Lớp học GiaSuTinHoc24h
+  MANAGE_GIASUTINHOC24H_PRACTICE: 'manage_dewskill_practice',         // Luyện tập & Tài nguyên GiaSuTinHoc24h
+  MANAGE_GIASUTINHOC24H_XP: 'manage_dewskill_xp',                     // Điểm XP học bài GiaSuTinHoc24h
+  MANAGE_GIASUTINHOC24H_SUBSCRIPTIONS: 'manage_dewskill_subscriptions', // Mã kích hoạt & Gói GiaSuTinHoc24h
 };
 
 /** Enum các adminRole - dùng chung thay vì hard-code string */
@@ -38,7 +38,7 @@ export const ADMIN_ROLES = {
 };
 
 /** Quyền mặc định khi tạo HIGH_ADMIN - có thể điều chỉnh sau */
-export const DEWSKILL_ADMIN_DEFAULT_PERMISSIONS = [
+export const GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS = [
   'manage_dewskill_students',
   'manage_dewskill_classes',
   'manage_dewskill_practice',
@@ -52,7 +52,7 @@ export const HIGH_ADMIN_DEFAULT_PERMISSIONS = [
   'manage_training', 'manage_student_training',
   'manage_hr', 'manage_blog',
   'view_logs', 'view_evaluations',
-  ...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS,
+  ...GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS,
 ];
 
 /** Quyền mặc định cho SUPPORT */
@@ -78,11 +78,11 @@ export const ALL_PERMISSIONS = [
   { key: PERMISSIONS.VIEW_LOGS, label: 'Nhật ký hệ thống', desc: 'Xem log hoạt động hệ thống' },
   { key: PERMISSIONS.VIEW_EVALUATIONS, label: 'Đánh giá nội bộ', desc: 'Xem đánh giá và kiểm tra nội bộ' },
   { key: PERMISSIONS.MANAGE_STAFF, label: 'Quản lý Nhân viên', desc: 'Mở menu Phân quyền NV - nên cấp thận trọng (HIGH/Super)' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_STUDENTS, label: '💧 Học viên GiaSuTinHoc24h', desc: 'Quản lý tài khoản học viên GiaSuTinHoc24h (tạo, khóa, mở gói, cấp lớp)' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_CLASSES, label: '💧 Lớp học GiaSuTinHoc24h', desc: 'Quản lý danh mục lớp học và phân quyền hiển thị lớp GiaSuTinHoc24h' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, label: '💧 Luyện tập & Tài nguyên GiaSuTinHoc24h', desc: 'Quản lý bài luyện tập hằng ngày và tài nguyên học viên GiaSuTinHoc24h' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_XP, label: '💧 Điểm XP học bài GiaSuTinHoc24h', desc: 'Cấu hình và theo dõi điểm XP học tập của học viên GiaSuTinHoc24h' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, label: '💧 Mã kích hoạt & Gói GiaSuTinHoc24h', desc: 'Tạo và quản lý mã kích hoạt gói học viên GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_GIASUTINHOC24H_STUDENTS, label: '💧 Học viên GiaSuTinHoc24h', desc: 'Quản lý tài khoản học viên GiaSuTinHoc24h (tạo, khóa, mở gói, cấp lớp)' },
+  { key: PERMISSIONS.MANAGE_GIASUTINHOC24H_CLASSES, label: '💧 Lớp học GiaSuTinHoc24h', desc: 'Quản lý danh mục lớp học và phân quyền hiển thị lớp GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_GIASUTINHOC24H_PRACTICE, label: '💧 Luyện tập & Tài nguyên GiaSuTinHoc24h', desc: 'Quản lý bài luyện tập hằng ngày và tài nguyên học viên GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_GIASUTINHOC24H_XP, label: '💧 Điểm XP học bài GiaSuTinHoc24h', desc: 'Cấu hình và theo dõi điểm XP học tập của học viên GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_GIASUTINHOC24H_SUBSCRIPTIONS, label: '💧 Mã kích hoạt & Gói GiaSuTinHoc24h', desc: 'Tạo và quản lý mã kích hoạt gói học viên GiaSuTinHoc24h' },
 ];
 
 /** Kiểm tra quyền: Super Admin có tất cả quyền */

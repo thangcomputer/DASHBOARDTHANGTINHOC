@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FilePenLine,
   Gamepad2,
+  Image as ImageIcon,
   Loader2,
   Lock,
   Maximize2,
@@ -21,6 +22,7 @@ import {
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  Upload,
   Volume1,
   Volume2,
   VolumeX,
@@ -34,7 +36,7 @@ import { extractYouTubeId } from '../../../utils/youtubeDuration';
 import { preferMaxYouTubeQuality } from '../../lms/LmsBrandedPlayerChrome';
 import { setStudyMediaPlaying } from '../../../utils/learningGoal';
 import { resolveCurrentStudentId, saveLastStudySession } from '../../../utils/resumeLearning';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { gameSounds } from '../../../utils/sound';
 import { VIDEO_CHECK_ANSWER_XP } from '../../../utils/dailyPractice';
 import {
@@ -43,13 +45,14 @@ import {
   videoCheckKey,
 } from '../../../../../shared/dailyPractice/videoCheckpointPlayback.mjs';
 import DropletExercisesPanel from './DropletExercisesPanel';
+import { readScreenshot } from './VideoAnswerFx';
 import { useReducedMotion } from './animationConstants';
 import { useLanguage } from '../../../context/LanguageContext';
 
 export const VIDEO_LESSON_PROGRESS_EVENT = 'dew:video-lesson-progress';
 
 const CONFETTI_OFFSETS = [
-  { cx: '-46px', cy: '-42px', cr: '-35deg', color: '#DC2626' },
+  { cx: '-46px', cy: '-42px', cr: '-35deg', color: '#C62828' },
   { cx: '48px', cy: '-44px', cr: '42deg', color: '#F59E0B' },
   { cx: '-58px', cy: '-14px', cr: '-75deg', color: '#38BDF8' },
   { cx: '60px', cy: '-16px', cr: '68deg', color: '#F87171' },
@@ -100,6 +103,8 @@ const DIFFICULTY_LABELS = [
 ];
 
 const FALLBACK_DEMO_DURATION = 23;
+/** Thời gian đọc tối thiểu để tính xong bài chỉ có chữ/tệp. */
+const READING_LESSON_MIN_MS = 5000;
 
 const FALLBACK_DEFAULT_STEPS = [
   'Mở menu Start bằng cách bấm biểu tượng Windows ở góc dưới màn hình.',
@@ -359,8 +364,8 @@ export function CrystalPadlockSvg() {
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
         </radialGradient>
         <linearGradient id={holeId} x1="48" y1="54" x2="48" y2="79" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#DC2626" />
-          <stop offset="100%" stopColor="#B91C1C" />
+          <stop offset="0%" stopColor="#C62828" />
+          <stop offset="100%" stopColor="#A61E1E" />
         </linearGradient>
       </defs>
       <path
@@ -493,6 +498,25 @@ export default function VideoLessonWorkspace({
   isMutedRef.current = isMuted;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [readingDone, setReadingDone] = useState(false);
+  // Bài kiểu cũ (nhiều "Bài 1, Bài 2..." chưa chuyển sang 3 mức): máy chủ chỉ mở vòng sau khi mọi bài đều được đánh dấu.
+  const legacyLessons = useMemo(() => (
+    node?.kind === 'study' && node.hasStudyContent === false
+      ? (node.levels || []).flatMap((level) => level.videos || []).filter((lesson) => Boolean(lesson?.id))
+      : []
+  ), [node]);
+  const extraReadingLessons = legacyLessons.slice(1).filter((lesson) => String(lesson.content || '').trim());
+  const isReadingOnlyLesson = hasOwnContentOrFiles && !hasOwnVideo && exercisesList.length === 0;
+
+  // Bài chỉ có chữ/tệp (không video, không bài tập): mở sẵn nội dung và tính hoàn thành sau vài giây đọc,
+  // nếu không học viên sẽ kẹt vĩnh viễn ở bài này vì không có câu hỏi nào để hoàn thành.
+  useEffect(() => {
+    setReadingDone(false);
+    if (!isReadingOnlyLesson) return undefined;
+    setSummaryExpanded(true);
+    const timer = setTimeout(() => setReadingDone(true), READING_LESSON_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [isReadingOnlyLesson, unit?.id, node?.key]);
   const [isPlayerHovered, setIsPlayerHovered] = useState(false);
   const [controlsTapped, setControlsTapped] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
@@ -513,6 +537,7 @@ export default function VideoLessonWorkspace({
   const [mascotCelebrate, setMascotCelebrate] = useState(false);
   const [wrongShake, setWrongShake] = useState(null);
   const [actionFlash, setActionFlash] = useState(null);
+  const [screenPreviewsById, setScreenPreviewsById] = useState({});
 
   const videoSectionRef = useRef(null);
   const quizSectionRef = useRef(null);
@@ -793,7 +818,7 @@ export default function VideoLessonWorkspace({
         unitTitle: unit.title || '',
         lessonId: String(matchedServerVideo?.id || node.key),
         lessonTitle: node.label || unit.title || 'Bài 1: Học bài',
-        sectionLabel: `Chặng ${unit.index || 1} · Học bài`,
+        sectionLabel: `Chủ đề ${unit.index || 1} · Học bài`,
         atSec: Math.floor(currentTimeRef.current),
         href: '/student/daily-practice',
       });
@@ -825,7 +850,7 @@ export default function VideoLessonWorkspace({
   const allExercisesDone = exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length;
   const allQuestionsDone = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 && answeredCount >= totalQuestions)
-    : allExercisesDone;
+    : (isReadingOnlyLesson ? readingDone : allExercisesDone);
   const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
   const confirmedFloorSec = useMemo(
     () => checkpoints.reduce(
@@ -903,6 +928,15 @@ export default function VideoLessonWorkspace({
           videoMarkedRef.current = false;
         }
       }
+      for (const lesson of legacyLessons) {
+        if (lesson.state === 'completed' || lesson.id === matchedServerVideo?.id || syncedSectionsRef.current.has(lesson.id)) continue;
+        syncedSectionsRef.current.add(lesson.id);
+        try {
+          await dailyPracticeApi.student.videoWatched(unit.id, lesson.id);
+        } catch {
+          syncedSectionsRef.current.delete(lesson.id);
+        }
+      }
       const diffsToSync = Array.from(new Set([activeDiff, ...availableDiffs.map((d) => d.key)]));
       const sections = ['content', 'file', 'video', 'practice'];
       for (const diffKey of diffsToSync) {
@@ -933,7 +967,7 @@ export default function VideoLessonWorkspace({
 
     syncCompletion();
     return () => { cancelled = true; };
-  }, [allQuestionsDone, unit?.id, node?.key, activeDiff, availableDiffs, matchedServerVideo?.id, completedSet, onProgressChanged, hasRealMediaOrNoCustomOnly, hasOwnContentOrFiles]);
+  }, [allQuestionsDone, unit?.id, node?.key, activeDiff, availableDiffs, matchedServerVideo?.id, completedSet, onProgressChanged, hasRealMediaOrNoCustomOnly, hasOwnContentOrFiles, legacyLessons]);
 
   const passedIdsRef = useRef(passedIds);
   passedIdsRef.current = passedIds;
@@ -1441,7 +1475,7 @@ export default function VideoLessonWorkspace({
     }
   }, [checkpoints, clearAutoResumeTimers, reducedMotion, resumePlaybackWithoutRestart, triggerCorrectCelebration]);
 
-  const handleSubmitQuestion = async (choiceOverride = null, targetIdx = null) => {
+  const handleSubmitQuestion = async (choiceOverride = null, targetIdx = null, imageDataUrlOverride = '') => {
     const activeQuestion = targetIdx !== null
       ? (checkpoints[targetIdx] || checkpoints[0])
       : (checkpoints[selectedQuestionIdx] || checkpoints[0]);
@@ -1450,12 +1484,15 @@ export default function VideoLessonWorkspace({
     if (targetIdx !== null && targetIdx !== selectedQuestionIdx) {
       setSelectedQuestionIdx(targetIdx);
     }
-    const isChoice = activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0);
+    const isScreen = activeQuestion.kind === 'screen';
+    const isText = activeQuestion.kind === 'text';
+    const isChoice = !isScreen && !isText && (activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0));
     const currentPicked = pickedChoicesById[activeQuestion.id] ?? null;
     const currentAnswerText = answerTextsById[activeQuestion.id] || '';
     const chosenIndex = choiceOverride !== null ? choiceOverride : currentPicked;
+    if (isScreen && !imageDataUrlOverride) return;
     if (isChoice && chosenIndex == null) return;
-    if (!isChoice && !currentAnswerText.trim()) return;
+    if (isText && !currentAnswerText.trim()) return;
 
     if (isChoice && choiceOverride !== null) {
       setPickedChoicesById((prev) => ({ ...prev, [activeQuestion.id]: choiceOverride }));
@@ -1475,7 +1512,11 @@ export default function VideoLessonWorkspace({
           unit.id,
           matchedServerVideo.id,
           activeQuestion.id,
-          { choiceIndex: chosenIndex, text: currentAnswerText },
+          {
+            choiceIndex: chosenIndex,
+            text: currentAnswerText,
+            ...(imageDataUrlOverride ? { imageDataUrl: imageDataUrlOverride } : {}),
+          },
         );
         const nextDisplayXp = typeof res?.studyXpTotal === 'number' ? res.studyXpTotal : res?.profileXp;
         if (typeof nextDisplayXp === 'number') {
@@ -1492,6 +1533,13 @@ export default function VideoLessonWorkspace({
         if (res?.correct) {
           gameSounds.win();
           handleCorrectAnswerResume(activeQuestion.id);
+        } else if (res?.needsReview) {
+          gameSounds.win();
+          setFeedbackById((prev) => ({
+            ...prev,
+            [activeQuestion.id]: { type: 'success', text: res?.hint || 'Đã gửi ảnh cho giáo viên xem xét!' },
+          }));
+          handleCorrectAnswerResume(activeQuestion.id);
         } else {
           gameSounds.wrong();
           triggerWrongChoiceShake(activeQuestion.id, chosenIndex);
@@ -1500,16 +1548,23 @@ export default function VideoLessonWorkspace({
           setRetryWaitSec(5);
           setFeedbackById((prev) => ({
             ...prev,
-            [activeQuestion.id]: { type: 'error', text: res?.hint || 'Đáp án chưa chính xác, em thử chọn lại nhé!' },
+            [activeQuestion.id]: {
+              type: 'error',
+              text: res?.hint || (isScreen
+                ? 'AI chưa chấp nhận ảnh này. Em chọn ảnh khác rõ hơn nhé!'
+                : 'Đáp án chưa chính xác, em thử chọn lại nhé!'),
+            },
           }));
         }
         return;
       }
 
       // Chấm điểm cục bộ cho bộ câu hỏi minh họa khi video chưa cấu hình check trên server
-      const isCorrect = isChoice
-        ? chosenIndex === (Number(activeQuestion.correctIndex) || 0)
-        : currentAnswerText.trim().length > 0;
+      const isCorrect = isScreen
+        ? Boolean(imageDataUrlOverride)
+        : isChoice
+          ? chosenIndex === (Number(activeQuestion.correctIndex) || 0)
+          : currentAnswerText.trim().length > 0;
       if (isCorrect) {
         gameSounds.win();
         setUserXP((prev) => prev + VIDEO_CHECK_ANSWER_XP);
@@ -1535,6 +1590,22 @@ export default function VideoLessonWorkspace({
       }));
     } finally {
       setGradingId('');
+    }
+  };
+
+  const handleUploadScreenFile = async (file, questionIdx) => {
+    const activeQuestion = checkpoints[questionIdx] || checkpoints[0];
+    if (!file || !activeQuestion || gradingId || passedIds.has(activeQuestion.id)) return;
+    if (wrongCheckId === activeQuestion.id && retryWaitSec > 0) return;
+    try {
+      const dataUrl = await readScreenshot(file, () => {});
+      setScreenPreviewsById((prev) => ({ ...prev, [activeQuestion.id]: dataUrl }));
+      await handleSubmitQuestion(null, questionIdx, dataUrl);
+    } catch (err) {
+      setFeedbackById((prev) => ({
+        ...prev,
+        [activeQuestion.id]: { type: 'error', text: err?.message || 'Không đọc được ảnh, em thử chọn ảnh khác nhé!' },
+      }));
     }
   };
 
@@ -1620,7 +1691,7 @@ export default function VideoLessonWorkspace({
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[9200] flex flex-col overflow-hidden !rounded-none lms-canvas dew-student-theme bg-[#F8FAFC]"
       role="dialog"
       aria-modal="true"
@@ -1655,8 +1726,8 @@ export default function VideoLessonWorkspace({
               </p>
               <h2 className="truncate text-[15px] font-bold tracking-tight text-slate-900 sm:text-lg">
                 {node?.label && !/^học bài$/i.test(node.label)
-                  ? `${tr(node.label)}: ${t(`Chặng ${unit?.index || 1}`, `Unit ${unit?.index || 1}`)}`
-                  : t(`Bài ${unit?.index || 1}: Chặng ${unit?.index || 1}`, `Lesson ${unit?.index || 1}: Unit ${unit?.index || 1}`)}
+                  ? `${tr(node.label)}: ${t(`Chủ đề ${unit?.index || 1}`, `Unit ${unit?.index || 1}`)}`
+                  : t(`Bài ${unit?.index || 1}: Chủ đề ${unit?.index || 1}`, `Lesson ${unit?.index || 1}: Unit ${unit?.index || 1}`)}
               </h2>
             </div>
           </div>
@@ -1882,7 +1953,7 @@ export default function VideoLessonWorkspace({
                         </div>
                       ) : null}
 
-                      {/* Hiệu ứng nháy tròn DewSkill xanh lá khi Phát / Tạm dừng giữa video (tự mờ sau ~700ms để không che nội dung ghi bài) */}
+                      {/* Hiệu ứng nháy tròn GiaSuTinHoc24h xanh lá khi Phát / Tạm dừng giữa video (tự mờ sau ~700ms để không che nội dung ghi bài) */}
                       {actionFlash && !showInitialOrEndedOrb ? (
                         <div
                           key={actionFlash.seq}
@@ -1918,7 +1989,7 @@ export default function VideoLessonWorkspace({
                   </div>
                 ) : null}
 
-                {/* Thanh điều khiển custom kiểu Mobile DewSkill (chỉ hiện khi rê chuột / chạm, ẩn khi rời chuột) */}
+                {/* Thanh điều khiển custom kiểu Mobile GiaSuTinHoc24h (chỉ hiện khi rê chuột / chạm, ẩn khi rời chuột) */}
                 <div
                   className={`absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-[rgba(8,15,28,0.95)] via-[rgba(8,15,28,0.65)] to-transparent px-3 pt-6 pb-2.5 transition-opacity duration-200 ${
                     !isPlaying || isPlayerHovered || controlsTapped
@@ -1955,7 +2026,7 @@ export default function VideoLessonWorkspace({
                         className="relative h-full rounded-full transition-[width] duration-150"
                         style={{
                           width: `${timelinePct}%`,
-                          background: 'linear-gradient(90deg, #F87171 0%, #EF4444 65%, #B91C1C 100%)',
+                          background: 'linear-gradient(90deg, #F87171 0%, #EF4444 65%, #A61E1E 100%)',
                         }}
                       >
                         <span className="absolute -right-[7px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
@@ -1988,7 +2059,7 @@ export default function VideoLessonWorkspace({
                               : isNextTarget
                                 ? 'border-white bg-[#EF4444] text-white'
                                 : isUnlocked
-                                  ? 'border-white bg-[#DC2626] text-white'
+                                  ? 'border-white bg-red-600 text-white'
                                   : 'border-white/65 bg-slate-600/90 text-white/95'
                             }`}
                         >
@@ -2004,7 +2075,7 @@ export default function VideoLessonWorkspace({
                     })}
                   </div>
 
-                  {/* Hàng nút điều khiển phong cách Mobile DewSkill */}
+                  {/* Hàng nút điều khiển phong cách Mobile GiaSuTinHoc24h */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <button
@@ -2053,7 +2124,7 @@ export default function VideoLessonWorkspace({
                               onChange={(e) => handleVolumeChange(e.target.value)}
                               aria-label="Điều chỉnh âm lượng"
                               title={`Âm lượng: ${isMuted ? 0 : volume}%`}
-                              className="h-1.5 w-20 cursor-pointer accent-[#DC2626]"
+                              className="h-1.5 w-20 cursor-pointer accent-red-600"
                             />
                             <span className="w-7 text-right text-[10px] font-extrabold tabular-nums text-slate-200">
                               {isMuted ? 0 : volume}%
@@ -2229,6 +2300,56 @@ export default function VideoLessonWorkspace({
                         </button>
                       ) : null}
                     </div>
+                  ) : currentCheck.kind === 'screen' ? (
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-red-300 bg-red-50/70 p-4 text-center">
+                      {screenPreviewsById[currentCheck.id] ? (
+                        <img
+                          src={screenPreviewsById[currentCheck.id]}
+                          alt="Ảnh đã tải lên"
+                          className="max-h-48 w-full rounded-xl border border-slate-200 bg-white object-contain"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-red-200 bg-red-100 text-red-600">
+                          <ImageIcon size={24} strokeWidth={2} />
+                        </div>
+                      )}
+                      {!isCurrentPassed ? (
+                        <>
+                          <p className="text-xs font-semibold text-slate-600">
+                            {currentGrading
+                              ? 'AI đang chấm ảnh của em...'
+                              : screenPreviewsById[currentCheck.id]
+                                ? 'Chưa đạt? Chọn lại ảnh rõ hơn nhé.'
+                                : 'Chọn ảnh kết quả hoặc chụp màn hình để AI chấm điểm'}
+                          </p>
+                          <label
+                            className={`dew-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold ${gradingBusy || (wrongCheckId === currentCheck.id && retryWaitSec > 0) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                          >
+                            {currentGrading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} strokeWidth={2.2} />}
+                            <span>
+                              {currentGrading
+                                ? 'AI đang chấm...'
+                                : (wrongCheckId === currentCheck.id && retryWaitSec > 0)
+                                  ? `Đợi ${retryWaitSec}s...`
+                                  : screenPreviewsById[currentCheck.id]
+                                    ? 'Chọn ảnh khác'
+                                    : 'Tải ảnh lên'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={gradingBusy || (wrongCheckId === currentCheck.id && retryWaitSec > 0)}
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (file) void handleUploadScreenFile(file, selectedQuestionIdx);
+                              }}
+                            />
+                          </label>
+                        </>
+                      ) : null}
+                    </div>
                   ) : (
                     <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${wrongCheckId === currentCheck.id && retryWaitSec > 0 ? 'opacity-55' : ''}`}>
                       {(currentCheck.choices || []).map((choice, cIdx) => {
@@ -2287,7 +2408,7 @@ export default function VideoLessonWorkspace({
 
               <div className="mt-4 flex items-center justify-center gap-2 border-t border-slate-100/90 pt-3">
                 <img
-                  src={allQuestionsDone ? '/mascot/om-trai-tim-vui.gif' : '/mascot/nang-dong.gif'}
+                  src={allQuestionsDone ? '/mascot/om-trai-tim-vui.webp' : '/mascot/nang-dong.webp'}
                   alt="GiaSuTinHoc24h Mascot"
                   className={`h-6 w-6 shrink-0 object-contain transition-transform ${mascotCelebrate ? 'dew-mascot-happy scale-110' : ''}`}
                 />
@@ -2356,6 +2477,21 @@ export default function VideoLessonWorkspace({
                       </li>
                     ))}
                   </ol>
+                  {extraReadingLessons.map((lesson) => (
+                    <div key={lesson.id} className="mt-4 border-t border-slate-200 pt-3">
+                      <h4 className="text-sm font-bold text-slate-900">{lesson.title}</h4>
+                      <ol className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-slate-700">
+                        {parseQuickSteps(lesson.content).map((step, index) => (
+                          <li key={index} className="flex items-start gap-2.5">
+                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-[11px] font-bold tabular-nums text-slate-800">
+                              {index + 1}
+                            </span>
+                            <span className="font-medium">{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ))}
 
                   {cfg.files?.length > 1 ? (
                     <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
@@ -2405,14 +2541,14 @@ export default function VideoLessonWorkspace({
                 pauseVideo();
                 onClose?.();
               }}
-              advanceStageLabel="Qua chặng"
+              advanceStageLabel="Qua chủ đề"
             />
           ) : null}
 
           {!hasRealMediaOrNoCustomOnly && allExercisesDone && exercisesList.length === 0 ? (
             <div className="dew-card dew-app-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-5 py-4 shadow-sm">
               <div className="flex items-center gap-2.5 text-sm font-bold text-emerald-900">
-                <img src="/mascot/om-trai-tim-vui.gif" alt="GiaSuTinHoc24h Mascot" className="h-9 w-9 shrink-0 object-contain" />
+                <img src="/mascot/om-trai-tim-vui.webp" alt="GiaSuTinHoc24h Mascot" className="h-9 w-9 shrink-0 object-contain" />
                 <span>Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -2473,7 +2609,7 @@ export default function VideoLessonWorkspace({
               <button
                 type="button"
                 disabled={!canGoNext}
-                title={!canGoNext ? 'Hoàn thành video và câu hỏi để mở tiếp' : undefined}
+                title={!canGoNext ? (isReadingOnlyLesson ? 'Đọc nội dung bài học để mở tiếp' : 'Hoàn thành video và câu hỏi để mở tiếp') : undefined}
                 onClick={() => {
                   if (!canGoNext) return;
                   pauseVideo();

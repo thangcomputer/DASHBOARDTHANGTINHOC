@@ -1474,7 +1474,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                     key={gKey}
                     className="p-5 sm:p-6 rounded-2xl border border-slate-100 hover:border-slate-200 hover:bg-slate-100/50 transition-all flex gap-4 sm:gap-5 items-start w-full"
                   >
-                    <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">{guide.icon || '📄'}</div>
+                    <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">{guide.icon || <FileText size={24} className="text-slate-500" aria-hidden="true" />}</div>
                     <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-slate-800">{guide.title}</h3>
                       {emptyBody ? (
@@ -1595,10 +1595,10 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
 
   // ── PLAYER VIEW ─────────────────────────────────────────────────────────────
   const playerView = (
-    <div className="fixed inset-0 z-[100] flex flex-col w-full h-[100dvh] max-h-[100dvh] bg-[#0d1117] text-white overflow-hidden" data-theme="dewskill" data-lms-ui>
+    <div className="fixed inset-0 z-[100] flex flex-col w-full h-[100dvh] max-h-[100dvh] bg-[#0d1117] text-white overflow-hidden" data-theme="giasutinhoc24h" data-lms-ui>
 
       {/* ─── TOPBAR ───────────────────────────────────────────────────────────── */}
-      <div className="relative flex-shrink-0 z-50" style={{ background: 'linear-gradient(180deg,#090e18 0%,#0d1117 100%)' }}>
+      <div className="cms-dark-panel relative flex-shrink-0 z-50" style={{ background: 'linear-gradient(180deg,#090e18 0%,#0d1117 100%)' }}>
         {/* Progress rail */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/5">
           <div
@@ -1637,7 +1637,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
 
 
       {/* ─── BODY: Udemy-style - cột trái scroll; video+tabs sticky; sidebar độc lập ─── */}
-      <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden" style={{ background: '#0b1018' }}>
+      <div className="cms-dark-panel flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden" style={{ background: '#0b1018' }}>
 
         <div
           data-lms-scroll

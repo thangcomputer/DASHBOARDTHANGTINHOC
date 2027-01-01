@@ -182,7 +182,7 @@ export const ScheduleModal = ({ schedule, students = [], allSchedules, onClose, 
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col">
         <div className="bg-red-600 px-6 py-4 text-white flex justify-between items-center shrink-0">
           <h3 className="font-bold flex items-center gap-2"><Calendar size={18} /> {(schedule?.id || schedule?._id) ? 'Cập nhật lịch học' : 'Xếp lịch học mới'}</h3>
-          <button onClick={onClose} className="p-1 rounded-xl hover:bg-white/10 transition-colors"><X size={20} /></button>
+          <button aria-label="Đóng" onClick={onClose} className="p-1 rounded-xl hover:bg-white/10 transition-colors"><X size={20} /></button>
         </div>
         <div className="p-6 space-y-4 overflow-y-auto">
           {/* Từ hồ sơ HV: đã biết HV → không hiện chọn / banner khóa. Từ lịch: mới hiện dropdown. */}

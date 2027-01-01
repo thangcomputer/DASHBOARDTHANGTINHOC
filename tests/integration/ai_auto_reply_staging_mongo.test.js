@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Staging / Real MongoDB E2E Integration Test for DewSkill AI Auto-Reply:
+ * Staging / Real MongoDB E2E Integration Test for GiaSuTinHoc24h AI Auto-Reply:
  * - Boots a real Express HTTP + Socket.IO server against an isolated `_test` database
  * - Tests HTTP RBAC, scheduling, human reply cancellation, concurrent execution CAS + unique index,
  *   and real watcher/process restart recovery over Socket.IO.
@@ -195,7 +195,7 @@ test('Staging MongoDB E2E: AI Auto-Reply concurrency, human cancel, RBAC & resta
     delayScaleMs: 1,
     generateReply: async ({ question }) => ({
       needsHuman: false,
-      content: `DewSkill AI Staging phản hồi cho: ${question}`,
+      content: `GiaSuTinHoc24h AI Staging phản hồi cho: ${question}`,
       knowledgeReferences: [{ docId: 'rag-1', docTitle: 'Tài liệu Excel', location: 'Mục 1', score: 8.2 }],
       model: 'gemini-3.5-flash-lite',
     }),

@@ -312,8 +312,8 @@ export default function LmsBrandedPlayerChrome({
           className="absolute inset-0 z-20 flex flex-col items-center justify-center px-4"
           style={{
             background: windowLook
-              ? 'radial-gradient(circle at 50% 44%, rgba(220,38,38,0.16) 0%, rgba(15,23,42,0.82) 55%, rgba(11,18,28,0.92) 100%)'
-              : 'radial-gradient(circle at 50% 44%, rgba(220,38,38,0.16) 0%, rgba(11,22,35,0.78) 58%, rgba(7,14,24,0.9) 100%)',
+              ? 'radial-gradient(circle at 50% 44%, rgba(198,40,40,0.16) 0%, rgba(15,23,42,0.82) 55%, rgba(11,18,28,0.92) 100%)'
+              : 'radial-gradient(circle at 50% 44%, rgba(198,40,40,0.16) 0%, rgba(11,22,35,0.78) 58%, rgba(7,14,24,0.9) 100%)',
           }}
           onContextMenu={(e) => e.preventDefault()}
         >
@@ -470,7 +470,7 @@ export default function LmsBrandedPlayerChrome({
                 className="absolute inset-y-0 left-0 rounded-full"
                 style={{
                   width: `${progressPct}%`,
-                  backgroundColor: '#DC2626',
+                  backgroundColor: '#C62828',
                 }}
               />
               {safeDur > 0 && Array.isArray(checkpoints) && checkpoints.map((cp, idx) => {
@@ -480,6 +480,7 @@ export default function LmsBrandedPlayerChrome({
                   <button
                     key={cp.id || idx}
                     type="button"
+                    data-tone={cp.completed ? 'success' : undefined}
                     title={`Mốc ${idx + 1} (${formatClock(cp.atSec)})`}
                     onMouseDown={(e) => e.stopPropagation()}
                     onTouchStart={(e) => e.stopPropagation()}

@@ -65,8 +65,10 @@ test('student diary puts cancel beside day, week, and month with compact button 
   assert.ok(scheduleScreen.includes("studentDiaryFilter === 'Lịch hủy' && item.status !== 'cancelled'"));
   assert.ok(scheduleScreen.includes("studentDiaryFilter === 'Lịch hủy' ? 'Không có lịch hủy.'"));
   assert.ok(scheduleScreen.includes("borderRadius: radius.sm, backgroundColor: colors.surface }"));
-  assert.ok(scheduleScreen.includes("studentDiaryDateFilter: { flexBasis: '22%', flexGrow: 1, minWidth: 0 }"));
-  assert.ok(scheduleScreen.includes("studentDiaryStatusFilter: { flexBasis: '48%', flexGrow: 0 }"));
+  assert.ok(scheduleScreen.includes("flexWrap: 'nowrap'"));
+  assert.ok(scheduleScreen.includes('flex: 1'));
+  assert.ok(scheduleScreen.includes("item.status === 'completed'"));
+  assert.ok(scheduleScreen.includes("label: 'Đã điểm danh'"));
 });
 
 test('mobile schedule actions call matching authenticated API endpoints', () => {
@@ -96,19 +98,19 @@ test('teacher attendance and cancellation controls wait for the eligible attenda
   assert.ok(scheduleScreen.includes('now >= bounds.startAt + 15 * 60 * 1000'));
   assert.ok(scheduleScreen.includes('now <= bounds.deadline'));
   assert.ok(scheduleScreen.includes('function canTeacherRequestMakeup('));
-  assert.ok(scheduleScreen.includes('disabled={makeupOverdue ? makeupRequestSent : !attendanceAvailable}'));
+  assert.ok(scheduleScreen.includes('makeupOverdue ? false : !attendanceAvailable'));
   assert.ok(scheduleScreen.includes("'Điểm danh bù'"));
   assert.ok(scheduleScreen.includes('teacherDiaryCancelButton'));
   assert.ok(scheduleScreen.includes('attendanceAvailable || makeupOverdue'));
   assert.ok(scheduleScreen.includes('styles.calendarMakeupAction'));
   assert.ok(scheduleScreen.includes('styles.teacherDiaryMakeupButton'));
-  assert.ok(scheduleScreen.includes('if (!makeupRequestSent) setMakeupTarget(item)'));
+  assert.ok(scheduleScreen.includes('setMakeupTarget(item)'));
   assert.ok(scheduleScreen.includes('visible={Boolean(makeupTarget)}'));
   assert.ok(scheduleScreen.includes("'[Yêu cầu điểm danh bù]'"));
   assert.ok(scheduleScreen.includes('sendMakeupRequestToAdmin'));
   assert.ok(scheduleScreen.includes('mobileMakeupRequestsSent.has(`${user.id}:${item.id}`)'));
-  assert.ok(scheduleScreen.includes('makeupOverdue ? makeupRequestSent : !attendanceAvailable'));
-  assert.ok(scheduleScreen.includes("'Đã gửi Admin' : 'Điểm danh bù'"));
+  assert.ok(scheduleScreen.includes('makeupOverdue ? false : !attendanceAvailable'));
+  assert.ok(scheduleScreen.includes("'Đã gửi cho Admin'"));
   assert.ok(scheduleScreen.includes('calendarMakeupActionTextSent'));
   assert.ok(scheduleScreen.includes('teacherDiaryMakeupButtonTextSent'));
   assert.ok(scheduleScreen.includes('function isScheduleRescheduleLocked(item: ScheduleItem)'));
@@ -132,8 +134,8 @@ test('teacher attendance and cancellation controls wait for the eligible attenda
   assert.ok(scheduleScreen.includes('teacherDiaryStatusFilters'));
   assert.ok(scheduleScreen.includes("if (diaryFilter === 'Chưa điểm danh' && !isTeacherAttendanceActionPending(item)) return false"));
   const ui = read('thang-tin-hoc-mobile/src/components/ui.tsx');
-  assert.ok(ui.includes("'Đã điểm danh': { backgroundColor: colors.greenSoft, color: colors.green }"));
-  assert.ok(ui.includes("'Đã xác nhận': { backgroundColor: colors.greenSoft, color: colors.green }"));
+  assert.ok(ui.includes("'Đã điểm danh': { backgroundColor: colors.greenSoft, color: colors.greenText }"));
+  assert.ok(ui.includes("'Đã xác nhận': { backgroundColor: colors.greenSoft, color: colors.greenText }"));
   assert.ok(
     scheduleScreen.includes('teacherDiaryAttendanceButtonSubmitted:')
     && (scheduleScreen.includes("backgroundColor: '#FEE2E2'") || scheduleScreen.includes('backgroundColor: colors.brandSoft'))

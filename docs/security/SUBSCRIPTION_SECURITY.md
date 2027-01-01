@@ -2,7 +2,7 @@
 
 ## Backend là nơi quyết
 
-Luyện tập ngày và lớp DewSkill đọc `Student` từ id trong token, không nhận `accountType` từ body để tự nâng quyền (`routes/dailyPracticeRoutes.js`, `dewskillClassService.js`).
+Luyện tập ngày và lớp GiaSuTinHoc24h đọc `Student` từ id trong token, không nhận `accountType` từ body để tự nâng quyền (`routes/dailyPracticeRoutes.js`, `giaSuTinHoc24hClassService.js`).
 
 Tạo học viên trung tâm ghi đè `accountType` thành `center`.
 

@@ -9,7 +9,7 @@ const Student = require('../models/Student');
 const Schedule = require('../models/Schedule');
 const Branch = require('../models/Branch');
 const { authMiddleware, branchFilter } = require('../middleware/auth');
-const { canAccessBranch, resolveStrictBranchFilter } = require('../middleware/branchAccessHelper');
+const { canAccessBranch, resolveStrictBranchFilter, toSingleBranchId } = require('../middleware/branchAccessHelper');
 const { policyShadowAnalytics } = require('../middleware/policyShadowAnalytics');
 const { analyticsCutoverGate } = require('../middleware/analyticsCutoverGate');
 const logger = require('../config/logger');
@@ -84,9 +84,7 @@ function buildBaseFilter(req, queryBranch) {
       baseFilter.branchId = queryBranch;
     }
   }
-  const resolvedBranchId = baseFilter.branchId && typeof baseFilter.branchId !== 'object'
-    ? String(baseFilter.branchId)
-    : null;
+  const resolvedBranchId = toSingleBranchId(baseFilter.branchId);
   return { denied: false, forbidden: false, filter: baseFilter, branchId: resolvedBranchId };
 }
 

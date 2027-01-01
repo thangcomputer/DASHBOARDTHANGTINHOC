@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import {
@@ -11,19 +12,18 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BookOpen, Check, ChevronRight, Flame, Sparkles, Star, Volume2, X, Zap } from 'lucide-react-native';
+import { BookOpen, Check, ChevronRight, Flame, Sparkles, Star, X, Zap } from 'lucide-react-native';
 import type { DpAnswerResult, DpQuestion } from '../../services/dailyPracticeApi';
 import { Mascot } from './Mascot';
-import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
+import { GiaSuTinHoc24hMascotAvatar } from './GiaSuTinHoc24hMascotAvatar';
 import { XPRewardBurst } from './XPRewardBurst';
-import { DewButton } from '../dewskill/DewButton';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
 import type { GameSound } from './useGameSounds';
 import {
   cancelMascotSpeech,
   getMascotFeedbackLine,
-  speakMascot,
   type DewVoiceLang,
 } from '../../utils/dewMascotVoice';
 import { PLAY_QUESTION_CHROME } from '../../../../shared/dailyPractice/playQuestionChrome.mjs';
@@ -200,10 +200,9 @@ export function MobileAnswerFeedback({
   rewardKey = '',
   explainOpen: explainOpenProp,
   onExplainOpenChange,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   combo = 0,
   spokenLine = '',
-  isSpeaking = false,
   user = null,
   language = 'vi',
 }: {
@@ -218,10 +217,9 @@ export function MobileAnswerFeedback({
   rewardKey?: string;
   explainOpen?: boolean;
   onExplainOpenChange?: (open: boolean) => void;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   combo?: number;
   spokenLine?: string;
-  isSpeaking?: boolean;
   user?: { fullName?: string; displayName?: string; name?: string; id?: string } | null;
   language?: DewVoiceLang;
 }) {
@@ -242,9 +240,9 @@ export function MobileAnswerFeedback({
 
   const feedbackType = !isCorrect ? 'wrong' : (combo >= 3 ? 'combo' : 'correct');
   const fallbackLine = useMemo(() => {
-    if (!isDewSkill || spokenLine) return '';
+    if (!isGiaSuTinHoc24h || spokenLine) return '';
     return getMascotFeedbackLine(feedbackType, user, language, 0);
-  }, [isDewSkill, spokenLine, feedbackType, user, language]);
+  }, [isGiaSuTinHoc24h, spokenLine, feedbackType, user, language]);
 
   const feedbackLine = spokenLine || fallbackLine;
 
@@ -306,7 +304,7 @@ export function MobileAnswerFeedback({
   const explainTitle = String(question?.prompt || '').replace(/\?+$/, '').trim();
   const mascotMood = isCorrect ? 'happy' : 'thinking';
 
-  if (isDewSkill) {
+  if (isGiaSuTinHoc24h) {
     const isEn = String(language || 'vi').toLowerCase().startsWith('en');
     const isComboState = isCorrect && combo >= 3;
     const correctIndex = (result.correctAnswer as { correctIndex?: number } | undefined)?.correctIndex;
@@ -318,7 +316,7 @@ export function MobileAnswerFeedback({
       <View style={styles.dewFeedbackOuter}>
         {isCorrect ? (
           <CorrectConfettiBurst
-            xpAmount={practiceOnly ? 0 : (confirmedXp > 0 ? confirmedXp : 5)}
+            xpAmount={practiceOnly ? 0 : confirmedXp}
             burstKey={`${rewardKey || question?.id || 'ok'}`}
           />
         ) : null}
@@ -361,7 +359,7 @@ export function MobileAnswerFeedback({
             {isComboState ? (
               <>
                 <Animated.View style={[styles.dewComboBadge, { transform: [{ scale: checkPop }] }]}>
-                  <Flame size={13} color="#FFFFFF" fill="#FDE68A" />
+                  <Flame size={14} color="#FFFFFF" fill="#FDE68A" />
                   <Text style={styles.dewComboBadgeText}>{`COMBO x${combo}`}</Text>
                 </Animated.View>
                 {confirmedXp > 0 && !practiceOnly ? (
@@ -400,9 +398,15 @@ export function MobileAnswerFeedback({
                 </View>
               </View>
             )}
+            {!isCorrect && !practiceOnly && !xpDisabled && Number(result.wrongPenaltyXp) > 0 ? (
+              <Animated.View style={[styles.xpPillMuted, { transform: [{ scale: xpPop }] }]}>
+                <Zap size={12} color="#EF4444" fill="#FCA5A5" />
+                <Text style={styles.xpPillMutedText} maxFontSizeMultiplier={1.25}>{`−${result.wrongPenaltyXp} XP`}</Text>
+              </Animated.View>
+            ) : null}
           </View>
 
-          {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ + nút loa nghe lại */}
+          {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ */}
           <View style={styles.dewBubbleRow}>
             <Animated.View
               style={{
@@ -414,23 +418,12 @@ export function MobileAnswerFeedback({
                   : [{ translateX: mascotBounce.interpolate({ inputRange: [-1, 1], outputRange: [-6, 6] }) }],
               }}
             >
-              <DewSkillMascotAvatar size={56} userId={user?.id} />
+              <GiaSuTinHoc24hMascotAvatar size={56} userId={user?.id} />
             </Animated.View>
 
             <View style={styles.dewBubbleWrap}>
               <View pointerEvents="none" style={styles.dewBubblePointer} />
               <Text style={styles.dewBubbleText}>{feedbackLine}</Text>
-              <Pressable
-                onPress={() => speakMascot(feedbackLine, { lang: language, force: true })}
-                style={[
-                  styles.dewBubbleSpeakerBtn,
-                  { backgroundColor: isCorrect ? '#16A34A' : '#EF4444' },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={isEn ? 'Replay mascot voice' : 'Nghe lại giọng đọc'}
-              >
-                <Volume2 size={14} color="#FFFFFF" />
-              </Pressable>
             </View>
           </View>
 
@@ -444,7 +437,7 @@ export function MobileAnswerFeedback({
               style={styles.dewExplainBtn}
               accessibilityRole="button"
             >
-              <BookOpen size={15} color="#1E293B" />
+              <BookOpen size={16} color="#1E293B" />
               <Text style={styles.dewExplainBtnText}>{isEn ? 'Explain' : 'Giải thích'}</Text>
             </Pressable>
 
@@ -478,7 +471,7 @@ export function MobileAnswerFeedback({
                   ]}
                   accessibilityRole="button"
                 >
-                  <DewGradientFill colors={['#F87171', '#EF4444', '#DC2626']} direction="vertical" borderRadius={999} />
+                  <DewGradientFill colors={['#F87171', '#EF4444', brandScale[600]]} direction="vertical" borderRadius={999} />
                   {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
                   <Text style={styles.dewDangerContinueText}>
                     {isEn ? 'Continue' : 'Tiếp tục'}
@@ -571,7 +564,7 @@ export function MobileAnswerFeedback({
     <View style={styles.outerWrap}>
       {isCorrect ? (
         <CorrectConfettiBurst
-          xpAmount={practiceOnly ? 0 : (confirmedXp > 0 ? confirmedXp : 5)}
+          xpAmount={practiceOnly ? 0 : confirmedXp}
           burstKey={`${rewardKey || question?.id || 'ok'}`}
         />
       ) : null}
@@ -607,7 +600,7 @@ export function MobileAnswerFeedback({
                   <Star size={12} color="#F59E0B" fill="#FBBF24" />
                 </View>
                 <View pointerEvents="none" style={styles.starTopRight}>
-                  <Sparkles size={11} color="#F59E0B" />
+                  <Sparkles size={12} color="#F59E0B" />
                 </View>
               </>
             ) : null}
@@ -640,7 +633,7 @@ export function MobileAnswerFeedback({
                 )}
               </Animated.View>
               <Text
-                style={[styles.titleText, { color: isCorrect ? DEW_GREEN_DARK : '#B91C1C' }]}
+                style={[styles.titleText, { color: isCorrect ? DEW_GREEN_DARK : brandScale[700] }]}
                 maxFontSizeMultiplier={1.3}
               >
                 {bannerLabel}
@@ -659,7 +652,7 @@ export function MobileAnswerFeedback({
                   <XPRewardBurst xpAmount={confirmedXp} burstKey={rewardKey} />
                 ) : (
                   <View style={styles.xpPillGold}>
-                    <Zap size={13} color="#F59E0B" fill="#FBBF24" />
+                    <Zap size={14} color="#F59E0B" fill="#FBBF24" />
                     <Text style={styles.xpPillGoldText} maxFontSizeMultiplier={1.25}>
                       {feedbackTitle || 'Ôn tập · 0 XP'}
                     </Text>
@@ -685,7 +678,7 @@ export function MobileAnswerFeedback({
             accessibilityRole="button"
             accessibilityState={{ expanded: explainOpen }}
           >
-            <BookOpen size={15} color={isCorrect ? DEW_GREEN_DARK : '#B91C1C'} />
+            <BookOpen size={16} color={isCorrect ? DEW_GREEN_DARK : brandScale[700]} />
             <Text style={[styles.explainBtnText, !isCorrect && styles.explainBtnTextBad]} maxFontSizeMultiplier={1.25}>
               {explainOpen ? 'Ẩn giải thích' : 'Giải thích'}
             </Text>
@@ -698,7 +691,7 @@ export function MobileAnswerFeedback({
               disabled={busy}
               label="Tiếp tục"
               icon={busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : undefined}
-              rightIcon={<ChevronRight size={17} color="#FFFFFF" strokeWidth={2.4} />}
+              rightIcon={<ChevronRight size={18} color="#FFFFFF" strokeWidth={2} />}
               onPress={() => {
                 play('tap');
                 onNext();
@@ -961,7 +954,7 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   xpPillMutedText: {
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 12,
     fontWeight: '800',
   },
@@ -978,13 +971,13 @@ const styles = StyleSheet.create({
   },
   explainBtn: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(22, 163, 74, 0.28)',
@@ -998,7 +991,7 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   explainBtnTextBad: {
-    color: '#B91C1C',
+    color: brandScale[700],
   },
   explainBtnCompact: {
     flexShrink: 0,
@@ -1013,7 +1006,7 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   explainBtnCompactText: {
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1023,7 +1016,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 38,
+    minHeight: 40,
     paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 9999,
@@ -1039,13 +1032,13 @@ const styles = StyleSheet.create({
   },
   continueBtn: {
     flex: 1.15,
-    minHeight: 46,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: 12,
     backgroundColor: DEW_GREEN,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
@@ -1205,7 +1198,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     height: 44,
-    borderRadius: 999,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1233,7 +1226,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     paddingVertical: 10,
     paddingLeft: 14,
-    paddingRight: 42,
+    paddingRight: 14,
     shadowColor: '#0F172A',
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -1255,16 +1248,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: '#1E293B',
   },
-  dewBubbleSpeakerBtn: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   dewActionsRow: {
     marginTop: 12,
     flexDirection: 'row',
@@ -1275,7 +1258,7 @@ const styles = StyleSheet.create({
   dewExplainBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 999,
+    borderRadius: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -1341,9 +1324,9 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   sheetCloseBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',

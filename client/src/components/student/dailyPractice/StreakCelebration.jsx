@@ -52,7 +52,7 @@ export default function StreakCelebration({
   className = '',
 }) {
   const days = Math.max(0, Number(streak) || 0);
-  const animatedDays = useAnimatedNumber(days, 700, true);
+  const animatedDays = useAnimatedNumber(days, 700, true, streakIncreased ? Math.max(0, days - 1) : undefined);
   const milestone = getStreakMilestone(days);
 
   if (compact) {
@@ -60,11 +60,11 @@ export default function StreakCelebration({
     return (
       <div
         data-streak-milestone={milestone.days}
-        className={`inline-flex items-center gap-2 rounded-full border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 px-3 py-1 text-xs font-extrabold text-orange-900 shadow-2xs ${className}`}
+        className={`inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 px-3 py-1 text-xs font-extrabold text-orange-900 shadow-2xs ${className}`}
       >
         <ReactiveStreakFlame streak={days} streakIncreased={streakIncreased} size={15} />
-        <span>{milestone.title}</span>
-        <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black uppercase text-white">
+        <span className="whitespace-nowrap">{milestone.title}</span>
+        <span className="whitespace-nowrap rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black uppercase text-white">
           {milestone.badge}
         </span>
       </div>

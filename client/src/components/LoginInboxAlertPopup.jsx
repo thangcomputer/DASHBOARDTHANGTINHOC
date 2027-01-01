@@ -17,7 +17,7 @@ import {
 } from '../utils/loginOverlayGate';
 import { visibleInboxUnread } from '../lib/inboxUnread';
 import { LMS_PLAYER_OPEN_EVENT, isLmsPlayerOpen } from '../utils/lmsPlayerOverlay';
-import { isFreePortalLocked, isStudentSchedulesApiBlocked } from './student/dailyPractice/FreeFeatureLock';
+import { isStudentSchedulesApiBlocked } from './student/dailyPractice/FreeFeatureLock';
 
 export const LOGIN_ALERT_STORAGE_PREFIX = 'cms_login_alert';
 
@@ -114,10 +114,11 @@ function formatClassLine(s) {
   const today = formatLocalDateKey(new Date());
   const dateKey = normalizeScheduleDate(s.date);
   const dateLabel = dateKey && dateKey !== today
-    ? new Date(`${dateKey}T12:00:00`).toLocaleDateString('vi-VN', {
+    ? new Date(`${dateKey}T12:00:00+07:00`).toLocaleDateString('vi-VN', {
       weekday: 'short',
       day: '2-digit',
       month: '2-digit',
+      timeZone: 'Asia/Ho_Chi_Minh',
     })
     : '';
   return [dateLabel, time, course].filter(Boolean).join(' · ') || 'Buổi học';
@@ -225,12 +226,7 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
     };
 
     const run = async () => {
-      let session = null;
-      try {
-        session = JSON.parse(localStorage.getItem('student_user') || 'null');
-      } catch { /* ignore */ }
-      const skipMsgSync = role === 'student' && isFreePortalLocked(session);
-      if (!skipMsgSync && typeof syncRef.current === 'function') {
+      if (typeof syncRef.current === 'function') {
         try { await syncRef.current(userId); } catch { /* ignore */ }
       }
       // Đợi React cập nhật messages - tránh đếm nhầm lời chào AI.
@@ -267,7 +263,8 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
       // Ngoài LMS: chỉ hiện khi có tin mới. Khi vừa vào LMS, kiểm tra một lần.
       // Message popup is a login-time alert only. Realtime messages are handled
       // by the floating messenger badge/chat-head, not by this modal.
-      const showMsg = !lmsOpen && unread > 0 && (ackedUnread == null || unread > ackedUnread);
+      // Học viên: tin nhắn chỉ báo bằng số đỏ ở Hộp thư, không chặn màn hình.
+      const showMsg = role !== 'student' && !lmsOpen && unread > 0 && (ackedUnread == null || unread > ackedUnread);
       const showSchedOnly = lmsOpen && role === 'student' && newIds.length > 0;
       if (!showMsg && !showSchedOnly) {
         writeAck(userId, unread, [...ackedIds, ...currentIds]);

@@ -1,5 +1,6 @@
 'use strict';
 
+const mongoose = require('mongoose');
 const Student = require('../models/Student');
 
 const FREE_COURSE_NAME = 'Tài khoản miễn phí';
@@ -34,13 +35,29 @@ function isFreePortalLocked(student) {
   return student?.freeUnlocked !== true;
 }
 
+/** Tài khoản miễn phí chưa có gói: chỉ được nhắn chuyên viên hỗ trợ và Trợ lý AI. */
+async function isMessagingLimitedToSupport(student) {
+  if (!student || (student.freePortal !== true && student.accountType !== 'dewskill')) return false;
+  if (hasRealCourseEnrollment(student)) return false;
+  if (student.freeUnlocked === true && !isSubscriptionExpired(student)) return false;
+  if (mongoose.connection.readyState !== 1) return true;
+  const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
+  const hasFullClass = await StudentGiaSuTinHoc24hClassAccess.exists({
+    studentId: student._id,
+    accessLevel: 'full',
+    isVisible: { $ne: false },
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+  }).catch(() => null);
+  return !hasFullClass;
+}
+
 const SURVEY_SOURCES = new Set(['google', 'tiktok', 'facebook', 'referral', 'other']);
 const SURVEY_LEVELS = new Set(['beginner', 'some', 'advanced']);
 const SURVEY_FEARS = new Set(['scam', 'no_guidance', 'not_understand', 'no_support', 'none']);
 
 function freePortalFlags(student) {
-  const isDewskill = Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
-  if (!isDewskill) {
+  const isGiaSuTinHoc24h = Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
+  if (!isGiaSuTinHoc24h) {
     return {
       accountType: 'center',
       freePortal: false,
@@ -127,6 +144,7 @@ async function unlockFreePortal(studentId) {
 module.exports = {
   FREE_COURSE_NAME,
   isFreePortalLocked,
+  isMessagingLimitedToSupport,
   hasRealCourseEnrollment,
   isSubscriptionExpired,
   freePortalFlags,

@@ -34,6 +34,11 @@ test('mobile tab bars share one droplet nav item with a round home button', () =
   assert.ok(navigator.includes('function NavTabContent('));
   assert.ok(navigator.includes('isHome,'));
   assert.ok(navigator.includes('navTileHome: { width: 54, height: 54, borderWidth: 2'));
+  assert.ok(navigator.includes('size={isHome ? 32 : dewdropStyle ? 24 : 23}'));
+  assert.ok(navigator.includes('navTileDewClean: { width: 42, height: 34'));
+  assert.ok(navigator.includes('size={24}'));
+  assert.ok(navigator.includes('studentDewDroplet:'));
+  assert.match(navigator, /studentCapsuleHome: \{\s*width: 42,\s*height: 42/);
   assert.ok(navigator.includes('isHome ? styles.navItemHome : styles.navItemCard'));
   assert.ok(navigator.includes('{isHome ? null : ('));
   assert.ok(navigator.includes('boxShadow: droplet.navBar'));

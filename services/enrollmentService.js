@@ -678,6 +678,7 @@ async function applyReEnrollmentAfterPayment(studentDoc, {
   amount = 0,
   totalSessions = 12,
   learningMode = 'OFFLINE',
+  paymentSessionId = '',
 } = {}) {
   if (!studentDoc) return null;
   const sessions = Number(totalSessions) > 0 ? Number(totalSessions) : 12;
@@ -712,6 +713,7 @@ async function applyReEnrollmentAfterPayment(studentDoc, {
     isPrimary: true,
     examUnlocked: false,
     requireWebcam: false,
+    paymentSessionId: String(paymentSessionId || ''),
   };
   list.push(newEnrollment);
   studentDoc.enrollments = list;

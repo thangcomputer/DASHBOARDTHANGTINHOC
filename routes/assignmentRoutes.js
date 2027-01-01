@@ -14,6 +14,12 @@ const { normalizeMulterFile } = require('../utils/escapeRegex');
 const { emitDataRefresh } = require('../utils/realtimeEmit');
 const { pickAssignmentCreate, pickAssignmentUpdate } = require('../utils/assignmentDto');
 const { studentMatchesTeacher } = require('../services/enrollmentService');
+const {
+  STUDENT_SCOPE_FIELDS,
+  canAccessStudentWork,
+  staffMayManage,
+  mayAccessStudentWork,
+} = require('../services/assignmentAccess');
 const { hasRealCourseEnrollment } = require('../services/freePortal');
 const { policyShadowAssignment } = require('../middleware/policyShadowAssignment');
 const { assignmentsCutoverGate } = require('../middleware/assignmentsCutoverGate');
@@ -184,15 +190,40 @@ router.use((err, req, res, next) => {
 });
 
 // ─── Lấy danh sách giao bài (Theo Course) ──────────────────────────────────
-router.get('/course/:courseId', [authMiddleware, ...assignmentsGuard('get_course')], async (req, res) => {
+router.get('/course/:courseId', [authMiddleware, branchFilter, ...assignmentsGuard('get_course')], async (req, res) => {
   try {
+    // Danh sách này kèm bài nộp của cả lớp nên không dành cho học viên
+    if (!['admin', 'staff', 'teacher'].includes(req.user.role) || !(await staffMayManage(req))) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xem bài nộp của khóa học' });
+    }
     const assignments = await Assignment.find({ courseId: req.params.courseId }).sort({ createdAt: -1 });
+    const submissions = await Submission.find({ assignmentId: { $in: assignments.map((a) => a._id) } })
+      .populate('studentId', 'name email avatar');
 
-    // Dành cho giáo viên: kèm theo submissions của bài đó
-    const data = await Promise.all(assignments.map(async (a) => {
-      const subs = await Submission.find({ assignmentId: a._id }).populate('studentId', 'name email avatar');
-      return { ...a.toObject(), submissions: subs };
-    }));
+    const studentIds = [
+      ...assignments.map((a) => a.studentId),
+      ...submissions.map((s) => s.studentId?._id),
+    ].filter(Boolean);
+    const students = await Student.find({ _id: { $in: studentIds } }).select(STUDENT_SCOPE_FIELDS).lean();
+    const studentById = new Map(students.map((s) => [String(s._id), s]));
+
+    // Dành cho giáo viên: kèm theo submissions của bài đó, chỉ trong phạm vi phụ trách
+    const data = assignments
+      .filter((a) => !a.studentId || canAccessStudentWork(req, {
+        assignment: a,
+        student: studentById.get(String(a.studentId)) || null,
+      }))
+      .map((a) => ({
+        ...a.toObject(),
+        submissions: submissions.filter((s) => (
+          String(s.assignmentId) === String(a._id)
+          && canAccessStudentWork(req, {
+            assignment: a,
+            submission: s,
+            student: studentById.get(String(s.studentId?._id || '')) || null,
+          })
+        )),
+      }));
     return res.json({ success: true, data });
   } catch (err) {
     logger.error("error GET /course/:courseId:", err);
@@ -201,11 +232,14 @@ router.get('/course/:courseId', [authMiddleware, ...assignmentsGuard('get_course
 });
 
 // ─── Lấy Bài tập cho Học viên (Kèm Submission cá nhân) ─────────────────────
-router.get('/student/:studentId/course/:courseId', [authMiddleware, ...assignmentsGuard('get_student')], async (req, res) => {
+router.get('/student/:studentId/course/:courseId', [authMiddleware, branchFilter, ...assignmentsGuard('get_student')], async (req, res) => {
   try {
     // Authorization: Học viên chỉ xem bài của mình
     if (req.user.role === 'student' && String(req.user.id || req.user._id) !== String(req.params.studentId)) {
       return res.status(403).json({ success: false, message: 'Không có quyền xem bài tập của học viên khác' });
+    }
+    if (req.user.role !== 'student' && !(await mayAccessStudentWork(req, { studentId: req.params.studentId }))) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xem bài tập của học viên này' });
     }
     if (req.user.role === 'student' && req.user.freePortal === true && !hasRealCourseEnrollment(req.user)) {
       return res.json({ success: true, data: [] });
@@ -503,7 +537,7 @@ router.put('/:id', [authMiddleware, branchFilter, ...assignmentsGuard('update')]
 });
 
 // ─── Giáo viên xóa bài tập ─────────────────────────────────────────────────
-router.delete('/:id', [authMiddleware, ...assignmentsGuard('delete')], async (req, res) => {
+router.delete('/:id', [authMiddleware, branchFilter, ...assignmentsGuard('delete')], async (req, res) => {
   try {
     if (!['admin', 'staff', 'teacher'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Không có quyền xóa bài tập' });
@@ -514,6 +548,15 @@ router.delete('/:id', [authMiddleware, ...assignmentsGuard('delete')], async (re
       if (!existing) return res.status(404).json({ success: false, message: 'Không tìm thấy bài tập' });
       if (existing.teacherId && String(existing.teacherId) !== String(req.user.id || req.user._id || '')) {
         return res.status(403).json({ success: false, message: 'Chỉ xóa bài tập của chính bạn' });
+      }
+    } else {
+      const existing = await Assignment.findById(req.params.id).select('teacherId studentId courseId').lean();
+      if (!existing) return res.status(404).json({ success: false, message: 'Không tìm thấy bài tập' });
+      const allowed = existing.studentId
+        ? await mayAccessStudentWork(req, { assignment: existing })
+        : await staffMayManage(req);
+      if (!allowed) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xóa bài tập này' });
       }
     }
 
@@ -631,7 +674,7 @@ router.post('/:id/submit', [authMiddleware, ...assignmentsGuard('submit')], asyn
 });
 
 // ─── Giáo viên chấm điểm ───────────────────────────────────────────────────
-router.put('/submissions/:submissionId/grade', [authMiddleware, ...assignmentsGuard('grade')], async (req, res) => {
+router.put('/submissions/:submissionId/grade', [authMiddleware, branchFilter, ...assignmentsGuard('grade')], async (req, res) => {
   try {
     if (!['admin', 'staff', 'teacher'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Không có quyền chấm điểm' });
@@ -641,6 +684,11 @@ router.put('/submissions/:submissionId/grade', [authMiddleware, ...assignmentsGu
     const existingSubmission = await Submission.findById(req.params.submissionId);
     if (!existingSubmission) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy bài nộp' });
+    }
+    const gradedAssignment = await Assignment.findById(existingSubmission.assignmentId)
+      .select('teacherId studentId courseId').lean();
+    if (!(await mayAccessStudentWork(req, { assignment: gradedAssignment, submission: existingSubmission }))) {
+      return res.status(403).json({ success: false, message: 'Bạn không phụ trách bài nộp này nên không thể chấm điểm' });
     }
 
     const newGrade = Number(grade);

@@ -14,6 +14,8 @@ const paymentSessionSchema = new mongoose.Schema({
   branchCode: { type: String, default: '' },
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', default: null },
   paidAmount: { type: Number, default: 0 },
+  /** Mã giao dịch cổng đã nhận phiên này (SePay). */
+  gatewayTxnId: { type: String, default: '' },
   /** tuition (mặc định) | video_course | course_purchase | dewskill_class | admin_enrollment | subscription_renewal | daily_practice_xp | ai_package */
   kind: {
     type: String,
@@ -26,6 +28,15 @@ const paymentSessionSchema = new mongoose.Schema({
   teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher', default: null },
   totalSessions: { type: Number, default: 12 },
   teacherAlert: { type: String, default: '' },
+  /** Thông tin người đăng ký công khai (chưa đăng nhập); null với mọi phiên khác. */
+  registration: {
+    type: new mongoose.Schema({
+      phone: { type: String, required: true },
+      age: { type: Number, default: null },
+      gender: { type: String, default: '' },
+    }, { _id: false }),
+    default: null,
+  },
   createdAt: { type: Date, default: Date.now, expires: 86400 } // Tự động xóa sau 24h (86400 giây)
 });
 

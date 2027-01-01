@@ -1,8 +1,9 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import { useSafeIsFocused } from '../../hooks/useSafeIsFocused';
+import { ROAD_WIDTH, roadNodeLeft, roadSegments, roadWaveTop } from '../../../../shared/dailyPractice/windingRoad.mjs';
 import {
-  AccessibilityInfo,
   AppState,
   Pressable,
   StyleSheet,
@@ -23,6 +24,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import {
+  MapPin,
   AlertCircle,
   ArrowRight,
   BookOpen,
@@ -45,10 +47,11 @@ import {
   computeWaveY,
   sampleWaterFrame,
 } from '../../../../shared/dailyPractice/dewdropLiquid.mjs';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewButton } from '../dewskill/DewButton';
-import { DewCard } from '../dewskill/DewCard';
-import { dewBadges, dewColors, dewGradients } from '../../theme/dewskillTokens';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewCard } from '../giasutinhoc24h/DewCard';
+import { dewBadges, dewColors, dewGradients } from '../../theme/giaSuTinHoc24hTokens';
+import { useReducedMotion } from '../../i18n/reactNativeMotion';
 
 export type DewdropStageStatus = 'completed' | 'incomplete' | 'active' | 'locked' | 'milestone';
 
@@ -131,14 +134,14 @@ const STAGE_THEMES: Record<DewdropStageStatus, StageTheme> = {
     baseEnd: '#FCA5A5',
     liquidStart: '#F87171',
     liquidMid: '#EF4444',
-    liquidEnd: '#DC2626',
+    liquidEnd: brandScale[600],
     waveCrest: 'rgba(254, 226, 226, 0.95)',
     ringStroke: '#EF4444',
     ringTrack: '#FECACA',
-    badgeColors: ['#F87171', '#EF4444', '#DC2626'],
-    pillTextColor: '#DC2626',
+    badgeColors: ['#F87171', '#EF4444', brandScale[600]],
+    pillTextColor: brandScale[600],
     activeRingColor: '#F87171',
-    shadowColor: '#DC2626',
+    shadowColor: brandScale[600],
   },
   milestone: {
     baseStart: '#FFF7ED',
@@ -219,28 +222,6 @@ function useSharedWaterClock(enabled: boolean): number {
   }, [enabled]);
 
   return enabled ? elapsedSec : 0;
-}
-
-function useReducedMotionMobile(): boolean {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((val) => {
-        if (alive) setReduced(Boolean(val));
-      })
-      .catch(() => { });
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (val) => {
-      setReduced(Boolean(val));
-    });
-    return () => {
-      alive = false;
-      sub?.remove?.();
-    };
-  }, []);
-
-  return reduced;
 }
 
 // ── Lưu tiến độ gần nhất để dâng mực nước & vòng tiến độ mượt trong 800ms ──
@@ -484,26 +465,26 @@ function MilestoneLaurelSVG() {
 function CenterDropIcon({ icon, status, compact }: { icon?: string; status: DewdropStageStatus; compact: boolean }) {
   const size = compact ? 15 : 17;
   if (status === 'completed') {
-    return <Check size={size} color="#FFFFFF" strokeWidth={2.5} />;
+    return <Check size={size} color="#FFFFFF" strokeWidth={2} />;
   }
   if (status === 'incomplete') {
-    return <AlertCircle size={size} color="#FFFFFF" strokeWidth={2.4} />;
+    return <AlertCircle size={size} color="#FFFFFF" strokeWidth={2} />;
   }
   if (status === 'locked') {
-    return <Lock size={size} color="#475569" strokeWidth={2.2} />;
+    return <Lock size={size} color="#475569" strokeWidth={2} />;
   }
   const resolvedIcon = icon || (status === 'milestone' ? 'trophy' : 'graduation');
-  if (resolvedIcon === 'user') return <User size={size} color="#FFFFFF" strokeWidth={2.1} />;
-  if (resolvedIcon === 'trophy') return <Trophy size={size} color="#FFFFFF" strokeWidth={2.1} />;
-  if (resolvedIcon === 'clipboard') return <ClipboardCheck size={size} color="#FFFFFF" strokeWidth={2.1} />;
-  return <GraduationCap size={size} color="#FFFFFF" strokeWidth={2.1} />;
+  if (resolvedIcon === 'user') return <User size={size} color="#FFFFFF" strokeWidth={2} />;
+  if (resolvedIcon === 'trophy') return <Trophy size={size} color="#FFFFFF" strokeWidth={2} />;
+  if (resolvedIcon === 'clipboard') return <ClipboardCheck size={size} color="#FFFFFF" strokeWidth={2} />;
+  return <GraduationCap size={size} color="#FFFFFF" strokeWidth={2} />;
 }
 
 function StatusPillIcon({ status }: { status: DewdropStageStatus }) {
   if (status === 'completed') {
     return (
       <View style={styles.pillDoneCircle}>
-        <Check size={11} color="#FFFFFF" strokeWidth={2} />
+        <Check size={12} color="#FFFFFF" strokeWidth={2} />
       </View>
     );
   }
@@ -655,15 +636,15 @@ export function DewdropNode({
           >
             <DewGradientFill colors={theme.badgeColors} direction="vertical" borderRadius={999} />
             {status === 'completed' ? (
-              <Check size={13} color="#FFFFFF" strokeWidth={2.5} />
+              <Check size={14} color="#FFFFFF" strokeWidth={2} />
             ) : status === 'incomplete' ? (
-              <AlertCircle size={13} color="#FFFFFF" strokeWidth={2.4} />
+              <AlertCircle size={14} color="#FFFFFF" strokeWidth={2} />
             ) : status === 'milestone' ? (
-              <Trophy size={13} color="#FFFFFF" strokeWidth={2.2} />
+              <Trophy size={14} color="#FFFFFF" strokeWidth={2} />
             ) : isLocked ? (
-              <Lock size={12} color="#FFFFFF" strokeWidth={2.2} />
+              <Lock size={12} color="#FFFFFF" strokeWidth={2} />
             ) : (
-              <BookOpen size={13} color="#FFFFFF" strokeWidth={2.2} />
+              <BookOpen size={14} color="#FFFFFF" strokeWidth={2} />
             )}
             <Text numberOfLines={1} style={styles.statusPillHighlightedText}>
               {stage.label}
@@ -745,17 +726,27 @@ function DewdropMiniIcon({ stage, reducedMotion = false }: { stage: DewdropStage
 
       <View pointerEvents="none" style={styles.miniCenterOverlay}>
         {isLocked ? (
-          <Lock size={13} color="#64748B" strokeWidth={2.1} />
+          <Lock size={14} color="#64748B" strokeWidth={2} />
         ) : status === 'completed' ? (
-          <Check size={14} color="#FFFFFF" strokeWidth={2.5} />
+          <Check size={14} color="#FFFFFF" strokeWidth={2} />
         ) : isIncomplete ? (
-          <AlertCircle size={14} color="#FFFFFF" strokeWidth={2.5} />
+          <AlertCircle size={14} color="#FFFFFF" strokeWidth={2} />
         ) : isMilestone ? (
-          <Trophy size={13} color="#FFFFFF" strokeWidth={2.2} />
+          <Trophy size={14} color="#FFFFFF" strokeWidth={2} />
         ) : (
           <Text style={styles.miniStepNum}>{stage.id}</Text>
         )}
       </View>
+    </View>
+  );
+}
+
+/** Mốc "Bạn đang ở đây" ở vòng đang học. */
+function HereMarker({ inline = false }: { inline?: boolean }) {
+  return (
+    <View style={[styles.hereMarker, !inline && styles.hereMarkerCenter]}>
+      <MapPin size={12} color="#FFFFFF" strokeWidth={2.4} />
+      <Text numberOfLines={1} style={styles.hereMarkerText}>Bạn đang ở đây</Text>
     </View>
   );
 }
@@ -774,7 +765,7 @@ export function DewdropStageStepper({
 }) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 720;
-  const reducedMotion = useReducedMotionMobile();
+  const reducedMotion = useReducedMotion();
   if (!Array.isArray(stages) || stages.length === 0) return null;
 
   const isStageSelected = (stage: DewdropStageInput) => Boolean(
@@ -804,7 +795,8 @@ export function DewdropStageStepper({
               : '#CBD5E1';
           return (
             <React.Fragment key={stage.nodeKey || stage.id || index}>
-              <View style={styles.stageSlotHorizontal}>
+              <View style={[styles.stageSlotHorizontal, { marginTop: roadWaveTop(index) }]}>
+                {stage.isCurrent && status !== 'locked' ? <HereMarker /> : <View style={styles.hereSpacer} />}
                 <DewdropNode
                   stage={stage}
                   isSelected={isSelected}
@@ -814,7 +806,7 @@ export function DewdropStageStepper({
                 />
               </View>
               {index < stages.length - 1 ? (
-                <View pointerEvents="none" style={styles.desktopConnector}>
+                <View pointerEvents="none" style={[styles.desktopConnector, { transform: [{ rotate: index % 2 ? '-28deg' : '28deg' }] }]}>
                   <View style={[styles.desktopConnDot, { backgroundColor: leftColor }]} />
                   <View style={[styles.desktopConnBar, { backgroundColor: leftColor }]} />
                   <View style={[styles.desktopConnDot, { backgroundColor: rightColor }]} />
@@ -830,6 +822,7 @@ export function DewdropStageStepper({
   return (
     <DewCard contentStyle={styles.mobileTimelineList}>
       {stages.map((stage, index) => {
+        const road = roadSegments(index, stages.length);
         const status: DewdropStageStatus = stage.status || 'locked';
         const pct = clampLiquidPercent(stage.progress);
         const isLocked = status === 'locked';
@@ -844,6 +837,8 @@ export function DewdropStageStepper({
         );
         const curDone = isDone || pct >= 100;
         const isSelected = isStageSelected(stage);
+        const topColor = prevIncomplete ? '#EF4444' : prevDone ? dewColors.primary500 : '#CBD5E1';
+        const bottomColor = isIncomplete ? '#EF4444' : curDone ? dewColors.primary500 : '#CBD5E1';
         const tiers = Array.isArray(stage.tiers) && stage.tiers.length > 0
           ? stage.tiers
           : [
@@ -864,37 +859,13 @@ export function DewdropStageStepper({
         return (
           <View key={stage.nodeKey || stage.id || index} style={styles.mobileRow}>
             <View style={styles.mobileRailCol}>
-              <View
-                style={[
-                  styles.mobileRailSegmentTop,
-                  {
-                    borderStyle: prevDone && !prevIncomplete ? 'solid' : 'dashed',
-                    borderColor: index === 0
-                      ? 'transparent'
-                      : prevIncomplete
-                        ? '#EF4444'
-                        : prevDone
-                          ? dewColors.primary500
-                          : '#CBD5E1',
-                  },
-                ]}
-              />
-              <DewdropMiniIcon stage={stage} reducedMotion={reducedMotion} />
-              <View
-                style={[
-                  styles.mobileRailSegmentBottom,
-                  {
-                    borderStyle: curDone && !isIncomplete ? 'solid' : 'dashed',
-                    borderColor: index === stages.length - 1
-                      ? 'transparent'
-                      : isIncomplete
-                        ? '#EF4444'
-                        : curDone
-                          ? dewColors.primary500
-                          : '#CBD5E1',
-                  },
-                ]}
-              />
+              <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${ROAD_WIDTH} 100`} preserveAspectRatio="none" pointerEvents="none">
+                {road.top ? <Path d={road.top} fill="none" stroke={topColor} strokeWidth={6} strokeDasharray={prevDone && !prevIncomplete ? undefined : '1 11'} vectorEffect="non-scaling-stroke" strokeLinecap="round" /> : null}
+                {road.bottom ? <Path d={road.bottom} fill="none" stroke={bottomColor} strokeWidth={6} strokeDasharray={curDone && !isIncomplete ? undefined : '1 11'} vectorEffect="non-scaling-stroke" strokeLinecap="round" /> : null}
+              </Svg>
+              <View style={{ marginLeft: roadNodeLeft(index) }}>
+                <DewdropMiniIcon stage={stage} reducedMotion={reducedMotion} />
+              </View>
             </View>
 
             <Pressable
@@ -924,28 +895,29 @@ export function DewdropStageStepper({
                   <Text numberOfLines={1} style={[styles.mobileCardTitle, styles.mobileCardTitleLocked, { flex: 1 }]}>
                     {stage.label}
                   </Text>
-                  <ChevronDown size={15} color="#94A3B8" strokeWidth={2} />
+                  <ChevronDown size={16} color="#94A3B8" strokeWidth={2} />
                 </>
               ) : isIncomplete ? (
                 <>
                   <View style={styles.mobileCardBody}>
-                    <Text numberOfLines={1} style={styles.mobileCardTitleIncomplete}>
+                    <Text numberOfLines={2} style={styles.mobileCardTitleIncomplete}>
                       {stage.label}
                     </Text>
-                    <Text numberOfLines={1} style={styles.mobileCardSubIncomplete}>
+                    <Text numberOfLines={2} style={styles.mobileCardSubIncomplete}>
                       {(stage.exercisesTotalCount || 0) > 0
                         ? `Đã làm ${stage.exercisesDoneCount || 0}/${stage.exercisesTotalCount} câu · Bấm để làm tiếp`
                         : 'Chưa hoàn thành · Bấm để làm tiếp'}
                     </Text>
                   </View>
                   <View style={styles.mobileIncompleteBadge}>
-                    <AlertCircle size={11} color="#DC2626" strokeWidth={2.4} />
+                    <AlertCircle size={12} color={brandScale[600]} strokeWidth={2} />
                     <Text style={styles.mobileIncompleteBadgeText}>{`${pct}%`}</Text>
                   </View>
                 </>
               ) : isCurrent ? (
                 <>
                   <View style={styles.mobileCardBody}>
+                    <HereMarker inline />
                     <Text numberOfLines={1} style={styles.mobileCardTitle}>
                       {`${stage.label}${pct > 0 ? ` (${pct}%)` : ''}`}
                     </Text>
@@ -969,41 +941,37 @@ export function DewdropStageStepper({
                     </View>
                   </View>
                   <View style={styles.mobileCardRight}>
-                    <DewButton
-                      variant="primary"
-                      size="xs"
-                      label={pct > 0 ? 'Tiếp tục' : 'Học ngay'}
-                      rightIcon={<ArrowRight size={12} color="#FFFFFF" strokeWidth={2.4} />}
-                      decorative
-                    />
+                    <View style={styles.mobileCurrentGo}>
+                      <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.4} />
+                    </View>
                   </View>
                 </>
               ) : isDone ? (
                 <>
-                  <Text numberOfLines={1} style={[styles.mobileCardTitle, { flex: 1 }]}>
+                  <Text numberOfLines={2} style={[styles.mobileCardTitle, styles.mobileCardTitleGrow]}>
                     {stage.label}
                   </Text>
                   <View style={styles.mobileDoneBadge}>
-                    <Check size={11} color={dewBadges.emerald.text} strokeWidth={2.2} />
+                    <Check size={12} color={dewBadges.emerald.text} strokeWidth={2} />
                     <Text style={styles.mobileDoneBadgeText}>100%</Text>
                   </View>
                 </>
               ) : isMilestone ? (
                 <>
-                  <Text numberOfLines={1} style={[styles.mobileCardTitle, { flex: 1 }]}>
+                  <Text numberOfLines={2} style={[styles.mobileCardTitle, styles.mobileCardTitleGrow]}>
                     {stage.label}
                   </Text>
                   <DewButton
                     variant="amber"
                     size="xs"
-                    label="Vượt chặng"
+                    label="Vượt chủ đề"
                     rightIcon={<CtaArrowBadge size="xs" tone="amber" />}
                     decorative
                   />
                 </>
               ) : (
                 <>
-                  <Text numberOfLines={1} style={[styles.mobileCardTitle, { flex: 1 }]}>
+                  <Text numberOfLines={2} style={[styles.mobileCardTitle, styles.mobileCardTitleGrow]}>
                     {stage.label}
                   </Text>
                   <View style={styles.mobileActiveBadge}>
@@ -1042,7 +1010,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    marginTop: 43,
+    marginTop: 80,
     paddingHorizontal: 2,
     flexShrink: 0,
   },
@@ -1078,7 +1046,7 @@ const styles = StyleSheet.create({
   },
   mobileTimelineList: {
     width: '100%',
-    gap: 2,
+    gap: 0,
   },
   mobileRow: {
     width: '100%',
@@ -1087,27 +1055,32 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   mobileRailCol: {
-    width: 56,
-    alignItems: 'center',
+    width: ROAD_WIDTH,
+    minHeight: 72,
+    justifyContent: 'center',
     flexShrink: 0,
   },
-  mobileRailSegmentTop: {
-    width: 0,
-    height: 10,
-    borderLeftWidth: 2,
+  hereMarker: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    borderRadius: 999,
+    backgroundColor: '#C62828',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  mobileRailSegmentBottom: {
-    width: 0,
-    flex: 1,
-    minHeight: 10,
-    borderLeftWidth: 2,
+  hereMarkerText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  mobileRailDashed: {
-    borderLeftWidth: 2,
-    borderStyle: 'dashed',
+  hereMarkerCenter: {
+    alignSelf: 'center',
+    marginBottom: 8,
   },
-  mobileRailHidden: {
-    borderColor: 'transparent',
+  hereSpacer: {
+    height: 28,
   },
   miniIconOuter: {
     width: 54,
@@ -1150,12 +1123,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    alignContent: 'center',
     gap: 8,
     borderRadius: 13,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 8,
     marginVertical: 3,
+  },
+  mobileCardTitleGrow: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 78,
   },
   mobileCardCurrent: {
     borderWidth: 1.5,
@@ -1187,12 +1167,12 @@ const styles = StyleSheet.create({
   mobileCardTitleIncomplete: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#991B1B',
+    color: brandScale[800],
   },
   mobileCardSubIncomplete: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#DC2626',
+    color: brandScale[600],
   },
   mobileIncompleteBadge: {
     flexDirection: 'row',
@@ -1208,7 +1188,7 @@ const styles = StyleSheet.create({
   mobileIncompleteBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#DC2626',
+    color: brandScale[600],
   },
   mobileCardMilestone: {
     borderColor: '#FBBF24',
@@ -1274,7 +1254,7 @@ const styles = StyleSheet.create({
   mobileCurrentPct: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#0369A1',
   },
   mobileCardTitle: {
     fontSize: 13.5,
@@ -1307,6 +1287,15 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 999,
     backgroundColor: dewColors.blue500,
+  },
+  mobileCurrentGo: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginTop: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#C62828',
   },
   mobileCardRight: {
     flexShrink: 0,

@@ -8,6 +8,8 @@ const {
   resolveCallEndStatus,
   getCallDurationSeconds,
   findCallRecipientSockets,
+  callSideOf,
+  mayControlCall,
 } = require('../../utils/callSessionRegistry');
 
 const student = { id: 'student-1', role: 'student' };
@@ -31,6 +33,18 @@ test('ringing calls become missed or cancelled, and answered calls become comple
   assert.equal(resolveCallEndStatus('active', true), 'completed');
   assert.equal(getCallDurationSeconds(1000, 12_500), 11);
   assert.equal(getCallDurationSeconds(null, 12_500), 0);
+});
+
+test('only the device holding the call may control it, unless that device lost its network', () => {
+  const call = { caller: student, peer: teacher, sockets: { caller: 'phone', peer: null }, lost: { caller: null, peer: null } };
+  assert.equal(callSideOf(call, student), 'caller');
+  assert.equal(callSideOf(call, teacher), 'peer');
+  assert.equal(callSideOf(call, otherStudent), null);
+  assert.equal(mayControlCall(call, 'caller', 'phone'), true);
+  assert.equal(mayControlCall(call, 'caller', 'laptop'), false);
+  assert.equal(mayControlCall(call, 'peer', 'any-device'), true);
+  call.lost.caller = { queue: [], timer: null };
+  assert.equal(mayControlCall(call, 'caller', 'phone-new-connection'), true);
 });
 
 test('offline recipients are checked twice with one three-second wait', async () => {

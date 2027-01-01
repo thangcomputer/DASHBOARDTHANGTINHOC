@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DeviceEventEmitter, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,8 +10,8 @@ import {
   getMicroGoalPreset,
   normalizeMicroGoalMinutes,
 } from '../../../../shared/dailyPractice/microGoalPresets.mjs';
-import { DewCard } from '../dewskill/DewCard';
-import { dewColors } from '../../theme/dewskillTokens';
+import { DewCard } from '../giasutinhoc24h/DewCard';
+import { dewColors } from '../../theme/giaSuTinHoc24hTokens';
 import {
   disableSmartStreakReminders,
   enableSmartStreakRemindersWithPermission,
@@ -166,7 +167,7 @@ export function DewMicroGoalCard({
       <View style={styles.headerRow}>
         <View style={styles.flex}>
           <View style={styles.titleRow}>
-            <Clock size={15} color="#DC2626" />
+            <Clock size={16} color={brandScale[600]} />
             <Text style={styles.title}>{t('Nhịp học mỗi ngày', 'Daily study pace')}</Text>
           </View>
           <Text numberOfLines={1} style={styles.subTitle}>{presetCopy.hint}</Text>
@@ -210,6 +211,7 @@ export function DewMicroGoalCard({
 
       <Pressable
         onPress={() => { void toggleReminder(); }}
+        hitSlop={8}
         style={({ pressed }) => [
           styles.reminderPill,
           reminderOn ? styles.reminderPillOn : styles.reminderPillOff,
@@ -217,7 +219,7 @@ export function DewMicroGoalCard({
         ]}
         accessibilityRole="button"
       >
-        {reminderOn ? <Bell size={13} color="#DC2626" /> : <BellOff size={13} color="#64748B" />}
+        {reminderOn ? <Bell size={14} color={brandScale[600]} /> : <BellOff size={14} color="#64748B" />}
         <Text numberOfLines={1} style={[styles.reminderText, !reminderOn && { color: '#475569' }]}>
           {reminderOn
             ? (playedToday
@@ -248,7 +250,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   xpBadgeDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
-  xpBadgeText: { color: '#B91C1C', fontSize: 11, fontWeight: '800' },
+  xpBadgeText: { color: brandScale[700], fontSize: 11, fontWeight: '800' },
   xpBadgeTextDone: { color: '#FFFFFF' },
   presetGrid: { flexDirection: 'row', gap: 6 },
   presetBtn: {
@@ -263,15 +265,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   presetBtnActive: {
-    borderColor: '#DC2626',
-    backgroundColor: '#DC2626',
+    borderColor: brandScale[600],
+    backgroundColor: brandScale[600],
   },
   presetMinutes: { color: '#334155', fontSize: 12, fontWeight: '900' },
   presetLabel: { color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 2 },
   presetTextActive: { color: '#FFFFFF' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   progressTrack: { flex: 1, height: 7, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: brandScale[600] },
   pctWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   pctText: { color: '#475569', fontSize: 11, fontWeight: '800' },
   reminderPill: {

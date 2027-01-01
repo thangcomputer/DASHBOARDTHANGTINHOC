@@ -10,8 +10,8 @@ import { PIN_SETTINGS_EVENT } from '../utils/pinLock';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useData } from '../context/DataContext';
 import { isSoundMuted, setSoundMuted, SOUND_MUTE_CHANGED_EVENT } from '../utils/sound';
-import { DEWSKILL_SOUND_MUTE_EVENT, dewSound, isDewSoundMuted, setDewSoundMuted } from '../utils/dewSound';
-import { PERMISSIONS, DEWSKILL_ADMIN_DEFAULT_PERMISSIONS } from '../constants/permissions';
+import { dewSound } from '../utils/dewSound';
+import { PERMISSIONS, GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS } from '../constants/permissions';
 import { hasLearningAccessEnrollment, isFreePortalSelfRegistrationStudent, isUnpaidTuitionAlertStudent } from '../utils/enrollments';
 import { visibleInboxUnread } from '../lib/inboxUnread';
 import { useStudentSubscription } from './student/subscription/subscriptionContext';
@@ -35,10 +35,10 @@ const MOBILE_NAV_TONE_HEX = {
   schedule: '#2563EB',
   inbox: '#7C3AED',
   feed: '#D97706',
-  dashboard: '#DC2626',
-  'courses-catalog': '#DC2626',
-  finance: '#DC2626',
-  'daily-practice': '#DC2626',
+  dashboard: '#C62828',
+  'courses-catalog': '#C62828',
+  finance: '#C62828',
+  'daily-practice': '#C62828',
   'xp-shop': '#F59E0B',
   'lesson-practice': '#0891B2',
   support: '#0891B2',
@@ -46,7 +46,7 @@ const MOBILE_NAV_TONE_HEX = {
 };
 
 const DESKTOP_NAV_TONE_HEX = {
-  dashboard: '#DC2626',
+  dashboard: '#C62828',
   'courses-catalog': '#059669',
   'daily-practice': '#2563EB',
   'lesson-practice': '#0891B2',
@@ -57,7 +57,7 @@ const DESKTOP_NAV_TONE_HEX = {
   'xp-shop': '#D97706',
   support: '#0891B2',
   profile: '#4F46E5',
-  password: '#DC2626',
+  password: '#C62828',
   logout: '#E11D48',
 };
 
@@ -130,7 +130,7 @@ const MENU_CONFIG = {
           PERMISSIONS.MANAGE_STUDENTS, PERMISSIONS.VIEW_TEACHERS, PERMISSIONS.MANAGE_SCHEDULE,
           PERMISSIONS.MANAGE_FINANCE, PERMISSIONS.MANAGE_TRAINING, PERMISSIONS.MANAGE_HR,
           PERMISSIONS.SYSTEM_SETTINGS, PERMISSIONS.VIEW_BRANCH_REVENUE,
-          ...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS
+          ...GIASUTINHOC24H_ADMIN_DEFAULT_PERMISSIONS
         ]
       },
       { key: 'news', section: 'KHÔNG GIAN LÀM VIỆC', icon: FileText, label: 'Tin tức', path: '/admin/news', permission: [PERMISSIONS.MANAGE_BLOG, PERMISSIONS.MANAGE_MESSAGES] },
@@ -143,12 +143,12 @@ const MENU_CONFIG = {
       { key: 'student-training', section: 'HỌC VIÊN TT', icon: Trophy, label: 'Phòng thi', path: '/admin', hash: 'student-training', permission: PERMISSIONS.MANAGE_STUDENT_TRAINING },
       { key: 'cert-prep', section: 'HỌC VIÊN TT', icon: Trophy, label: 'Ôn thi MOS/IC3', path: '/admin', hash: 'cert-prep', permission: PERMISSIONS.MANAGE_CERT_PREP },
 
-      { key: 'dewskill-students', section: 'GIASUTINHOC24H', icon: Users, label: 'Học viên GiaSuTinHoc24h', path: '/admin', hash: 'dewskill-students', permission: PERMISSIONS.MANAGE_DEWSKILL_STUDENTS },
-      { key: 'dewskill-classes', section: 'GIASUTINHOC24H', icon: Layers, label: 'Quản lý lớp học', path: '/admin', hash: 'dewskill-classes', permission: PERMISSIONS.MANAGE_DEWSKILL_CLASSES },
-      { key: 'daily-practice', section: 'GIASUTINHOC24H', icon: Gamepad2, label: 'Luyện tập & Tài nguyên', path: '/admin', hash: 'daily-practice', permission: [PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
-      { key: 'lms-xp-settings', section: 'GIASUTINHOC24H', icon: Award, label: 'Điểm XP học bài', path: '/admin', hash: 'lms-xp-settings', permission: [PERMISSIONS.MANAGE_DEWSKILL_XP, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
-      { key: 'subscription-codes', section: 'GIASUTINHOC24H', icon: Ticket, label: 'Mã kích hoạt & Gói', path: '/admin', hash: 'subscription-codes', permission: [PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS] },
-      { key: 'meet-classes', section: 'GIASUTINHOC24H', icon: Video, label: 'Lịch Meet', path: '/admin', hash: 'meet-classes', permission: [PERMISSIONS.MANAGE_DEWSKILL_STUDENTS, PERMISSIONS.MANAGE_STUDENTS] },
+      { key: 'dewskill-students', section: 'GIASUTINHOC24H', icon: Users, label: 'Học viên GiaSuTinHoc24h', path: '/admin', hash: 'dewskill-students', permission: PERMISSIONS.MANAGE_GIASUTINHOC24H_STUDENTS },
+      { key: 'dewskill-classes', section: 'GIASUTINHOC24H', icon: Layers, label: 'Quản lý lớp học', path: '/admin', hash: 'dewskill-classes', permission: PERMISSIONS.MANAGE_GIASUTINHOC24H_CLASSES },
+      { key: 'daily-practice', section: 'GIASUTINHOC24H', icon: Gamepad2, label: 'Luyện tập & Tài nguyên', path: '/admin', hash: 'daily-practice', permission: [PERMISSIONS.MANAGE_GIASUTINHOC24H_PRACTICE, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
+      { key: 'lms-xp-settings', section: 'GIASUTINHOC24H', icon: Award, label: 'Điểm XP học bài', path: '/admin', hash: 'lms-xp-settings', permission: [PERMISSIONS.MANAGE_GIASUTINHOC24H_XP, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
+      { key: 'subscription-codes', section: 'GIASUTINHOC24H', icon: Ticket, label: 'Mã kích hoạt & Gói', path: '/admin', hash: 'subscription-codes', permission: [PERMISSIONS.MANAGE_GIASUTINHOC24H_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS] },
+      { key: 'meet-classes', section: 'GIASUTINHOC24H', icon: Video, label: 'Lịch Meet', path: '/admin', hash: 'meet-classes', permission: [PERMISSIONS.MANAGE_GIASUTINHOC24H_STUDENTS, PERMISSIONS.MANAGE_STUDENTS] },
 
       { key: 'teachers', section: 'GIẢNG VIÊN', icon: GraduationCap, label: 'Giảng viên', path: '/admin', hash: 'teachers', permission: PERMISSIONS.VIEW_TEACHERS },
       { key: 'training-videos', section: 'GIẢNG VIÊN', icon: Video, label: 'Video đào tạo', path: '/admin', hash: 'training-videos', permission: PERMISSIONS.MANAGE_TRAINING },
@@ -491,7 +491,7 @@ const AppSidebar = ({
           };
           onBrandLogoChange?.({
             centerWeb: resolveUrl(res.data.logoUrl),
-            dewskillWeb: resolveUrl(res.data.dewskillLogoUrl),
+            giaSuTinHoc24hWeb: resolveUrl(res.data.dewskillLogoUrl),
           });
         })
         .catch(() => { });
@@ -524,28 +524,20 @@ const AppSidebar = ({
 
   const handleToggleMute = () => {
     const newState = !muted;
-    if (isFreeStudent) {
-      setDewSoundMuted(newState);
-      setSoundMuted(newState);
-      setMutedState(newState);
-      if (!newState) dewSound.tap();
-      return;
-    }
     setSoundMuted(newState);
     setMutedState(newState);
+    if (isFreeStudent && !newState) dewSound.tap();
   };
 
   useEffect(() => {
     const syncMute = () => {
-      setMutedState(isFreeStudent ? isDewSoundMuted() : isSoundMuted());
+      setMutedState(isSoundMuted());
     };
     syncMute();
     window.addEventListener(SOUND_MUTE_CHANGED_EVENT, syncMute);
-    window.addEventListener(DEWSKILL_SOUND_MUTE_EVENT, syncMute);
     window.addEventListener('storage', syncMute);
     return () => {
       window.removeEventListener(SOUND_MUTE_CHANGED_EVENT, syncMute);
-      window.removeEventListener(DEWSKILL_SOUND_MUTE_EVENT, syncMute);
       window.removeEventListener('storage', syncMute);
     };
   }, [isFreeStudent]);
@@ -561,7 +553,7 @@ const AppSidebar = ({
     return 'bg-white/25 text-white';
   };
   const freeLocked = useFreePortalLock(session) && freeMenu;
-  const freeLockKeys = new Set(['inbox', 'schedule', 'feed', 'materials-files', 'exam', 'support']);
+  const freeLockKeys = new Set(['schedule', 'feed', 'materials-files', 'exam']);
   const itemFreeLocked = (item) => freeLocked && freeLockKeys.has(item?.key);
   const studentSubContext = useStudentSubscription();
   const feedLocked = role === 'student' && !hasFeedPostAccess({
@@ -950,7 +942,7 @@ const AppSidebar = ({
                     )}
                     {!isLocked && getBadgeCount(navItem.key) > 0 && (
                       <span
-                        className={`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none drop-shadow-md ${active ? 'bg-white text-[#B91C1C]' : 'bg-[#DC2626] text-white shadow-red-500/40'}`}
+                        className={`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none drop-shadow-md ${active ? 'bg-white text-red-700' : 'bg-red-600 text-white shadow-red-500/40'}`}
                         title={role === 'admin' && navItem.key === 'students' ? `${getBadgeCount(navItem.key)} học viên chưa thu` : undefined}
                         aria-label={role === 'admin' && navItem.key === 'students' ? `${getBadgeCount(navItem.key)} chưa thu` : `${getBadgeCount(navItem.key)} thông báo`}
                       >
@@ -996,7 +988,7 @@ const AppSidebar = ({
                       </span>
                       <span className="text-[13px] font-bold flex-1 text-left truncate">{hub.label}</span>
                       {hubBadge > 0 && (
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-black leading-none ${hubActive ? 'bg-white text-[#B91C1C]' : 'bg-[#DC2626] text-white'}`}>
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-black leading-none ${hubActive ? 'bg-white text-red-700' : 'bg-red-600 text-white'}`}>
                           {hubBadge > 99 ? '99+' : hubBadge}
                         </span>
                       )}
@@ -1038,7 +1030,7 @@ const AppSidebar = ({
                     </span>
                     <span className="text-[13.5px] font-bold flex-1 text-left">{item.label}</span>
                     {groupBadge > 0 && (
-                      <span className={`px-1.5 py-0.5 rounded-full text-xs font-black leading-none ${childActive ? 'bg-white text-[#B91C1C]' : 'bg-[#DC2626] text-white'}`}>
+                      <span className={`px-1.5 py-0.5 rounded-full text-xs font-black leading-none ${childActive ? 'bg-white text-red-700' : 'bg-red-600 text-white'}`}>
                         {groupBadge > 99 ? '99+' : groupBadge}
                       </span>
                     )}
@@ -1088,7 +1080,7 @@ const AppSidebar = ({
           >
             {muted
               ? <VolumeX size={14} strokeWidth={2.2} className="shrink-0 text-[#64748B] dark:text-slate-400" aria-hidden="true" />
-              : <Volume2 size={14} strokeWidth={2.2} className="shrink-0 text-[#DC2626] dark:text-red-400" aria-hidden="true" />}
+              : <Volume2 size={14} strokeWidth={2.2} className="shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />}
             <span className="truncate whitespace-nowrap">{muted ? 'Tắt âm' : 'Bật âm'}</span>
           </button>
           <button
@@ -1109,12 +1101,12 @@ const AppSidebar = ({
             const Icon = isStudentNav && item.key === 'profile' ? UserRound : item.icon;
             const active = !item.isLogout && !item.isChangePassword && !item.isPinLock && isActive(item);
             const btnClass = item.isLogout
-              ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] hover:border-[#FCA5A5] dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25'
+              ? 'border-[#FECACA] bg-[#FEF2F2] text-red-700 hover:bg-[#FEE2E2] hover:border-[#FCA5A5] dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25'
               : active
-                ? 'border-[#DC2626] bg-[#DC2626] text-white font-extrabold hover:bg-[#B91C1C]'
+                ? 'border-red-600 bg-red-600 text-white font-extrabold hover:bg-red-700'
                 : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 hover:border-slate-300 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/10';
             const iconClass = item.isLogout
-              ? 'text-[#DC2626] dark:text-red-300'
+              ? 'text-red-600 dark:text-red-300'
               : active
                 ? 'text-white'
                 : 'text-[#334155] dark:text-slate-300';
@@ -1213,10 +1205,10 @@ const AppSidebar = ({
                   >
                     <span
                       className={`relative flex items-center justify-center transition-all duration-200 ${isHome
-                        ? 'w-11 h-11 rounded-full border-2 border-white bg-[#DC2626] text-white'
+                        ? 'w-11 h-11 rounded-full border-2 border-white bg-red-600 text-white'
                         : active
-                        ? 'w-[36px] h-[36px] rounded-full dew-dock-droplet text-[#DC2626] dark:text-red-400'
-                        : 'w-8 h-8 rounded-full text-slate-500 hover:text-[#DC2626] dark:text-slate-400 dark:hover:text-red-400'
+                        ? 'w-[36px] h-[36px] rounded-full dew-dock-droplet text-red-600 dark:text-red-400'
+                        : 'w-8 h-8 rounded-full text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400'
                         }`}
                     >
                       <TabIcon size={isHome ? 23 : 18} strokeWidth={isHome || active ? 2.4 : 2} aria-hidden="true" />
@@ -1242,7 +1234,7 @@ const AppSidebar = ({
                     </span>
                     <span
                       className={`max-w-[66px] truncate text-[10px] leading-none ${isHome || active
-                        ? 'font-extrabold text-[#B91C1C] dark:text-red-300'
+                        ? 'font-extrabold text-red-700 dark:text-red-300'
                         : 'font-semibold text-slate-500 dark:text-slate-400'
                         }`}
                     >
@@ -1294,8 +1286,8 @@ const AppSidebar = ({
                 const active = isActive(item);
                 const isHome = item.key === 'dashboard';
                 const badgeCount = getBadgeCount(item.key);
-                const tone = MOBILE_NAV_TONE_HEX[item.key] || '#DC2626';
-                const iconColor = isHome ? '#FFFFFF' : (active ? '#DC2626' : tone);
+                const tone = MOBILE_NAV_TONE_HEX[item.key] || '#C62828';
+                const iconColor = isHome ? '#FFFFFF' : (active ? '#C62828' : tone);
                 return (
                   <button
                     key={item.key}

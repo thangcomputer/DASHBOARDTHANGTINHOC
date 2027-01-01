@@ -7,7 +7,7 @@ import lessonPracticeApi from '../../../services/lessonPracticeApi';
 import {
   LEARNING_GOAL_CHANGED_EVENT, STUDY_MINUTE_EVENT, formatStudyMinutes, openLearningGoal, periodLabel,
 } from '../../../utils/learningGoal';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 
 const MISSION_QUESTIONS = 10;
 const MISSION_VIDEOS = 1;
@@ -20,7 +20,7 @@ function pct(value, target) {
 
 /** Cột phải: mục tiêu + nhiệm vụ + chuỗi (dữ liệu API thật). */
 export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = true, dewdropStyle, showStreakCard = false }) {
-  const isDewdrop = dewdropStyle ?? isDewSkillAccount();
+  const isDewdrop = dewdropStyle ?? isGiaSuTinHoc24hAccount();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
 
@@ -102,7 +102,7 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
         <div className="flex items-start justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[#FEF2F2]">
-              <Target size={17} className="text-[#DC2626]" aria-hidden="true" />
+              <Target size={17} className="text-red-600" aria-hidden="true" />
             </span>
             Mục tiêu hôm nay
           </h3>

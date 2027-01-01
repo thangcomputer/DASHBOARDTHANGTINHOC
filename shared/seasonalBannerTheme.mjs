@@ -665,7 +665,7 @@ export function getVnYmdParts(date = new Date()) {
 
 function getAudienceTarget(options = {}) {
   if (String(options?.role || '').toLowerCase() === 'teacher') return 'teacher';
-  return options?.isDewSkill ? 'dewskill' : 'student';
+  return options?.isGiaSuTinHoc24h ? 'dewskill' : 'student';
 }
 
 function findMatchingCustomEvent(cfg, ymd, options = {}) {
@@ -876,7 +876,7 @@ export function resolveSeasonalHolidayId(
 /**
  * Lấy cấu hình giao diện banner chào mừng theo ngày hiện tại, seasonalConfig từ Admin hoặc ?previewHoliday=...
  * @param {Date} [date]
- * @param {{ previewHoliday?: string | null, isDewSkill?: boolean, role?: string, seasonalConfig?: object | null }} [options]
+ * @param {{ previewHoliday?: string | null, isGiaSuTinHoc24h?: boolean, role?: string, seasonalConfig?: object | null }} [options]
  */
 export function getSeasonalBannerTheme(date = new Date(), options = {}) {
   const safeOpts = options && typeof options === 'object' ? options : {};
@@ -909,7 +909,7 @@ export function getSeasonalBannerTheme(date = new Date(), options = {}) {
   const overrideFrame = cfg?.holidayOverrides?.[base.id]?.frameId || '';
   const syncedFrameId = overrideFrame || BANNER_TO_AVATAR_FRAME_ID[base.id] || null;
 
-  if (!base.isHoliday && safeOpts.isDewSkill) {
+  if (!base.isHoliday && safeOpts.isGiaSuTinHoc24h) {
     return {
       ...base,
       badgeText: 'GiaSuTinHoc24h',

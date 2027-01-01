@@ -49,7 +49,7 @@ export function DuoScheduleCard({
       ? `Lịch tới: ${firstSchedule.title || 'Buổi học'} · ${firstSchedule.time} (${firstSchedule.dateLabel})`
       : nextMeet
         ? `Lớp tới: ${nextMeet.slotLabel || 'Ca học'} · ${nextMeet.startTime}–${nextMeet.endTime} (${nextMeet.dayLabel})`
-        : 'Thoải mái tự luyện tập và nâng cao chuỗi ngày 🔥';
+        : 'Thoải mái tự luyện tập và nâng cao chuỗi ngày';
 
     return (
       <section className="flex items-center gap-3 rounded-[20px] border-[1.5px] border-emerald-200 bg-emerald-50 p-3.5">

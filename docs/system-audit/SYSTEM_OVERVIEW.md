@@ -6,16 +6,16 @@ Ngày đọc mã: 2026-12-05. Phạm vi: mã đang có trong repo. Không ghi da
 
 Một backend Express (`server.js`) phục vụ một web Vite/React (`client/`) và một app Expo (`thang-tin-hoc-mobile/`). Landing GiaSuTinHoc24h nằm ở `giasutinhoc24h/`.
 
-Không có ba codebase Admin. Cùng một đăng nhập nội bộ (`POST /api/auth/login/internal`) mở sidebar Admin, trong đó các mục được nhóm **Học viên TT**, **DewSkill**, **Giảng viên**, **Nhân sự**, **Tài chính**, **Hệ thống** (`client/src/components/AppSidebar.jsx`).
+Không có ba codebase Admin. Cùng một đăng nhập nội bộ (`POST /api/auth/login/internal`) mở sidebar Admin, trong đó các mục được nhóm **Học viên TT**, **GiaSuTinHoc24h**, **Giảng viên**, **Nhân sự**, **Tài chính**, **Hệ thống** (`client/src/components/AppSidebar.jsx`).
 
 Hai thương hiệu học viên nằm trên cùng collection `Student`:
 
 | Giá trị | Ý nghĩa trong mã |
 |---|---|
 | `accountType: 'center'` | Học viên trung tâm Thắng Tin Học. Đây là default. |
-| `accountType: 'dewskill'` hoặc `freePortal: true` | Học viên DewSkill / cổng tự đăng ký. |
+| `accountType: 'dewskill'` hoặc `freePortal: true` | Học viên GiaSuTinHoc24h / cổng tự đăng ký. |
 
-Bằng chứng: `models/Student.js` khoảng dòng 304–309. Theme giao diện: `[data-theme="center"]` và `[data-theme="dewskill"]` trong `client/src/styles/dewskill-tokens.css`.
+Bằng chứng: `models/Student.js` khoảng dòng 304–309. Theme giao diện: `[data-theme="center"]` và `[data-theme="giasutinhoc24h"]` trong `client/src/styles/giasutinhoc24h-tokens.css`.
 
 **Trung tâm** trong sản phẩm là mô hình vận hành trung tâm (học viên `center`, học phí, lịch buổi, lương buổi, nhân sự), không phải tenant thứ ba. Model `Tenant` và màn `/admin/tenants` tồn tại; `docs/adr/0004-glossary-and-state-machines.md` ghi tenant “dùng nhẹ”.
 
@@ -41,6 +41,6 @@ Admin có bảng Khóa học cảnh báo khi khóa đã xuất bản mà thiếu
 
 ## Việc đã chạy giao diện và việc chưa chạy
 
-Ngày 2026-11-29, trên database test `thang_tin_hoc_test`, đã đăng nhập Admin test và mở: Khóa học, Luyện tập tự do, Video đào tạo, Tài chính, lớp DewSkill, Lịch Meet, hai Phòng thi, Hộp thư, Giá và dàn ý. Không thu tiền, không đổi XP, không reset thiết bị.
+Ngày 2026-11-29, trên database test `thang_tin_hoc_test`, đã đăng nhập Admin test và mở: Khóa học, Luyện tập tự do, Video đào tạo, Tài chính, lớp GiaSuTinHoc24h, Lịch Meet, hai Phòng thi, Hộp thư, Giá và dàn ý. Không thu tiền, không đổi XP, không reset thiết bị.
 
 Ngày 2026-12-05 không đăng nhập lại, không bấm đủ mọi viewport, không chạy suite test, không gọi API production.

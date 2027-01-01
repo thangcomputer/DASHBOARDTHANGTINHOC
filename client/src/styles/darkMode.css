@@ -18,8 +18,8 @@
     --icon-neutral: #94a3b8;
     --icon-neutral-strong: #cbd5e1;
 
-    --brand-50: rgba(220, 38, 38, 0.14);
-    --brand-100: rgba(220, 38, 38, 0.22);
+    --brand-50: rgba(198, 40, 40, 0.14);
+    --brand-100: rgba(198, 40, 40, 0.22);
     --brand-500: #f87171;
     --brand-600: var(--brand-primary);
 
@@ -72,7 +72,7 @@
     overflow: visible;
   }
 
-  html[data-theme="dark"] :is([data-theme="center"], [data-theme="dewskill"]) .dew-bottom-dock {
+  html[data-theme="dark"] :is([data-theme="center"], [data-theme="giasutinhoc24h"]) .dew-bottom-dock {
     background: rgba(15, 23, 42, 0.94) !important;
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
@@ -80,8 +80,8 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42) !important;
   }
 
-  html[data-theme="dark"] :is([data-theme="center"], [data-theme="dewskill"]) .dew-dock-droplet {
-    background: rgba(220, 38, 38, 0.18) !important;
+  html[data-theme="dark"] :is([data-theme="center"], [data-theme="giasutinhoc24h"]) .dew-dock-droplet {
+    background: rgba(198, 40, 40, 0.18) !important;
     border: 1px solid rgba(248, 113, 113, 0.35) !important;
     box-shadow: none !important;
   }
@@ -106,7 +106,7 @@
 
   html[data-theme="dark"] .cms-topbar__action.is-open {
     color: #ffffff !important;
-    background: #dc2626 !important;
+    background: var(--brand-600) !important;
     border-color: rgba(248, 113, 113, 0.45) !important;
     box-shadow: none !important;
   }
@@ -154,6 +154,10 @@
     color: var(--ink-900);
   }
 
+  html[data-theme="dark"] .cms-chat-messages {
+    background: var(--surface-1) !important;
+  }
+
   html[data-theme="dark"] .cms-fm-bubble.is-theirs:not(.cms-fm-bubble--media),
   html[data-theme="dark"] .cms-bubble-other:not(.cms-chat-bubble--media) {
     background: #1e293b !important;
@@ -168,9 +172,9 @@
   }
 
   html[data-theme="dark"] .cms-mobile-bottom-nav__item--active {
-    background: linear-gradient(180deg, rgba(220, 38, 38, 0.24) 0%, rgba(15, 23, 42, 0.94) 100%) !important;
+    background: linear-gradient(180deg, rgba(198, 40, 40, 0.24) 0%, rgba(15, 23, 42, 0.94) 100%) !important;
     border-color: rgba(248, 113, 113, 0.5) !important;
-    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.2) !important;
+    box-shadow: 0 2px 10px rgba(198, 40, 40, 0.2) !important;
   }
 
   html[data-theme="dark"] .cms-mobile-bottom-nav__tile {
@@ -178,6 +182,15 @@
     border-color: rgba(148, 163, 184, 0.3) !important;
     border-bottom-color: rgba(15, 23, 42, 0.9) !important;
     color: #e2e8f0;
+  }
+
+  html[data-theme="dark"] .cms-mobile-bottom-nav--dock {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: rgba(17, 24, 39, 0.96);
+  }
+
+  html[data-theme="dark"] .cms-mobile-bottom-nav__tile.cms-mobile-bottom-nav__tile--home {
+    background: var(--brand-600) !important;
   }
 
   html[data-theme="dark"] .cms-mobile-bottom-nav__label {
@@ -232,6 +245,131 @@
     background-color: #263244 !important;
   }
 
+  /* Nền nhạt có độ trong suốt (bg-slate-50/90, bg-amber-50/85...): bắt theo tiền tố để không sót mức nào. */
+  html[data-theme="dark"] :is(
+    [class^="bg-white/7"],
+    [class*=" bg-white/7"],
+    [class^="bg-white/8"],
+    [class*=" bg-white/8"],
+    [class^="bg-white/9"],
+    [class*=" bg-white/9"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: var(--surface-0) !important;
+  }
+
+  html[data-theme="dark"] :is(
+    [class^="bg-slate-50/"],
+    [class*=" bg-slate-50/"],
+    [class^="bg-slate-100/"],
+    [class*=" bg-slate-100/"],
+    [class^="bg-gray-50/"],
+    [class*=" bg-gray-50/"],
+    [class^="bg-gray-100/"],
+    [class*=" bg-gray-100/"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: var(--surface-2) !important;
+  }
+
+  html[data-theme="dark"] :is(
+    [class^="bg-slate-200/"],
+    [class*=" bg-slate-200/"],
+    [class^="bg-gray-200/"],
+    [class*=" bg-gray-200/"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: #263244 !important;
+  }
+
+  html[data-theme="dark"] :is(
+    [class^="bg-amber-50/"],
+    [class*=" bg-amber-50/"],
+    [class^="bg-yellow-50/"],
+    [class*=" bg-yellow-50/"],
+    [class^="bg-orange-50/"],
+    [class*=" bg-orange-50/"],
+    [class^="bg-amber-100/"],
+    [class*=" bg-amber-100/"],
+    [class^="bg-orange-100/"],
+    [class*=" bg-orange-100/"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+  }
+
+  html[data-theme="dark"] :is(
+    [class^="bg-emerald-50/"],
+    [class*=" bg-emerald-50/"],
+    [class^="bg-green-50/"],
+    [class*=" bg-green-50/"],
+    [class^="bg-teal-50/"],
+    [class*=" bg-teal-50/"],
+    [class^="bg-emerald-100/"],
+    [class*=" bg-emerald-100/"],
+    [class^="bg-green-100/"],
+    [class*=" bg-green-100/"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: rgba(16, 185, 129, 0.16) !important;
+  }
+
+  html[data-theme="dark"] :is(
+    [class^="bg-red-50/"],
+    [class*=" bg-red-50/"],
+    [class^="bg-rose-50/"],
+    [class*=" bg-rose-50/"],
+    [class^="bg-red-100/"],
+    [class*=" bg-red-100/"],
+    [class^="bg-rose-100/"],
+    [class*=" bg-rose-100/"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: rgba(239, 68, 68, 0.16) !important;
+  }
+
+  html[data-theme="dark"] :is(
+    [class^="bg-blue-50/"],
+    [class*=" bg-blue-50/"],
+    [class^="bg-sky-50/"],
+    [class*=" bg-sky-50/"],
+    [class^="bg-cyan-50/"],
+    [class*=" bg-cyan-50/"],
+    [class^="bg-indigo-50/"],
+    [class*=" bg-indigo-50/"],
+    [class^="bg-violet-50/"],
+    [class*=" bg-violet-50/"],
+    [class^="bg-purple-50/"],
+    [class*=" bg-purple-50/"],
+    [class^="bg-blue-100/"],
+    [class*=" bg-blue-100/"],
+    [class^="bg-sky-100/"],
+    [class*=" bg-sky-100/"]
+  ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
+    background-color: rgba(56, 189, 248, 0.16) !important;
+  }
+
+  /* Thẻ chào theo mùa: nền gradient sáng đặt trực tiếp trong JSX, chữ đã thành trắng nên nền phải tối theo. */
+  html[data-theme="dark"] [data-seasonal-holiday]:is(section, .cms-hero-card) {
+    background: linear-gradient(135deg, #0f172a 0%, #132a43 55%, #1b3a5b 100%) !important;
+    border-color: rgba(96, 165, 250, 0.28) !important;
+  }
+
+  html[data-theme="dark"] [data-seasonal-holiday] :is(h1, h2, h3, p)[style*="color"]:not([style*="background"]) {
+    color: #e2e8f0 !important;
+  }
+
+  html[data-theme="dark"] [data-seasonal-holiday] .cms-season-disc {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  /* Chữ màu đậm trên nền tối. Đặt :where() để chữ trong giấy tờ nền sáng và lớp dark: riêng vẫn thắng. */
+  html[data-theme="dark"] :is(.text-emerald-600, .text-green-600, .text-teal-600):where(:not([class*="dark:text-"], [data-keep-light] *, .invoice-paper *)) {
+    color: #34d399;
+  }
+
+  html[data-theme="dark"] :is(.text-sky-600, .text-blue-600):where(:not([class*="dark:text-"], [data-keep-light] *, .invoice-paper *)) {
+    color: #7dd3fc;
+  }
+
+  html[data-theme="dark"] [class*="text-[var(--dew-primary-600)]"]:where(:not([class*="dark:text-"], [data-keep-light] *)) {
+    color: #fca5a5;
+  }
+
   /* Semantic Soft Tinted Surfaces in Dark Mode */
   html[data-theme="dark"] :is(
     .bg-emerald-50,
@@ -250,7 +388,7 @@
     [class*="bg-[#d4edda]" i],
     [class*="bg-[#B9F5C5]" i]
   ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
-    background-color: rgba(220, 38, 38, 0.16) !important;
+    background-color: rgba(198, 40, 40, 0.16) !important;
   }
 
   html[data-theme="dark"] :is(
@@ -298,6 +436,11 @@
     .bg-purple-100
   ):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:bg-"]) {
     background-color: rgba(139, 92, 246, 0.18) !important;
+  }
+
+  /* Nền chuyển màu sang trắng: chữ bên trong đã đổi sang sáng nên nền cũng phải tối (trừ thanh tiến độ h-full). */
+  html[data-theme="dark"] [class*="bg-gradient-to-"]:is(.from-white, .via-white, .to-white):not(.h-full):not(.from-transparent):not([data-keep-light]):not([data-keep-light] *):not(.invoice-paper):not(.invoice-paper *):not(#invoice-template):not(#invoice-template *):not(#th-digital-cert-sheet):not(#th-digital-cert-sheet *):not([class*="dark:from-"]) {
+    background-image: linear-gradient(180deg, var(--surface-1), var(--surface-0)) !important;
   }
 
   /* 4. Text Color Contrast Overrides (Tailwind & Arbitrary Hex) */
@@ -404,9 +547,13 @@
   }
 
   html[data-theme="dark"] :is(
+    .text-red-950,
     .text-red-900,
     .text-red-800,
     .text-red-700,
+    .text-red-600,
+    .text-rose-950,
+    .text-rose-900,
     .text-rose-800,
     .text-rose-700,
     [class*="text-[#DC2626]" i],
@@ -496,7 +643,7 @@
   }
 
   html[data-theme="dark"] [class*="hover:bg-emerald-"]:hover:not([data-keep-light]):not([class*="dark:hover:"]) {
-    background-color: rgba(220, 38, 38, 0.22) !important;
+    background-color: rgba(198, 40, 40, 0.22) !important;
   }
 
   html[data-theme="dark"] [class*="hover:bg-[#FEF2F2]" i]:hover:not([data-keep-light]) {
@@ -618,7 +765,7 @@
   }
 
   html[data-theme="dark"] .cms-profile-soft {
-    background-color: rgba(220, 38, 38, 0.18) !important;
+    background-color: rgba(198, 40, 40, 0.18) !important;
     color: #fca5a5 !important;
     border-color: rgba(248, 113, 113, 0.3) !important;
   }
@@ -630,12 +777,12 @@
     border-bottom-color: rgba(225, 29, 72, 0.55) !important;
   }
 
-  /* Teacher / Student Overview Header & DewSkill Daily Practice */
+  /* Teacher / Student Overview Header & GiaSuTinHoc24h Daily Practice */
   html[data-theme="dark"] .th-dashboard-overview {
     --overview-ink: #f8fafc;
     --overview-muted: #94a3b8;
     --overview-line: rgba(148, 163, 184, 0.22);
-    --overview-brand: #dc2626;
+    --overview-brand: var(--brand-600);
   }
 
   html[data-theme="dark"] .th-dashboard-overview__header {
@@ -711,9 +858,9 @@
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
   }
 
-  /* 8. DewSkill Dark Mode Surface & Contrast Overrides */
-  html[data-theme="dark"] [data-theme="dewskill"],
-  html[data-theme="dark"] [data-theme="dewskill"].dew-page-bg {
+  /* 8. GiaSuTinHoc24h Dark Mode Surface & Contrast Overrides */
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"],
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"].dew-page-bg {
     --surface-canvas: #0b1018;
     --dew-bg-canvas: linear-gradient(180deg, #0b1018 0%, #0f172a 55%, #0b1322 100%);
     --dew-surface-card: #111827;
@@ -728,14 +875,14 @@
     --dew-shadow-card: 0 10px 26px rgba(0, 0, 0, 0.36);
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] :is(.dew-page-bg, .dew-marketplace-canvas),
-  html[data-theme="dark"] [data-theme="dewskill"].dew-page-bg,
-  html[data-theme="dark"] [data-theme="dewskill"].dew-marketplace-canvas {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] :is(.dew-page-bg, .dew-marketplace-canvas),
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"].dew-page-bg,
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"].dew-marketplace-canvas {
     background: var(--dew-bg-canvas) !important;
     color: var(--dew-text-1);
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] :is(
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] :is(
     .dew-card,
     .dew-app-card,
     .dew-modal,
@@ -749,7 +896,7 @@
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42) !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-btn-white {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-btn-white {
     background: #182234 !important;
     background-image: none !important;
     color: #f8fafc !important;
@@ -757,47 +904,47 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-btn-white:hover:not(:disabled) {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-btn-white:hover:not(:disabled) {
     background: #223047 !important;
     color: #ffffff !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-stepper-surface {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-stepper-surface {
     background: linear-gradient(135deg, #111c2d 0%, #0f172a 55%, #0d211d 100%) !important;
     border-color: rgba(148, 163, 184, 0.24) !important;
     box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.5) !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-ring-bg {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-ring-bg {
     fill: rgba(15, 23, 42, 0.92) !important;
     stroke: rgba(148, 163, 184, 0.28) !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-quiz-canvas {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-quiz-canvas {
     background: linear-gradient(180deg, #0b1018 0%, #0f172a 100%) !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-badge-emerald {
-    background-color: rgba(220, 38, 38, 0.2) !important;
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-badge-emerald {
+    background-color: rgba(198, 40, 40, 0.2) !important;
     border-color: rgba(248, 113, 113, 0.35) !important;
     color: #fca5a5 !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-badge-amber {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-badge-amber {
     background-color: rgba(245, 158, 11, 0.2) !important;
     border-color: rgba(251, 191, 36, 0.35) !important;
     color: #fcd34d !important;
   }
 
-  html[data-theme="dark"] [data-theme="dewskill"] .dew-badge-blue {
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dew-badge-blue {
     background-color: rgba(56, 189, 248, 0.2) !important;
     border-color: rgba(56, 189, 248, 0.35) !important;
     color: #7dd3fc !important;
   }
 
   html[data-theme="dark"] .dp-dew-streak-gift,
-  html[data-theme="dark"] [data-theme="dewskill"] .dp-dew-streak-gift {
-    background: rgba(220, 38, 38, 0.16) !important;
+  html[data-theme="dark"] [data-theme="giasutinhoc24h"] .dp-dew-streak-gift {
+    background: rgba(198, 40, 40, 0.16) !important;
     border-color: rgba(248, 113, 113, 0.32) !important;
     color: #fca5a5 !important;
   }
@@ -810,7 +957,7 @@
     background: linear-gradient(180deg, rgba(11, 16, 24, 0.55) 0%, rgba(15, 23, 42, 0.72) 100%) !important;
   }
 
-  :is([data-theme="center"], [data-theme="dewskill"]) :is(
+  :is([data-theme="center"], [data-theme="giasutinhoc24h"]) :is(
     .dew-btn-primary,
     .dew-btn-blue,
     .dew-btn-amber,
@@ -837,7 +984,7 @@
     box-shadow: none !important;
   }
 
-  :is([data-theme="center"], [data-theme="dewskill"]) :is(
+  :is([data-theme="center"], [data-theme="giasutinhoc24h"]) :is(
     .dew-btn-primary,
     .dew-btn-blue,
     .dew-btn-amber,
@@ -852,13 +999,13 @@
     display: none !important;
   }
 
-  :is([data-theme="center"], [data-theme="dewskill"]) .cms-mobile-bottom-nav__tile--active {
+  :is([data-theme="center"], [data-theme="giasutinhoc24h"]) .cms-mobile-bottom-nav__tile--active {
     background: var(--dew-primary-soft, #FEF2F2) !important;
     background-image: none !important;
   }
 
-  :is([data-theme="center"], [data-theme="dewskill"]) .cms-mobile-bottom-nav__tile--home {
-    background: var(--dew-primary-600, #DC2626) !important;
+  :is([data-theme="center"], [data-theme="giasutinhoc24h"]) .cms-mobile-bottom-nav__tile--home {
+    background: var(--dew-primary-600, var(--brand-600)) !important;
     background-image: none !important;
   }
 

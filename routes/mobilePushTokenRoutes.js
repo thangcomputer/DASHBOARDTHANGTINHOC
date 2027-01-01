@@ -14,6 +14,8 @@ const BOOLEAN_PREFERENCE_KEYS = [
   'adminAnnouncements',
   'assignmentsAndQuizzes',
   'financeAndCourses',
+  'promotions',
+  'showMessagePreview',
 ];
 const ALLOWED_REMINDER_OFFSETS = new Set([1440, 60, 15]);
 
@@ -26,6 +28,8 @@ function normalizePreferences(raw = {}) {
     adminAnnouncements: true,
     assignmentsAndQuizzes: true,
     financeAndCourses: true,
+    promotions: false,
+    showMessagePreview: true,
     reminderOffsetsMinutes: [...DEFAULT_NOTIFICATION_PREFERENCES.reminderOffsetsMinutes],
   };
   if (!raw || typeof raw !== 'object') return base;

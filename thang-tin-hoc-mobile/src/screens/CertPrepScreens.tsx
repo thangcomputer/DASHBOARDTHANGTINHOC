@@ -3,6 +3,7 @@
  * Màn hình ôn thi MOS/IC3 - tương đương CertPrepCatalogPage, CertPrepLevelPage,
  * CertPrepStudentPlayer, CertPrepResult của web app.
  */
+import { fixedColor } from '../theme/darkAdapt';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View,
@@ -18,7 +19,7 @@ import {
 import {
   AppHeader, AppScreen, Card, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton,
 } from '../components/ui';
-import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
 import { getMobileImageSource, resolveMobileProtectedUrl } from '../services/apiClient';
 import certPrepApi, {
@@ -26,6 +27,7 @@ import certPrepApi, {
   type CertPrepQuestion,
 } from '../services/certPrepApi';
 import { useAuth } from '../app/AuthContext';
+import { useGameSounds } from '../components/dailyPractice/useGameSounds';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../components/ShareAchievementModal';
 import { buildExamShareData } from '../../../shared/dailyPractice/shareAchievement.mjs';
 
@@ -322,8 +324,8 @@ export function CertPrepLevelScreen() {
             value={immediateFeedback}
             onValueChange={setImmediateFeedback}
             trackColor={{ false: '#CBD5E1', true: '#FCA5A5' }}
-            thumbColor={immediateFeedback ? '#DC2626' : '#FFFFFF'}
-            {...(Platform.OS === 'web' ? ({ activeThumbColor: '#DC2626' } as Record<string, string>) : {})}
+            thumbColor={immediateFeedback ? '#C62828' : '#FFFFFF'}
+            {...(Platform.OS === 'web' ? ({ activeThumbColor: brandScale[600] } as Record<string, string>) : {})}
           />
         </View>
       </Card>
@@ -381,6 +383,7 @@ export function CertPrepPlayerScreen() {
   const { user } = useAuth();
 
   const [questions, setQuestions] = useState<CertPrepQuestion[]>([]);
+  const playSound = useGameSounds();
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [feedbackMode, setFeedbackMode] = useState<'immediate' | 'after_submit'>('immediate');
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
@@ -491,6 +494,8 @@ export function CertPrepPlayerScreen() {
   }, [loading]);
 
   const selectAnswer = useCallback((qId: string, value: unknown) => {
+    // Chỉ báo đã chọn; âm giống nhau cho mọi đáp án để không lộ đúng/sai.
+    playSound('pick');
     setAnswers((prev) => ({ ...prev, [qId]: value }));
     pendingAnswersRef.current[qId] = value;
     setSaveStatus('saving');
@@ -505,7 +510,7 @@ export function CertPrepPlayerScreen() {
         }
       }
     }, 600);
-  }, [flushPendingAnswers, sessionId, user]);
+  }, [flushPendingAnswers, playSound, sessionId, user]);
 
   const handleSubmit = useCallback(async (auto = false) => {
     if (submitting) return;
@@ -516,12 +521,13 @@ export function CertPrepPlayerScreen() {
         await flushPendingAnswers();
         await certPrepApi.submitSession(sessionId);
       }
+      if (!auto) playSound('drop');
       navigation.replace('CertPrepResult', { sessionId, testTitle });
     } catch (e) {
       Alert.alert('Lỗi', e instanceof Error ? e.message : 'Không thể nộp bài.');
       setSubmitting(false);
     }
-  }, [submitting, sessionId, testTitle, navigation, user, flushPendingAnswers]);
+  }, [submitting, sessionId, testTitle, navigation, user, flushPendingAnswers, playSound]);
 
   const q = questions[currentIndex];
   const answeredCount = questions.filter((item) => isCertPrepQuestionAnswered(item, answers[item.id])).length;
@@ -645,7 +651,7 @@ export function CertPrepPlayerScreen() {
                 onPress={() => { void handleUploadAnswerFile(); }}
                 accessibilityRole="button"
               >
-                <Upload size={14} color="#14532D" />
+                <Upload size={14} color={fixedColor('#14532D')} />
                 <Text style={styles.essayUploadBtnText}>
                   {uploadingEssay ? 'Đang tải lên...' : essayAnswerFile ? 'Đổi file bài làm' : 'Nộp file bài làm'}
                 </Text>
@@ -685,7 +691,7 @@ export function CertPrepPlayerScreen() {
 
         {feedbackMode === 'immediate' && q && currentAnswered && !currentRevealed ? (
           <Pressable style={styles.examRevealBtn} onPress={() => { void handleRevealCurrent(); }} accessibilityRole="button">
-            <Eye size={16} color="#14532D" />
+            <Eye size={16} color={fixedColor('#14532D')} />
             <Text style={styles.examRevealBtnText}>Hiển thị đáp án</Text>
           </Pressable>
         ) : currentIndex < questions.length - 1 ? (
@@ -845,6 +851,7 @@ function QuestionCard({
                 ]}
                 onPress={() => onSelect(i)}
                 accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
               >
                 <View style={[styles.optionRadio, selected && styles.optionRadioSelected]}>
                   {selected ? <View style={styles.optionRadioDot} /> : null}
@@ -878,6 +885,7 @@ function QuestionCard({
                   onSelect(selected ? cur.filter((x) => x !== i) : [...cur, i]);
                 }}
                 accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
               >
                 <View style={[styles.optionCheckbox, selected && styles.optionCheckboxSelected]}>
                   {selected ? <CheckCircle size={14} color="#FFFFFF" /> : null}
@@ -1095,7 +1103,7 @@ export function CertPrepResultScreen() {
         <View style={[styles.resultCircle, passed ? styles.resultCirclePassed : styles.resultCircleFailed]}>
           {passed ? <Award size={36} color="#FFFFFF" /> : <RefreshCw size={36} color="#FFFFFF" />}
         </View>
-        <Text style={[styles.resultStatus, passed ? { color: colors.green } : { color: colors.red }]}>
+        <Text style={[styles.resultStatus, passed ? { color: colors.greenText } : { color: colors.red }]}>
           {passed ? 'Đạt yêu cầu' : 'Chưa đạt'}
         </Text>
         <Text style={styles.resultTitle}>{testTitle}</Text>
@@ -1132,15 +1140,12 @@ export function CertPrepResultScreen() {
             ))}
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+        <View style={{ gap: 8, width: '100%' }}>
+          <PrimaryButton title="Về danh sách đề thi" onPress={() => navigation.navigate('CertPrepCatalog')} />
           <ShareTriggerButton
             onPress={() => setShareOpen(true)}
             label="Chia sẻ kết quả"
-            style={{ borderRadius: 14, paddingHorizontal: 14 }}
           />
-          <View style={{ flex: 1 }}>
-            <PrimaryButton title="Về danh sách đề thi" onPress={() => navigation.navigate('CertPrepCatalog')} />
-          </View>
         </View>
       </View>
       <ShareAchievementModal
@@ -1195,7 +1200,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   testCardMetaText: { color: colors.muted, fontSize: typography.caption },
   testCardActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   scoreBadge: { backgroundColor: colors.greenSoft, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  scoreText: { color: colors.green, fontSize: typography.caption, fontWeight: '800' },
+  scoreText: { color: colors.greenText, fontSize: typography.caption, fontWeight: '800' },
   feedbackToggleCard: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   feedbackToggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   feedbackToggleCopy: { flex: 1, gap: 2 },
@@ -1229,7 +1234,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   examSubmitBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.brand, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
   examSubmitBtnText: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
   examRevealBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: '#4ADE80', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
-  examRevealBtnText: { color: '#14532D', fontSize: typography.small, fontWeight: '800' },
+  examRevealBtnText: { color: fixedColor('#14532D'), fontSize: typography.small, fontWeight: '800' },
   essayBanner: { marginBottom: spacing.md, borderRadius: radius.md, padding: spacing.md, backgroundColor: 'rgba(34, 197, 94, 0.1)', borderWidth: 1, borderColor: 'rgba(74, 222, 128, 0.35)', gap: spacing.xs },
   essayBannerHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   essayBannerTitle: { color: '#F0FDF4', fontSize: typography.small, fontWeight: '800' },
@@ -1239,7 +1244,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   essayActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   essayActionBtnText: { color: '#E2E8F0', fontSize: typography.caption, fontWeight: '700' },
   essayUploadBtn: { backgroundColor: '#4ADE80', borderColor: '#4ADE80' },
-  essayUploadBtnText: { color: '#14532D', fontSize: typography.caption, fontWeight: '800' },
+  essayUploadBtnText: { color: fixedColor('#14532D'), fontSize: typography.caption, fontWeight: '800' },
 
   // Question card
   questionCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: radius.md, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -1248,7 +1253,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   questionImage: { width: '100%', height: 180, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.04)' },
   optionList: { gap: spacing.sm, marginTop: spacing.xs },
   optionItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)' },
-  optionItemSelected: { borderColor: colors.brand, backgroundColor: 'rgba(22, 163, 74,0.12)' },
+  optionItemSelected: { borderColor: '#38BDF8', backgroundColor: 'rgba(14, 165, 233, 0.2)' },
   optionItemCorrect: { borderColor: '#4ADE80', backgroundColor: 'rgba(34, 197, 94, 0.16)' },
   optionItemWrong: { borderColor: '#F87171', backgroundColor: 'rgba(239, 68, 68, 0.16)' },
   matchingCard: { borderRadius: radius.sm, padding: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', gap: spacing.xs },
@@ -1261,19 +1266,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   tfTextCol: { flex: 1, gap: 4 },
   tfButtonsCol: { flexDirection: 'row', gap: 6 },
   tfPill: { minWidth: 46, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center' },
-  tfPillYesActive: { backgroundColor: '#22C55E', borderColor: '#4ADE80' },
+  tfPillYesActive: { backgroundColor: '#0EA5E9', borderColor: '#38BDF8' },
   tfPillNoActive: { backgroundColor: '#0EA5E9', borderColor: '#38BDF8' },
   tfPillText: { color: '#CBD5E1', fontSize: typography.caption, fontWeight: '800' },
-  tfPillTextActive: { color: '#062019' },
+  tfPillTextActive: { color: fixedColor('#062019') },
   feedbackAnswerHint: { color: '#86EFAC', fontSize: typography.caption, fontWeight: '700', marginTop: 2 },
   explanationBox: { marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.sm, backgroundColor: 'rgba(34, 197, 94, 0.1)', borderWidth: 1, borderColor: 'rgba(74, 222, 128, 0.25)', gap: 4 },
   explanationTitle: { color: '#86EFAC', fontSize: typography.caption, fontWeight: '800' },
   explanationText: { color: '#E2E8F0', fontSize: typography.small, lineHeight: 20 },
   optionRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#475569', alignItems: 'center', justifyContent: 'center' },
-  optionRadioSelected: { borderColor: colors.brand },
-  optionRadioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
+  optionRadioSelected: { borderColor: '#38BDF8' },
+  optionRadioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#38BDF8' },
   optionCheckbox: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, borderColor: '#475569', alignItems: 'center', justifyContent: 'center' },
-  optionCheckboxSelected: { borderColor: colors.brand, backgroundColor: colors.brand },
+  optionCheckboxSelected: { borderColor: '#0EA5E9', backgroundColor: '#0EA5E9' },
   optionText: { color: '#CBD5E1', fontSize: typography.small, flex: 1 },
   optionTextSelected: { color: '#FFFFFF', fontWeight: '700' },
 

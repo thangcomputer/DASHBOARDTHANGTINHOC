@@ -1,6 +1,6 @@
 'use strict';
 
-const DewskillClass = require('../models/DewskillClass');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
 const SystemSettings = require('../models/SystemSettings');
 
 const SGK_COURSES = [
@@ -195,7 +195,7 @@ async function seedSgkCourses(actorLabel) {
   let catalogUpdated = 0;
 
   for (const course of SGK_COURSES) {
-    const existing = await DewskillClass.findOne({ slug: course.slug });
+    const existing = await GiaSuTinHoc24hClass.findOne({ slug: course.slug });
     const payload = {
       name: course.name,
       slug: course.slug,
@@ -210,10 +210,10 @@ async function seedSgkCourses(actorLabel) {
       updatedBy: actorLabel || '',
     };
     if (existing) {
-      await DewskillClass.updateOne({ _id: existing._id }, { $set: payload });
+      await GiaSuTinHoc24hClass.updateOne({ _id: existing._id }, { $set: payload });
       catalogUpdated += 1;
     } else {
-      await DewskillClass.create({
+      await GiaSuTinHoc24hClass.create({
         ...payload,
         visibilityMode: 'hidden',
         isActive: true,

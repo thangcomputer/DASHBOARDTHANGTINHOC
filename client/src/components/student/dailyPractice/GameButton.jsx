@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Lock, Volume2, VolumeX } from 'lucide-react';
 import { GameSoundManager, SOUND_MUTE_CHANGED_EVENT } from '../../../utils/sound';
-import { DEWSKILL_SOUND_MUTE_EVENT } from '../../../utils/dewSound';
-import { DEWSKILL_ANIMATION } from './animationConstants';
+import { GIASUTINHOC24H_ANIMATION } from './animationConstants';
 
 const VARIANT_STYLES = {
   primary: {
@@ -32,7 +31,7 @@ const VARIANT_STYLES = {
 
 /**
  * GameButton - Nút phẳng dùng màu trạng thái theo ngữ nghĩa:
- * - Trạng thái active/primary dùng đỏ thương hiệu #DC2626
+ * - Trạng thái active/primary dùng đỏ thương hiệu #C62828
  * - Trạng thái completed dùng xanh lá ngữ nghĩa #16A34A
  */
 export default function GameButton({
@@ -80,7 +79,7 @@ export default function GameButton({
         !isLocked ? '' : 'opacity-85'
       } ${className}`}
       style={{
-        transition: `background-color ${DEWSKILL_ANIMATION.BUTTON_MS}ms ease, border-color ${DEWSKILL_ANIMATION.BUTTON_MS}ms ease`,
+        transition: `background-color ${GIASUTINHOC24H_ANIMATION.BUTTON_MS}ms ease, border-color ${GIASUTINHOC24H_ANIMATION.BUTTON_MS}ms ease`,
         ...style,
       }}
       {...rest}
@@ -107,11 +106,9 @@ export function SoundToggleButton({ compact = false, className = '' }) {
   useEffect(() => {
     const sync = () => setMuted(GameSoundManager.isMuted());
     window.addEventListener(SOUND_MUTE_CHANGED_EVENT, sync);
-    window.addEventListener(DEWSKILL_SOUND_MUTE_EVENT, sync);
     window.addEventListener('storage', sync);
     return () => {
       window.removeEventListener(SOUND_MUTE_CHANGED_EVENT, sync);
-      window.removeEventListener(DEWSKILL_SOUND_MUTE_EVENT, sync);
       window.removeEventListener('storage', sync);
     };
   }, []);

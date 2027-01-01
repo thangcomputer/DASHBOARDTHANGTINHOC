@@ -1,3 +1,4 @@
+import { brandScale } from '../theme/tokens';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
@@ -11,9 +12,9 @@ import {
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react-native';
 import { setAppAlertHandler, type AppAlertPayload } from '../i18n/appAlertBus';
 import { useLanguage } from '../i18n/LanguageContext';
-import { DewButton } from './dewskill/DewButton';
-import { DewGradientFill } from './dewskill/DewGradientFill';
-import { dewGradients } from '../theme/dewskillTokens';
+import { DewButton } from './giasutinhoc24h/DewButton';
+import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
+import { dewGradients } from '../theme/giaSuTinHoc24hTokens';
 
 const SUCCESS_RE = /thành công|đã tạo|đã xóa|đã lưu|đã cập nhật|kích hoạt|thanh toán thành công|khôi phục|đã bỏ chặn|đã gửi|success|saved|activated|restored|created/i;
 const ERROR_RE = /lỗi|không thể|thất bại|hết hạn|không hợp lệ|không tìm thấy|sai|chưa|thiếu|error|failed|unable|invalid|expired|missing|cannot/i;
@@ -108,8 +109,8 @@ export function AppAlertHost() {
   const iconColor = tone === 'success'
     ? '#16A34A'
     : tone === 'danger'
-      ? '#DC2626'
-      : '#DC2626';
+      ? brandScale[600]
+      : brandScale[600];
   const badgeStyle = tone === 'success'
     ? styles.badgeSuccess
     : tone === 'danger'
@@ -132,7 +133,7 @@ export function AppAlertHost() {
           accessibilityLabel={language === 'en' ? 'Close alert' : 'Đóng thông báo'}
         />
         <View style={[styles.card, styles.cardDew]} accessibilityViewIsModal>
-          <View pointerEvents="none" style={[styles.dewTopAccent, { backgroundColor: '#DC2626' }]} />
+          <View pointerEvents="none" style={[styles.dewTopAccent, { backgroundColor: brandScale[600] }]} />
           <View style={styles.topRow}>
             <View style={[styles.badge, badgeStyle]}>
               <Icon size={22} color={iconColor} strokeWidth={2.4} />
@@ -253,8 +254,8 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -297,15 +298,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btnPrimary: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     borderRadius: 12,
   },
   btnDanger: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     borderRadius: 12,
   },
   btnCancel: {

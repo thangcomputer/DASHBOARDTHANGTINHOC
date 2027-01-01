@@ -8,8 +8,8 @@ import { resolveMediaUrl } from '../../../services/api';
 import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../../utils/seasonalBannerTheme';
 import useAIQuota from '../../../hooks/useAIQuota';
 import { deriveSidebarAiPlan } from '../../../utils/sidebarAiPlan';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 import Mascot from './Mascot';
 import { SoundToggleButton } from './GameButton';
 import { AnimatedXpCounter } from './XPRewardAnimation';
@@ -96,7 +96,7 @@ function TrophyStatSvg({ size = 32 }) {
   );
 }
 
-/** Banner chào mừng hợp nhất - đồng bộ Học viên Trung tâm & DewSkill trên Web App. */
+/** Banner chào mừng hợp nhất - đồng bộ Học viên Trung tâm & GiaSuTinHoc24h trên Web App. */
 export default function DailyPracticeHero({
   stats,
   mode,
@@ -109,7 +109,7 @@ export default function DailyPracticeHero({
   _freeTopicName = '',
   onBuyXp = null,
   onOpenCertificate = null,
-  isDewSkillBrand = undefined,
+  isGiaSuTinHoc24hBrand = undefined,
   courseSwitcher = null,
 }) {
   const navigate = useNavigate();
@@ -186,11 +186,11 @@ export default function DailyPracticeHero({
           title: 'Dung lượng Hỗ trợ AI hôm nay - Bấm để nâng cấp gói Hỗ trợ AI',
         };
 
-  const dewHero = typeof isDewSkillBrand === 'boolean' ? isDewSkillBrand : isDewSkillAccount();
+  const dewHero = typeof isGiaSuTinHoc24hBrand === 'boolean' ? isGiaSuTinHoc24hBrand : isGiaSuTinHoc24hAccount();
   const previewHoliday = resolvePreviewHolidayFromSearch(location.search);
   const seasonalTheme = useSeasonalBannerTheme({
     previewHoliday,
-    isDewSkill: dewHero,
+    isGiaSuTinHoc24h: dewHero,
     role: 'student',
   });
   const resolvedCustomHeroImg = resolveMediaUrl(seasonalTheme.customImageUrl) || seasonalTheme.customImageUrl;
@@ -274,7 +274,7 @@ export default function DailyPracticeHero({
             {renderTileContent(
               <GoldStarStatSvg size={iconSize} />,
               <>
-                <span>{t('XP Học tập', 'Study XP')}</span>
+                <span className="shrink-0">XP</span>
                 {!compact ? (
                   <span className="rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-extrabold text-sky-700">
                     {t('Cửa hàng', 'Store')}
@@ -317,7 +317,7 @@ export default function DailyPracticeHero({
         <div className={pillCls}>
           {renderTileContent(
             <TrophyStatSvg size={iconSize} />,
-            t('Chương', 'Units'),
+            t('Chủ đề', 'Units'),
             <span className="text-slate-900">
               {(pathMode || courseTotal > 0) ? `${courseCompleted}/${courseTotal || '-'}` : '0/0'}
             </span>,
@@ -329,7 +329,7 @@ export default function DailyPracticeHero({
 
   const welcomeCard = (
     <div className="dp-welcome-shell h-full">
-      <div className="dp-welcome-card relative flex h-full flex-col justify-between gap-2.5 overflow-hidden rounded-[18px] border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-white p-3 sm:p-3.5">
+      <div className="dp-welcome-card relative flex h-full flex-col justify-between gap-2.5 overflow-hidden rounded-[18px] border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 p-3 sm:p-3.5">
         <div className="flex items-center gap-3">
           <div className="dp-dew-welcome__mascot relative flex h-[74px] w-[80px] shrink-0 items-center justify-center sm:h-[84px] sm:w-[90px]">
             <svg
@@ -353,7 +353,7 @@ export default function DailyPracticeHero({
                 className="h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]"
               />
             ) : dewHero ? (
-              <DewSkillMascotAvatar size="md" framed />
+              <GiaSuTinHoc24hMascotAvatar size="md" framed />
             ) : (
               <Mascot mood={mood} size={76} />
             )}
@@ -405,11 +405,11 @@ export default function DailyPracticeHero({
             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <p className="text-[11px] font-semibold text-slate-700">
                 {chapterDone
-                  ? t('Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.', 'You have completed all units in this topic.')
-                  : t(`Đang học: ${tr(pathTopic.topic.name)} · ${chapterCompleted}/${chapterTotal} chặng`, `Studying: ${tr(pathTopic.topic.name)} · ${chapterCompleted}/${chapterTotal} units`)}
+                  ? t('Bạn đã hoàn thành toàn bộ chủ đề trong lộ trình đang học.', 'You have completed all units in this topic.')
+                  : t(`Đang học: ${tr(pathTopic.topic.name)} · ${chapterCompleted}/${chapterTotal} chủ đề`, `Studying: ${tr(pathTopic.topic.name)} · ${chapterCompleted}/${chapterTotal} units`)}
               </p>
               <p className="text-[10.5px] font-bold text-slate-600">
-                {t('(hoàn thành chặng để mở bài mới & nhận XP)', '(complete units to unlock lessons and earn XP)')}
+                {t('(hoàn thành chủ đề để mở bài mới & nhận XP)', '(complete units to unlock lessons and earn XP)')}
               </p>
             </div>
           ) : mode === 'free' && courseProgress?.subjectName ? (
@@ -485,9 +485,9 @@ export default function DailyPracticeHero({
                         ? t(`${label}: Hôm nay (Chưa hoàn thành lượt luyện)`, `${label}: Today (practice not completed yet)`)
                         : label}
                     className={`flex h-7 w-7 2xl:h-8 2xl:w-8 items-center justify-center rounded-full text-[10.5px] font-extrabold transition-all ${active
-                      ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] border border-white'
+                      ? 'bg-gradient-to-b from-orange-600 to-orange-700 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] border border-white'
                       : isToday
-                        ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] ring-2 ring-orange-200/80'
+                        ? 'bg-gradient-to-b from-orange-600 to-orange-700 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] ring-2 ring-orange-200/80'
                         : 'border border-slate-200/70 bg-slate-100/90 text-slate-500'
                       }`}
                   >
@@ -520,10 +520,10 @@ export default function DailyPracticeHero({
         <SoundToggleButton className="h-9 !rounded-xl !border-slate-200/90 !bg-white !px-3 !text-xs !text-slate-700 hover:!border-slate-300" />
 
         {typeof stats?.todayXp === 'number' ? (
-          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-200/80 bg-amber-50/90 px-3 text-[11.5px] font-bold tabular-nums text-slate-700 whitespace-nowrap">
+          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-200/80 bg-amber-50/90 dark:bg-amber-500/15 px-3 text-[11.5px] font-bold tabular-nums text-slate-700 whitespace-nowrap">
             <Zap size={13} className="text-amber-500 fill-amber-400" aria-hidden="true" />
             <span>{t('Học hôm nay:', 'Today:')}</span>
-            <span className="font-black text-red-600">+{todayStudyXp} XP</span>
+            <span className="font-black text-red-600 dark:text-red-300">+{todayStudyXp} XP</span>
           </div>
         ) : null}
 

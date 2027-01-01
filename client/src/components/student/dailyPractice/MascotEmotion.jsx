@@ -19,13 +19,13 @@ const EMOTION_DEFAULT_SPEECH = {
   learning: 'Tập trung từng bước một nhé!',
   loading: 'Đang chuẩn bị bài tập cho bạn…',
   completed: 'Tuyệt vời! Bạn đã hoàn thành bài học!',
-  unlocked: 'Chúc mừng! Chặng mới đã mở khóa!',
+  unlocked: 'Chúc mừng! Chủ đề mới đã mở khóa!',
   streak: 'Giữ vững ngọn lửa học tập mỗi ngày!',
   error: 'Có chút trục trặc nhỏ, thử lại nhé!',
 };
 
 /**
- * MascotEmotion - Hệ thống cảm xúc linh vật giọt nước xanh lá DewSkill:
+ * MascotEmotion - Hệ thống cảm xúc linh vật giọt nước xanh lá GiaSuTinHoc24h:
  * - idle: đứng chờ, vui vẻ
  * - correct: giơ ngón cái, mỉm cười
  * - incorrect: suy nghĩ, động viên

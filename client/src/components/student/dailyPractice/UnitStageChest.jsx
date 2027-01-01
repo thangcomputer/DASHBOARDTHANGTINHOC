@@ -5,9 +5,9 @@ import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { gameSounds } from '../../../utils/sound';
 import { buildChestShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { playDewNotificationSound } from '../../../utils/dewNotificationSounds';
-import { DewAnimatedMascot } from '../../dewskill/DewFinishMascotSvg';
+import { DewAnimatedMascot } from '../../giasutinhoc24h/DewFinishMascotSvg';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 
 export const UNIT_CHEST_REWARD_XP = 50;
@@ -290,7 +290,7 @@ export function UnitStageChest({
       setLastResult(result);
       setShowCelebration(true);
       if (earned > 0) {
-        if (isDewSkillAccount()) {
+        if (isGiaSuTinHoc24hAccount()) {
           playDewNotificationSound();
         } else {
           gameSounds.win();
@@ -329,14 +329,14 @@ export function UnitStageChest({
           {toneClaimed
             ? `Đã mở rương · +${rewardXp} XP`
             : toneDone
-              ? `Mở rương chặng · +${rewardXp} XP`
-              : `Rương phần thưởng chặng (${doneSteps}/${totalSteps})`}
+              ? `Mở rương chủ đề · +${rewardXp} XP`
+              : `Rương phần thưởng chủ đề (${doneSteps}/${totalSteps})`}
         </p>
         <p className="mt-0.5 text-xs text-slate-400">
           {toneClaimed
             ? 'Phần thưởng đã cộng vào XP Học tập của bạn'
             : toneDone
-              ? 'Chúc mừng bạn đã chinh phục toàn bộ chặng!'
+              ? 'Chúc mừng bạn đã chinh phục toàn bộ chủ đề!'
               : 'Hoàn thành các bài tập để nhận quà'}
         </p>
         {claimError ? <p className="mt-1 text-xs font-semibold text-red-600">{claimError}</p> : null}
@@ -360,10 +360,10 @@ export function UnitStageChest({
   );
 
   const ariaLabel = toneClaimed
-    ? `Đã mở rương chặng, +${rewardXp} XP`
+    ? `Đã mở rương chủ đề, +${rewardXp} XP`
     : toneDone
-      ? `Mở rương chặng, nhận ${rewardXp} XP`
-      : `Rương phần thưởng chặng ${doneSteps}/${totalSteps}`;
+      ? `Mở rương chủ đề, nhận ${rewardXp} XP`
+      : `Rương phần thưởng chủ đề ${doneSteps}/${totalSteps}`;
 
   const boxClass = `duo-unit-chest flex w-full max-w-[380px] items-center gap-3 rounded-[20px] border-[1.5px] px-4 py-3 ${
     toneClaimed
@@ -409,16 +409,16 @@ export function UnitStageChest({
     toneDone && !toneClaimed ? 'duo-unit-chest-chip--ready' : ''
   } ${className}`;
 
-  const isDewSkill = isDewSkillAccount();
-  const stageTitle = String(unit?.title || '').trim() || (unit?.index ? `Chặng ${unit.index}` : 'chặng học này');
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
+  const stageTitle = String(unit?.title || '').trim() || (unit?.index ? `Chủ đề ${unit.index}` : 'chủ đề học này');
   const progressRatioText = totalSteps > 0 ? `${doneSteps}/${totalSteps}` : '100%';
 
-  // ── Thiết kế riêng cho tài khoản DewSkill ([data-theme="dewskill"]) — KHÔNG ảnh hưởng Tài khoản Trung tâm ──
-  if (isDewSkill) {
+  // ── Thiết kế riêng cho tài khoản GiaSuTinHoc24h ([data-theme="giasutinhoc24h"]) — KHÔNG ảnh hưởng Tài khoản Trung tâm ──
+  if (isGiaSuTinHoc24h) {
     return (
       <>
         {claimable ? (
-          <div data-theme="dewskill" className={`w-full max-w-[460px] ${className}`}>
+          <div data-theme="giasutinhoc24h" className={`w-full max-w-[460px] ${className}`}>
             <button
               type="button"
               disabled={claiming}
@@ -466,7 +466,7 @@ export function UnitStageChest({
             ) : null}
           </div>
         ) : claimed ? (
-          <div data-theme="dewskill" className={`mt-2 inline-flex items-center justify-center ${className}`}>
+          <div data-theme="giasutinhoc24h" className={`mt-2 inline-flex items-center justify-center ${className}`}>
             <span
               aria-label={ariaLabel}
               className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/95 px-3.5 py-1.5 text-xs font-bold text-emerald-700 shadow-xs"
@@ -476,7 +476,7 @@ export function UnitStageChest({
             </span>
           </div>
         ) : (
-          <div data-theme="dewskill" className={`mt-2 inline-flex items-center justify-center ${className}`}>
+          <div data-theme="giasutinhoc24h" className={`mt-2 inline-flex items-center justify-center ${className}`}>
             <span
               aria-label={ariaLabel}
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-slate-500"
@@ -490,7 +490,7 @@ export function UnitStageChest({
         {/* Modal Mở rương thành công (1 khung duy nhất, 100% tiếng Việt, kèm DewAnimatedMascot) */}
         {showCelebration && typeof document !== 'undefined' && createPortal(
           <div
-            data-theme="dewskill"
+            data-theme="giasutinhoc24h"
             role="dialog"
             aria-modal="true"
             aria-label={`Mở rương thành công, nhận ${claimedXp} XP`}
@@ -517,10 +517,10 @@ export function UnitStageChest({
                 <X size={16} strokeWidth={2.2} />
               </button>
 
-              {/* Pill HOÀN THÀNH CHẶNG (không icon sao ✨) */}
+              {/* Pill HOÀN THÀNH CHỦ ĐỀ (không icon sao ✨) */}
               <div className="mt-1 flex justify-center">
                 <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold tracking-wide text-amber-800">
-                  HOÀN THÀNH CHẶNG
+                  HOÀN THÀNH CHỦ ĐỀ
                 </span>
               </div>
 
@@ -552,17 +552,13 @@ export function UnitStageChest({
 
               {/* Hàng nút đáy: Chia sẻ (trái) + Tuyệt vời, tiếp tục (phải, không rớt dòng) */}
               <div className="mt-5 flex items-center gap-2.5">
-                <button
-                  type="button"
+                <ShareTriggerButton
                   onClick={() => {
                     gameSounds.tap();
                     setShareOpen(true);
                   }}
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.99]"
-                >
-                  <Share2 size={15} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Chia sẻ</span>
-                </button>
+                  label="Chia sẻ"
+                />
                 <button
                   type="button"
                   onClick={handleCloseCelebration}
@@ -623,10 +619,10 @@ export function UnitStageChest({
       {/* Modal chúc mừng mở rương chặng nhận XP qua portal lên document.body để không bị stacking context chặng khác che */}
       {showCelebration && typeof document !== 'undefined' && createPortal(
         <div
-          data-theme={getDewSkillThemeAttr()}
+          data-theme={getGiaSuTinHoc24hThemeAttr()}
           role="dialog"
           aria-modal="true"
-          aria-label={`Chúc mừng nhận ${claimedXp} XP rương chặng`}
+          aria-label={`Chúc mừng nhận ${claimedXp} XP rương chủ đề`}
           className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-white/90 backdrop-blur-md transition-opacity duration-300"
         >
           {/* Backdrop click to dismiss */}
@@ -655,7 +651,7 @@ export function UnitStageChest({
             {/* Tag danh hiệu */}
             <div className="mx-auto mt-4 mb-4 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-100/80 px-3.5 py-1 text-[11px] font-bold tracking-wide text-amber-900">
               <Sparkles size={12} strokeWidth={2} className="shrink-0 text-amber-600" />
-              <span>PHẦN THƯỞNG HOÀN THÀNH CHẶNG</span>
+              <span>PHẦN THƯỞNG HOÀN THÀNH CHỦ ĐỀ</span>
             </div>
 
             {/* Rương bay ra với hiệu ứng nhún nhảy và quầng sáng vàng */}
@@ -670,7 +666,7 @@ export function UnitStageChest({
             {/* Tiêu đề & nội dung */}
             <h3 className="text-xl font-bold text-slate-900">Mở Rương Thành Công!</h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Chúc mừng bạn đã chinh phục toàn bộ chặng học và nhận trọn vẹn phần thưởng!
+              Chúc mừng bạn đã chinh phục toàn bộ chủ đề học và nhận trọn vẹn phần thưởng!
             </p>
 
             {/* Khung số XP nhảy số từ 1 đến XP nhận được siêu nhanh & chuyên nghiệp */}
@@ -694,8 +690,7 @@ export function UnitStageChest({
                   gameSounds.tap();
                   setShareOpen(true);
                 }}
-                label="SHARE"
-                className="!rounded-2xl !px-4"
+                label="Chia sẻ"
               />
               <button
                 type="button"

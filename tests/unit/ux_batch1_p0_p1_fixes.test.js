@@ -6,7 +6,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('Onboarding coordinator: prevents overlapping startup modals, adds skip & DewSkill copy, and cleans CourseOnboardingModal', () => {
+test('Onboarding coordinator: prevents overlapping startup modals, adds skip & GiaSuTinHoc24h copy, and cleans CourseOnboardingModal', () => {
   const dashboardLayout = read('client/src/components/DashboardLayout.jsx');
   const activeCourseCtx = read('client/src/context/ActiveCourseContext.jsx');
   const freeSurvey = read('client/src/components/student/FreeSurveyModal.jsx');
@@ -31,7 +31,7 @@ test('Onboarding coordinator: prevents overlapping startup modals, adds skip & D
   assert.match(onboardingModal, /text-xs font-extrabold leading-snug/);
 });
 
-test('DewSkill Dark Mode overrides cover canvases, cards, stepper, rings, quiz & lazy LoadingScreen', () => {
+test('GiaSuTinHoc24h Dark Mode overrides cover canvases, cards, stepper, rings, quiz & lazy LoadingScreen', () => {
   const darkCss = read('client/src/styles/darkMode.css');
   const journey = read('client/src/components/student/dailyPractice/DewdropHorizontalJourney.jsx');
   const stepper = read('client/src/components/student/dailyPractice/DewdropStageStepper.jsx');
@@ -39,7 +39,7 @@ test('DewSkill Dark Mode overrides cover canvases, cards, stepper, rings, quiz &
   const loadingScreen = read('client/src/components/LoadingScreen.jsx');
 
   for (const selector of [
-    'html[data-theme="dark"] [data-theme="dewskill"]',
+    'html[data-theme="dark"] [data-theme="giasutinhoc24h"]',
     '.dew-stepper-surface',
     '.dew-ring-bg',
     '.dew-quiz-canvas',
@@ -67,13 +67,14 @@ test('VideoLessonWorkspace defaults null volume to 80 and guides paused checkpoi
   assert.match(workspace, /const blockingCheckpoint = !isPlaying/);
 });
 
-test('Starter fallback transparency, fresh CTA copy, placeholder banner cleanup & catalog tier URL personalization', () => {
+test('Unmapped courses are not given shared topics, and catalog tier URL personalization remains intact', () => {
   const dailyPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   const stageHeader = read('client/src/components/student/dailyPractice/PathUnitStageHeader.jsx');
   const catalog = read('client/src/components/student/courses/StudentCoursesCatalogPage.jsx');
 
-  assert.match(dailyPractice, /usingSharedStarterFallback/);
-  assert.match(dailyPractice, /Đang học Chặng mở đầu dùng chung/);
+  assert.match(dailyPractice, /needsCourseTopicMapping/);
+  assert.match(dailyPractice, /Chủ đề của khóa học chưa được cấu hình hoặc chưa có nội dung khả dụng/);
+  assert.doesNotMatch(dailyPractice, /usingSharedStarterFallback/);
   assert.match(stageHeader, /!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học'[\s\S]*'Bắt đầu học'/);
   assert.match(catalog, /isPlaceholderHeroSlide/);
   assert.match(catalog, /Banner mới/);
@@ -90,7 +91,7 @@ test('Navigation shortcuts, non-truncating search placeholder & Mobile bottom do
   assert.doesNotMatch(
     sidebar,
     /key:\s*'daily-practice'[^\n]*hideInSidebar:\s*true/,
-    'daily-practice must be visible in DewSkill sidebar',
+    'daily-practice must be visible in GiaSuTinHoc24h sidebar',
   );
   assert.match(sidebar, /pb-6 space-y-0\.5 overflow-y-auto/);
   assert.match(sidebar, /h-\[66px\].*dew-bottom-dock/);

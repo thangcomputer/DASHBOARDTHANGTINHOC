@@ -35,7 +35,7 @@ export default function SeasonalBannerDecor({
       />
       <span
         style={{ borderColor: ringColor, backgroundColor: ringFill }}
-        className={`absolute rounded-full border ${compact
+        className={`cms-season-disc absolute rounded-full border ${compact
           ? 'right-2 bottom-2 h-16 w-16'
           : 'right-11 top-1/2 -translate-y-1/2 h-28 w-28 md:h-36 md:w-36'
           }`}

@@ -61,7 +61,7 @@ function createMockAiSupportHarness({ envOverrides = {}, failLlm = false } = {})
           throw new Error('Mock Gemini temporary failure');
         }
         return {
-          content: 'Hướng dẫn Word từ **DewSkill AI** — căn giữa đoạn văn qua tab Home.',
+          content: 'Hướng dẫn Word từ **GiaSuTinHoc24h AI** — căn giữa đoạn văn qua tab Home.',
           model: 'gemini-3.5-flash-lite',
           usage: { totalTokenCount: 120 },
         };

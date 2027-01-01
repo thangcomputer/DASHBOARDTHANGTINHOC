@@ -24,7 +24,7 @@ test('MessageScreens, ui.tsx Avatar, and EditableMobileAvatar render letter init
   const editableSrc = read('thang-tin-hoc-mobile/src/components/EditableMobileAvatar.tsx');
 
   assert.match(msgSrc, /getAvatarInitials\(conversation\.name\)/);
-  assert.match(msgSrc, /getAvatarInitials\(conversationName\)/);
+  assert.match(msgSrc, /getAvatarInitials\(resolvedConversationName\)/);
   assert.match(msgSrc, /getAvatarInitials\(resolvedSenderName \|\| conversationName\)/);
 
   assert.match(uiSrc, /hasCustomAvatarUri\(avatar\)/);

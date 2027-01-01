@@ -16,9 +16,9 @@ Nguồn: route mount trong `server.js`, menu `AppSidebar.jsx`, model `models/`. 
 | Tài liệu học viên | `#student-resources` | Có | Chưa |
 | Phòng thi học viên | `#student-training` | Có | Có |
 | Ôn thi MOS/IC3 | `#cert-prep` | Có | Chưa |
-| Học viên DewSkill | `#dewskill-students` | Có | Chưa |
-| Lớp DewSkill | `#dewskill-classes` | Có, danh sách test trống | Có |
-| Luyện tập DewSkill | `#daily-practice` | Có | Chưa |
+| Học viên GiaSuTinHoc24h | `#dewskill-students` | Có | Chưa |
+| Lớp GiaSuTinHoc24h | `#dewskill-classes` | Có, danh sách test trống | Có |
+| Luyện tập GiaSuTinHoc24h | `#daily-practice` | Có | Chưa |
 | XP | `#lms-xp-settings` | Có | Chưa, và không được đổi công thức |
 | Mã kích hoạt | `#subscription-codes` | Có | Chưa |
 | Lịch Meet | `#meet-classes` | Có | Có |
@@ -40,11 +40,11 @@ Nguồn: route mount trong `server.js`, menu `AppSidebar.jsx`, model `models/`. 
 
 Menu trung tâm (`AppSidebar` nhánh student thường): tổng quan, luyện tập, hộp thư, lịch, bài tập/tài nguyên, phòng thi, bảng tin, tin tức, đánh giá giảng viên, liên hệ trung tâm, hỗ trợ, hồ sơ.
 
-Menu DewSkill / cổng miễn phí thêm danh mục khóa, cửa hàng XP, và khóa một số mục bằng `requiresLearningAccess` cùng `FreeFeatureLock`.
+Menu GiaSuTinHoc24h / cổng miễn phí thêm danh mục khóa, cửa hàng XP, và khóa một số mục bằng `requiresLearningAccess` cùng `FreeFeatureLock`.
 
 ## Giảng viên
 
-Tổng quan, hộp thư, học viên được gán, lịch dạy và điểm danh, bài tập/kiểm tra, khóa đào tạo, tài chính cá nhân, bảng tin, tin tức, thông tin trung tâm, hỗ trợ, hồ sơ. Không có menu Admin DewSkill riêng cho giảng viên.
+Tổng quan, hộp thư, học viên được gán, lịch dạy và điểm danh, bài tập/kiểm tra, khóa đào tạo, tài chính cá nhân, bảng tin, tin tức, thông tin trung tâm, hỗ trợ, hồ sơ. Không có menu Admin GiaSuTinHoc24h riêng cho giảng viên.
 
 ## API sống (prefix)
 
@@ -52,10 +52,10 @@ Tổng quan, hộp thư, học viên được gán, lịch dạy và điểm dan
 
 ## Hoàn thiện, mỏng, và trùng
 
-**Luồng có cả UI và service:** học viên trung tâm, điểm danh buổi (`Schedule`), thu học phí, trả lương theo buổi đã hoàn thành (`services/studentFinanceService.js` `payTeacherForStudent`), gói DewSkill, luyện tập, tin nhắn, thiết bị đăng nhập.
+**Luồng có cả UI và service:** học viên trung tâm, điểm danh buổi (`Schedule`), thu học phí, trả lương theo buổi đã hoàn thành (`services/studentFinanceService.js` `payTeacherForStudent`), gói GiaSuTinHoc24h, luyện tập, tin nhắn, thiết bị đăng nhập.
 
 **Có màn nhưng chưa được mở trong kiểm thử này:** BI, workflow, form builder, multi-tenant, backup, monitoring, AI Center, MOS/IC3, mã kích hoạt, nhân sự. Không kết luận chúng là giao diện rỗng; cũng không kết luận chúng đã chạy đúng trên production.
 
 **Trùng có chủ đích:** ba kho nội dung khóa; `modules/*` song song `models/*` và `routes/*`.
 
-**Không tồn tại:** tài khoản “Admin DewSkill” tách login; tài khoản “Trung tâm” tách khỏi admin trung tâm.
+**Không tồn tại:** tài khoản “Admin GiaSuTinHoc24h” tách login; tài khoản “Trung tâm” tách khỏi admin trung tâm.

@@ -49,11 +49,13 @@ const LessonPracticeCatalogPage = lazy(() => import('./components/student/lesson
 const LessonPracticeUnitsPage = lazy(() => import('./components/student/lessonPractice/LessonPracticeUnitsPage'));
 const LessonPracticePlayerPage = lazy(() => import('./components/student/lessonPractice/LessonPracticePlayerPage'));
 const DailyPracticePage = lazy(() => import('./components/student/dailyPractice/DailyPracticePage'));
-const DewSkillXPShop = lazy(() => import('./components/student/dailyPractice/DewSkillXPShop'));
+const GiaSuTinHoc24hXPShop = lazy(() => import('./components/student/dailyPractice/GiaSuTinHoc24hXPShop'));
 const StudentCoursesCatalogPage = lazy(() => import('./components/student/courses/StudentCoursesCatalogPage'));
 const StudentCourseCheckoutPage = lazy(() => import('./components/student/courses/StudentCourseCheckoutPage'));
 const AIPackagesView = lazy(() => import('./components/ai/AIPackagesView'));
-import DashboardLayout from './components/DashboardLayout';
+// Khung sau đăng nhập tách riêng để trang đăng nhập, đăng ký không phải tải; nạp sẵn khi máy rảnh.
+const loadDashboardLayout = () => import('./components/DashboardLayout');
+const DashboardLayout = lazy(loadDashboardLayout);
 import StudentLearningAccessGate from './components/student/StudentLearningAccessGate';
 import { ActiveCourseProvider } from './context/ActiveCourseContext';
 import { SelfStudyLock } from './components/student/subscription/SubscriptionGate';
@@ -63,8 +65,8 @@ import { getDeviceFingerprint } from './utils/deviceFingerprint';
 import { useIsDesktopExamDevice } from './utils/examDevice';
 import { BranchProvider } from './context/BranchContext';
 import LoadingScreen from './components/LoadingScreen';
-import DewMobileSplashLoader, { resetDewMobileSplashSession } from './components/dewskill/DewMobileSplashLoader';
-import { isDewSkillAccount } from './utils/dewskillTheme';
+import DewMobileSplashLoader, { resetDewMobileSplashSession } from './components/giasutinhoc24h/DewMobileSplashLoader';
+import { isGiaSuTinHoc24hAccount } from './utils/giaSuTinHoc24hTheme';
 import TopLoadingBar from './components/ui/TopLoadingBar';
 import PopupBanner from './components/PopupBanner';
 import StreakHonorToast from './components/student/StreakHonorToast';
@@ -275,6 +277,15 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
     };
     nav(routes[page] || '/', { state: data });
   }, [nav, session]);
+
+  // Đã đăng nhập: tải khung ngay. Chưa đăng nhập: đợi trang hiện xong rồi mới nạp sẵn.
+  useEffect(() => {
+    const preload = () => { loadDashboardLayout().catch(() => { /* Suspense sẽ tải lại khi cần */ }); };
+    if (session || (isAuthLoading && loadSession())) { preload(); return undefined; }
+    if (isAuthLoading) return undefined;
+    const timer = setTimeout(preload, 3000);
+    return () => clearTimeout(timer);
+  }, [session, isAuthLoading]);
 
   // Hiển thị loading khi đang verify token
   if (isAuthLoading) {
@@ -505,9 +516,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/inbox" element={
           <ErrorBoundary inline>
-            <FreeFeatureLock session={session}>
-              <Inbox currentUserId={session?.id} currentUserName={session?.name} currentUserRole={getMessagingRole(session)} onNavigate={go} />
-            </FreeFeatureLock>
+            <Inbox currentUserId={session?.id} currentUserName={session?.name} currentUserRole={getMessagingRole(session)} onNavigate={go} />
           </ErrorBoundary>
         } />
         <Route path="/student/feed" element={
@@ -534,9 +543,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/support" element={
           <ErrorBoundary inline>
-            <FreeFeatureLock session={session}>
-              <SelfStudyLock><SupportEntryPage /></SelfStudyLock>
-            </FreeFeatureLock>
+            <SupportEntryPage />
           </ErrorBoundary>
         } />
         <Route path="/student/cert-prep" element={
@@ -576,7 +583,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/xp-shop" element={
           <ErrorBoundary inline>
-            <SelfStudyLock allowWhenExpired={session?.freePortal === true || session?.accountType === 'dewskill'}><DewSkillXPShop /></SelfStudyLock>
+            <SelfStudyLock allowWhenExpired={session?.freePortal === true || session?.accountType === 'dewskill'}><GiaSuTinHoc24hXPShop /></SelfStudyLock>
           </ErrorBoundary>
         } />
       </Route>
@@ -638,7 +645,7 @@ function App() {
   const [initialSavedUser] = useState(() => loadSession());
   const initialDewMobile = typeof window !== 'undefined'
     && window.innerWidth < 1024
-    && isDewSkillAccount(initialSavedUser);
+    && isGiaSuTinHoc24hAccount(initialSavedUser);
   const navigate = useNavigate();
 
   // Mở khóa AudioContext sau tương tác đầu tiên (Chrome/Safari yêu cầu)
@@ -899,7 +906,7 @@ function App() {
 
     saveSession(account);
     setSession(account);
-    if (isDewSkillAccount(account)) {
+    if (isGiaSuTinHoc24hAccount(account)) {
       resetDewMobileSplashSession();
       setDewSplashKey((prev) => prev + 1);
     }

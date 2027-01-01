@@ -193,7 +193,7 @@ export default function Try30sMiniQuizModal({
                     onClick={() => handleChooseOption(idx)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-bold transition cursor-pointer disabled:cursor-default ${
                       isCorrectOpt
-                        ? 'border-red-600 bg-emerald-50 text-emerald-900'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-100'
                         : isWrongPicked
                           ? 'border-rose-400 bg-rose-50 text-rose-900'
                           : feedback

@@ -17,7 +17,7 @@ Không chụp đủ 11 bề rộng × mọi module. Kết luận theo mã CSS v�
 
 ## Chưa kiểm
 
-320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1920 trên học viên, giảng viên, DewSkill, bảng tài chính, modal thu tiền, biểu đồ. Điện thoại Android, iPhone và app Expo không được mở trong đợt này.
+320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1920 trên học viên, giảng viên, GiaSuTinHoc24h, bảng tài chính, modal thu tiền, biểu đồ. Điện thoại Android, iPhone và app Expo không được mở trong đợt này.
 
 Bảng dữ liệu admin vẫn là bảng desktop. Chưa thấy bằng chứng mọi bảng đã có dạng thẻ trên điện thoại.
 

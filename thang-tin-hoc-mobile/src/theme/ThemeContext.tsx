@@ -39,7 +39,7 @@ function applyDomTheme(mode: ThemeMode) {
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', mode === 'dark' ? '#0B1018' : '#DC2626');
+    meta.setAttribute('content', mode === 'dark' ? '#0B1018' : '#C62828');
   }
   let styleEl = document.getElementById('mobile-web-dark-mode-base') as HTMLStyleElement | null;
   if (!styleEl) {

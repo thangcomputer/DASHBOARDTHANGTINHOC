@@ -38,17 +38,28 @@ test('computeUnits: chặng sau mở khi chặng trước xong (sequential); bư
   assert.equal(firstQuiz.levels.find((s) => s.key === 'challenge').passPercent, 60);
 });
 
-test('computeUnits: đã đăng ký gói/mua khóa mở sẵn các chặng (unlocked) và hỗ trợ Admin khóa hoặc mở theo lộ trình', () => {
+test('computeUnits: mặc định khóa theo trình tự (sequential), hỗ trợ Admin chuyển sang mở sẵn (unlocked) hoặc khóa bài (locked)', () => {
   const defaultUnits = [{ id: 'u1', title: 'Chặng 1' }, { id: 'u2', title: 'Chặng 2' }, { id: 'u3', title: 'Chặng 3' }];
   const paidDefault = pathService.computeUnits(defaultUnits, new Map(), { hasFullPathAccess: true });
-  assert.deepEqual(paidDefault.map((u) => u.state), ['active', 'active', 'active']);
+  assert.deepEqual(paidDefault.map((u) => u.state), ['active', 'locked', 'locked']);
   assert.deepEqual(paidDefault.map((u) => u.requiresSubscription), [false, false, false]);
   assert.deepEqual(paidDefault.map((u) => u.adminLocked), [false, false, false]);
 
-  // Tài khoản miễn phí chưa mua gói/khóa vẫn bị khóa từ Chặng 2 trở đi dù lockMode='unlocked'
-  const freeDefault = pathService.computeUnits(defaultUnits, new Map(), { hasFullPathAccess: false });
+  const unlockedUnits = defaultUnits.map((u) => ({ ...u, lockMode: 'unlocked' }));
+  const paidUnlocked = pathService.computeUnits(unlockedUnits, new Map(), { hasFullPathAccess: true });
+  assert.deepEqual(paidUnlocked.map((u) => u.state), ['active', 'active', 'active']);
+  assert.deepEqual(paidUnlocked.map((u) => u.requiresSubscription), [false, false, false]);
+
+  // Tài khoản miễn phí chưa mua gói/khóa vẫn bị khóa từ Bài 2 trở đi dù lockMode='unlocked'
+  const freeDefault = pathService.computeUnits(unlockedUnits, new Map(), { hasFullPathAccess: false });
   assert.deepEqual(freeDefault.map((u) => u.state), ['active', 'locked', 'locked']);
   assert.deepEqual(freeDefault.map((u) => u.requiresSubscription), [false, true, true]);
+
+  // Admin khóa cả chủ đề -> khóa mọi bài, kể cả khi đã mua khóa (không đòi mua gói)
+  const adminTopicLocked = pathService.computeUnits(unlockedUnits, new Map(), { hasFullPathAccess: true, topicAdminLocked: true });
+  assert.deepEqual(adminTopicLocked.map((u) => u.state), ['locked', 'locked', 'locked']);
+  assert.deepEqual(adminTopicLocked.map((u) => u.adminLocked), [true, true, true]);
+  assert.deepEqual(adminTopicLocked.map((u) => u.requiresSubscription), [false, false, false]);
 
   // Admin cấu hình kết hợp: Chặng 1 mở, Chặng 2 theo lộ trình, Chặng 3 Admin khóa
   const adminMixed = [
@@ -73,9 +84,56 @@ test('computeUnits: đã đăng ký gói/mua khóa mở sẵn các chặng (unlo
   assert.ok(webHeader.includes("'Chưa học'") && webHeader.includes("'Đã khóa'"));
   assert.ok(mobileScreen.includes("'Chưa học'") && mobileScreen.includes("'Đã khóa'"));
   const adminTab = read('client/src/components/admin/tabs/AdminDailyPracticeTab.jsx');
-  assert.ok(adminTab.includes('dp-unit-lock-mode') && adminTab.includes('Theo lộ trình') && adminTab.includes('Khóa chặng'));
+  assert.ok(adminTab.includes('dp-unit-lock-mode') && adminTab.includes('Theo lộ trình') && adminTab.includes('Khóa bài'));
   const pathSvc = read('services/dailyPracticePathService.js');
-  assert.ok(pathSvc.includes('unlocksAllTopics = true'), 'Khóa trọn gói chưa giới hạn chủ đề phải mở toàn bộ chủ đề lộ trình');
+  assert.ok(!pathSvc.includes('unlocksAllTopics'), 'Mỗi khóa chỉ mở các chủ đề được gắn với khóa đó');
+});
+
+test('Chủ đề mặc định tuần tự chờ chủ đề trước hoàn thành; hỗ trợ open/locked và bài học có chế độ mở riêng', () => {
+  const DailyPracticeTopic = require('../../models/DailyPracticeTopic');
+  const DailyPracticeUnit = require('../../models/DailyPracticeUnit');
+  const topicUnlockMode = DailyPracticeTopic.schema.path('unlockMode');
+  assert.equal(topicUnlockMode.defaultValue, 'sequential');
+  assert.deepEqual(topicUnlockMode.enumValues, ['sequential', 'open', 'locked']);
+  const unitLockMode = DailyPracticeUnit.schema.path('lockMode');
+  assert.equal(unitLockMode.defaultValue, 'sequential');
+  assert.deepEqual(unitLockMode.enumValues, ['sequential', 'unlocked', 'locked']);
+
+  assert.equal(pathService.isTopicSequentiallyLocked({ unlockMode: 'sequential' }, false, false), false);
+  assert.equal(pathService.isTopicSequentiallyLocked({ unlockMode: 'sequential' }, true, false), true);
+  assert.equal(pathService.isTopicSequentiallyLocked({ unlockMode: 'sequential' }, true, true), false);
+  assert.equal(pathService.isTopicSequentiallyLocked({ unlockMode: 'open' }, true, false), false);
+  assert.equal(pathService.isTopicSequentiallyLocked({ unlockMode: 'locked' }, true, false), false);
+
+  const blocked = pathService.computeUnits(
+    [{ id: 'lesson-2', title: 'Bài 2', lockMode: 'unlocked' }],
+    new Map(),
+    { requiresPreviousTopic: true, previousTopicName: 'Chủ đề 1' },
+  );
+  assert.equal(blocked[0].state, 'locked');
+  assert.equal(blocked[0].requiresPreviousTopic, true);
+  assert.equal(blocked[0].previousTopicName, 'Chủ đề 1');
+  assert.equal(blocked[0].requiresSubscription, false);
+
+  const adminTab = read('client/src/components/admin/tabs/AdminDailyPracticeTab.jsx');
+  assert.ok(adminTab.includes('dp-topic-unlock-mode'), 'Admin can set topic-level open/sequential mode');
+  assert.ok(adminTab.includes('dp-unit-lock-mode'), 'Admin keeps per-lesson unlock modes');
+  const pathServiceSource = read('services/dailyPracticePathService.js');
+  assert.ok(pathServiceSource.includes('topics.slice(0, topicIndex + 1)'), 'Direct lesson actions evaluate preceding topics');
+});
+
+test('unitInput supports allowPartial lockMode patch on update without requiring title or wiping fields', async () => {
+  const patch = await pathService.unitInput({ lockMode: 'unlocked' }, { allowPartial: true });
+  assert.deepEqual(patch, { lockMode: 'unlocked' });
+
+  await assert.rejects(
+    () => pathService.unitInput({ lockMode: 'unlocked' }),
+    /Tên chặng không được để trống/,
+  );
+  await assert.rejects(
+    () => pathService.unitInput({ title: '  ' }, { allowPartial: true }),
+    /Tên chặng không được để trống/,
+  );
 });
 
 test('quyền kiểm tra vượt lấy theo trạng thái gói đang hiệu lực, không theo cờ freePortal', () => {
@@ -186,6 +244,11 @@ test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần t
     assert.equal(unit2.sortOrder, 2);
     assert.equal(unit2.videos.length, 1);
     const unit2VideoId = unit2.videos[0].id;
+    const openedUnit = await pathService.updateUnit(unit2.id, { lockMode: 'unlocked' });
+    assert.equal(openedUnit.lockMode, 'unlocked');
+    assert.equal(openedUnit.title, unit2.title, 'cập nhật riêng chế độ mở giữ nguyên tên chặng');
+    const sequentialUnit = await pathService.updateUnit(unit2.id, { lockMode: 'sequential' });
+    assert.equal(sequentialUnit.lockMode, 'sequential');
     const renamed = await pathService.updateUnit(unit2.id, {
       title: 'Chặng 2',
       videos: [{ id: unit2VideoId, title: 'Giới thiệu (mới)', url: 'https://youtu.be/dQw4w9WgXcQ' }, { title: 'Video thêm', url: 'https://example.com/a.mp4' }],
@@ -315,6 +378,30 @@ test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần t
       service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step: 'challenge', testOut: true }),
       { status: 403, message: /Chức năng thi nhảy cóc.*đã tắt/ },
     );
+    // Ví còn ít: số XP báo mất phải đúng bằng số ví thật sự bị trừ.
+    const setWallet = (xp) => DailyPracticeProfile.updateOne(
+      { studentId: otherStudentId },
+      { $set: { dailyXp: 0, purchasedXp: xp, xpTotal: xp, xpBrokeDay: '' } },
+    );
+    const learn = { mode: 'path', unitId: unit1.id, step: 'learn', nodeKey: 'practice-1' };
+    const wrong = (s, i) => service.answerQuestion(otherStudentId, s.id, { questionId: s.questions[i].id, answer: { index: 1 } });
+    const hint = (s, i) => service.useHint(otherStudentId, s.id, { questionId: s.questions[i].id });
+    await setWallet(20);
+    let low = await service.startSession(otherStudentId, learn);
+    await setWallet(20);
+    assert.equal((await wrong(low, 0)).wrongPenaltyXp, 5);
+    assert.equal((await hint(low, 1)).charged, 2);
+    assert.equal((await service.abandonSession(otherStudentId, low.id)).lostXp, 20);
+    low = await service.startSession(otherStudentId, learn);
+    await setWallet(3);
+    assert.equal((await wrong(low, 0)).wrongPenaltyXp, 3);
+    assert.equal((await hint(low, 1)).charged, 0);
+    for (let i = 1; i < low.questions.length; i += 1) assert.equal((await wrong(low, i)).wrongPenaltyXp, 0);
+    const lowResult = await service.finishSession(otherStudentId, low.id);
+    assert.equal(lowResult.walletXpSpent, 3);
+    assert.equal(lowResult.gainedXp, -3);
+    await setWallet(500);
+
     for (const nodeKey of ['practice-1', 'challenge', 'practice-2', 'complete']) {
       for (const step of ['learn', 'practice', 'challenge']) {
         const s = await service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step, nodeKey });
@@ -356,6 +443,11 @@ test('giao diện lộ trình: web + mobile có màn lộ trình, luyện tự d
   assert.ok(read('client/src/services/dailyPracticeApi.js').includes('/daily-practice/my/path'));
   const admin = read('client/src/components/admin/tabs/AdminDailyPracticeTab.jsx');
   assert.ok(admin.includes('<UnitsManager'), 'admin quản lý chặng');
+  assert.ok(admin.includes('giaSuTinHoc24hClassApi.list()'), 'admin loads existing courses for path selection');
+  assert.ok(admin.includes('selectedCourseTopicIds.has(String(topicRow.id))'), 'admin scopes topics to the selected course');
+  assert.ok(admin.includes('dailyPracticeTopicIds: [...currentIds, topicIdToAttach]'), 'admin links topics using the existing course field');
+  assert.ok(admin.includes('confirmFirstCourseTopic'), 'admin confirms the first topic scope change');
+  assert.ok(admin.includes('sharedCourseCount > 1'), 'admin warns before editing a topic shared by courses');
   const mobile = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
   assert.ok(mobile.includes('PathView'), 'mobile có màn lộ trình');
   assert.ok(mobile.includes('Luyện tự do'));
@@ -415,9 +507,9 @@ test('giao diện lộ trình: web + mobile có màn lộ trình, luyện tự d
   assert.ok(mobileChest.includes('Mở Rương Thành Công!'), 'mobile UnitStageChest phải có tiêu đề mở rương');
 });
 
-test('hệ thống Game Hóa DewSkill: đủ 10 nhóm hiệu ứng, mascot giọt nước, bản đồ Việt Nam và quản lý âm thanh', () => {
+test('hệ thống Game Hóa GiaSuTinHoc24h: đủ 10 nhóm hiệu ứng, mascot giọt nước, bản đồ Việt Nam và quản lý âm thanh', () => {
   const animConst = read('client/src/components/student/dailyPractice/animationConstants.js');
-  assert.ok(animConst.includes('DEWSKILL_ANIMATION'), 'hằng số thời lượng animation dùng chung');
+  assert.ok(animConst.includes('GIASUTINHOC24H_ANIMATION'), 'hằng số thời lượng animation dùng chung');
   assert.ok(animConst.includes('useReducedMotion'), 'hỗ trợ prefers-reduced-motion');
   assert.ok(animConst.includes('STREAK_MILESTONES'), 'mốc chuỗi 3, 7, 30 ngày');
 
@@ -442,7 +534,7 @@ test('hệ thống Game Hóa DewSkill: đủ 10 nhóm hiệu ứng, mascot giọ
   assert.ok(progressBar.includes('dp-progress-complete-flash'), 'hiệu ứng hoàn thành 100% hữu hạn');
 
   const levelUnlock = read('client/src/components/student/dailyPractice/LevelUnlockEffect.jsx');
-  assert.ok(levelUnlock.includes('Mở khóa chặng mới'), 'hiệu ứng mở khóa chặng mới');
+  assert.ok(levelUnlock.includes('Mở khóa chủ đề mới'), 'hiệu ứng mở khóa chủ đề mới');
   assert.ok(levelUnlock.includes('useNewlyUnlockedUnit'), 'tự động cập nhật trạng thái mở khóa từ dữ liệu');
 
   const streakCeleb = read('client/src/components/student/dailyPractice/StreakCelebration.jsx');
@@ -466,14 +558,14 @@ test('hệ thống Game Hóa DewSkill: đủ 10 nhóm hiệu ứng, mascot giọ
   assert.ok(pathDecor.includes('VIETNAM_MAINLAND_PATH'), 'bản đồ dùng viền đất liền Natural Earth');
   const pathView = read('client/src/components/student/dailyPractice/PathView.jsx');
   assert.ok(pathView.includes('VietnamJourneyStage'), 'lộ trình gắn nút lên bản đồ viewBox');
-  assert.ok(read('client/src/components/student/dailyPractice/dewVietnamJourney/DewSkillVietnamJourney.jsx').includes('ds-journey'), 'tích hợp bộ React mẫu DewSkill');
-  assert.ok(read('shared/dailyPractice/dewSkillJourneyAnchors.mjs').includes('dewSkillAnchorsForCount'), 'mốc theo số hoạt động chặng');
+  assert.ok(read('client/src/components/student/dailyPractice/dewVietnamJourney/GiaSuTinHoc24hVietnamJourney.jsx').includes('ds-journey'), 'tích hợp bộ React mẫu DewSkill');
+  assert.ok(read('shared/dailyPractice/giaSuTinHoc24hJourneyAnchors.mjs').includes('giaSuTinHoc24hAnchorsForCount'), 'mốc theo số hoạt động chặng');
 
   const soundUtil = read('client/src/utils/sound.js');
   assert.ok(soundUtil.includes('export const GameSoundManager'), 'GameSoundManager quản lý âm thanh');
-  assert.ok(soundUtil.includes('if (saved === null) return false;'), 'mặc định bật âm thanh khi chưa cấu hình');
+  assert.ok(read('client/src/utils/soundMute.js').includes('saved === null ? memoryMuted'), 'mặc định bật âm thanh khi chưa cấu hình');
 
-  // Kiểm tra giao diện trả lời trắc nghiệm DewSkill (Web + Mobile) theo hình tham chiếu
+  // Kiểm tra giao diện trả lời trắc nghiệm GiaSuTinHoc24h (Web + Mobile) theo hình tham chiếu
   const web = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   const webQuestions = read('client/src/components/student/dailyPractice/Questions.jsx');
   assert.ok(webQuestions.includes('export function QuizAnswerOption'), 'Web có component QuizAnswerOption');

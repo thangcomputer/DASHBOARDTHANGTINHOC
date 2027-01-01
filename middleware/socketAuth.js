@@ -41,7 +41,7 @@ async function fetchLiveSocketUser(decoded) {
 
   const status = String(user.status || '').toLowerCase();
   if (['inactive', 'suspended'].includes(status)) return { ok: false, reason: 'Account unavailable' };
-  if (decoded.role === 'student' && (user.accountLocked || (user.freePortal === true && user.freeUnlocked !== true))) {
+  if (decoded.role === 'student' && user.accountLocked) {
     return { ok: false, reason: 'Account unavailable' };
   }
   if (decoded.role !== 'student' && user.isLocked) return { ok: false, reason: 'Account unavailable' };
@@ -67,12 +67,22 @@ function socketRateLimitEnabled() {
   return process.env.NODE_ENV !== 'test' || process.env.SOCKET_RATE_LIMIT_FORCE === '1';
 }
 
+/** Số máy chủ trung gian tin được, cùng cách đọc với app.set('trust proxy') trong server.js. */
+function trustedProxyHops() {
+  return process.env.TRUST_PROXY === '0' ? 0 : (parseInt(process.env.TRUST_PROXY, 10) || 1);
+}
+
+/**
+ * Địa chỉ mạng của người kết nối. Mỗi máy chủ trung gian ghi thêm vào CUỐI X-Forwarded-For,
+ * phần đứng trước do máy người dùng tự gửi lên nên không tin được.
+ */
 function getSocketClientIp(socket) {
-  const xff = socket?.handshake?.headers?.['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) {
-    return xff.split(',')[0].trim();
-  }
-  return String(socket?.handshake?.address || socket?.conn?.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+  const peer = String(socket?.handshake?.address || socket?.conn?.remoteAddress || '127.0.0.1');
+  const hops = trustedProxyHops();
+  const chain = String(socket?.handshake?.headers?.['x-forwarded-for'] || '')
+    .split(',').map((part) => part.trim()).filter(Boolean);
+  const ip = hops > 0 && chain.length ? chain[Math.max(chain.length - hops, 0)] : peer;
+  return ip.replace(/^::ffff:/, '');
 }
 
 function consumeHandshakeQuota(ip) {
@@ -88,7 +98,7 @@ function consumeHandshakeQuota(ip) {
   }
   entry.count += 1;
   socketHandshakeMap.set(ip, entry);
-  return entry.count <= positiveLimit('SOCKET_HANDSHAKE_MAX_PER_10S', 30);
+  return entry.count <= positiveLimit('SOCKET_HANDSHAKE_MAX_PER_10S', 120);
 }
 
 function incrementCounter(map, key) {
@@ -120,7 +130,7 @@ async function socketAuthMiddleware(socket, next) {
 
   let ipSlotAcquired = false;
   if (enforceFloodGuards) {
-    const maxPerIp = positiveLimit('SOCKET_MAX_CONNS_PER_IP', 40);
+    const maxPerIp = positiveLimit('SOCKET_MAX_CONNS_PER_IP', 200);
     if ((activeSocketsByIp.get(clientIp) || 0) >= maxPerIp) {
       logger.warn({ ip: clientIp, maxPerIp }, 'Socket max concurrent connections per IP reached');
       return next(new Error('Connection limit exceeded for network'));

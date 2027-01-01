@@ -198,7 +198,8 @@ export default function TeacherTeachingLog({
     if (variant !== 'teacher') return;
     (schedules || []).forEach((sch) => {
       const status = String(sch?.status || '').toLowerCase();
-      if (status === 'completed' || isCancelledSchedule(sch)) {
+      const makeupStatus = String(sch?.makeupRequestStatus || '').toLowerCase();
+      if (status === 'completed' || isCancelledSchedule(sch) || makeupStatus === 'approved' || makeupStatus === 'rejected') {
         clearMakeupPending(getMakeupKey(sch));
       }
     });
@@ -458,7 +459,7 @@ export default function TeacherTeachingLog({
                       : startTime;
                     const studentName = sch.studentName || sch.student?.name || '-';
                     const makeupRequestSent = variant === 'teacher'
-                      && Boolean(getMakeupPending(getMakeupKey(sch)));
+                      && (Boolean(sch?.makeupRequestPending) || Boolean(getMakeupPending(getMakeupKey(sch))));
                     const canOpenAttendance = !awaitingConfirmation
                       && !isDisputed
                       && !makeupRequestSent
@@ -495,13 +496,13 @@ export default function TeacherTeachingLog({
                           {studentName}
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${makeupRequestSent ? 'bg-slate-100 text-slate-600 border border-slate-200' : awaitingConfirmation ? KIND_TONE.awaiting_confirm : isDisputed ? 'bg-amber-50 text-amber-700' : tone}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${makeupRequestSent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : awaitingConfirmation ? KIND_TONE.awaiting_confirm : isDisputed ? 'bg-amber-50 text-amber-700' : tone}`}>
                             {makeupRequestSent ? <CheckCircle size={12} className="text-emerald-600" /> : null}
                             {isDisputed
                               ? 'Chờ Admin xử lý'
                               : awaitingConfirmation
                                 ? 'Chờ học viên xác nhận'
-                                : makeupRequestSent ? 'Đã gửi Admin' : meta.shortLabel || meta.label}
+                                : makeupRequestSent ? 'Đã gửi cho Admin' : meta.shortLabel || meta.label}
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -526,15 +527,7 @@ export default function TeacherTeachingLog({
                               Đang giải quyết
                             </button>
                           ) : makeupRequestSent ? (
-                            <button
-                              type="button"
-                              disabled
-                              className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-500 cursor-not-allowed"
-                              title="Yêu cầu điểm danh bù đã gửi Admin"
-                            >
-                              <CheckCircle size={12} />
-                              Đã gửi Admin
-                            </button>
+                            <span className="text-xs text-slate-300">-</span>
                           ) : canOpenAttendance ? (
                             <button
                               type="button"
@@ -635,9 +628,9 @@ export default function TeacherTeachingLog({
               const canOpenAttendance = needsAttendance
                 && (typeof onOpenAttendance === 'function' || Boolean(resolveStudentId(sch)));
               const makeupRequestSent = variant === 'teacher'
-                && Boolean(getMakeupPending(getMakeupKey(sch)));
+                && (Boolean(sch?.makeupRequestPending) || Boolean(getMakeupPending(getMakeupKey(sch))));
               const attendanceLabel = makeupRequestSent
-                ? 'Đã gửi Admin'
+                ? 'Đã gửi cho Admin'
                 : isOverdueKind
                   ? 'Điểm danh bù'
                   : 'Điểm danh';
@@ -665,30 +658,27 @@ export default function TeacherTeachingLog({
                     ) : null}
                   </div>
                   <p className="mt-1.5">
-                    {canOpenAttendance ? (
+                    {canOpenAttendance && !makeupRequestSent ? (
                       <button
                         type="button"
                         onClick={() => openAttendanceFor(sch)}
-                        disabled={makeupRequestSent}
-                        className={`inline-flex items-center gap-1 text-xs font-black tracking-wide px-1.5 py-0.5 rounded-md underline-offset-2 ${makeupRequestSent ? 'cursor-not-allowed text-slate-500' : `hover:underline ${tone}`
-                          }`}
+                        className={`inline-flex items-center gap-1 text-xs font-black tracking-wide px-1.5 py-0.5 rounded-md underline-offset-2 hover:underline ${tone}`}
                         title={
-                          makeupRequestSent
-                            ? 'Yêu cầu đã gửi Admin'
-                            : isOverdueKind
-                              ? 'Mở yêu cầu điểm danh bù'
-                              : `Mở hồ sơ học viên - ${attendanceLabel}`
+                          isOverdueKind
+                            ? 'Mở yêu cầu điểm danh bù'
+                            : `Mở hồ sơ học viên - ${attendanceLabel}`
                         }
                       >
-                        {makeupRequestSent ? 'Đã gửi Admin' : meta.shortLabel || meta.label}
+                        {meta.shortLabel || meta.label}
                       </button>
                     ) : (
-                      <span className={`inline-flex text-xs font-black  tracking-wide px-1.5 py-0.5 rounded-md ${awaitingConfirmation ? KIND_TONE.awaiting_confirm : isDisputed ? 'text-amber-700 bg-amber-50' : tone}`}>
+                      <span className={`inline-flex items-center gap-1 text-xs font-black tracking-wide px-1.5 py-0.5 rounded-md ${makeupRequestSent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : awaitingConfirmation ? KIND_TONE.awaiting_confirm : isDisputed ? 'text-amber-700 bg-amber-50' : tone}`}>
+                        {makeupRequestSent ? <CheckCircle size={12} className="text-emerald-600" /> : null}
                         {awaitingConfirmation
                           ? 'Học viên đang xác nhận'
                           : isDisputed
                             ? 'Chờ Admin xử lý'
-                            : makeupRequestSent ? 'Đã gửi Admin' : meta.shortLabel || meta.label}
+                            : makeupRequestSent ? 'Đã gửi cho Admin' : meta.shortLabel || meta.label}
                       </span>
                     )}
                   </p>

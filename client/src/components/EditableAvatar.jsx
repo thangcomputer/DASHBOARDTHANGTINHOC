@@ -5,7 +5,7 @@ import { isRealAvatar, resolveAvatarUrl } from '../utils/defaultAvatars';
 import { authAPI } from '../services/api';
 import { useToast } from '../utils/useToast';
 import { useData } from '../context/DataContext';
-import DewSkillMascotAvatar from './student/dailyPractice/DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './student/dailyPractice/GiaSuTinHoc24hMascotAvatar';
 import HolidayAvatarFrame from './HolidayAvatarFrame';
 
 export default function EditableAvatar({
@@ -296,7 +296,7 @@ export default function EditableAvatar({
                 className={`h-full w-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
               />
             ) : showMascotFallback ? (
-              <DewSkillMascotAvatar size={44} className="h-full w-full p-0.5" />
+              <GiaSuTinHoc24hMascotAvatar size={44} className="h-full w-full p-0.5" />
             ) : (
               <UserRound size={23} color="#FFFFFF" />
             )}
@@ -313,7 +313,7 @@ export default function EditableAvatar({
               </div>
             )}
           </div>
-          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} role={role} isDewSkill={isFreePortal} />}
+          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} role={role} isGiaSuTinHoc24h={isFreePortal} />}
         </>
       ) : (
         <>
@@ -328,7 +328,7 @@ export default function EditableAvatar({
               />
             ) : showMascotFallback ? (
               <div className="flex h-full w-full items-center justify-center bg-slate-100 p-1">
-                <DewSkillMascotAvatar size={68} blendOnLight className="h-full w-full" />
+                <GiaSuTinHoc24hMascotAvatar size={68} blendOnLight className="h-full w-full" />
               </div>
             ) : blankPlaceholder ? (
               <div className="flex h-full w-full items-center justify-center bg-[#E2E8F0] text-[#64748B] dark:bg-slate-800 dark:text-slate-300">
@@ -354,7 +354,7 @@ export default function EditableAvatar({
               </div>
             )}
           </div>
-          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} role={role} isDewSkill={isFreePortal} />}
+          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} role={role} isGiaSuTinHoc24h={isFreePortal} />}
         </>
       )}
     </div>

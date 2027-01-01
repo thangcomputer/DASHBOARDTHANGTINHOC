@@ -49,7 +49,7 @@ export function getActiveHolidayAvatarFrame(date = new Date(), options = {}) {
 /**
  * React hook tự cập nhật khi Admin settings hoặc URL query param (`?previewFrame=` / `?previewHoliday=`) thay đổi.
  */
-export function useHolidayAvatarFrame({ date, previewFrame, enabled = true, isDewSkill, role } = {}) {
+export function useHolidayAvatarFrame({ date, previewFrame, enabled = true, isGiaSuTinHoc24h, role } = {}) {
   const { seasonalConfig } = useWebSeasonalState();
   const [search, setSearch] = useState(getWindowSearch);
 
@@ -75,7 +75,7 @@ export function useHolidayAvatarFrame({ date, previewFrame, enabled = true, isDe
   return resolveBaseHolidayAvatarFrame(date || new Date(), {
     previewFrame: resolvedPreview,
     seasonalConfig,
-    isDewSkill,
+    isGiaSuTinHoc24h,
     role,
   });
 }

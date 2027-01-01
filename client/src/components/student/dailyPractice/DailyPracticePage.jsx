@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Info, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, Volume2, X, Zap,
+  Gift,
+  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, X, Zap,
 } from 'lucide-react';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
+import { resolveCourseTopics } from '../../../../../shared/dailyPractice/courseProgress.mjs';
 import { getCompletedRegisteredSubjects } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT, emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import { gameSounds } from '../../../utils/sound';
+import { launchDropletRocket } from '../../../utils/dropletRocket';
 import { useFocusMode } from '../../../utils/focusMode';
 import { setPracticeSessionActive } from '../../../utils/practiceSessionMode';
 import { readReloadAbandonNotice, writeReloadAbandonNotice } from '../../../utils/dailyPracticeReloadNotice';
@@ -16,15 +19,16 @@ import {
   DIFFICULTIES, QUESTION_TYPES, QUESTION_STAKE_XP, SESSION_STAKE_XP, TEST_OUT_XP, difficultyMeta, inPlayWalletXp, playQuestionHeaderChips, practiceFinishXpDisplay, randomComfort, randomPraise, resultMessage, vnTodayKey,
 } from '../../../utils/dailyPractice';
 import DailyPracticeHero from './DailyPracticeHero';
-import DailyPracticeSubjectBar from './DailyPracticeSubjectBar';
 import DailyPracticeGoalPanel from './DailyPracticeGoalPanel';
 import DewMicroGoalCard from './DewMicroGoalCard';
 import DewStreakReminderCard from './DewStreakReminderCard';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 import { DuoDailyQuestsCard } from '../../duo/DuoDailyQuestsCard';
 import LessonPracticeCatalogPage from '../lessonPractice/LessonPracticeCatalogPage';
 import Mascot from './Mascot';
 import PracticeTopBar from './PracticeTopBar';
+import StandardModal from '../../ui/StandardModal';
+import { summarizeDailyQuests } from '../../../../../shared/dailyPractice/dailyQuestSummary.mjs';
 import AnswerFeedback from './AnswerFeedback';
 import { SoundToggleButton } from './GameButton';
 import { pathTopicPrimaryCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
@@ -35,6 +39,7 @@ import PracticeFinishOverlay from './PracticeFinishOverlay';
 import PracticeReadyModal from './PracticeReadyModal';
 import ExitPracticeWarningModal from './ExitPracticeWarningModal';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
+import { withCompletionBonus } from '../../../../../shared/dailyPractice/finishXpBonus.mjs';
 import { buildPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import ComboCelebrationOverlay from './ComboCelebrationOverlay';
 import { shouldShowComboCelebration } from './quizFeedbackOrchestration';
@@ -45,20 +50,12 @@ import WelcomeBackModal, { takeWelcomeBackTurn } from './WelcomeBackModal';
 import { isFreePortalAccount } from './FreeMeetPlanModal';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../../../hooks/useAIQuota';
 import CourseEnrollmentModal from '../courses/CourseEnrollmentModal';
-import { dewClass, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { dewClass, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { triggerDewHaptic } from '../../../utils/dewHaptics';
 import {
   cancelMascotSpeech,
-  DEW_VOICE_CHANGED_EVENT,
-  DEW_VOICE_GENDER_CHANGED_EVENT,
-  DEW_VOICE_REGION_CHANGED_EVENT,
-  isDewVoiceEnabled,
   pickContextualMascotLine,
-  prefetchMascotLine,
-  prefetchMascotVoices,
-  prefetchNextMascotVoices,
   resetRecentMascotLines,
-  speakMascot,
 } from '../../../utils/dewMascotVoice';
 import { useData } from '../../../context/DataContext';
 import { useLanguage } from '../../../context/LanguageContext';
@@ -81,7 +78,7 @@ const MODES = [
   { id: 'path', label: 'Theo lộ trình', icon: Route },
   { id: 'free', label: 'Luyện tự do', icon: Shuffle },
 ];
-const CONFETTI_COLORS = ['#EF4444', '#F59E0B', '#DC2626', '#0EA5E9', '#A855F7', '#F97316'];
+const CONFETTI_COLORS = ['#EF4444', '#F59E0B', '#C62828', '#0EA5E9', '#A855F7', '#F97316'];
 
 function shuffleList(list) {
   if (!Array.isArray(list)) return [];
@@ -150,11 +147,11 @@ function CourseMenuPopover({
                 key={course.id}
                 type="button"
                 onClick={() => onSelectCourse(course)}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition cursor-pointer ${isSelected ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition cursor-pointer ${isSelected ? 'border border-red-600 bg-red-600 text-white' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
                   }`}
               >
                 <span className="truncate">{course.shortTitle}</span>
-                <span className={`shrink-0 text-[11px] font-extrabold ${isSelected ? 'text-[var(--dew-primary-600)]' : 'text-slate-400'}`}>
+                <span className={`shrink-0 text-[11px] font-extrabold ${isSelected ? 'text-white/90' : 'text-slate-400'}`}>
                   {course.progress > 0 ? `${course.progress}%` : 'Mới'}
                 </span>
               </button>
@@ -167,16 +164,23 @@ function CourseMenuPopover({
           <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Chủ đề</p>
           {scopedPathTopics.map((item) => {
             const active = item.topic.id === subjectBarActiveId;
+            const locked = Boolean(item.locked);
             return (
               <button
                 key={item.topic.id}
                 type="button"
                 onClick={() => onSelectTopic(item)}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-emerald-50 text-emerald-800' : locked ? 'text-amber-700 hover:bg-amber-50' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
                   }`}
               >
                 <span className="truncate">{item.topic.name}</span>
-                <span className="shrink-0 text-[11px] font-semibold text-slate-400">{item.completedUnits}/{item.totalUnits}</span>
+                {locked ? (
+                  <Lock size={12} className="shrink-0 text-amber-600" aria-hidden="true" />
+                ) : (
+                  active
+                    ? <Check size={14} className="shrink-0 text-emerald-600" strokeWidth={3} aria-label="Đã chọn chủ đề" />
+                    : <span className="shrink-0 text-[11px] font-semibold text-slate-400">{item.completedUnits}/{item.totalUnits}</span>
+                )}
               </button>
             );
           })}
@@ -196,7 +200,7 @@ function CourseMenuPopover({
 
 function HomeScreen({
   overview, loading: _loading, error: _error, onStart: _onStart, onStartSpacedReview, starting, initialTopicId = '',
-  mode, onModeChange: _onModeChange, path, pathLoading, pathError, onStartStep, onPathChanged, onBuyXpPaid,
+  mode, onModeChange: _onModeChange, path, pathLoading, pathError, onStartStep, onContinueNext, onPathChanged, onBuyXpPaid,
   continueVideo = false, onContinueVideoOpened, requestedLesson = null, onRequestedLessonOpened,
 }) {
   const navigate = useNavigate();
@@ -206,6 +210,8 @@ function HomeScreen({
   const [buyXpOpen, setBuyXpOpen] = useState(false);
   const [certOpen, setCertOpen] = useState(false);
   const [mobileCourseMenuOpen, setMobileCourseMenuOpen] = useState(false);
+  const [coursePickerCourseSelected, setCoursePickerCourseSelected] = useState(false);
+  const [coursePickerTopicSelected, setCoursePickerTopicSelected] = useState(false);
   const mobileCourseMenuRef = useRef(null);
   useEffect(() => {
     if (!mobileCourseMenuOpen) return undefined;
@@ -228,7 +234,7 @@ function HomeScreen({
   });
   const [centerSearchParams] = useSearchParams();
   const centerLessonOpen = Boolean(centerSearchParams.get('lesson') || centerSearchParams.get('unitId'));
-  const topics = useMemo(() => overview?.topics || [], [overview]);
+  const topics = useMemo(() => (Array.isArray(overview?.topics) ? overview.topics : []), [overview]);
   const stats = overview?.stats || {};
   const aiQuota = useAIQuota({ autoFetch: true });
   const showLowAiBanner = Boolean(aiQuota.applies && !aiQuota.isUnlimited && aiQuota.aiQuotaPercent <= 20);
@@ -247,8 +253,10 @@ function HomeScreen({
 
   useEffect(() => {
     const serverId = String(path?.activeTopicId || '').trim();
-    if (serverId) setActivePathTopicId(serverId);
-  }, [path?.activeTopicId]);
+    if (!serverId) return;
+    const selectedTopicId = pickActivePathTopic(path, initialTopicId, serverId)?.topic?.id;
+    setActivePathTopicId(selectedTopicId || serverId);
+  }, [path, initialTopicId]);
 
   useEffect(() => {
     if (topicId || !topics.length) return;
@@ -278,35 +286,21 @@ function HomeScreen({
 
   const {
     scopedPathTopics,
-    usingSharedStarterFallback,
+    needsCourseTopicMapping,
   } = useMemo(() => {
-    const allTopics = path?.topics || [];
-    if (!freePortal || !activeCourse || !allTopics.length) {
-      return { scopedPathTopics: allTopics, usingSharedStarterFallback: false };
+    const allTopics = Array.isArray(path?.topics) ? path.topics : [];
+    if (!freePortal || !activeCourse) {
+      return { scopedPathTopics: allTopics, needsCourseTopicMapping: false };
     }
-    const topicSet = new Set(activeCourse.topicIds || []);
-    if (topicSet.size > 0) {
-      const matchedById = allTopics.filter((t) => topicSet.has(String(t?.topic?.id || '')));
-      if (matchedById.length > 0) {
-        return { scopedPathTopics: matchedById, usingSharedStarterFallback: false };
-      }
-    }
-    const trackKeywords = ['excel', 'word', 'powerpoint', 'windows', 'python', 'scratch', 'ic3', 'mos'];
-    const courseBlob = `${activeCourse?.rawClass?.track || ''} ${activeCourse?.title || ''}`.toLowerCase();
-    const matchedKeywords = trackKeywords.filter((kw) => courseBlob.includes(kw));
-    if (matchedKeywords.length > 0) {
-      const matchedByTrack = allTopics.filter((t) => {
-        const tName = String(t?.topic?.name || t?.topic?.title || '').toLowerCase();
-        return matchedKeywords.some((kw) => tName.includes(kw));
-      });
-      if (matchedByTrack.length > 0) {
-        return { scopedPathTopics: matchedByTrack, usingSharedStarterFallback: false };
-      }
-    }
-    return { scopedPathTopics: allTopics, usingSharedStarterFallback: true };
+    const resolved = resolveCourseTopics(activeCourse, allTopics);
+    return {
+      scopedPathTopics: Array.isArray(resolved?.topics) ? resolved.topics : [],
+      needsCourseTopicMapping: Boolean(resolved?.needsTopicMapping),
+    };
   }, [freePortal, activeCourse, path?.topics]);
-  const [sharedNoticeDismissed, setSharedNoticeDismissed] = useState(false);
+  const [toolSheet, setToolSheet] = useState('');
   const [newLearnerBannerDismissed, setNewLearnerBannerDismissed] = useState(false);
+  const [previewTopicState, setPreviewTopicState] = useState({ id: '', seq: 0 });
 
   const scopedPath = useMemo(
     () => (path ? { ...path, topics: scopedPathTopics } : path),
@@ -364,19 +358,55 @@ function HomeScreen({
       : (activeTopicForHome ? pathTopicPrimaryCtaLabel(activeTopicForHome) : 'Xem chi tiết lộ trình'))
     : 'Vào học ngay';
   const heroDisabled = effectiveMode === 'path' ? starting : false;
-  const pathTopicRows = freePortal ? scopedPathTopics : [];
-  const subjectBarTopics = freePortal ? pathTopicRows : topics;
-  const subjectBarVariant = freePortal ? 'path' : 'free';
+  const isTrialActiveCourse = Boolean(freePortal && activeCourse && activeCourse.status === 'trial');
+  const trialPreviewCap = isTrialActiveCourse
+    ? Math.max(0, Number(activeCourse?.rawClass?.freePreviewTopics ?? 1))
+    : scopedPathTopics.length;
+  const displayScopedPathTopics = useMemo(() => {
+    if (!isTrialActiveCourse || !scopedPathTopics.length) {
+      return scopedPathTopics;
+    }
+    return scopedPathTopics.map((item, idx) => (idx >= trialPreviewCap ? { ...item, locked: true } : item));
+  }, [isTrialActiveCourse, trialPreviewCap, scopedPathTopics]);
+  const lockedTrialTopicIds = useMemo(() => {
+    if (!isTrialActiveCourse || !scopedPathTopics.length) return new Set();
+    return new Set(
+      scopedPathTopics
+        .filter((_, idx) => idx >= trialPreviewCap)
+        .map((item) => String(item.topic?.id || ''))
+        .filter(Boolean),
+    );
+  }, [isTrialActiveCourse, trialPreviewCap, scopedPathTopics]);
+  const scopedPathWithLocks = useMemo(
+    () => (path ? { ...path, topics: displayScopedPathTopics } : path),
+    [path, displayScopedPathTopics],
+  );
   const subjectBarActiveId = effectiveMode === 'path'
     ? (activeTopicForHome?.topic?.id || activePathTopicId || topicId)
     : (topicId || activePathTopicId);
 
   const pickSubject = (id) => {
+    const targetId = String(id);
+    const targetItem = displayScopedPathTopics.find((item) => String(item.topic?.id || '') === targetId);
+    const targetLocked = freePortal && (
+      lockedTrialTopicIds.has(targetId)
+      || Boolean(targetItem?.locked)
+    );
+    if (targetLocked) {
+      setPreviewTopicState((prev) => ({ id: targetId, seq: prev.seq + 1 }));
+      return;
+    }
     setActivePathTopicId(id);
     setTopicId(id);
   };
 
   const studyXp = Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0);
+  const questSummary = summarizeDailyQuests({
+    answers: Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0,
+    videos: Number(stats?.todayVideos) || 0,
+    xp: Number(stats?.todayXp) || 0,
+    claimedIds: stats?.claimedDailyQuestIds,
+  });
   const prevHomeXpRef = useRef(studyXp);
   const [homeXpPop, setHomeXpPop] = useState(false);
   useEffect(() => {
@@ -406,27 +436,24 @@ function HomeScreen({
     if (!course) return;
     gameSounds.tap();
     setActiveCourseId(course.id);
-    if (course.topicIds?.[0]) {
-      setActivePathTopicId(course.topicIds[0]);
-      setTopicId(course.topicIds[0]);
-    } else {
-      setActivePathTopicId('');
-      setTopicId('');
-    }
-    setMobileCourseMenuOpen(false);
+    setCoursePickerCourseSelected(true);
+    const stillNeedsTopic = coursePickerTopicSelected;
+    if (stillNeedsTopic) setMobileCourseMenuOpen(false);
   };
 
   const courseMenuPopover = (
     <CourseMenuPopover
       enrolledCourses={enrolledCourses}
       activeCourseId={activeCourseId}
-      scopedPathTopics={scopedPathTopics}
+      scopedPathTopics={displayScopedPathTopics}
       subjectBarActiveId={subjectBarActiveId}
       onSelectCourse={handleSelectCourse}
       onSelectTopic={(item) => {
         gameSounds.tap();
         pickSubject(item.topic.id);
-        setMobileCourseMenuOpen(false);
+        void dailyPracticeApi.student.setActivePathTopic(item.topic.id);
+        setCoursePickerTopicSelected(true);
+        if (coursePickerCourseSelected) setMobileCourseMenuOpen(false);
       }}
       onAddCourse={() => {
         setMobileCourseMenuOpen(false);
@@ -440,14 +467,20 @@ function HomeScreen({
       {freePortal && (
         <div
           ref={mobileCourseMenuRef}
-          className="md:hidden relative z-20 flex w-full min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
+          className="relative z-20 flex w-full min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
         >
           <div className="relative w-full min-w-0 sm:w-auto sm:max-w-xs flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 gameSounds.tap();
-                setMobileCourseMenuOpen((v) => !v);
+                setMobileCourseMenuOpen((v) => {
+                  if (!v) {
+                    setCoursePickerCourseSelected(false);
+                    setCoursePickerTopicSelected(false);
+                  }
+                  return !v;
+                });
               }}
               aria-expanded={mobileCourseMenuOpen}
               aria-label={hasActiveCourse ? `Chọn khóa học: ${activeCourseLabel}` : 'Chọn khóa học'}
@@ -484,80 +517,58 @@ function HomeScreen({
               <Flame size={12} className="text-[var(--dew-amber-500)] fill-[var(--dew-amber-500)]" aria-hidden="true" />
               <span>{stats?.streak || 0} ngày</span>
             </span>
-            <span className={`inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 text-slate-900 px-2.5 py-1 text-[11px] sm:text-xs font-extrabold ${homeXpPop ? 'dew-animate-pop' : ''}`}>
-              <Star size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
-              <span>{studyXp.toLocaleString('vi-VN')} XP</span>
-            </span>
             <button
               type="button"
               onClick={() => navigate('/student/xp-shop')}
-              className="dew-badge-blue px-2.5 py-1 text-[11px] sm:text-xs font-extrabold hover:brightness-95 cursor-pointer"
               aria-label="Mở Cửa hàng XP"
+              title="Mở Cửa hàng XP"
+              className={`cms-touch cursor-pointer inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 text-slate-900 px-2.5 py-1 text-[11px] sm:text-xs font-extrabold ${homeXpPop ? 'dew-animate-pop' : ''}`}>
+              <Star size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
+              <span>{studyXp.toLocaleString('vi-VN')} XP</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { gameSounds.tap(); setToolSheet('quests'); }}
+              className="cms-touch dew-badge-blue px-2.5 py-1 text-[11px] sm:text-xs font-extrabold hover:brightness-95 cursor-pointer"
+              aria-label={`Nhiệm vụ hôm nay ${questSummary.done}/${questSummary.total}${questSummary.claimable ? ', có thưởng chờ nhận' : ''}`}
             >
-              <Store size={12} className="text-[var(--dew-blue-600)]" aria-hidden="true" />
-              <span>Cửa hàng</span>
+              <Gift size={12} className="text-[var(--dew-blue-600)]" aria-hidden="true" />
+              <span className="tabular-nums">{questSummary.done}/{questSummary.total}</span>
+              {questSummary.claimable > 0 ? <span className="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden="true" /> : null}
+            </button>
+            <button
+              type="button"
+              onClick={() => { gameSounds.tap(); setToolSheet('pace'); }}
+              className="cms-touch inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-50 cursor-pointer"
+              aria-label="Nhịp học mỗi ngày và giờ nhắc"
+              title="Nhịp học mỗi ngày và giờ nhắc"
+            >
+              <Target size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && studyXp <= 50 && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white px-4 py-3 shadow-xs">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <DewSkillMascotAvatar size={40} framed />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs sm:text-sm font-black text-slate-900">
-                Chào bạn mới! Chọn nhịp học 5–10 phút bên cạnh và làm bài đầu tiên nhé
-              </p>
-              <p className="mt-0.5 text-[11.5px] font-semibold text-slate-600">
-                Hoàn thành bài đầu tiên để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                speakMascot('Chào bạn mới! Chọn nhịp học mỗi ngày và làm ngay bài đầu tiên để nhận XP nhé!', {
-                  lang: 'vi',
-                  userGesture: true,
-                });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <Volume2 size={13} aria-hidden="true" />
-              <span>Nghe Hạt Nước</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewLearnerBannerDismissed(true)}
-              aria-label="Đóng lời chào bạn mới"
-              className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </section>
-      )}
-
-      <DailyPracticeHero
-        stats={stats}
-        mode={effectiveMode}
-        onPrimaryAction={heroAction}
-        primaryDisabled={heroDisabled}
-        primaryLabel={heroLabel}
-        pathTopic={effectiveMode === 'path' ? activeTopicForHome : null}
-        pathContinue={Boolean(effectivePathContinue)}
-        courseProgress={effectiveMode === 'free' ? {
-          completed: centerSummary.completedUnits,
-          total: centerSummary.totalUnits,
-          subjectName: centerSummary.activeSubjectName,
-        } : undefined}
-        freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
-        isDewSkillBrand={freePortal}
-        onBuyXp={freePortal ? openHomeXpOrUpgrade : undefined}
-        onOpenCertificate={freePortal && effectiveTopicPathDone ? () => setCertOpen(true) : undefined}
-      />
+      {!freePortal ? (
+        <DailyPracticeHero
+          stats={stats}
+          mode={effectiveMode}
+          onPrimaryAction={heroAction}
+          primaryDisabled={heroDisabled}
+          primaryLabel={heroLabel}
+          pathTopic={effectiveMode === 'path' ? activeTopicForHome : null}
+          pathContinue={Boolean(effectivePathContinue)}
+          courseProgress={effectiveMode === 'free' ? {
+            completed: centerSummary.completedUnits,
+            total: centerSummary.totalUnits,
+            subjectName: centerSummary.activeSubjectName,
+          } : undefined}
+          freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
+          isGiaSuTinHoc24hBrand={freePortal}
+          onBuyXp={freePortal ? openHomeXpOrUpgrade : undefined}
+          onOpenCertificate={freePortal && effectiveTopicPathDone ? () => setCertOpen(true) : undefined}
+        />
+      ) : null}
 
       {freePortal && showLowAiBanner && (
         <section className="flex flex-col gap-3 rounded-[24px] border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 px-4 py-3.5 sm:flex-row sm:items-center">
@@ -577,109 +588,6 @@ function HomeScreen({
         </section>
       )}
 
-      {freePortal && (
-        <section
-          aria-label="Đổi khóa học đã đăng ký"
-          className="dew-card flex flex-col gap-2.5 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-[0_6px_18px_-14px_rgba(15,23,42,0.14)] sm:px-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                <BookOpen size={14} aria-hidden="true" />
-              </span>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                {t('Lớp học đã đăng ký', 'Enrolled classes')}
-              </span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
-                {enrolledCourses.length}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {effectiveTopicPathDone && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    gameSounds.tap();
-                    setCertOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 cursor-pointer"
-                >
-                  <Trophy size={13} aria-hidden="true" />
-                  <span>{t('Chứng chỉ', 'Certificate')}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  gameSounds.tap();
-                  openAddCourse();
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 cursor-pointer"
-              >
-                <Plus size={13} aria-hidden="true" />
-                <span>{t('Đăng ký thêm lớp', 'Add a class')}</span>
-              </button>
-            </div>
-          </div>
-
-          {enrolledCourses.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t('Danh sách lớp học đã đăng ký', 'Enrolled classes')}>
-              {enrolledCourses.map((course) => {
-                const isSelected = course.id === activeCourseId;
-                const badgeText = course.progress > 0
-                  ? `${course.progress}%`
-                  : (course.status === 'trial' ? t('Học thử', 'Trial') : '0%');
-                return (
-                  <button
-                    key={course.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelectCourse(course)}
-                    className={`inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-bold transition cursor-pointer ${
-                      isSelected
-                        ? 'border-red-600 bg-red-600 text-white shadow-sm'
-                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <Check size={13} strokeWidth={3} className="shrink-0 text-white" aria-hidden="true" />
-                    ) : null}
-                    <span className="max-w-[240px] truncate sm:max-w-[280px]">{tr(course.shortTitle)}</span>
-                    <span
-                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
-                        isSelected
-                          ? 'bg-white/20 text-white'
-                          : course.status === 'trial'
-                            ? 'border border-amber-200/80 bg-amber-50 text-amber-700'
-                            : 'border border-slate-200/80 bg-white text-slate-500'
-                      }`}
-                    >
-                      {badgeText}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-500">
-              <span>{t('Bạn chưa đăng ký lớp học nào. Chọn lớp để bắt đầu lộ trình học.', 'You have not enrolled in any classes yet. Choose a class to start learning.')}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  gameSounds.tap();
-                  openAddCourse();
-                }}
-                className="font-bold text-red-700 hover:underline cursor-pointer"
-              >
-                {t('Chọn lớp ngay', 'Choose a class')}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-
       <div className={freePortal
         ? 'cms-overview-grid flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5'
         : 'cms-overview-grid grid gap-4 md:gap-5 lg:grid-cols-12 lg:items-start lg:gap-5'}
@@ -689,67 +597,58 @@ function HomeScreen({
             ? 'flex flex-col gap-4'
             : 'dp-dew-main-panel flex flex-col gap-3 sm:gap-4'}
           >
-            {freePortal && subjectBarTopics.length > 1 ? (
-              <div className="hidden md:block">
-                <DailyPracticeSubjectBar
-                  className="dp-dew-subject-carousel--responsive"
-                  topics={subjectBarTopics}
-                  variant={subjectBarVariant}
-                  activeTopicId={subjectBarActiveId}
-                  onSelect={pickSubject}
-                />
-              </div>
-            ) : null}
-
-            {freePortal && usingSharedStarterFallback && !sharedNoticeDismissed && activeCourse ? (
-              <div className="flex items-start justify-between gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/85 px-4 py-2.5 text-xs font-semibold text-sky-900 shadow-xs">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <Info size={15} className="mt-0.5 shrink-0 text-sky-600" aria-hidden="true" />
-                  <p className="leading-relaxed">
-                    {t(
-                      `Đang học Chặng mở đầu dùng chung (${tr(activeTopicForHome?.topic?.name || 'Windows cơ bản')}) cho lộ trình «${tr(activeCourse.shortTitle)}» trong lúc các chặng chuyên sâu đang được bổ sung.`,
-                      `Studying a shared starter unit (${tr(activeTopicForHome?.topic?.name || 'Windows cơ bản')}) for «${tr(activeCourse.shortTitle)}» while the advanced units are being added.`,
-                    )}{' '}
-                    <button
-                      type="button"
-                      onClick={() => openAddCourse()}
-                      className="inline font-extrabold text-sky-700 underline underline-offset-2 hover:text-sky-900 cursor-pointer"
-                    >
-                      {t('Xem danh mục khóa học', 'Browse courses')}
-                    </button>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSharedNoticeDismissed(true)}
-                  aria-label="Đóng thông báo lộ trình mở đầu"
-                  className="shrink-0 rounded-full p-1 text-sky-700/70 hover:bg-sky-100 hover:text-sky-900 cursor-pointer"
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </div>
+            {freePortal && effectivePathContinue && !needsCourseTopicMapping ? (
+              <button
+                type="button"
+                disabled={starting}
+                onClick={(event) => { gameSounds.tap(); launchDropletRocket(event.currentTarget, () => onContinueNext?.(activeTopicForHome)); }}
+                className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base font-black cursor-pointer disabled:opacity-60"
+              >
+                {starting
+                  ? <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                  : <Play size={16} fill="currentColor" aria-hidden="true" />}
+                <span>Học tiếp</span>
+              </button>
             ) : null}
 
             {effectiveMode === 'path' && (
               <div id="dp-path-panel" className="scroll-mt-4">
-                <PathView
-                  path={scopedPath}
-                  practiceStats={stats}
-                  loading={pathLoading}
-                  error={pathError}
-                  starting={starting}
-                  initialTopicId={initialTopicId}
-                  activeTopicId={subjectBarActiveId}
-                  onTopicChange={setActivePathTopicId}
-                  onStartStep={onStartStep}
-                  onPathChanged={onPathChanged}
-                  layout="wide"
-                  showSubjectBar={false}
-                  continueVideo={continueVideo}
-                  onContinueVideoOpened={onContinueVideoOpened}
-                  requestedLesson={requestedLesson}
-                  onRequestedLessonOpened={onRequestedLessonOpened}
-                />
+                {freePortal && activeCourse && needsCourseTopicMapping && path && !pathLoading && !pathError ? (
+                  <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/80 p-6 text-center">
+                    <BookOpen size={30} className="mx-auto text-amber-700" aria-hidden="true" />
+                    <p className="mt-3 font-bold text-slate-800">
+                      {t('Khóa học này chưa có lộ trình luyện tập.', 'This course does not have a practice path yet.')}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {t(
+                        'Chủ đề của khóa học chưa được cấu hình hoặc chưa có nội dung khả dụng. Vui lòng chọn khóa học khác hoặc liên hệ trung tâm.',
+                        'Topics for this course have not been configured or do not have available content yet. Choose another course or contact the learning center.',
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <PathView
+                    path={freePortal ? scopedPathWithLocks : scopedPath}
+                    lockedTopicIds={freePortal ? lockedTrialTopicIds : null}
+                    previewTopicId={freePortal ? previewTopicState.id : ''}
+                    previewTopicSeq={freePortal ? previewTopicState.seq : 0}
+                    practiceStats={stats}
+                    loading={pathLoading}
+                    error={pathError}
+                    starting={starting}
+                    initialTopicId={initialTopicId}
+                    activeTopicId={subjectBarActiveId}
+                    onTopicChange={setActivePathTopicId}
+                    onStartStep={onStartStep}
+                    onPathChanged={onPathChanged}
+                    layout="wide"
+                    showSubjectBar={false}
+                    continueVideo={continueVideo}
+                    onContinueVideoOpened={onContinueVideoOpened}
+                    requestedLesson={requestedLesson}
+                    onRequestedLessonOpened={onRequestedLessonOpened}
+                  />
+                )}
               </div>
             )}
 
@@ -775,53 +674,45 @@ function HomeScreen({
               />
             </>
           )}
-          {freePortal && (
-            <>
-              <DewMicroGoalCard
-                todayXp={Number(stats?.todayXp) || 0}
-                microGoalMinutes={stats?.microGoalMinutes ?? null}
-                dewdropStyle
-                footer={<DewStreakReminderCard stats={stats} compact />}
-              />
-              <DuoDailyQuestsCard
-                todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
-                todayVideos={Number(stats?.todayVideos) || 0}
-                todayXp={Number(stats?.todayXp) || 0}
-                claimedQuestIds={stats?.claimedDailyQuestIds}
-                onOpenPractice={heroAction}
-                dewdropStyle
-              />
-            </>
-          )}
           {(() => {
             const spaced = overview?.spacedRepetition || stats?.spacedRepetition || { dueCount: 0, totalQueued: 0, rewardXp: 15, nextDueDay: '' };
             const dueCount = Number(spaced.dueCount) || 0;
             const totalQueued = Number(spaced.totalQueued) || 0;
             const rewardXp = Number(spaced.rewardXp) || 15;
-            if (freePortal && totalQueued === 0) {
+            if (freePortal) {
               return (
                 <section className="dew-card flex items-center justify-between gap-2.5 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#16A34A]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
                       <Brain size={16} className="shrink-0 text-[#16A34A]" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-black text-slate-900">Ôn tập ngắt quãng</h3>
-                      <p className="truncate text-[11px] font-semibold text-slate-500">
-                        Chu kỳ 1–3–7 ngày · +{rewardXp} XP
+                      <h3 className="truncate text-sm font-black text-slate-900">Ôn lại câu sai</h3>
+                      <p className="text-[11px] font-semibold text-slate-500">
+                        {dueCount > 0
+                          ? `${dueCount} câu đến hạn hôm nay · +${rewardXp} XP`
+                          : totalQueued > 0
+                            ? `${totalQueued} câu chờ nhắc lại${spaced.nextDueDay ? ` từ ${spaced.nextDueDay}` : ''}`
+                            : 'Chưa có câu nào cần ôn'}
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 text-slate-800 shrink-0 px-2.5 py-0.5 text-[11px] font-black">
-                    Sạch lỗi
-                  </span>
+                  {totalQueued > 0 ? (
+                    <button
+                      type="button"
+                      disabled={starting}
+                      onClick={() => { gameSounds.tap(); onStartSpacedReview?.(); }}
+                      className="dew-btn-white inline-flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCcw size={13} aria-hidden="true" />
+                      {dueCount > 0 ? `Ôn ${Math.min(10, totalQueued)} câu` : 'Ôn sớm'}
+                    </button>
+                  ) : null}
                 </section>
               );
             }
             return (
-              <section className={freePortal
-                ? 'dew-card p-4 md:p-5'
-                : 'rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm'}
+              <section className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -837,10 +728,8 @@ function HomeScreen({
                     className={`shrink-0 px-2.5 py-0.5 text-[11px] font-black ${dueCount > 0
                       ? 'inline-flex items-center rounded-full border border-red-600 bg-red-600 text-white px-2.5 py-0.5 text-[11px] font-black'
                       : totalQueued > 0
-                        ? (freePortal ? 'dew-badge-amber' : 'rounded-full bg-amber-100 text-amber-800')
-                        : freePortal
-                          ? 'dew-badge-emerald'
-                          : 'rounded-full bg-slate-100 text-slate-500'
+                        ? 'rounded-full bg-amber-100 text-amber-800'
+                        : 'rounded-full bg-slate-100 text-slate-500'
                       }`}
                   >
                     {dueCount > 0
@@ -850,15 +739,13 @@ function HomeScreen({
                         : 'Sạch lỗi'}
                   </span>
                 </div>
-                {(!freePortal || totalQueued > 0) ? (
-                  <p className="mt-2.5 text-xs font-medium leading-relaxed text-slate-600">
+                                  <p className="mt-2.5 text-xs font-medium leading-relaxed text-slate-600">
                     {totalQueued > 0
                       ? dueCount > 0
                         ? `Bạn có ${dueCount} câu từng làm sai đã tới lịch nhắc lại hôm nay (tổng ${totalQueued} câu đang theo dõi).`
                         : `Chưa có câu đến hạn hôm nay (${totalQueued} câu sẽ nhắc lại${spaced.nextDueDay ? ` từ ${spaced.nextDueDay}` : ''}). Bạn vẫn có thể ôn sớm ngay!`
                       : 'Các câu bạn làm sai trong quá trình luyện tập sẽ tự động vào đây để nhắc ôn sau 1, 3 và 7 ngày.'}
                   </p>
-                ) : null}
                 <button
                   type="button"
                   disabled={starting || totalQueued === 0}
@@ -866,11 +753,7 @@ function HomeScreen({
                     gameSounds.tap();
                     onStartSpacedReview?.();
                   }}
-                  className={freePortal
-                    ? totalQueued === 0
-                      ? 'mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-100/90 py-2.5 text-xs font-bold text-slate-400 whitespace-nowrap cursor-not-allowed'
-                      : 'dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-1.5 py-2.5 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-50'
-                    : 'cms-btn cms-btn-primary mt-3 w-full !py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50'}
+                  className="cms-btn cms-btn-primary mt-3 w-full !py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {starting ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={15} />}
                   {dueCount > 0
@@ -941,6 +824,161 @@ function HomeScreen({
           )}
         </aside>
       </div>
+
+      {freePortal && (
+        <section
+          aria-label="Đổi khóa học đã đăng ký"
+          className="dew-card flex flex-col gap-2.5 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-[0_6px_18px_-14px_rgba(15,23,42,0.14)] sm:px-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                <BookOpen size={14} aria-hidden="true" />
+              </span>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                {t('Khóa học của tôi', 'My courses')}
+              </span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
+                {enrolledCourses.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {effectiveTopicPathDone && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameSounds.tap();
+                    setCertOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 cursor-pointer"
+                >
+                  <Trophy size={13} aria-hidden="true" />
+                  <span>{t('Chứng chỉ', 'Certificate')}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  gameSounds.tap();
+                  openAddCourse();
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 cursor-pointer"
+              >
+                <Plus size={13} aria-hidden="true" />
+                <span>{t('Đăng ký thêm lớp', 'Add a class')}</span>
+              </button>
+            </div>
+          </div>
+
+          {enrolledCourses.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t('Danh sách khóa học của tôi', 'My courses')}>
+              {enrolledCourses.map((course) => {
+                const isSelected = course.id === activeCourseId;
+                const badgeText = course.status === 'trial'
+                  ? t('Học thử', 'Trial')
+                  : course.topicIds?.length
+                    ? `${course.progress}%`
+                    : t('Chưa có lộ trình', 'No learning path');
+                return (
+                  <button
+                    key={course.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectCourse(course)}
+                    className={`inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-bold transition cursor-pointer ${isSelected
+                        ? 'border-red-600 bg-red-600 text-white shadow-sm'
+                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+                      }`}
+                  >
+                    {isSelected ? (
+                      <Check size={13} strokeWidth={3} className="shrink-0 text-white" aria-hidden="true" />
+                    ) : null}
+                    <span className="max-w-[240px] truncate sm:max-w-[280px]">{tr(course.shortTitle)}</span>
+                    <span
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${isSelected
+                          ? 'bg-white/20 text-white'
+                          : course.status === 'trial'
+                            ? 'border border-amber-200/80 bg-amber-50 text-amber-700'
+                            : 'border border-slate-200/80 bg-white text-slate-500'
+                        }`}
+                    >
+                      {badgeText}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-500">
+              <span>{t('Bạn chưa đăng ký lớp học nào. Chọn lớp để bắt đầu lộ trình học.', 'You have not enrolled in any classes yet. Choose a class to start learning.')}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  gameSounds.tap();
+                  openAddCourse();
+                }}
+                className="font-bold text-red-700 hover:underline cursor-pointer"
+              >
+                {t('Chọn lớp ngay', 'Choose a class')}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && studyXp <= 50 && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white px-4 py-3 shadow-xs">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <GiaSuTinHoc24hMascotAvatar size={40} framed />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs sm:text-sm font-black text-slate-900">
+                Chào bạn mới! Chọn nhịp học 5–10 phút bên cạnh và làm bài đầu tiên nhé
+              </p>
+              <p className="mt-0.5 text-[11.5px] font-semibold text-slate-600">
+                Hoàn thành bài đầu tiên để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setNewLearnerBannerDismissed(true)}
+              aria-label="Đóng lời chào bạn mới"
+              className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {freePortal ? (
+        <StandardModal
+          open={toolSheet !== ''}
+          onClose={() => setToolSheet('')}
+          title={toolSheet === 'pace' ? 'Nhịp học và giờ nhắc' : 'Nhiệm vụ hôm nay'}
+        >
+          {toolSheet === 'pace' ? (
+            <DewMicroGoalCard
+              todayXp={Number(stats?.todayXp) || 0}
+              microGoalMinutes={stats?.microGoalMinutes ?? null}
+              dewdropStyle
+              footer={<DewStreakReminderCard stats={stats} compact />}
+            />
+          ) : (
+            <DuoDailyQuestsCard
+              todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
+              todayVideos={Number(stats?.todayVideos) || 0}
+              todayXp={Number(stats?.todayXp) || 0}
+              claimedQuestIds={stats?.claimedDailyQuestIds}
+              onOpenPractice={() => setToolSheet('')}
+              dewdropStyle
+            />
+          )}
+        </StandardModal>
+      ) : null}
 
       {buyXpOpen && (
         <BuyXpModal
@@ -1034,10 +1072,20 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   const [hintText, setHintText] = useState('');
   const [busy, setBusy] = useState(false);
   const [profileXp, setProfileXp] = useState(() => session.profileXp ?? stats?.xpTotal ?? 0);
+  const [sessionXp, setSessionXp] = useState(0);
+  const [studyXpTotal, setStudyXpTotal] = useState(() => Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0));
+  useEffect(() => {
+    if (typeof stats?.studyXpTotal === 'number') {
+      setStudyXpTotal(Math.max(0, stats.studyXpTotal));
+    }
+  }, [stats?.studyXpTotal]);
   useEffect(() => {
     const onStatsChanged = (event) => {
       if (typeof event?.detail?.xpTotal === 'number') {
         setProfileXp(event.detail.xpTotal);
+      }
+      if (typeof event?.detail?.studyXpTotal === 'number') {
+        setStudyXpTotal(Math.max(0, event.detail.studyXpTotal));
       }
       const spendXp = Number(event?.detail?.spendXp || 0);
       if (spendXp > 0) {
@@ -1063,57 +1111,17 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
       user: currentUser,
     };
   }, [currentUser, students]);
-  const isDewSkill = isDewSkillAccount(learnerProfile);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(learnerProfile);
   const prevWasWrongRef = useRef(false);
   const wrongStreakRef = useRef(0);
-  const indexRef = useRef(0);
-  const spokenLineRef = useRef('');
-  const hasResultRef = useRef(false);
-  const totalRef = useRef(session.questions.length);
   const [spokenLine, setSpokenLine] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
-
-  useEffect(() => {
-    indexRef.current = index;
-    spokenLineRef.current = spokenLine;
-    hasResultRef.current = Boolean(result);
-    totalRef.current = session.questions.length;
-  }, [index, spokenLine, result, session.questions.length]);
 
   useEffect(() => {
     resetRecentMascotLines();
-    const warmAll = () => prefetchMascotVoices(learnerProfile, language);
-    const onVoicePrefChanged = () => {
-      setIsSpeaking(false);
-      if (hasResultRef.current && spokenLineRef.current) {
-        prefetchMascotLine(spokenLineRef.current, { lang: language, priority: 'high' });
-      }
-      prefetchNextMascotVoices({
-        comboCount: comboRef.current,
-        prevWasWrong: prevWasWrongRef.current,
-        wrongStreak: wrongStreakRef.current,
-        questionIndex: indexRef.current,
-        totalQuestions: totalRef.current,
-        user: learnerProfile,
-        lang: language,
-      });
-      warmAll();
-    };
-    const onVoiceToggle = () => {
-      if (!isDewVoiceEnabled()) setIsSpeaking(false);
-      else onVoicePrefChanged();
-    };
-    warmAll();
-    window.addEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, onVoicePrefChanged);
-    window.addEventListener(DEW_VOICE_REGION_CHANGED_EVENT, onVoicePrefChanged);
-    window.addEventListener(DEW_VOICE_CHANGED_EVENT, onVoiceToggle);
     return () => {
-      window.removeEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, onVoicePrefChanged);
-      window.removeEventListener(DEW_VOICE_REGION_CHANGED_EVENT, onVoicePrefChanged);
-      window.removeEventListener(DEW_VOICE_CHANGED_EVENT, onVoiceToggle);
       cancelMascotSpeech();
     };
-  }, [learnerProfile, language]);
+  }, []);
   const [correctCombo, setCorrectCombo] = useState(0);
   const comboRef = useRef(0);
   const [comboBonusXp, setComboBonusXp] = useState(0);
@@ -1156,16 +1164,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   useEffect(() => {
     setExplainOpen(false);
     setHintChargedXp(0);
-    prefetchNextMascotVoices({
-      comboCount: comboRef.current,
-      prevWasWrong: prevWasWrongRef.current,
-      wrongStreak: wrongStreakRef.current,
-      questionIndex: index,
-      totalQuestions: total,
-      user: learnerProfile,
-      lang: language,
-    });
-  }, [question.id, index, total, learnerProfile, language]);
+  }, [question.id]);
 
   const submit = useCallback(async (answer) => {
     if (!answer || busy || result) return;
@@ -1175,6 +1174,12 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     try {
       const data = await dailyPracticeApi.student.answer(session.id, question.id, answer);
       setResult(data);
+      // Máy chủ chỉ chốt XP lượt khi hoàn thành, nên ô XP cộng dồn thưởng từng câu đúng.
+      if (isPerQuestion) setSessionXp((prev) => prev + Math.max(0, Number(data.rewardXp) || 0));
+      else if (typeof data.sessionXp === 'number') setSessionXp(Math.max(0, data.sessionXp));
+      if (typeof data.studyXpTotal === 'number') {
+        setStudyXpTotal(Math.max(0, data.studyXpTotal));
+      }
       if (typeof data.profileXp === 'number') {
         setProfileXp(data.profileXp);
         emitDailyPracticeStats({
@@ -1189,14 +1194,14 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
         const comboStep = evaluateComboStep({
           prevCombo: comboRef.current,
           isCorrect: true,
-          isDewSkill,
+          isGiaSuTinHoc24h,
           xpDisabled,
         });
         comboRef.current = comboStep.nextCombo;
         wrongStreakRef.current = 0;
         prevWasWrongRef.current = false;
         setCorrectCombo(comboStep.nextCombo);
-        if (isDewSkill) {
+        if (isGiaSuTinHoc24h) {
           if (comboStep.bonusXp > 0) {
             setComboBonusXp((prev) => prev + comboStep.bonusXp);
             setLastComboBonus(comboStep.bonusXp);
@@ -1213,7 +1218,10 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           }
           gameSounds.correct();
         }
-        triggerDewHaptic(comboStep.nextCombo >= 3 ? 'combo' : 'correct');
+        // Mốc ×3/×5/×10 rung theo nhịp đếm của màn chúc mừng; gọi ở đây để gộp với nhịp rung của tiếng "đúng".
+        triggerDewHaptic(shouldShowComboCelebration(comboStep.nextCombo)
+          ? `combo${comboStep.nextCombo}`
+          : (comboStep.nextCombo >= 3 ? 'combo' : 'correct'));
         const line = pickContextualMascotLine({
           isCorrect: true,
           comboCount: comboStep.nextCombo,
@@ -1225,11 +1233,6 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           lang: language,
         });
         setSpokenLine(line);
-        setIsSpeaking(isDewVoiceEnabled());
-        speakMascot(line, {
-          lang: language,
-          onEnd: () => setIsSpeaking(false),
-        });
         setFeedbackTitle(randomPraise());
       } else {
         comboRef.current = 0;
@@ -1239,7 +1242,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
         setCorrectCombo(0);
         setLastComboBonus(0);
         setFeedbackTitle(randomComfort());
-        if (isDewSkill) {
+        if (isGiaSuTinHoc24h) {
           dewSound.wrong();
         } else {
           gameSounds.wrong();
@@ -1256,18 +1259,13 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           lang: language,
         });
         setSpokenLine(line);
-        setIsSpeaking(isDewVoiceEnabled());
-        speakMascot(line, {
-          lang: language,
-          onEnd: () => setIsSpeaking(false),
-        });
       }
     } catch (err) {
       setError(err.message || 'Không gửi được câu trả lời');
     } finally {
       setBusy(false);
     }
-  }, [busy, index, isDewSkill, language, learnerProfile, question.id, result, session.id, total, xpDisabled]);
+  }, [busy, index, isGiaSuTinHoc24h, isPerQuestion, language, learnerProfile, question.id, result, session.id, total, xpDisabled]);
 
   const askHint = async () => {
     if (reveal || result || busy) return;
@@ -1298,7 +1296,6 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   const next = async () => {
     cancelMascotSpeech();
     setSpokenLine('');
-    setIsSpeaking(false);
     if (index + 1 < total) {
       setIndex(index + 1);
       setPending(null);
@@ -1312,7 +1309,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     setBusy(true);
     allowUnloadRef.current = true;
     try {
-      onFinished(await dailyPracticeApi.student.finish(session.id));
+      onFinished(withCompletionBonus(await dailyPracticeApi.student.finish(session.id), result?.studyXpTotal));
     } catch (err) {
       allowUnloadRef.current = false;
       setError(err.message || 'Không lưu được kết quả');
@@ -1513,7 +1510,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
   return (
     <div
-      className={`dew-student-theme dew-quiz-canvas relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isDewSkill ? 'bg-[#F8FAFC]' : 'bg-[#F8FAFC]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isDewSkill && result
+      className={`dew-student-theme dew-quiz-canvas relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isGiaSuTinHoc24h ? 'bg-[#F8FAFC]' : 'bg-[#F8FAFC]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isGiaSuTinHoc24h && result
         ? (result.correct
           ? (correctCombo >= 3
             ? 'shadow-[inset_0_0_30px_rgba(245,158,11,0.42)] lg:shadow-[inset_0_0_28px_rgba(34,197,94,0.32)]'
@@ -1540,8 +1537,10 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
         total={total}
         remainingQuestions={remainingQuestions}
         progress={progress}
-        confirmedXp={confirmedQuestionXp + (isDewSkill && result?.correct ? lastComboBonus : 0)}
-        userXP={walletXp + (isDewSkill && !xpDisabled ? comboBonusXp : 0)}
+        confirmedXp={confirmedQuestionXp + (isGiaSuTinHoc24h && result?.correct ? lastComboBonus : 0)}
+        userXP={walletXp}
+        sessionXp={xpDisabled ? 0 : sessionXp + (isGiaSuTinHoc24h ? comboBonusXp : 0)}
+        studyXp={studyXpTotal}
         perQuestionXp={isPerQuestion ? (question.type === 'ribbon_sim' ? (Number(question.xpReward) || 10) : perQuestionStake) : 0}
         stakeXp={isTestOutStake ? stakeXp : 0}
         doubleXpUntil={stats?.doubleXpUntil}
@@ -1551,7 +1550,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
         onQuit={() => { setQuitMode('quit'); setQuitOpen(true); }}
       />
 
-      {isDewSkill && correctCombo >= 3 ? (
+      {isGiaSuTinHoc24h && correctCombo >= 3 ? (
         <ComboBadge
           key={correctCombo}
           correctCombo={correctCombo}
@@ -1561,7 +1560,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
       {/* Thẻ câu hỏi chính kèm hạt sương 3D bám nhẹ viền thẻ */}
       <div className="relative z-10 mx-auto w-full max-w-4xl">
-        {isDewSkill ? (
+        {isGiaSuTinHoc24h ? (
           <>
             <span aria-hidden="true" className="dew-water-orb -left-3.5 top-[34%] z-20 hidden h-9 w-9 opacity-85 sm:block" />
             <span aria-hidden="true" className="dew-water-orb -right-4 top-[38%] z-20 hidden h-11 w-11 opacity-90 sm:block" />
@@ -1579,8 +1578,8 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
             'relative z-10 w-full overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-md md:p-8',
           )}
         >
-          {!(isDewSkill && result) ? (
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#F87171] via-[#DC2626] to-[#991B1B]" />
+          {!(isGiaSuTinHoc24h && result) ? (
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#F87171] via-red-600 to-red-800" />
           ) : null}
           {result?.correct && <Confetti />}
 
@@ -1589,7 +1588,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-slate-50 shadow-[0_8px_20px_-6px_rgba(15,23,42,0.10),inset_0_2px_4px_#fff] sm:h-16 sm:w-16">
                 <Mascot
                   mood={resolvePracticeMascotMood({
-                    isDewSkill,
+                    isGiaSuTinHoc24h,
                     isVideoQuestion,
                     videoCompleted,
                     result,
@@ -1606,7 +1605,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
                 />
               </div>
               <div className="min-w-0 flex-1">
-                {isDewSkill && question.type === 'ribbon_sim' ? (
+                {isGiaSuTinHoc24h && question.type === 'ribbon_sim' ? (
                   <span className="mb-1 inline-flex items-center rounded-full bg-gradient-to-r from-[#38BDF8] to-[#2563EB] px-3 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
                     Thực hành tương tác
                   </span>
@@ -1621,7 +1620,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
               </div>
             </div>
 
-            {!isDewSkill && !result && !isVideoQuestion ? (
+            {!isGiaSuTinHoc24h && !result && !isVideoQuestion ? (
               <button
                 type="button"
                 onClick={askHint}
@@ -1760,7 +1759,6 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
                   confirmedXp={confirmedQuestionXp}
                   combo={correctCombo}
                   spokenLine={spokenLine}
-                  isSpeaking={isSpeaking}
                   rewardKey={`${session.id}:${question.id}`}
                   isLastQuestion={index + 1 >= total}
                   busy={busy}
@@ -1772,7 +1770,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
               )}
 
               {!result ? (
-                isDewSkill ? (
+                isGiaSuTinHoc24h ? (
                   <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-3.5">
                     {!immediate && question.type === 'ribbon_sim' ? (
                       <p className="text-xs font-semibold text-slate-500 sm:text-sm">
@@ -1847,7 +1845,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           <div className="mt-3.5 space-y-1.5" role="note" aria-live="polite">
             <p
               className={
-                isDewSkill
+                isGiaSuTinHoc24h
                   ? 'flex items-start gap-2.5 rounded-2xl border border-amber-200/85 bg-white/95 px-4 py-3 text-sm font-medium leading-relaxed text-slate-700 shadow-sm backdrop-blur-md'
                   : 'dp-play-hint-reveal !mt-0'
               }
@@ -1855,12 +1853,12 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
               <Lightbulb
                 size={PLAY_QUESTION_CHROME.icon.hintSize}
                 strokeWidth={PLAY_QUESTION_CHROME.icon.strokeWidth}
-                className={`mt-0.5 shrink-0 ${isDewSkill ? 'text-amber-500' : 'text-slate-500'}`}
+                className={`mt-0.5 shrink-0 ${isGiaSuTinHoc24h ? 'text-amber-500' : 'text-slate-500'}`}
                 aria-hidden="true"
               />
               <span>{hintText}</span>
             </p>
-            {!isDewSkill && hintChargedXp > 0 ? (
+            {!isGiaSuTinHoc24h && hintChargedXp > 0 ? (
               <p className="dp-play-hint-charge">Đã trừ <strong>−{hintChargedXp} XP</strong> từ ví của bạn.</p>
             ) : null}
           </div>
@@ -1868,7 +1866,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
         {!isVideoQuestion ? (
           <p
-            className={`mt-4 hidden items-center justify-center gap-2 text-xs font-medium text-slate-500 ${isDewSkill ? 'lg:flex' : 'sm:flex'
+            className={`mt-4 hidden items-center justify-center gap-2 text-xs font-medium text-slate-500 ${isGiaSuTinHoc24h ? 'lg:flex' : 'sm:flex'
               }`}
           >
             <span>Phím tắt:</span>
@@ -1918,7 +1916,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
       {comboCelebration ? (
         <ComboCelebrationOverlay
           combo={comboCelebration}
-          bonusXp={isDewSkill ? lastComboBonus : 0}
+          bonusXp={isGiaSuTinHoc24h ? lastComboBonus : 0}
           onDone={() => setComboCelebration(null)}
         />
       ) : null}
@@ -1955,7 +1953,7 @@ function RelatedLessonCard({ lesson }) {
 
 function FireworkBurst() {
   const sparks = useMemo(() => {
-    const colors = ['#F97316', '#FBBF24', '#EF4444', '#DC2626', '#38BDF8', '#F472B6'];
+    const colors = ['#F97316', '#FBBF24', '#EF4444', '#C62828', '#38BDF8', '#F472B6'];
     const bursts = [
       { ox: '50%', oy: '34%' },
       { ox: '28%', oy: '42%' },
@@ -2102,7 +2100,7 @@ function ResultScreen({ summary, liveXpTotal, onReplay, onHome, onNextStep, onOp
         <ShareTriggerButton
           onClick={() => setShareOpen(true)}
           label="Chia sẻ thành tích"
-          className="col-span-2 sm:col-span-1 !rounded-xl !px-4 !py-3 order-first sm:order-none"
+          className="col-span-2 sm:col-span-1 order-first sm:order-none"
         />
         {pathResult?.passed && pathResult.next ? (
           <button type="button" disabled={starting} onClick={() => onNextStep(pathResult.next)} className="cms-btn cms-btn-primary !py-3">
@@ -2157,6 +2155,7 @@ export default function DailyPracticePage() {
   const linkedTopicId = searchParams.get('topicId') || '';
   const watchStage = searchParams.get('watch') === 'stage';
   const practiceStage = searchParams.get('practice') === 'stage';
+  const practiceNext = searchParams.get('practice') === 'next';
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -2166,32 +2165,22 @@ export default function DailyPracticePage() {
   const [celebrationQueue, setCelebrationQueue] = useState([]);
   const [lastPick, setLastPick] = useState(null);
   const [starting, setStarting] = useState(false);
-  const isDewskillStudent = isFreePortalAccount();
-  const { currentUser: pageUser, students: pageStudents } = useData() || {};
-  const { language: pageLanguage } = useLanguage();
-  useEffect(() => {
-    if (!isDewskillStudent) return;
-    const uid = String(pageUser?.id || pageUser?._id || '').trim();
-    const matched = uid && Array.isArray(pageStudents)
-      ? pageStudents.find((s) => String(s?.id || s?._id || '') === uid)
-      : null;
-    const profile = matched ? { ...pageUser, ...matched, profile: matched, user: pageUser } : pageUser;
-    prefetchMascotVoices(profile, pageLanguage);
-  }, [isDewskillStudent, pageUser, pageStudents, pageLanguage]);
-  const [mode, setMode] = useState(() => (isDewskillStudent ? 'path' : 'free'));
+  const isGiaSuTinHoc24hStudent = isFreePortalAccount();
+  const [mode, setMode] = useState(() => (isGiaSuTinHoc24hStudent ? 'path' : 'free'));
   const [path, setPath] = useState(null);
   const [pathLoading, setPathLoading] = useState(true);
   const [pathError, setPathError] = useState('');
   const [buyXpOpen, setBuyXpOpen] = useState(false);
   const [meetOfferOpen, setMeetOfferOpen] = useState(false);
   const [upgradeTopicId, setUpgradeTopicId] = useState('');
+  const [lockedUpgradeCourse, setLockedUpgradeCourse] = useState(null);
   const [requestedLesson, setRequestedLesson] = useState(null);
   const [welcomeTarget, setWelcomeTarget] = useState(null);
   const [stakeConfirm, setStakeConfirm] = useState(null);
   const [reloadNotice, setReloadNotice] = useState(null);
   const [reloadNoticeOpen, setReloadNoticeOpen] = useState(false);
 
-  const upgradeCourse = useMemo(
+  const resolvedUpgradeCourse = useMemo(
     () => resolveUpgradeCourse(
       allVisibleClasses,
       activeCourse,
@@ -2201,10 +2190,15 @@ export default function DailyPracticePage() {
   );
 
   useEffect(() => {
-    if (meetOfferOpen && !coursesLoading && !upgradeCourse) {
+    if (!meetOfferOpen) return;
+    if (!lockedUpgradeCourse && resolvedUpgradeCourse) {
+      setLockedUpgradeCourse(resolvedUpgradeCourse);
+      return;
+    }
+    if (!coursesLoading && !lockedUpgradeCourse && !resolvedUpgradeCourse) {
       setMeetOfferOpen(false);
     }
-  }, [meetOfferOpen, coursesLoading, upgradeCourse]);
+  }, [meetOfferOpen, coursesLoading, lockedUpgradeCourse, resolvedUpgradeCourse]);
 
   useEffect(() => {
     const notice = readReloadAbandonNotice();
@@ -2262,7 +2256,16 @@ export default function DailyPracticePage() {
     }
     if (!silent) setPathLoading(true);
     dailyPracticeApi.student.path()
-      .then((data) => { setPath(data); setPathError(''); })
+      .then((data) => {
+        const normalized = data && typeof data === 'object'
+          ? {
+            ...data,
+            topics: Array.isArray(data.topics) ? data.topics : [],
+          }
+          : { topics: [], activeTopicId: '', canTestOut: false };
+        setPath(normalized);
+        setPathError('');
+      })
       .catch((err) => { if (!silent) setPathError(err.message || 'Không tải được lộ trình luyện tập'); })
       .finally(() => { if (!silent) setPathLoading(false); });
   }, []);
@@ -2408,8 +2411,8 @@ export default function DailyPracticePage() {
 
   useEffect(() => {
     if (!isFreePortalAccount()) return;
-    if ((watchStage || practiceStage) && mode !== 'path') setMode('path');
-  }, [watchStage, practiceStage, mode]);
+    if ((watchStage || practiceStage || practiceNext) && mode !== 'path') setMode('path');
+  }, [watchStage, practiceStage, practiceNext, mode]);
 
   useEffect(() => {
     if (!isFreePortalAccount()) return undefined;
@@ -2442,6 +2445,36 @@ export default function DailyPracticePage() {
     return undefined;
   }, [practiceStage, session, summary, pathLoading, path, linkedTopicId, clearPracticeParam]);
 
+  /** Nút "Học tiếp": bắt đầu lượt không trừ XP nên vào thẳng câu hỏi, không qua hộp chuẩn bị. */
+  const startNextDirect = (topic) => {
+    const target = topic ? continuePracticeTarget(topic) : null;
+    if (!target) return;
+    if (target.kind === 'lesson' && target.level) {
+      setRequestedLesson(target);
+      return;
+    }
+    const pick = { mode: 'path', unitId: target.unit.id, nodeKey: target.nodeKey, step: target.step, testOut: false };
+    begin({ ...pick, review: isPathPickCompleted(path, pick) });
+  };
+
+  useEffect(() => {
+    if (!practiceNext || !isFreePortalAccount()) return;
+    if (session) {
+      // Đang làm dở một lượt: giữ nguyên câu hiện tại.
+      clearPracticeParam();
+      return;
+    }
+    if (pathLoading || !path || practiceLockRef.current) return;
+    clearPracticeParam();
+    setCelebrating(false);
+    setSummary(null);
+    const wanted = pickActivePathTopic(path, linkedTopicId);
+    const topic = (wanted && continuePracticeTarget(wanted))
+      ? wanted
+      : (path.topics || []).find((item) => continuePracticeTarget(item));
+    startNextDirect(topic);
+  }, [practiceNext, session, pathLoading, path, linkedTopicId, clearPracticeParam]);
+
   const enterWelcome = () => {
     const target = welcomeTarget;
     if (!target) return;
@@ -2473,7 +2506,7 @@ export default function DailyPracticePage() {
     loadOverview(true);
     loadPath(true);
     window.dispatchEvent(new CustomEvent(LEARNING_GOAL_CHANGED_EVENT));
-    if (isDewSkillAccount()) {
+    if (isGiaSuTinHoc24hAccount()) {
       const queue = buildDewCelebrationQueue(data, { path, todayKey: vnTodayKey() });
       setCelebrationQueue(queue);
       if (queue.length === 1 && queue[0].type === 'completion' && (data?.path?.passed || (data?.correctCount || 0) > 0)) {
@@ -2626,7 +2659,8 @@ export default function DailyPracticePage() {
     const unlockedId = summary?.path?.unlockedUnit?.id;
     setCelebrationQueue([]);
     if (unlockedId && Array.isArray(path?.topics)) {
-      const targetTopic = path.topics.find((t) => (t?.units || []).some((u) => u.id === unlockedId));
+      const targetTopic = (Array.isArray(path?.topics) ? path.topics : [])
+        .find((t) => (Array.isArray(t?.units) ? t.units : []).some((u) => u.id === unlockedId));
       const targetUnit = targetTopic?.units?.find((u) => u.id === unlockedId);
       const firstNode = targetUnit?.pathNodes?.find((n) => n?.state !== 'completed') || targetUnit?.pathNodes?.[0];
       if (targetUnit && firstNode && (firstNode.kind === 'study' || firstNode.icon === 'book')) {
@@ -2722,8 +2756,21 @@ export default function DailyPracticePage() {
           pathLoading={pathLoading}
           pathError={pathError}
           onStartStep={startStep}
+          onContinueNext={startNextDirect}
           onPathChanged={refreshPathAndOverview}
           onBuyXpPaid={() => { loadOverview(); loadPath(); }}
+          onOpenUpgrade={(targetTopicId) => {
+            const cleanTopicId = String(targetTopicId || '').trim();
+            const candidate = resolveUpgradeCourse(
+              allVisibleClasses,
+              activeCourse,
+              cleanTopicId || linkedTopicId || path?.activeTopicId || path?.topics?.[0]?.topic?.id || '',
+            );
+            setUpgradeTopicId(cleanTopicId);
+            setLockedUpgradeCourse(candidate || null);
+            setMeetOfferOpen(true);
+            if (!allVisibleClasses.length) refreshCourses?.();
+          }}
           continueVideo={watchStage && mode === 'path'}
           requestedLesson={requestedLesson}
           onRequestedLessonOpened={() => setRequestedLesson(null)}
@@ -2737,7 +2784,7 @@ export default function DailyPracticePage() {
       {summary && celebrating ? (
         <PracticeFinishOverlay
           summary={summary}
-          activeCelebration={isDewSkillAccount() ? (celebrationQueue[0] || null) : null}
+          activeCelebration={isGiaSuTinHoc24hAccount() ? (celebrationQueue[0] || null) : null}
           onAdvanceQueue={handleAdvanceCelebrationQueue}
           onEnterNextStage={handleEnterNextStage}
           onDismiss={closeFinishPopup}
@@ -2768,9 +2815,17 @@ export default function DailyPracticePage() {
           onStay={() => setStakeConfirm(null)}
           onOpenMeet={() => {
             const lockedTestOut = stakeConfirm.testOut && !isTestOutUnlocked(path, stakeConfirm.pick?.unitId);
+            const unitTopicId = lockedTestOut
+              ? (resolveTopicForUnit(path, stakeConfirm.pick?.unitId)?.topic?.id || '')
+              : '';
             if (lockedTestOut) {
-              const unitTopicId = resolveTopicForUnit(path, stakeConfirm.pick?.unitId)?.topic?.id || '';
+              const candidate = resolveUpgradeCourse(
+                allVisibleClasses,
+                activeCourse,
+                unitTopicId || linkedTopicId || path?.activeTopicId || path?.topics?.[0]?.topic?.id || '',
+              );
               setUpgradeTopicId(unitTopicId);
+              setLockedUpgradeCourse(candidate || null);
             }
             setStakeConfirm(null);
             if (lockedTestOut) {
@@ -2798,11 +2853,12 @@ export default function DailyPracticePage() {
         />
       )}
       <CourseEnrollmentModal
-        open={meetOfferOpen && !session && Boolean(upgradeCourse)}
-        course={upgradeCourse}
+        open={meetOfferOpen && !session && Boolean(lockedUpgradeCourse)}
+        course={lockedUpgradeCourse}
         onClose={() => {
           setMeetOfferOpen(false);
           setUpgradeTopicId('');
+          setLockedUpgradeCourse(null);
         }}
         onActivated={async () => {
           await refreshCourses?.();

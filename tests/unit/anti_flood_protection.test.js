@@ -206,3 +206,121 @@ test('socketAuthMiddleware enforces per-user, per-IP, and handshake burst caps a
     else process.env.SOCKET_HANDSHAKE_MAX_PER_10S = prevHandshake;
   }
 });
+
+test('Cả lớp chung một mạng đăng nhập đúng cùng lúc được; chỉ lần sai mới tính vào giới hạn 15 phút', async () => {
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'test';
+  const handler = (req, res) => setTimeout(
+    () => res.status(req.body.password === 'dung' ? 200 : 401).json({}),
+    20,
+  );
+  const student = await startTestApp(authRateLimit.loginLimiter, handler);
+  const staff = await startTestApp(authRateLimit.internalLoginLimiter, handler);
+  const send = (app, ip, i, password) => postJson(app.url, { identifier: `hv${i}`, password }, { 'x-test-ip': ip })
+    .then((r) => r.status);
+
+  try {
+    const lop = await Promise.all(Array.from({ length: 40 }, (_, i) => send(student, '198.51.100.40', i, 'dung')));
+    assert.equal(lop.filter((s) => s === 200).length, 40);
+
+    const doMatKhau = [];
+    for (let i = 0; i < 30; i += 1) doMatKhau.push(await send(student, '198.51.100.41', i, 'sai'));
+    assert.equal(doMatKhau.filter((s) => s === 401).length, 25);
+    assert.equal(await send(student, '198.51.100.41', 99, 'dung'), 429);
+
+    const quanTri = await Promise.all(Array.from({ length: 12 }, (_, i) => send(staff, '198.51.100.42', i, 'dung')));
+    assert.equal(quanTri.filter((s) => s === 200).length, 8);
+  } finally {
+    student.srv.close();
+    staff.srv.close();
+    process.env.NODE_ENV = prevNodeEnv;
+  }
+});
+
+test('Mức mặc định đủ cho cả lớp chung một mạng mở kết nối trực tiếp cùng lúc', async () => {
+  const keys = ['SOCKET_RATE_LIMIT_FORCE', 'SOCKET_MAX_CONNS_PER_IP', 'SOCKET_HANDSHAKE_MAX_PER_10S', 'JWT_SECRET'];
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  delete process.env.SOCKET_MAX_CONNS_PER_IP;
+  delete process.env.SOCKET_HANDSHAKE_MAX_PER_10S;
+  process.env.SOCKET_RATE_LIMIT_FORCE = '1';
+  process.env.JWT_SECRET = 'test_secret_at_least_32_characters_long_12345';
+  const origIsBlacklisted = blacklist.isBlacklisted;
+  const origFindById = Student.findById;
+  blacklist.isBlacklisted = async () => false;
+  Student.findById = () => ({
+    select() { return this; },
+    lean() { return Promise.resolve({ tokenVersion: 1 }); },
+  });
+  resetSocketGuards();
+
+  const connect = (i) => new Promise((resolve) => {
+    const token = jwt.sign({ id: `hv${i}`, role: 'student', tokenVersion: 1 }, process.env.JWT_SECRET);
+    socketAuthMiddleware(
+      { id: `s${i}`, handshake: { address: '203.0.113.200', headers: {}, auth: { token } }, once() { } },
+      (err) => resolve(err ? err.message : 'ok'),
+    );
+  });
+
+  try {
+    const results = await Promise.all(Array.from({ length: 125 }, (_, i) => connect(i)));
+    assert.equal(results.filter((r) => r === 'ok').length, 120);
+    assert.match(results[124], /Rate limit exceeded/);
+  } finally {
+    resetSocketGuards();
+    blacklist.isBlacklisted = origIsBlacklisted;
+    Student.findById = origFindById;
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
+});
+
+test('Giả X-Forwarded-For không né được giới hạn kết nối theo mạng', async () => {
+  const keys = ['SOCKET_RATE_LIMIT_FORCE', 'SOCKET_MAX_CONNS_PER_IP', 'TRUST_PROXY', 'JWT_SECRET'];
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  process.env.SOCKET_RATE_LIMIT_FORCE = '1';
+  process.env.SOCKET_MAX_CONNS_PER_IP = '2';
+  process.env.JWT_SECRET = 'test_secret_at_least_32_characters_long_12345';
+  const origIsBlacklisted = blacklist.isBlacklisted;
+  const origFindById = Student.findById;
+  blacklist.isBlacklisted = async () => false;
+  Student.findById = () => ({
+    select() { return this; },
+    lean() { return Promise.resolve({ tokenVersion: 1 }); },
+  });
+
+  // Ba kết nối, mỗi lần người dùng tự khai một địa chỉ khác; máy chủ trung gian ghi thêm địa chỉ thật.
+  const attempt = async (trustProxy, headerFor) => {
+    if (trustProxy === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = trustProxy;
+    resetSocketGuards();
+    const out = [];
+    for (let i = 0; i < 3; i += 1) {
+      const token = jwt.sign({ id: `hv${i}`, role: 'student', tokenVersion: 1 }, process.env.JWT_SECRET);
+      out.push(await new Promise((resolve) => {
+        socketAuthMiddleware(
+          { id: `s${i}`, handshake: { address: '127.0.0.1', headers: { 'x-forwarded-for': headerFor(i) }, auth: { token } }, once() { } },
+          (err) => resolve(err ? 'chan' : 'ok'),
+        );
+      }));
+    }
+    return out;
+  };
+
+  try {
+    assert.deepEqual(await attempt(undefined, (i) => `10.0.0.${i}, 203.0.113.7`), ['ok', 'ok', 'chan']);
+    assert.deepEqual(await attempt('2', (i) => `10.0.0.${i}, 203.0.113.7, 198.51.100.1`), ['ok', 'ok', 'chan']);
+    assert.deepEqual(await attempt('0', (i) => `10.0.0.${i}`), ['ok', 'ok', 'chan']);
+    // Hai người ở hai mạng khác nhau vẫn được tính riêng
+    assert.deepEqual(await attempt(undefined, (i) => `203.0.113.${i}`), ['ok', 'ok', 'ok']);
+  } finally {
+    resetSocketGuards();
+    blacklist.isBlacklisted = origIsBlacklisted;
+    Student.findById = origFindById;
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
+});

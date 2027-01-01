@@ -10,8 +10,9 @@ import {
 } from 'react-native';
 import { Copy, Gift } from 'lucide-react-native';
 import { dailyPracticeApi, type DpReferralInfo } from '../services/dailyPracticeApi';
-import { DewButton } from './dewskill/DewButton';
-import { DewCard } from './dewskill/DewCard';
+import { isNativeCompanionMode } from '../services/nativeIapService';
+import { DewButton } from './giasutinhoc24h/DewButton';
+import { DewCard } from './giasutinhoc24h/DewCard';
 import { useLanguage } from '../i18n/LanguageContext';
 
 type ReferralRewardCardProps = {
@@ -43,7 +44,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
   }, []);
 
-  if (referral.enabled === false) {
+  if (referral.enabled === false || isNativeCompanionMode()) {
     return null;
   }
 
@@ -120,7 +121,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <View style={styles.titleRow}>
-            <Gift size={17} color="#F59E0B" />
+            <Gift size={18} color="#F59E0B" />
             <Text style={styles.title}>
               {discountVnd > 0
                 ? t(`Giới thiệu bạn bè · Giảm ${shortDiscount}`, `Refer Friends · Save ${shortDiscount}`)
@@ -169,7 +170,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
         <DewButton
           variant="white"
           size="xs"
-          icon={<Copy size={13} color="#334155" />}
+          icon={<Copy size={14} color="#334155" />}
           label={referralCopied ? t('Đã sao chép', 'Copied') : t('Sao chép', 'Copy')}
           onPress={() => { void handleCopy(); }}
           accessibilityLabel="Sao chép mã giới thiệu"
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.7,
-    color: '#94A3B8',
+    color: '#64748B',
   },
   codeValue: {
     fontSize: 14,

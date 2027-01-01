@@ -41,11 +41,11 @@ const FAVICON_UPLOAD_KINDS = Object.freeze({
 const DEFAULT_WEB_BRAND_ASSETS = Object.freeze({
   centerWebLogo: '/logo-thang-tin-hoc.svg',
   centerWebLogoFallback: '/logo-thang-tin-hoc.png',
-  dewskillWebLogo: '/brand/logo.webp',
-  dewskillWebLogoFallback: '/brand/logo.png',
+  giaSuTinHoc24hWebLogo: '/brand/logo.webp',
+  giaSuTinHoc24hWebLogoFallback: '/brand/logo.png',
   centerFavicon: '/favicon.svg',
   adminFavicon: '/favicon-admin.svg',
-  dewskillFavicon: '/brand/favicon.png',
+  giaSuTinHoc24hFavicon: '/brand/favicon.png',
 });
 
 function normalizeLogoTarget(rawTarget) {

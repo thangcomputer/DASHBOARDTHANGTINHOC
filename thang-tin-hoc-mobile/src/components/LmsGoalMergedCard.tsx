@@ -11,7 +11,7 @@ import {
 } from 'lucide-react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '../app/AuthContext';
-import { useIsDewSkillAccount } from '../utils/dewskillTheme';
+import { useIsGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 import { mobileApiRequest, resolveMobilePublicUrl } from '../services/apiClient';
 import {
   LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT, STUDY_MINUTE_EVENT,
@@ -90,7 +90,7 @@ function openGoal() { DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT); }
 export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: boolean } = {}) {
   const nav = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { subscription, refreshSubscription } = useAuth();
-  const isDewStudent = useIsDewSkillAccount();
+  const isDewStudent = useIsGiaSuTinHoc24hAccount();
 
   /* LMS */
   const [lms, setLms] = useState<LmsData | null>(null);
@@ -216,7 +216,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
             <Text style={s.lvlSub} numberOfLines={1}>{lms?.title}</Text>
           </View>
           <View style={s.streakPill}>
-            <Flame size={13} color="#C2410C" />
+            <Flame size={14} color="#C2410C" />
             <Text style={s.streakTxt}>{lms?.streak || 0} ngày</Text>
           </View>
         </View>
@@ -226,7 +226,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
           <View style={[s.barFill, { width: `${lmsW}%` as any, backgroundColor: '#F1F5F9' }]} />
         </View>
         <View style={s.xpRow}>
-          <Sparkles size={11} color="#F59E0B" />
+          <Sparkles size={12} color="#F59E0B" />
           <Text style={s.xpTxt} numberOfLines={1}>
             {lms?.xpTotal || 0} XP học bài
             {lms?.atMaxLevel ? ' · đạt cấp cao nhất' : ` · ${lms?.xpIntoLevel || 0}/${lms?.xpForNextLevel || 100} tới ${lms?.nextTitle}`}
@@ -288,7 +288,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                 <View style={s.metric}>
                   <View style={s.metricRow}>
                     <View style={s.metricLabel}>
-                      <Flame size={13} color={todayDone ? '#22C55E' : '#F97316'} />
+                      <Flame size={14} color={todayDone ? '#22C55E' : '#F97316'} />
                       <Text style={s.metricLabelTxt}>Hôm nay</Text>
                     </View>
                     <Text style={s.metricVal}>
@@ -374,7 +374,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
             <View style={{ gap: 2 }}>
               {timeline.slice(0, 10).map((ev) => (
                 <View key={ev.id} style={s.histRow}>
-                  {ev.kind === 'sub' ? <Crown size={13} color="#F59E0B" style={s.histIcon} /> : null}
+                  {ev.kind === 'sub' ? <Crown size={14} color="#F59E0B" style={s.histIcon} /> : null}
                   <Text style={s.histLabel} numberOfLines={1}>{ev.label}</Text>
                   {ev.kind === 'xp' ? (
                     <Text style={s.histXp}>+{ev.amount}</Text>
@@ -397,7 +397,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
               {lms.badges.map(b => (
                 <View key={b.key} style={[s.badgeItem, b.earned ? s.badgeOn : s.badgeOff]}>
                   <View style={s.badgeTR}>
-                    {b.earned ? <Medal size={12} color="#D97706" /> : <Lock size={11} color="#94A3B8" />}
+                    {b.earned ? <Medal size={12} color="#D97706" /> : <Lock size={12} color="#94A3B8" />}
                     <Text style={s.badgeLabel} numberOfLines={1}>{b.title}</Text>
                   </View>
                   <Text style={s.badgeDesc} numberOfLines={2}>{b.description}</Text>
@@ -436,7 +436,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                   return (
                     <View key={`${r.studentId || i}-${r.rank}`} style={[s.rankRow, r.isMe && s.rankMe]}>
                       <View style={[s.rankBadge, r.rank <= 3 ? s.rankTop : s.rankDef]}>
-                        {r.rank === 1 ? <Trophy size={11} color="#78350F" /> : <Text style={[s.rankN, r.rank <= 3 && s.rankNTop]}>{r.rank}</Text>}
+                        {r.rank === 1 ? <Trophy size={12} color="#78350F" /> : <Text style={[s.rankN, r.rank <= 3 && s.rankNTop]}>{r.rank}</Text>}
                       </View>
                       {url ? <Image source={{ uri: url }} style={s.rankAv} /> : <View style={s.rankAvF}><Text style={s.rankAvTxt}>{ini}</Text></View>}
                       <Text style={s.rankName} numberOfLines={1}>{r.name}{r.isMe ? ' (Bạn)' : ''}</Text>
@@ -479,7 +479,7 @@ const s = StyleSheet.create({
   celebText: { fontSize: 12, fontWeight: '900', color: '#92400E' },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  sectionTag: { fontSize: 10, fontWeight: '900', color: '#94A3B8', letterSpacing: 0.6, textTransform: 'uppercase' },
+  sectionTag: { fontSize: 10, fontWeight: '900', color: '#64748B', letterSpacing: 0.6, textTransform: 'uppercase' },
   lvlText: { fontSize: 17, fontWeight: '900', color: '#0F172A', marginTop: 1 },
   lvlSub: { fontSize: 12, fontWeight: '600', color: '#64748B' },
   streakPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
@@ -513,14 +513,14 @@ const s = StyleSheet.create({
   pillTxt: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   pillTxtActive: { color: '#FFFFFF', fontWeight: '800' },
 
-  empty: { fontSize: 12, fontWeight: '600', color: '#94A3B8', textAlign: 'center', paddingVertical: 10 },
+  empty: { fontSize: 12, fontWeight: '600', color: '#64748B', textAlign: 'center', paddingVertical: 10 },
 
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#F8FAFC', paddingVertical: 5 },
   histIcon: { marginRight: 2 },
   histLabel: { flex: 1, fontSize: 12, fontWeight: '600', color: '#334155' },
   histXp: { fontSize: 12, fontWeight: '900', color: '#334155', fontVariant: ['tabular-nums'] },
-  histSub: { fontSize: 12, fontWeight: '800', color: '#D97706', fontVariant: ['tabular-nums'] },
-  histTime: { fontSize: 11, color: '#94A3B8', fontVariant: ['tabular-nums'] },
+  histSub: { fontSize: 12, fontWeight: '800', color: '#B45309', fontVariant: ['tabular-nums'] },
+  histTime: { fontSize: 11, color: '#64748B', fontVariant: ['tabular-nums'] },
 
   calWrap: { gap: 8 },
   calNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -528,7 +528,7 @@ const s = StyleSheet.create({
   calNavTxt: { fontSize: 12, fontWeight: '700', color: '#475569' },
   calMonth: { fontSize: 13, fontWeight: '900', color: '#334155' },
   calDays: { flexDirection: 'row', justifyContent: 'space-between' },
-  calWd: { width: '14.2%', textAlign: 'center', fontSize: 10, fontWeight: '900', color: '#94A3B8' },
+  calWd: { width: '14.2%', textAlign: 'center', fontSize: 10, fontWeight: '900', color: '#64748B' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calCell: { width: '14.285%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: 2 },
   calCircle: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
@@ -559,9 +559,9 @@ const s = StyleSheet.create({
   rankAvF: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
   rankAvTxt: { fontSize: 11, fontWeight: '900', color: '#334155' },
   rankName: { flex: 1, fontSize: 12, fontWeight: '700', color: '#1E293B' },
-  rankLvl: { fontSize: 10, fontWeight: '600', color: '#94A3B8' },
+  rankLvl: { fontSize: 10, fontWeight: '600', color: '#64748B' },
   rankXp: { fontSize: 12, fontWeight: '900', color: '#1E293B', fontVariant: ['tabular-nums'] },
-  myRank: { fontSize: 11, fontWeight: '600', color: '#94A3B8', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  myRank: { fontSize: 11, fontWeight: '600', color: '#64748B', textAlign: 'center', fontVariant: ['tabular-nums'] },
 
   emptyGoalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderRadius: 14, padding: 12 },
   icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
@@ -574,10 +574,10 @@ const s = StyleSheet.create({
   metricLabelTxt: { color: '#334155', fontSize: 13, fontWeight: '800' },
   metricVal: { color: colors.ink, fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
   pct: { color: colors.muted, fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  pctDone: { color: '#16A34A', fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  pctDone: { color: '#15803D', fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
   subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   subTxt: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  doneTxt: { color: '#16A34A', fontSize: 11, fontWeight: '800' },
+  doneTxt: { color: '#15803D', fontSize: 11, fontWeight: '800' },
 
   missionSection: { gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E2E8F0', paddingTop: 10 },
   missionLabel: { color: '#1E293B', fontSize: 13, fontWeight: '900' },
@@ -594,5 +594,5 @@ const s = StyleSheet.create({
   miniMeta: { color: colors.muted, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   miniMetaDone: { color: '#15803D' },
 
-  hint: { color: '#94A3B8', fontSize: 11, fontWeight: '500', lineHeight: 15 },
+  hint: { color: '#64748B', fontSize: 11, fontWeight: '500', lineHeight: 15 },
 });

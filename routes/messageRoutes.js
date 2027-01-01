@@ -16,8 +16,8 @@ function messagesGuard(action) {
 
 const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
-const DewskillClass = require('../models/DewskillClass');
-const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
+const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
 const ConversationVisibility = require('../models/ConversationVisibility');
 const logger = require('../config/logger');
 const { buildConversationId } = require('../utils/chatConversationId');
@@ -50,7 +50,26 @@ function isSpecialPeerId(id) {
   return !s || s === 'admin' || s.startsWith('ALL_') || s.startsWith('group_');
 }
 
-function hasDewskillGroupManagePermission(user = {}) {
+function resolveViewerReadState(msg, viewerTargetIds) {
+  if (!msg || typeof msg !== 'object') return false;
+  const isGroupMsg = Boolean(
+    msg.isGroup
+    || msg.groupId
+    || String(msg.conversationId || '').startsWith('group_'),
+  );
+  if (!isGroupMsg) return Boolean(msg.isRead);
+  const viewerSet = viewerTargetIds instanceof Set
+    ? viewerTargetIds
+    : new Set((Array.isArray(viewerTargetIds) ? viewerTargetIds : [viewerTargetIds]).map(String).filter(Boolean));
+  const readBy = Array.isArray(msg.readBy) ? msg.readBy.map(String).filter(Boolean) : [];
+  if (readBy.length === 0) return Boolean(msg.isRead);
+  if (viewerSet.has(String(msg.senderId || ''))) {
+    return readBy.some((id) => !viewerSet.has(id));
+  }
+  return readBy.some((id) => viewerSet.has(id));
+}
+
+function hasGiaSuTinHoc24hGroupManagePermission(user = {}) {
   if (isSuperAdminAccount(user) || isHighAdminAccount(user)) return true;
   const perms = Array.isArray(user.permissions) ? user.permissions : [];
   return perms.includes('manage_dewskill_classes') || perms.includes('manage_dewskill_students');
@@ -449,7 +468,7 @@ async function resolveDirectSendPermissionsBatch(reqUser, conversations = []) {
 async function resolveAndValidateGroupParticipants(rawParticipants, actorUser, { resolvedGroupType, resolvedClassId } = {}) {
   const mongoose = require('mongoose');
   const actorId = String(actorUser?.id || actorUser?._id || '');
-  const isDewAdmin = hasDewskillGroupManagePermission(actorUser);
+  const isDewAdmin = hasGiaSuTinHoc24hGroupManagePermission(actorUser);
   const rawIds = [...new Set(
     (Array.isArray(rawParticipants) ? rawParticipants : [])
       .map((p) => String(p?.userId || '').trim())
@@ -478,7 +497,7 @@ async function resolveAndValidateGroupParticipants(rawParticipants, actorUser, {
     : null;
   let classAccessSet = null;
   if (resolvedGroupType === 'dewskill_class' && resolvedClassId) {
-    const accessRows = await StudentDewskillClassAccess.find({
+    const accessRows = await StudentGiaSuTinHoc24hClassAccess.find({
       classId: resolvedClassId,
       isVisible: { $ne: false },
       $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
@@ -622,14 +641,14 @@ router.get('/contacts', messagesGuard('contacts'), dataScopeObserve('message'), 
   }
 });
 
-// ── Danh sách lớp DewSkill, tài khoản DewSkill, giảng viên và các nhóm theo lớp ──
+// ── Danh sách lớp GiaSuTinHoc24h, tài khoản GiaSuTinHoc24h, giảng viên và các nhóm theo lớp ──
 router.get('/dewskill-class-group-options', async (req, res) => {
   try {
     if (!req.user || req.user.role === 'student') {
       return res.status(403).json({ success: false, message: 'Chỉ Admin hoặc Giảng viên được sử dụng tính năng này' });
     }
     const actorId = String(req.user.id || req.user._id || '');
-    const hasDewPerm = hasDewskillGroupManagePermission(req.user);
+    const hasDewPerm = hasGiaSuTinHoc24hGroupManagePermission(req.user);
     const isTeacherUser = req.user.role === 'teacher';
     if (!hasDewPerm && !isTeacherUser) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền quản lý nhóm lớp GiaSuTinHoc24h' });
@@ -660,11 +679,11 @@ router.get('/dewskill-class-group-options', async (req, res) => {
     }
 
     const [classDocs, accessDocs, studentDocs, teacherDocs, groupDocs] = await Promise.all([
-      DewskillClass.find({ isActive: { $ne: false } })
+      GiaSuTinHoc24hClass.find({ isActive: { $ne: false } })
         .select('_id name code tier grade sortOrder')
         .sort({ sortOrder: 1, name: 1 })
         .lean(),
-      StudentDewskillClassAccess.find({ isVisible: { $ne: false } })
+      StudentGiaSuTinHoc24hClassAccess.find({ isVisible: { $ne: false } })
         .select('studentId classId accessLevel expiresAt')
         .lean(),
       Student.find({
@@ -770,7 +789,12 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
 
     // Legacy shared admin mailbox (senderId/receiverId === 'admin') - SUPER/HIGH only.
     // STAFF/SUPPORT must not inherit other staff's admin_admin traffic.
+    const viewerTargetIds = isAdminLevelAccount(req.user) ? ['admin', String(userId)] : [String(userId)];
+    const viewerTargetSet = new Set(viewerTargetIds);
     const matchQuery = {
+      isGroup: { $ne: true },
+      conversationId: { $not: /^group_/ },
+      hiddenFor: { $nin: viewerTargetIds },
       $or: [
         { senderId: userId },
         { receiverId: userId },
@@ -856,7 +880,7 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
           unreadCount: m.unreadCount,
         };
       }
-      const isReceiver = lm.receiverId === userId;
+      const isReceiver = viewerTargetSet.has(String(lm.receiverId || ''));
       return {
         conversationId: m._id,
         otherUser: {
@@ -865,7 +889,7 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
           role: isReceiver ? lm.senderRole : lm.receiverRole,
         },
         lastMessage: {
-          content: lm.content,
+          content: lm.isRecalled ? 'Tin nhắn đã được thu hồi' : lm.content,
           createdAt: lm.createdAt,
         },
         unreadCount: m.unreadCount,
@@ -1258,7 +1282,7 @@ router.delete('/block/:blockedUserId', async (req, res) => {
   }
 });
 
-// ── DewSkill AI Auto-Reply (Inbox Giảng viên & Admin) ──
+// ── GiaSuTinHoc24h AI Auto-Reply (Inbox Giảng viên & Admin) ──
 router.get('/ai-auto-reply/global', async (req, res) => {
   try {
     if (String(req.user?.role || '').toLowerCase() === 'student') {
@@ -1404,9 +1428,19 @@ router.get('/:conversationId', messagesGuard('get_conversation'), async (req, re
 
     const sanitized = sanitizeMessages(messages);
     const enriched = await enrichMessageIdentities(sanitized);
+    const viewerIdsForRead = new Set(
+      isAdminLevelAccount(req.user)
+        ? ['admin', String(req.user.id || ''), String(req.user._id || '')].filter(Boolean)
+        : [String(req.user.id || ''), String(req.user._id || '')].filter(Boolean),
+    );
+    const dataWithReadState = enriched.map((m) => (
+      m?.isGroup || m?.groupId || String(m?.conversationId || '').startsWith('group_')
+        ? { ...m, isRead: resolveViewerReadState(m, viewerIdsForRead) }
+        : m
+    ));
     res.json({
       success: true,
-      data: enriched,
+      data: dataWithReadState,
       hasMore,
       canSend: readOnlyMeta.canSend,
       readOnly: readOnlyMeta.readOnly,
@@ -1491,7 +1525,11 @@ router.get('/sync/:userId', messagesGuard('sync'), async (req, res) => {
           productRole: m?.sender?.productRole || null,
         };
       return !isSuperStaffForbiddenPair(req.user, peerObj);
-    });
+    }).map((m) => (
+      m?.isGroup || m?.groupId || String(m?.conversationId || '').startsWith('group_')
+        ? { ...m, isRead: resolveViewerReadState(m, selfIdSet) }
+        : m
+    ));
     res.json({ success: true, data: filteredSync });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -1619,8 +1657,8 @@ router.post('/', messagesGuard('send'), async (req, res) => {
       });
       const clientMessage = toClientMessage(message);
       const io = req.app.get('io');
+      const bCode = req.user.branchCode ? String(req.user.branchCode) : '';
       if (io) {
-        const bCode = req.user.branchCode ? String(req.user.branchCode) : '';
         if (receiverId === 'ALL_USERS') io.emit('message:receive', clientMessage);
         else if (receiverId === 'ALL_STUDENTS') {
           if (isStaffAccount(req.user) && bCode) io.to(`ALL_STUDENT_${bCode}`).emit('message:receive', clientMessage);
@@ -1631,6 +1669,18 @@ router.post('/', messagesGuard('send'), async (req, res) => {
         }
         req.app.notifyUser(senderRole, senderId, 'message:sent', clientMessage);
       }
+      const pushReceiver = receiverId === 'ALL_USERS'
+        ? 'GLOBAL'
+        : receiverId === 'ALL_STUDENTS'
+          ? (isStaffAccount(req.user) && bCode ? `ALL_STUDENT_${bCode}` : 'ALL_STUDENT')
+          : (isStaffAccount(req.user) && bCode ? `ALL_TEACHER_${bCode}` : 'ALL_TEACHER');
+      require('../services/mobilePushService').dispatchToReceivers(pushReceiver, {
+        type: 'SYSTEM',
+        title: `Thông báo từ ${senderName || 'Trung tâm'}`,
+        content: String(content || 'Bạn có tin nhắn thông báo mới từ trung tâm.'),
+        payload: { kind: 'admin_broadcast', deepLink: 'thangtinhoc://messages' },
+        notificationId: String(message._id),
+      });
       return res.status(201).json({ success: true, data: clientMessage });
     }
 
@@ -1732,7 +1782,11 @@ router.put('/read/:conversationId', messagesGuard('read'), async (req, res) => {
       : expandConversationIdAliases(conversationId).ids;
 
     const filter = isGroupConv
-      ? { conversationId, isRead: false, senderId: { $nin: receiverTargets } }
+      ? {
+        conversationId,
+        senderId: { $nin: receiverTargets },
+        readBy: { $nin: receiverTargets },
+      }
       : {
         conversationId: { $in: readIds },
         receiverId: { $in: receiverTargets },
@@ -1740,10 +1794,25 @@ router.put('/read/:conversationId', messagesGuard('read'), async (req, res) => {
         recipientRejected: { $ne: true },
       };
 
-    await Message.updateMany(
-      filter,
-      { $set: { isRead: true, readAt: new Date() } }
-    );
+    const updateDoc = isGroupConv
+      ? {
+        $addToSet: { readBy: { $each: receiverTargets } },
+        $set: { readAt: new Date() },
+      }
+      : {
+        $set: { isRead: true, readAt: new Date() },
+        $addToSet: { readBy: { $each: receiverTargets } },
+      };
+
+    await Message.updateMany(filter, updateDoc);
+
+    if (typeof req.app.notifyUser === 'function') {
+      req.app.notifyUser(getMessagingRole(req.user), String(readerId), 'message:read_ack', {
+        conversationId,
+        readerId: String(readerId),
+        selfSync: true,
+      });
+    }
     res.json({ success: true, message: 'Đã đánh dấu đọc' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -1951,7 +2020,8 @@ router.patch('/:messageId/recall', messagesGuard('recall'), async (req, res) => 
       if (message.isGroup && message.groupId) {
         io.to(`group_${message.groupId}`).emit('message:recall', {
           messageId: message._id,
-          groupId: message.groupId
+          groupId: message.groupId,
+          conversationId: message.conversationId,
         });
       } else {
         // BUG-08: Parse conversationId đúng bằng indexOf thay vì split('_')
@@ -2011,7 +2081,7 @@ router.patch('/:messageId/soft-delete', messagesGuard('soft_delete'), async (req
       }
       const perm = await resolveDirectSendPermission(req.user, message.conversationId);
       if (!perm.canSend) {
-        return res.status(403).json({ success: false, message: perm.readOnlyReason || 'Cuộc trò chuyện chỉ đọc — không thể thả cảm xúc' });
+        return res.status(403).json({ success: false, message: perm.readOnlyReason || 'Cuộc trò chuyện chỉ đọc — không thể xóa tin nhắn' });
       }
     }
 
@@ -2069,7 +2139,7 @@ router.post('/groups', messagesGuard('group_create'), async (req, res) => {
     let resolvedGroupType = rawGroupType === 'dewskill_class' ? 'dewskill_class' : 'general';
     let resolvedClassId = null;
     let resolvedClassName = typeof dewskillClassName === 'string' ? dewskillClassName.trim().slice(0, 160) : '';
-    if (resolvedGroupType === 'dewskill_class' && !hasDewskillGroupManagePermission(req.user)) {
+    if (resolvedGroupType === 'dewskill_class' && !hasGiaSuTinHoc24hGroupManagePermission(req.user)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp GiaSuTinHoc24h' });
     }
     if (dewskillClassId) {
@@ -2077,10 +2147,10 @@ router.post('/groups', messagesGuard('group_create'), async (req, res) => {
       if (!mongoose.Types.ObjectId.isValid(String(dewskillClassId))) {
         return res.status(400).json({ success: false, message: 'Mã lớp GiaSuTinHoc24h không hợp lệ' });
       }
-      if (!hasDewskillGroupManagePermission(req.user)) {
+      if (!hasGiaSuTinHoc24hGroupManagePermission(req.user)) {
         return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp GiaSuTinHoc24h' });
       }
-      const cls = await DewskillClass.findById(String(dewskillClassId)).select('_id name').lean();
+      const cls = await GiaSuTinHoc24hClass.findById(String(dewskillClassId)).select('_id name').lean();
       if (!cls) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy lớp GiaSuTinHoc24h đã chọn' });
       }
@@ -2151,11 +2221,15 @@ router.get('/groups/user/:userId', messagesGuard('group_list'), async (req, res)
         {
           $match: {
             conversationId: { $in: groupConversationIds },
-            isRead: false,
             isRecalled: { $ne: true },
             messageType: { $ne: 'system' },
             senderId: { $nin: [...targetIds, 'ai_support'] },
             hiddenFor: { $nin: targetIds },
+            readBy: { $nin: targetIds },
+            $or: [
+              { isRead: false },
+              { 'readBy.0': { $exists: true } },
+            ],
           },
         },
         { $group: { _id: '$conversationId', unreadCount: { $sum: 1 } } },
@@ -2229,7 +2303,7 @@ router.post('/groups/:groupId/members', async (req, res) => {
 
     const isCreator = String(group.createdBy?.userId) === String(req.user.id)
       && group.participants.some((p) => String(p.userId) === String(req.user.id));
-    const hasDewPerm = hasDewskillGroupManagePermission(req.user);
+    const hasDewPerm = hasGiaSuTinHoc24hGroupManagePermission(req.user);
     const isTeacherInClassGroup = group.groupType === 'dewskill_class'
       && req.user.role === 'teacher'
       && group.participants.some((p) => String(p.userId) === String(req.user.id));
@@ -2310,7 +2384,7 @@ router.delete('/groups/:groupId/members/:memberId', async (req, res) => {
 
     const isCreator = String(group.createdBy?.userId) === String(req.user.id)
       && group.participants.some((p) => String(p.userId) === String(req.user.id));
-    const hasDewPerm = hasDewskillGroupManagePermission(req.user);
+    const hasDewPerm = hasGiaSuTinHoc24hGroupManagePermission(req.user);
     const isTeacherInClassGroup = group.groupType === 'dewskill_class'
       && req.user.role === 'teacher'
       && group.participants.some((p) => String(p.userId) === String(req.user.id));
@@ -2439,6 +2513,7 @@ router.get('/unread/:userId', messagesGuard('unread'), async (req, res) => {
       receiverId: { $in: receiverTargets },
       isRead: false,
       isRecalled: { $ne: true },
+      recipientRejected: { $ne: true },
       messageType: { $ne: 'system' },
       senderId: { $nin: senderNin },
       hiddenFor: { $nin: receiverTargets },
@@ -2486,9 +2561,11 @@ router.post('/broadcast', messagesGuard('broadcast'), async (req, res) => {
     if (mongoose.Types.ObjectId.isValid(userId)) {
       senderDoc = await Teacher.findById(userId).select('branchId branchCode').lean();
     }
-    const branchFilter = (adminRole === 'STAFF' && senderDoc?.branchId)
-      ? { branchId: senderDoc.branchId }
-      : {};
+    const branchScoped = isStaffAccount(req.user) && !isAdminLevelAccount(req.user);
+    if (branchScoped && !senderDoc?.branchId) {
+      return res.status(403).json({ success: false, message: 'Nhân viên không thuộc chi nhánh không thể phát thông báo hàng loạt' });
+    }
+    const branchFilter = branchScoped ? { branchId: senderDoc.branchId } : {};
 
     let targets = [];
     if (targetRole === 'student') {
@@ -2550,8 +2627,20 @@ router.post('/broadcast', messagesGuard('broadcast'), async (req, res) => {
       // Đồng bộ 1 lần cho admin/staff (tránh gửi trùng nếu socket tham gia cả 2 room)
       if (results.length > 0) {
         const lastPayload = toClientMessage(results[results.length - 1]);
-        emitToRooms(io, ['ALL_ADMIN', 'ALL_STAFF'], 'message:receive', lastPayload);
+        const staffRooms = !branchScoped ? ['ALL_STAFF'] : senderDoc.branchCode ? [`ALL_STAFF_${senderDoc.branchCode}`] : [];
+        emitToRooms(io, ['ALL_ADMIN', ...staffRooms], 'message:receive', lastPayload);
       }
+    }
+
+    if ((targetRole === 'student' || targetRole === 'teacher') && results.length > 0) {
+      const pushReceiverIds = [...new Set(results.map((m) => String(m.receiverId || '')).filter(Boolean))];
+      require('../services/mobilePushService').dispatchToReceivers(pushReceiverIds, {
+        type: 'SYSTEM',
+        title: `Thông báo từ ${userName || 'Trung tâm'}`,
+        content: String(content || 'Bạn có tin nhắn thông báo mới từ trung tâm.'),
+        payload: { kind: 'admin_broadcast', deepLink: 'thangtinhoc://messages' },
+        notificationId: `broadcast:${Date.now()}`,
+      });
     }
 
     res.json({

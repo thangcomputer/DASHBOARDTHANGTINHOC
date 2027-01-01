@@ -104,8 +104,7 @@ test('admin green buttons use the shared red action color', () => {
   const path = require('node:path');
   const css = fs.readFileSync(path.join(__dirname, '../../client/src/index.css'), 'utf8');
   assert.match(css, /html:has\(\[data-admin-shell\]\) button:is\(/);
-  assert.match(css, /\[class~="bg-emerald-600"\]/);
-  assert.match(css, /\[class~="bg-green-600"\]/);
-  assert.match(css, /background-color:\s*#DC2626\s*!important/);
-  assert.match(css, /background-color:\s*#B91C1C\s*!important/);
+  assert.match(css, /button:is\(\[class\*="bg-emerald-"\], \[class\*="bg-green-"\]\)/);
+  assert.match(css, /background-color:\s*var\(--brand-600\)\s*!important/);
+  assert.match(css, /background-color:\s*var\(--brand-700\)\s*!important/);
 });

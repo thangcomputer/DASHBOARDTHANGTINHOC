@@ -74,7 +74,7 @@ describe('Messaging security hardening & business rules', () => {
     assert.ok(messageRoutes.includes('isSuperStaffForbiddenPair'));
     assert.ok(messageRoutes.includes('readOnlyMeta.forbiddenSuperStaff'));
     assert.ok(messageRoutes.includes('resolveDirectSendPermission'));
-    assert.ok(messageRoutes.includes('hasDewskillGroupManagePermission'));
+    assert.ok(messageRoutes.includes('hasGiaSuTinHoc24hGroupManagePermission'));
     assert.ok(messageRoutes.includes('socketsLeave(`group_${'));
     assert.ok(messageRoutes.includes('readOnly: perm.readOnly'));
     assert.ok(messageRoutes.includes('readOnly: readOnlyMeta.readOnly'));

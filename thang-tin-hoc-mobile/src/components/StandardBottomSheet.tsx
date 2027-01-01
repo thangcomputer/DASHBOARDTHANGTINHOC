@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { colors, fontWeights, radius, spacing, surfaces, typography } from '../theme/tokens';
 
@@ -34,6 +35,7 @@ export const StandardBottomSheet: React.FC<StandardBottomSheetProps> = ({
   scrollable = true,
   children,
 }) => {
+  const insets = useSafeAreaInsets();
   if (!visible) return null;
   return (
     <Modal
@@ -53,7 +55,7 @@ export const StandardBottomSheet: React.FC<StandardBottomSheetProps> = ({
           accessibilityRole="button"
           accessibilityLabel="Đóng hộp thoại"
         />
-        <View style={[styles.sheet, surfaces.modal]}>
+        <View style={[styles.sheet, surfaces.modal, { paddingBottom: insets.bottom }]}>
           <View style={styles.handleWrap}>
             <View style={styles.handle} />
           </View>
@@ -116,8 +118,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxHeight: '92%',
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg + 2,
-    borderTopRightRadius: radius.lg + 2,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     borderWidth: 1,
@@ -176,9 +178,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',

@@ -290,12 +290,16 @@ function publicItem(item) {
   return base;
 }
 
+const GENERIC_CORRECT_LINE = 'Chúc mừng! Bạn đã chọn đúng.';
+
 function withConfirmedAnswer(item, answerDoc) {
   const view = {
     ...publicItem(item),
     confirmed: true,
     correct: answerDoc.correct == null ? null : !!answerDoc.correct,
-    explanation: answerDoc.explanation || '',
+    // Câu khen chung chỉ hiện khi câu hỏi chưa có lời giải thích; áp dụng cả câu đã trả lời trước đây.
+    explanation: (answerDoc.explanation === GENERIC_CORRECT_LINE && String(item.explanation || '').trim())
+      || answerDoc.explanation || '',
     answer: answerDoc.answer || null,
   };
   if (item.type === 'mcq') view.correctOptionId = item.correctOptionId || '';
@@ -616,6 +620,7 @@ module.exports = {
   publicItem,
   matchRightToken,
   withConfirmedAnswer,
+  GENERIC_CORRECT_LINE,
   gradeObjective,
   validateItemPayload,
   normalizeItem,

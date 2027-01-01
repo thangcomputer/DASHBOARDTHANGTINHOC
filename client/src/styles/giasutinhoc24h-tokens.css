@@ -1,0 +1,1027 @@
+/* ============================================================================
+ * Single Source of Truth Color & Utility Tokens cho riêng tài khoản GiaSuTinHoc24h.
+ * 100% selector được bọc trong [data-theme="giasutinhoc24h"] để cô lập tuyệt đối,
+ * không ảnh hưởng bất kỳ giao diện nào của Tài khoản Trung tâm ([data-theme="center"]).
+ * ============================================================================ */
+
+[data-theme="giasutinhoc24h"] {
+  /* 1. Nền tổng thể dịu, giữ độ tương phản cho màu thương hiệu đỏ */
+  --dew-bg-canvas: linear-gradient(180deg, #F8FAFC 0%, #F8FAFC 50%, #FFFFFF 100%);
+  --dew-surface-card: rgba(255, 255, 255, 0.94);
+  --dew-surface-solid: #FFFFFF;
+  --dew-surface-soft: #F8FAFC;
+  --dew-surface-sky: #F0F9FF;
+  --dew-radius-card: 16px;
+  --dew-radius-modal: 20px;
+  --dew-radius-nested: 12px;
+  --dew-space-1: 4px;
+  --dew-space-2: 8px;
+  --dew-space-3: 12px;
+  --dew-space-4: 16px;
+  --dew-space-5: 20px;
+  --dew-space-6: 24px;
+  --dew-space-8: 32px;
+
+  /* Ghi đè biến --brand-* CHỈ trong [data-theme="giasutinhoc24h"] (không chạm :root của Trung tâm) */
+  --brand-50: #FEF2F2;
+  --brand-100: #FEE2E2;
+  --brand-200: #FECACA;
+  --brand-300: #FCA5A5;
+  --brand-400: #F87171;
+  --brand-500: #EF4444;
+  --brand-600: var(--brand-primary);
+  --brand-700: #A61E1E;
+  --brand-800: #8B1A1A;
+  --brand-900: #6F1A1A;
+  --surface-canvas: #F8FAFC;
+
+  --dew-fs-micro: 12px;
+  --dew-fs-caption: 13px;
+  --dew-fs-body: 15px;
+  --dew-fs-title: 17px;
+  --dew-fs-display: 20px;
+  --dew-fs-headline: 22px;
+  --dew-fs-hero: 24px;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 800;
+  --font-family-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* 2. Màu thương hiệu chính */
+  --dew-lime-400: #65E01B;
+  --dew-lime-500: #58CC02;
+  --dew-primary-400: #F87171;
+  --dew-primary-500: #EF4444;
+  --dew-primary-600: var(--brand-primary);
+  --dew-primary-700: #A61E1E;
+  --dew-primary-soft: #FEE2E2;
+  --dew-primary-tint: #FEF2F2;
+  --dew-primary-grad: linear-gradient(180deg, var(--brand-primary) 0%, var(--brand-700) 48%, var(--brand-800) 100%);
+  --dew-banner-grad: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-700) 58%, var(--brand-900) 100%);
+
+  /* 3. Xanh dương Laptop (cho Thẻ khóa học, Nút Bắt đầu, Đánh giá năng lực, Giọt 2) */
+  --dew-blue-400: #38BDF8;
+  --dew-blue-500: #0EA5E9;
+  --dew-blue-600: #0284C7;
+  --dew-blue-soft: #E0F2FE;
+  --dew-blue-grad: linear-gradient(180deg, #38BDF8 0%, #0EA5E9 52%, #0284C7 100%);
+
+  /* 4. Vàng nắng Linh Vật (cho Streak, XP, Bảng xếp hạng, Gói AI Pro) */
+  --dew-amber-400: #FACC15;
+  --dew-amber-500: #F59E0B;
+  --dew-amber-600: #D97706;
+  --dew-amber-soft: #FEF9C3;
+  --dew-amber-grad: linear-gradient(180deg, #FACC15 0%, #F59E0B 55%, #D97706 100%);
+
+  /* 5. Đỏ san hô (cho Trả lời sai, Mức Khó, Cảnh báo) */
+  --dew-danger-500: #EF4444;
+  --dew-danger-600: var(--brand-600);
+  --dew-danger-soft: #FEF2F2;
+  --dew-danger-grad: linear-gradient(180deg, #F87171 0%, #EF4444 55%, var(--brand-600) 100%);
+
+  /* 6. Chữ, Viền & Đổ bóng */
+  --dew-text-1: #0F172A;
+  --dew-text-2: #475569;
+  --dew-text-3: #64748B;
+  --dew-success-500: #22C55E;
+  --dew-success-600: #16A34A;
+  --dew-success-soft: #ECFDF5;
+  --dew-border: #E2E8F0;
+  --dew-border-strong: #CBD5E1;
+  --dew-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --dew-shadow-btn-primary: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --dew-shadow-btn-blue: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --dew-shadow-btn-amber: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --dew-shadow-btn-danger: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* ── Class chuẩn dùng chung toàn bộ GiaSuTinHoc24h Web ── */
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-page-bg,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-page-bg {
+  background: var(--dew-bg-canvas);
+  color: var(--dew-text-1);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-app-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--dew-radius-card);
+  background: var(--dew-surface-card);
+  border: 1px solid var(--dew-border);
+  box-shadow: var(--dew-shadow-card);
+}
+
+@media (min-width: 768px) {
+
+  html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card,
+  html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-card,
+  html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card,
+  html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-app-card {
+    border-radius: var(--dew-radius-card);
+  }
+}
+
+/* Thanh nhấn mỏng 3px phía trên thẻ theo nhóm tính năng */
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-emerald::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-blue::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-amber::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-danger::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-rose::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card--emerald::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card--blue::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card--amber::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-emerald::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card--emerald::before {
+  background: transparent;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-blue::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card--blue::before {
+  background: var(--dew-blue-500);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-amber::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-app-card--amber::before {
+  background: var(--dew-amber-500);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-danger::before,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-accent-rose::before {
+  background: var(--dew-danger-500);
+}
+
+/* Hệ thống nút phẳng hiện đại, đồng nhất toàn bộ Web & Mobile (không 3D giọt nước). */
+[data-theme="giasutinhoc24h"] .dew-btn-primary,
+[data-theme="giasutinhoc24h"] .dew-btn-blue,
+[data-theme="giasutinhoc24h"] .dew-btn-amber,
+[data-theme="giasutinhoc24h"] .dew-btn-orange,
+[data-theme="giasutinhoc24h"] .dew-btn-gold,
+[data-theme="giasutinhoc24h"] .dew-btn-danger,
+[data-theme="giasutinhoc24h"] .dew-btn-red {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #FFFFFF;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-primary {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-blue {
+  background: #0284C7;
+  border-color: #0284C7;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-amber,
+[data-theme="giasutinhoc24h"] .dew-btn-orange,
+[data-theme="giasutinhoc24h"] .dew-btn-gold {
+  background: #B45309;
+  border-color: #B45309;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-danger,
+[data-theme="giasutinhoc24h"] .dew-btn-red {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-white {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #334155;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-white:hover:not(:disabled) {
+  background: #F8FAFC;
+  border-color: #94A3B8;
+  color: #0F172A;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-blue:hover:not(:disabled) {
+  background: #0369A1;
+  border-color: #0369A1;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-amber:hover:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-orange:hover:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-gold:hover:not(:disabled) {
+  background: #B45309;
+  border-color: #B45309;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-primary:hover:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-danger:hover:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-red:hover:not(:disabled) {
+  background: var(--brand-700);
+  border-color: var(--brand-700);
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-primary:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-white:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-blue:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-amber:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-orange:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-gold:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-danger:active:not(:disabled),
+[data-theme="giasutinhoc24h"] .dew-btn-red:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-primary:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-white:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-blue:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-amber:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-orange:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-gold:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-danger:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-btn-red:focus-visible,
+[data-theme="giasutinhoc24h"] .dew-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(198, 40, 40, 0.28);
+}
+
+/* Badge đồng nhất theo nhóm màu */
+[data-theme="giasutinhoc24h"] .dew-badge-emerald,
+[data-theme="giasutinhoc24h"] .dew-badge-blue,
+[data-theme="giasutinhoc24h"] .dew-badge-amber,
+[data-theme="giasutinhoc24h"] .dew-badge-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border-width: 1px;
+  border-style: solid;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-theme="giasutinhoc24h"] .dew-badge-emerald {
+  background: var(--dew-success-soft);
+  color: var(--dew-success-600);
+  border-color: rgba(22, 163, 74, 0.24);
+}
+
+[data-theme="giasutinhoc24h"] .dew-badge-blue {
+  background: var(--dew-blue-soft);
+  color: #0369a1;
+  border-color: rgba(14, 165, 233, 0.28);
+}
+
+[data-theme="giasutinhoc24h"] .dew-badge-amber {
+  background: var(--dew-amber-soft);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+[data-theme="giasutinhoc24h"] .dew-badge-danger {
+  background: var(--dew-danger-soft);
+  color: var(--dew-danger-600);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+/* Khung chứa icon thống nhất GiaSuTinHoc24h (đồng bộ với Landing Page) */
+[data-theme="giasutinhoc24h"] .dew-icon-box {
+  border-radius: var(--dew-radius-nested);
+  background: var(--dew-primary-soft);
+  border: 1px solid var(--dew-border);
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── Anti-slop: chỉ trong [data-theme="giasutinhoc24h"], không đụng Trung tâm ── */
+[data-theme="giasutinhoc24h"] .font-black,
+[data-theme="giasutinhoc24h"] .font-extrabold,
+[data-theme="giasutinhoc24h"] .font-bold {
+  font-weight: 600;
+}
+
+[data-theme="giasutinhoc24h"] .border-black {
+  border-color: var(--dew-border-strong);
+}
+
+[data-theme="giasutinhoc24h"] .text-purple-600,
+[data-theme="giasutinhoc24h"] .text-purple-700,
+[data-theme="giasutinhoc24h"] .text-violet-500,
+[data-theme="giasutinhoc24h"] .text-violet-600,
+[data-theme="giasutinhoc24h"] .text-indigo-600,
+[data-theme="giasutinhoc24h"] .text-fuchsia-600 {
+  color: #475569;
+}
+
+[data-theme="giasutinhoc24h"] .bg-purple-50,
+[data-theme="giasutinhoc24h"] .bg-violet-50,
+[data-theme="giasutinhoc24h"] .bg-indigo-50,
+[data-theme="giasutinhoc24h"] .from-violet-50,
+[data-theme="giasutinhoc24h"] .to-purple-100 {
+  background-color: #F1F5F9;
+  --tw-gradient-from: #F1F5F9;
+  --tw-gradient-to: var(--dew-surface-sky);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-welcome {
+  border-radius: var(--dew-radius-card);
+  border: 1px solid var(--dew-border);
+  background: var(--dew-surface-solid);
+  box-shadow: var(--dew-shadow-card);
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-welcome__deco {
+  display: none;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-welcome__mascot {
+  animation: none;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-stat-capsule {
+  border-radius: var(--dew-radius-nested);
+  border: 1px solid var(--dew-border);
+  background: var(--dew-surface-solid);
+  box-shadow: none;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-progress-fill {
+  background: var(--brand-600);
+  box-shadow: none;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-mode-tab {
+  font-weight: 600;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-mode-tab[aria-selected='true'] {
+  background: var(--dew-primary-600);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-main-panel {
+  border-radius: var(--dew-radius-card);
+  box-shadow: var(--dew-shadow-card);
+}
+
+[data-theme="giasutinhoc24h"] .dew-water-orb {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 26%,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.44) 22%,
+      rgba(241, 245, 249, 0.28) 56%,
+      rgba(226, 232, 240, 0.36) 84%,
+      rgba(255, 255, 255, 0.68) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 10px 22px -6px rgba(15, 23, 42, 0.08),
+    0 4px 10px -2px rgba(15, 23, 42, 0.05),
+    inset 0 2px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -5px 9px rgba(148, 163, 184, 0.14);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+[data-theme="giasutinhoc24h"] .dew-water-orb::before {
+  content: '';
+  position: absolute;
+  top: 14%;
+  left: 18%;
+  width: 34%;
+  height: 22%;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at 50% 45%,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(255, 255, 255, 0.45) 60%,
+      rgba(255, 255, 255, 0) 100%);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+
+[data-theme="giasutinhoc24h"] .dew-water-orb::after {
+  content: '';
+  position: absolute;
+  bottom: 13%;
+  right: 16%;
+  width: 30%;
+  height: 16%;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0) 100%);
+  transform: rotate(-22deg);
+  pointer-events: none;
+}
+
+:where([data-theme="giasutinhoc24h"]) :where(h1) {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+:where([data-theme="giasutinhoc24h"]) :where(h2) {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+:where([data-theme="giasutinhoc24h"]) :where(h3) {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+[data-theme="giasutinhoc24h"] .font-medium {
+  font-weight: 500;
+}
+
+[data-theme="giasutinhoc24h"] .font-semibold {
+  font-weight: 600;
+}
+
+[data-theme="giasutinhoc24h"] .font-bold {
+  font-weight: 600;
+}
+
+/* ── P2 Consolidated Layout, Focus, Disabled & Concentric Radius Rules ── */
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .lms-canvas,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].lms-canvas {
+  background: var(--dew-bg-canvas);
+  color: var(--dew-text-1);
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-ghost-danger {
+  border-radius: 9999px;
+  background: transparent;
+  color: rgba(225, 29, 72, 0.88);
+  font-weight: 600;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-ghost-danger:hover:not(:disabled) {
+  background: rgba(255, 241, 242, 0.85);
+  color: #be123c;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-modal,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-modal,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-popover,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"].dew-popover {
+  border-radius: var(--dew-radius-modal);
+  background: var(--dew-surface-solid);
+  border: 1px solid var(--dew-border);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-input {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--dew-border-strong);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-input:focus,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-input:focus-visible {
+  background: #ffffff;
+  border-color: var(--dew-primary-600);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(198, 40, 40, 0.24);
+  outline: none;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-option-card {
+  border-radius: var(--dew-radius-card);
+  background: var(--dew-surface-solid);
+  border: 1px solid var(--dew-border);
+  box-shadow: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-option-card.is-selected,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-option-card[data-selected="true"],
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-option-card[aria-pressed="true"] {
+  border-color: var(--dew-primary-600);
+  background: var(--dew-primary-soft);
+  box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.16);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-sd-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-m-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .duo-card,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-course-card {
+  border-radius: var(--dew-radius-card);
+  background: var(--dew-surface-card);
+  border: 1px solid var(--dew-border);
+  border-bottom-width: 1px !important;
+  box-shadow: var(--dew-shadow-card);
+}
+
+/* ── Đồng bộ mọi Button về Pill Giọt Nước (bỏ 3D bevel border-bottom 3–4px & solid shadow) ── */
+[data-theme="giasutinhoc24h"] .cms-btn,
+[data-theme="giasutinhoc24h"] .duo-btn,
+[data-theme="giasutinhoc24h"] a.duo-btn,
+[data-theme="giasutinhoc24h"] span.duo-btn,
+[data-theme="giasutinhoc24h"] .btn-primary,
+[data-theme="giasutinhoc24h"] .btn-primary-blue,
+[data-theme="giasutinhoc24h"] .btn-secondary,
+[data-theme="giasutinhoc24h"] .cms-feed-post-btn,
+[data-theme="giasutinhoc24h"] .cms-pin-press,
+[data-theme="giasutinhoc24h"] .cms-profile-logout,
+[data-theme="giasutinhoc24h"] .meet-start-alert__join,
+[data-theme="giasutinhoc24h"] .dp-game-btn,
+[data-theme="giasutinhoc24h"] .dp-3d-btn,
+[data-theme="giasutinhoc24h"] .dp-quiz-btn-explain,
+[data-theme="giasutinhoc24h"] .dp-quiz-btn-retry,
+[data-theme="giasutinhoc24h"] .dp-quiz-btn-continue,
+[data-theme="giasutinhoc24h"] .quiz-result-card__button {
+  border-radius: 12px !important;
+  border-bottom-width: 1px !important;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease !important;
+}
+
+[data-theme="giasutinhoc24h"] :is(.cms-btn,
+  .duo-btn,
+  a.duo-btn,
+  .btn-primary,
+  .btn-primary-blue,
+  .btn-secondary,
+  .cms-feed-post-btn,
+  .cms-pin-press,
+  .cms-profile-logout,
+  .meet-start-alert__join,
+  .dp-game-btn,
+  .dp-3d-btn,
+  .dp-quiz-btn-explain,
+  .dp-quiz-btn-retry,
+  .dp-quiz-btn-continue,
+  .quiz-result-card__button):active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.985) !important;
+  border-bottom-width: 1px !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-btn-primary,
+[data-theme="giasutinhoc24h"] .cms-btn-brand,
+[data-theme="giasutinhoc24h"] .duo-btn--primary,
+[data-theme="giasutinhoc24h"] .duo-btn--emerald,
+[data-theme="giasutinhoc24h"] .btn-primary,
+[data-theme="giasutinhoc24h"] .cms-feed-post-btn--emerald,
+[data-theme="giasutinhoc24h"] .meet-start-alert__join,
+[data-theme="giasutinhoc24h"] .dp-quiz-btn-continue {
+  background: var(--brand-600) !important;
+  color: #ffffff !important;
+  white-space: nowrap;
+  border: 1px solid var(--brand-600) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-btn-blue,
+[data-theme="giasutinhoc24h"] .duo-btn--blue,
+[data-theme="giasutinhoc24h"] .duo-btn--purple,
+[data-theme="giasutinhoc24h"] .btn-primary-blue {
+  position: relative;
+  overflow: hidden;
+  background: #0284C7 !important;
+  color: #ffffff !important;
+  white-space: nowrap;
+  border: 1px solid #0284C7 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-btn-warning,
+[data-theme="giasutinhoc24h"] .duo-btn--accent,
+[data-theme="giasutinhoc24h"] .duo-btn--gold {
+  position: relative;
+  overflow: hidden;
+  background: #B45309 !important;
+  color: #ffffff !important;
+  white-space: nowrap;
+  border: 1px solid #B45309 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-btn-danger,
+[data-theme="giasutinhoc24h"] .duo-btn--danger,
+[data-theme="giasutinhoc24h"] .duo-btn--meet-live,
+[data-theme="giasutinhoc24h"] .cms-feed-post-btn--danger {
+  background: var(--brand-600) !important;
+  color: #ffffff !important;
+  white-space: nowrap;
+  border: 1px solid var(--brand-600) !important;
+  box-shadow: none !important;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-btn-outline,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-btn-secondary,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .duo-btn--secondary,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .btn-secondary,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dp-3d-btn--light {
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-btn-outline:hover:not(:disabled),
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-btn-secondary:hover:not(:disabled),
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .duo-btn--secondary:hover:not(:disabled) {
+  background: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
+}
+
+[data-theme="giasutinhoc24h"] .duo-btn--dark {
+  border-radius: 12px !important;
+  background: var(--brand-600) !important;
+  border: 1px solid var(--brand-700) !important;
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-btn:disabled,
+[data-theme="giasutinhoc24h"] .cms-btn[aria-disabled='true'],
+[data-theme="giasutinhoc24h"] .duo-btn:disabled,
+[data-theme="giasutinhoc24h"] .duo-btn[aria-disabled='true'] {
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-btn-ghost,
+[data-theme="giasutinhoc24h"] .cms-btn-icon {
+  border-radius: 9999px !important;
+  border-bottom-width: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-profile-mark,
+[data-theme="giasutinhoc24h"] .cms-profile-badge,
+[data-theme="giasutinhoc24h"] .cms-chat-group-badge,
+[data-theme="giasutinhoc24h"] .cms-chip-active,
+[data-theme="giasutinhoc24h"] .duo-stage-banner,
+[data-theme="giasutinhoc24h"] .duo-stage-icon-btn,
+[data-theme="giasutinhoc24h"] .duo-stage-roadmap-btn,
+[data-theme="giasutinhoc24h"] .duo-unit-chest,
+[data-theme="giasutinhoc24h"] .dp-dew-subject-arrow,
+[data-theme="giasutinhoc24h"] .dp-dew-chapter-card__cta,
+[data-theme="giasutinhoc24h"] .dp-dew-check-on {
+  border-bottom-width: 1px !important;
+  box-shadow: var(--dew-shadow-card) !important;
+}
+
+[data-theme="giasutinhoc24h"] .dp-node {
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .dp-game-btn {
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] .cms-course-card:active {
+  transform: translateY(-1px) !important;
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-modal-panel,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-sheet,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-notif-sheet {
+  border-radius: var(--dew-radius-modal);
+  background: var(--dew-surface-solid);
+  border: 1px solid var(--dew-border);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-chat-shell {
+  border-radius: var(--dew-radius-card);
+  background: var(--dew-surface-solid);
+  border: 1px solid var(--dew-border);
+  box-shadow: var(--dew-shadow-card);
+}
+
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-chat-search-input,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-chat-input-bar textarea,
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-chat-input-bar input[type="text"] {
+  border-radius: 9999px;
+}
+
+[data-theme="giasutinhoc24h"] .dp-dew-chapter-card {
+  background: #1E293B;
+  box-shadow: none;
+}
+
+/* Concentric radii: 16px card / 20px modal */
+[data-theme="giasutinhoc24h"] .rounded-\[22px\],
+[data-theme="giasutinhoc24h"] .rounded-\[24px\],
+[data-theme="giasutinhoc24h"] .rounded-\[26px\],
+[data-theme="giasutinhoc24h"] .rounded-\[28px\],
+[data-theme="giasutinhoc24h"] .rounded-\[30px\],
+[data-theme="giasutinhoc24h"] .rounded-\[32px\] {
+  border-radius: var(--dew-radius-card);
+}
+
+[data-theme="giasutinhoc24h"] .dew-modal,
+[data-theme="giasutinhoc24h"] [role="dialog"]:not(.fixed.inset-0) {
+  border-radius: var(--dew-radius-modal);
+}
+
+/* Universal keyboard focus-visible & disabled states inside GiaSuTinHoc24h */
+[data-theme="giasutinhoc24h"] :is(button, a, input, select, textarea, [tabindex]):not(.outline-none):not(.cms-chat-composer-input):not(.cms-login-input):not(.giasutinhoc24h-input):focus-visible {
+  outline: 2px solid var(--dew-primary-600);
+  outline-offset: 2px;
+}
+
+.cms-chat-composer-input:focus,
+.cms-chat-composer-input:focus-visible,
+[data-theme="giasutinhoc24h"] .cms-chat-composer-input:focus,
+[data-theme="giasutinhoc24h"] .cms-chat-composer-input:focus-visible,
+.cms-login-input:focus,
+.cms-login-input:focus-visible,
+[data-theme="giasutinhoc24h"] .cms-login-input:focus,
+[data-theme="giasutinhoc24h"] .cms-login-input:focus-visible {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+[data-theme="giasutinhoc24h"] button:disabled:not(.dew-orb-node) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Footer Navigation đồng bộ (dùng chung cho Trung tâm & GiaSuTinHoc24h) ── */
+:is([data-theme="center"], [data-theme="giasutinhoc24h"]) .dew-bottom-dock {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+:is([data-theme="center"], [data-theme="giasutinhoc24h"]) .dew-dock-droplet {
+  position: relative;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+:is([data-theme="center"], [data-theme="giasutinhoc24h"]) .dew-dock-droplet::before {
+  content: none;
+  display: none;
+}
+
+:is([data-theme="center"], [data-theme="giasutinhoc24h"]) .dew-dock-droplet-dot {
+  background: var(--brand-600);
+  box-shadow: none;
+}
+
+/* ── Hệ class dùng chung (Login / Quên MK / OTP / Khảo sát GiaSuTinHoc24h) ── */
+[data-theme="giasutinhoc24h"] .dew-mascot-orb {
+  position: relative;
+  border-radius: 9999px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="giasutinhoc24h"] .dew-login-glass-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="giasutinhoc24h"] .dew-tab-droplet-active {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-droplet-primary {
+  position: relative;
+  overflow: hidden;
+  background: var(--brand-600);
+  border: 1px solid var(--brand-600);
+  box-shadow: none;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-droplet-primary::before {
+  content: none;
+  display: none;
+}
+
+[data-theme="giasutinhoc24h"] .dew-haptic-pop {
+  animation: dew-haptic-pop-kf 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="giasutinhoc24h"] .dew-haptic-nudge {
+  animation: dew-haptic-nudge-kf 200ms ease-out both;
+}
+
+[data-theme="giasutinhoc24h"] .dew-feedback-sheet {
+  animation: dewSheetSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-droplet-danger {
+  position: relative;
+  overflow: hidden;
+  background: var(--brand-600);
+  border: 1px solid var(--brand-600);
+  box-shadow: none;
+}
+
+[data-theme="giasutinhoc24h"] .dew-btn-droplet-danger::before {
+  content: none;
+  display: none;
+}
+
+[data-theme="giasutinhoc24h"] .dew-splash-float {
+  animation: dewSplashFloat 1.6s ease-in-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-splash-ripple {
+  animation: dewWaterRipple 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-eye-lid {
+  transform-origin: center;
+  animation: dewEyeBlink 2.2s ease-in-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-splash-bounce {
+  animation: dewSplashBounce 1.4s ease-in-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-real-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dewRealBlink 2.2s ease-in-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-ripple-out {
+  animation: dewRippleOut 1.5s ease-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-coach-idle {
+  animation: dewCoachIdle 2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+[data-theme="giasutinhoc24h"] .dew-coach-talk {
+  animation: dewCoachTalk 0.58s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+[data-theme="giasutinhoc24h"] .dew-coach-mouth {
+  animation: dewCoachMouth 0.28s ease-in-out infinite;
+  transform-origin: 50% 32%;
+}
+
+[data-theme="giasutinhoc24h"] .dew-coach-cursor {
+  animation: dewCoachCursor 0.7s step-end infinite;
+}
+
+/* Keep status colors semantic; use red only for legacy primary actions. */
+[data-theme="giasutinhoc24h"] :is(button, a):is(.bg-emerald-600, .bg-green-600, .bg-teal-600, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.dew-no-red):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):not(.dp-node):not(.dew-orb-node) {
+  background: var(--dew-primary-600) !important;
+  color: #fff !important;
+  border-color: var(--dew-primary-600) !important;
+  box-shadow: 0 2px 6px rgba(111, 26, 26, 0.14) !important;
+}
+
+[data-theme="giasutinhoc24h"] :is(button, a):is(.bg-emerald-600, .bg-green-600, .bg-teal-600, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.dew-no-red):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):not(.dp-node):not(.dew-orb-node):hover:not(:disabled) {
+  background: var(--dew-primary-700) !important;
+}
+
+/* 1. Rớt nước mắt như mưa khi chưa vượt qua (chạy lệch pha cho 6 giọt nước mắt) */
+@keyframes dewTearRain {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.95;
+    transform: translateY(6px) scale(1);
+  }
+
+  85% {
+    opacity: 0.85;
+    transform: translateY(34px) scale(0.95);
+  }
+
+  100% {
+    transform: translateY(42px) scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* Thân rung nhẹ / cúi buồn khi chưa vượt qua */
+@keyframes dewSadSway {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(2px) rotate(-1.8deg);
+  }
+}
+
+/* 2. Nhún vui & nháy mắt khi vượt qua */
+@keyframes dewHappyBounce {
+
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  45% {
+    transform: translateY(-7px) scale(1.03, 0.98);
+  }
+
+  70% {
+    transform: translateY(1px) scale(0.99, 1.02);
+  }
+}
+
+@keyframes dewWinkEye {
+
+  0%,
+  22%,
+  34%,
+  72%,
+  82%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  28%,
+  77% {
+    transform: scaleY(0.1);
+  }
+}
+
+[data-theme="giasutinhoc24h"] .dew-tear-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dewTearRain 1.15s cubic-bezier(0.4, 0, 0.8, 1) infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-sad-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: dewSadSway 2.2s ease-in-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-happy-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: dewHappyBounce 1.4s ease-in-out infinite;
+}
+
+[data-theme="giasutinhoc24h"] .dew-wink-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dewWinkEye 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  [data-theme="giasutinhoc24h"] .dew-tear-drop,
+  [data-theme="giasutinhoc24h"] .dew-sad-body,
+  [data-theme="giasutinhoc24h"] .dew-happy-body,
+  [data-theme="giasutinhoc24h"] .dew-wink-eye {
+    animation: none !important;
+  }
+}

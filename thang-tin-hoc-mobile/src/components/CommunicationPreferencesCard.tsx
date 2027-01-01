@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Switch, Text, View } from 'react-native';
 import { Card, SectionHeading } from './ui';
-import { colors, spacing, typography, theme } from '../theme/tokens';
+import { brandScale, colors, spacing, typography, theme } from '../theme/tokens';
 import { useAppTheme } from '../theme/ThemeContext';
 import {
   getCommunicationPreferences,
@@ -137,8 +137,8 @@ export function CommunicationPreferencesCard({
                 onValueChange={(value) => { void togglePreference(row.key, value); }}
                 disabled={savingKey !== null || loading}
                 trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: '#FCA5A5' }}
-                thumbColor={preferences[row.key] ? '#DC2626' : '#FFFFFF'}
-                {...(Platform.OS === 'web' ? ({ activeThumbColor: '#DC2626' } as Record<string, string>) : {})}
+                thumbColor={preferences[row.key] ? '#C62828' : '#FFFFFF'}
+                {...(Platform.OS === 'web' ? ({ activeThumbColor: brandScale[600] } as Record<string, string>) : {})}
                 accessibilityLabel={title}
               />
             </View>
@@ -179,8 +179,8 @@ export function CommunicationPreferencesCard({
             onValueChange={(value) => { void togglePreference(row.key, value); }}
             disabled={savingKey !== null || loading}
             trackColor={{ false: '#CBD5E1', true: '#FCA5A5' }}
-            thumbColor={preferences[row.key] ? '#DC2626' : '#FFFFFF'}
-            {...(Platform.OS === 'web' ? ({ activeThumbColor: '#DC2626' } as Record<string, string>) : {})}
+            thumbColor={preferences[row.key] ? '#C62828' : '#FFFFFF'}
+            {...(Platform.OS === 'web' ? ({ activeThumbColor: brandScale[600] } as Record<string, string>) : {})}
             accessibilityLabel={row.title}
           />
         </View>

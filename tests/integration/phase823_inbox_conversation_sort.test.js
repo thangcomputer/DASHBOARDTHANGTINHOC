@@ -154,7 +154,7 @@ describe('Phase 8.23 conversation list ordering', { concurrency: false }, () => 
     assert.ok(mobileInbox.includes('styles.inboxFilterRow'));
     assert.ok(mobileInbox.includes('style={styles.filtersWrapper}'));
     assert.ok(mobileInbox.includes('inboxFilterRow: { width: \'100%\''));
-    assert.ok(mobileInbox.includes('<Plus size={25}') && mobileInbox.includes('strokeWidth={2.8} />'));
+    assert.ok(mobileInbox.includes('<Plus size={24}') && mobileInbox.includes('strokeWidth={2} />'));
     assert.equal(mobileInbox.includes('>Tạo nhóm chat</Text>'), false);
   });
 

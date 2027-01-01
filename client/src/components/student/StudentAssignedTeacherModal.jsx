@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { X, Star, Award, Mic2, User } from 'lucide-react';
 import { resolveAvatarUrl } from '../../utils/defaultAvatars';
 import { voiceRegionLabel } from '../../constants/voiceRegions';
-import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../utils/giaSuTinHoc24hTheme';
 
 /**
  * Modal thẻ GV khi HV bấm thông báo phân công.
@@ -16,7 +16,7 @@ export default function StudentAssignedTeacherModal({ open, teacher, loading = f
   const avg = Number(teacher?.averageRating) || 0;
   const count = Number(teacher?.ratingCount) || 0;
   const region = voiceRegionLabel(teacher?.voiceRegion) || 'Chưa cập nhật';
-  const accountTheme = getDewSkillThemeAttr();
+  const accountTheme = getGiaSuTinHoc24hThemeAttr();
   const avatarSrc = resolveAvatarUrl({
     avatar: teacher?.avatar,
     name,
@@ -58,7 +58,7 @@ export default function StudentAssignedTeacherModal({ open, teacher, loading = f
       role="dialog"
       aria-modal="true"
       aria-labelledby="assigned-teacher-title"
-      data-theme="dewskill"
+      data-theme="giasutinhoc24h"
       data-account-theme={accountTheme}
     >
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} aria-hidden="true" />

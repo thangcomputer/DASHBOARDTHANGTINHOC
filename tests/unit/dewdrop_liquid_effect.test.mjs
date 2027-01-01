@@ -70,7 +70,7 @@ test('Web DewdropStepper: giữ CSS theme dewskill, sóng kép 2 lớp ở cả 
     'utf8',
   );
 
-  assert.ok(webJourney.includes('data-theme="dewskill"'));
+  assert.ok(webJourney.includes('data-theme="giasutinhoc24h"'));
   assert.ok(webStepper.includes('shared/dailyPractice/dewdropLiquid.mjs'));
   assert.ok(webStepper.includes('liquidMid'));
   assert.ok(webStepper.includes('DewdropMiniLiquidSvg'));
@@ -95,7 +95,7 @@ test('Mobile DewdropStepper: có Clock chung ~30fps, mực nước dâng mượt
   assert.ok(mobStepper.includes('shared/dailyPractice/dewdropLiquid.mjs'));
   assert.ok(mobStepper.includes('useSharedWaterClock'));
   assert.ok(mobStepper.includes('AppState'));
-  assert.ok(mobStepper.includes('AccessibilityInfo.isReduceMotionEnabled'));
+  assert.ok(mobStepper.includes('const reducedMotion = useReducedMotion()'));
   assert.ok(mobStepper.includes('useMobileWaterRiseProgress'));
   assert.ok(mobStepper.includes('DewdropCrystalLiquid'));
   // Cả DewdropNode và DewdropMiniIcon đều dùng DewdropCrystalLiquid
@@ -106,7 +106,7 @@ test('Mobile DewdropStepper: có Clock chung ~30fps, mực nước dâng mượt
   assert.ok(!/floatAnim|Animated\.loop/.test(mobStepper));
 });
 
-test('Web Desktop Stepper & StageNodePopover: hàng ngang giọt nước có pill 3D + đường nối chấm-gạch và popover 3 nấc Ôn lại / Làm ngay', () => {
+test('Web Desktop Stepper & StageNodePopover: nhãn bước phẳng theo màu nước, không icon + popover 3 nấc Ôn lại / Làm ngay', () => {
   const webStepper = fs.readFileSync(
     path.join(ROOT, 'client/src/components/student/dailyPractice/DewdropStageStepper.jsx'),
     'utf8',
@@ -117,14 +117,18 @@ test('Web Desktop Stepper & StageNodePopover: hàng ngang giọt nước có pil
   );
 
   assert.ok(webStepper.includes('isDesktop'), 'DewdropStageStepper must switch cleanly between desktop horizontal stepper and mobile vertical timeline');
-  assert.ok(webStepper.includes('isPillHighlighted'), 'DewdropNode must highlight selected/current step with 3D pill');
+  assert.ok(webStepper.includes('isPillHighlighted'), 'DewdropNode must highlight selected/current step');
+  assert.ok(webStepper.includes('style={{ backgroundColor: theme.liquidMid }}'), 'selected step label must match the droplet water color');
+  assert.ok(!webStepper.includes('ActivePillIcon'), 'selected step label must not include an icon');
+  assert.ok(!webStepper.includes('activePillClass'), 'selected step label must not use a raised 3D style');
+  assert.ok(webStepper.includes('shrink-0') && webStepper.includes('whitespace-nowrap'), 'selected step label must stay on one line');
   assert.ok(webStepper.includes('DewdropMiniLiquidSvg'), 'DewdropStageStepper must retain DewdropMiniLiquidSvg on narrow mobile');
 
   assert.ok(webPopover.includes('nấc chinh phục'), 'StageNodePopover must render 3-tier chinh phuc heading');
   assert.ok(webPopover.includes('Ôn lại'), 'StageNodePopover must render 1-click Ôn lại button on completed tiers');
   assert.ok(webPopover.includes('Làm ngay'), 'StageNodePopover must render 1-click Làm ngay button on active tier');
 
-  const tokensCss = fs.readFileSync(path.join(ROOT, 'client/src/styles/dewskill-tokens.css'), 'utf8');
+  const tokensCss = fs.readFileSync(path.join(ROOT, 'client/src/styles/giasutinhoc24h-tokens.css'), 'utf8');
   assert.ok(tokensCss.includes('.dew-water-orb::before') && tokensCss.includes('.dew-water-orb::after'), 'dew-water-orb must define 3D crystal specular highlights');
   const finishOverlay = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/PracticeFinishOverlay.jsx'), 'utf8');
   assert.ok(finishOverlay.includes('dew-water-orb'), 'PracticeFinishOverlay must render translucent 3D crystal droplets');

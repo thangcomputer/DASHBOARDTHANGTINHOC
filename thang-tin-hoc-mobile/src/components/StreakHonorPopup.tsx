@@ -128,7 +128,7 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
           <View style={styles.body}>
             <View style={styles.badgeRow}>
               <View style={styles.streakPill}>
-                <Flame size={11} color="#EA580C" fill="#F97316" />
+                <Flame size={12} color="#EA580C" fill="#F97316" />
                 <Text style={styles.streakPillText}>
                   {`Vinh danh chuỗi ${current.streak || 7} ngày`}
                 </Text>
@@ -159,7 +159,7 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
                     highFivedKey === current._key && styles.highFiveTextDone,
                   ]}
                 >
-                  {highFivedKey === current._key ? 'Đã chúc mừng' : 'Chúc mừng 🎉'}
+                  {highFivedKey === current._key ? 'Đã chúc mừng' : 'Chúc mừng'}
                 </Text>
               </Pressable>
             </View>
@@ -171,7 +171,7 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
             accessibilityRole="button"
             accessibilityLabel="Đóng thông báo vinh danh"
           >
-            <X size={15} color="#64748B" />
+            <X size={16} color="#64748B" />
           </Pressable>
         </View>
 

@@ -1,53 +1,53 @@
 import { useId } from 'react';
 import { useDewMascotAccessory } from '../../../utils/dewMascotAccessory';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 
 /**
- * Linh vật cảm xúc giọt nước xanh lá DewSkill (chiếc mũ tốt nghiệp ôm sát đầu).
+ * Linh vật cảm xúc giọt nước xanh lá GiaSuTinHoc24h (chiếc mũ tốt nghiệp ôm sát đầu).
  * Hỗ trợ phụ kiện toàn app (Kính Lập trình viên, Mũ Phi hành gia, Vương miện Cao thủ MOS).
  */
 const MOOD_SRC = {
   // 9 trạng thái chuẩn Mascot Emotion System
-  idle: '/mascot/cam-xuc-hoc-bai.gif',
-  correct: '/mascot/cam-xuc-vui.gif',
-  incorrect: '/mascot/cam-xuc-suy-nghi.gif',
-  learning: '/mascot/doc-sach.gif',
-  loading: '/mascot/nang-dong.gif',
-  completed: '/mascot/om-trai-tim-vui.gif',
-  unlocked: '/mascot/tot-nghiep-vui-ve.gif',
-  streak: '/mascot/quyet-tam.gif',
-  error: '/mascot/cam-xuc-buon.gif',
+  idle: '/mascot/cam-xuc-hoc-bai.webp',
+  correct: '/mascot/cam-xuc-vui.webp',
+  incorrect: '/mascot/cam-xuc-suy-nghi.webp',
+  learning: '/mascot/doc-sach.webp',
+  loading: '/mascot/nang-dong.webp',
+  completed: '/mascot/om-trai-tim-vui.webp',
+  unlocked: '/mascot/tot-nghiep-vui-ve.webp',
+  streak: '/mascot/quyet-tam.webp',
+  error: '/mascot/cam-xuc-buon.webp',
 
   // Tương thích ngược các khóa mood hiện có
-  studying: '/mascot/doc-sach.gif',
-  happy: '/mascot/cam-xuc-vui.gif',
-  celebrate: '/mascot/om-trai-tim-vui.gif',
-  graduate: '/mascot/tot-nghiep-vui-ve.gif',
-  done: '/mascot/hoan-thanh-checklish.gif',
-  sad: '/mascot/cam-xuc-buon.gif',
-  quit: '/mascot/cam-xuc-khoc.gif',
-  offline: '/mascot/Buon_Wifi.gif',
-  thinking: '/mascot/cam-xuc-suy-nghi.gif',
-  idea: '/mascot/y-tuong.gif',
-  determined: '/mascot/quyet-tam.gif',
-  determinedSoft: '/mascot/cam-xuc-quyet-tam.gif',
-  energy: '/mascot/nang-dong.gif',
-  sleepy: '/mascot/ngu-gat.gif',
-  connected: '/mascot/ket-noi-thanh-cong.gif',
+  studying: '/mascot/doc-sach.webp',
+  happy: '/mascot/cam-xuc-vui.webp',
+  celebrate: '/mascot/om-trai-tim-vui.webp',
+  graduate: '/mascot/tot-nghiep-vui-ve.webp',
+  done: '/mascot/hoan-thanh-checklish.webp',
+  sad: '/mascot/cam-xuc-buon.webp',
+  quit: '/mascot/cam-xuc-khoc.webp',
+  offline: '/mascot/Buon_Wifi.webp',
+  thinking: '/mascot/cam-xuc-suy-nghi.webp',
+  idea: '/mascot/y-tuong.webp',
+  determined: '/mascot/quyet-tam.webp',
+  determinedSoft: '/mascot/cam-xuc-quyet-tam.webp',
+  energy: '/mascot/nang-dong.webp',
+  sleepy: '/mascot/ngu-gat.webp',
+  connected: '/mascot/ket-noi-thanh-cong.webp',
   cursor: '/mascot/con-tro.webp',
   pointer: '/mascot/con-tro.webp',
   'con-tro': '/mascot/con-tro.webp',
 
   // Game feedback aliases
-  reading: '/mascot/doc-sach.gif',
-  cheering: '/mascot/cam-xuc-vui.gif',
-  focused: '/mascot/quyet-tam.gif',
-  wrong: '/mascot/cam-xuc-suy-nghi.gif',
-  hint: '/mascot/y-tuong.gif',
-  combo3: '/mascot/cam-xuc-vui.gif',
-  combo5: '/mascot/wor-excel-powerpoint-mascot.gif',
-  combo10: '/mascot/tot-nghiep-vui-ve.gif',
-  victory: '/mascot/hoan-thanh-checklish.gif',
+  reading: '/mascot/doc-sach.webp',
+  cheering: '/mascot/cam-xuc-vui.webp',
+  focused: '/mascot/quyet-tam.webp',
+  wrong: '/mascot/cam-xuc-suy-nghi.webp',
+  hint: '/mascot/y-tuong.webp',
+  combo3: '/mascot/cam-xuc-vui.webp',
+  combo5: '/mascot/wor-excel-powerpoint-mascot.webp',
+  combo10: '/mascot/tot-nghiep-vui-ve.webp',
+  victory: '/mascot/hoan-thanh-checklish.webp',
 };
 
 const MOOD_LABEL = {
@@ -57,7 +57,7 @@ const MOOD_LABEL = {
   learning: 'Linh vật GiaSuTinHoc24h đang đọc sách học bài',
   loading: 'Linh vật GiaSuTinHoc24h tập trung làm việc',
   completed: 'Linh vật GiaSuTinHoc24h nhảy vui ăn mừng',
-  unlocked: 'Linh vật GiaSuTinHoc24h vui mừng mở khóa chặng mới',
+  unlocked: 'Linh vật GiaSuTinHoc24h vui mừng mở khóa chủ đề mới',
   streak: 'Linh vật GiaSuTinHoc24h quyết tâm giữ chuỗi ngày',
   error: 'Linh vật GiaSuTinHoc24h hơi buồn khi gặp lỗi',
 
@@ -217,10 +217,10 @@ export default function Mascot({
   const src = MOOD_SRC[key];
   const motion = MOTION[key] || 'dp-float';
   const equippedAccessory = useDewMascotAccessory();
-  const isDewSkill = isDewSkillAccount();
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
   const activeAccessory = hideAccessory
     ? ''
-    : (accessory !== undefined ? String(accessory || '') : (isDewSkill ? equippedAccessory : ''));
+    : (accessory !== undefined ? String(accessory || '') : (isGiaSuTinHoc24h ? equippedAccessory : ''));
 
   return (
     <span

@@ -57,9 +57,16 @@ export default {
         'safe-t': 'env(safe-area-inset-top, 0px)',
       },
       colors: {
+        // red-600 trở lên là màu thương hiệu, lấy từ biến trong index.css; red-50 đến red-500 giữ bảng Tailwind.
+        red: {
+          600: 'rgb(var(--brand-600-rgb) / <alpha-value>)',
+          700: 'rgb(var(--brand-700-rgb) / <alpha-value>)',
+          800: 'rgb(var(--brand-800-rgb) / <alpha-value>)',
+          900: 'rgb(var(--brand-900-rgb) / <alpha-value>)',
+        },
         brand: {
-          red: '#DC2626',
-          darkRed: '#991B1B',
+          red: 'rgb(var(--brand-600-rgb) / <alpha-value>)',
+          darkRed: 'rgb(var(--brand-800-rgb) / <alpha-value>)',
           blue: '#1565c0',
           navy: '#203DB5',
           zalo: '#0068FF',

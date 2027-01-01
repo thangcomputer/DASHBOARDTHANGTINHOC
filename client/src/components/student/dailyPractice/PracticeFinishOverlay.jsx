@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import Celebration from './Celebration';
 import PracticeCompletionModal from './PracticeCompletionModal';
 import PracticeReviewModal from './PracticeReviewModal';
@@ -20,7 +20,7 @@ export default function PracticeFinishOverlay({
 }) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const reviewItems = (summary?.reviewAll?.length ? summary.reviewAll : summary?.review) || [];
-  const isDewSkill = isDewSkillAccount();
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -31,7 +31,7 @@ export default function PracticeFinishOverlay({
   }, []);
 
   const renderBody = () => {
-    if (isDewSkill && activeCelebration) {
+    if (isGiaSuTinHoc24h && activeCelebration) {
       if (activeCelebration.type === 'stage_unlock') {
         return (
           <div className="flex min-h-full items-center justify-center px-3 py-6">
@@ -86,7 +86,7 @@ export default function PracticeFinishOverlay({
   };
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()}>
+    <div data-theme={getGiaSuTinHoc24hThemeAttr()}>
       <div className="dp-practice-finish-scrim dew-backdrop-in fixed inset-0 z-[9600] overflow-y-auto bg-slate-900/25 backdrop-blur-xs" role="dialog" aria-modal="true">
         <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
           <div className="dew-water-orb left-6 top-14 h-12 w-12 opacity-75" />

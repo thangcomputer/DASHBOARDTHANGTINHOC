@@ -231,7 +231,7 @@ export function LmsProgressCard() {
     <View style={styles.card}>
       {celebratingLevel ? (
         <View style={styles.celebrationBanner}>
-          <Sparkles size={15} color="#FFFFFF" />
+          <Sparkles size={16} color="#FFFFFF" />
           <Text style={styles.celebrationText}>
             Chúc mừng! Bạn lên Cấp {celebratingLevel}: {data.title}
           </Text>
@@ -257,7 +257,7 @@ export function LmsProgressCard() {
           <View style={[styles.progressBarFill, { width: `${progressPct}%` }]} />
         </View>
         <View style={styles.progressMetaRow}>
-          <Sparkles size={13} color="#F59E0B" />
+          <Sparkles size={14} color="#F59E0B" />
           <Text style={styles.xpLabelText}>
             {data.xpTotal || 0} XP học bài
             {data.atMaxLevel ? ' · đã đạt cấp cao nhất' : ` · ${into}/${need} tới ${data.nextTitle}`}
@@ -317,14 +317,14 @@ export function LmsProgressCard() {
             <View style={styles.listCol}>
               {timeline.slice(0, 10).map((ev) => (
                 <View key={ev.id} style={styles.historyRow}>
-                  {ev.kind === 'sub' ? <Crown size={13} color="#F59E0B" style={{ marginRight: 4 }} /> : null}
+                  {ev.kind === 'sub' ? <Crown size={14} color="#F59E0B" style={{ marginRight: 4 }} /> : null}
                   <Text style={styles.historyTitle} numberOfLines={1}>
                     {ev.label}
                   </Text>
                   {ev.kind === 'xp' ? (
                     <Text style={styles.historyXp}>+{ev.amount}</Text>
                   ) : (
-                    <Text style={[styles.historyXp, { color: '#D97706' }]}>
+                    <Text style={[styles.historyXp, { color: '#B45309' }]}>
                       {ev.amount > 0 ? `${ev.amount.toLocaleString('vi-VN')}đ` : 'Mã kích hoạt'}
                     </Text>
                   )}
@@ -356,7 +356,7 @@ export function LmsProgressCard() {
                     {b.earned ? (
                       <Medal size={14} color="#D97706" />
                     ) : (
-                      <Lock size={13} color="#94A3B8" />
+                      <Lock size={14} color="#94A3B8" />
                     )}
                     <Text
                       style={[
@@ -506,7 +506,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   sectionTag: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#94A3B8',
+    color: '#64748B',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
@@ -565,7 +565,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   captionText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: '#64748B',
     lineHeight: 16,
   },
   tabBar: {
@@ -600,7 +600,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   emptyHint: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#64748B',
     textAlign: 'center',
     paddingVertical: 16,
   },
@@ -629,7 +629,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   historySub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: '#64748B',
   },
   badgeGrid: {
     flexDirection: 'row',
@@ -760,7 +760,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   rankLevel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#64748B',
   },
   rankXp: {
     fontSize: 12,

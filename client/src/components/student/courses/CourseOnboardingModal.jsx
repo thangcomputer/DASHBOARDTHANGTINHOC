@@ -11,7 +11,7 @@ import {
   Monitor,
 } from 'lucide-react';
 import { TIER_STYLES } from './catalogMarketplaceData';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { resolveMediaUrl } from '../../../services/api';
 
 const ONBOARDING_TIERS = [
@@ -34,7 +34,7 @@ const TIER_ICONS = {
   'chung-chi': Award,
 };
 
-/** Modal Onboarding bắt buộc chọn cấp + lớp lần đầu cho tài khoản DewSkill (không cho bỏ qua). */
+/** Modal Onboarding bắt buộc chọn cấp + lớp lần đầu cho tài khoản GiaSuTinHoc24h (không cho bỏ qua). */
 export default function CourseOnboardingModal({ open, classes = [], onSelectTrial }) {
   const [selectedTier, setSelectedTier] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -86,7 +86,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[9400] flex items-center justify-center overflow-x-hidden overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-4"
       role="dialog"
       aria-modal="true"
@@ -101,7 +101,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
               Thiết lập lộ trình học
             </span>
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
-              Miễn phí Chặng 1
+              Miễn phí Chủ đề 1
             </span>
           </div>
           <h2 id="dew-onboarding-title" className="mt-2 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">

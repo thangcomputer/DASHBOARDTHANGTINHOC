@@ -43,7 +43,7 @@ export function getSeasonalBannerTheme(date = new Date(), options = {}) {
 export function useSeasonalBannerTheme({
   date,
   previewHoliday,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   role = 'student',
 } = {}) {
   const { seasonalConfig } = useWebSeasonalState();
@@ -70,7 +70,7 @@ export function useSeasonalBannerTheme({
 
   return resolveBaseSeasonalBannerTheme(date || new Date(nowTick), {
     previewHoliday: resolvedPreview,
-    isDewSkill,
+    isGiaSuTinHoc24h,
     role,
     seasonalConfig,
   });

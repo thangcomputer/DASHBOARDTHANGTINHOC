@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import {
-  Award, Check, Clock, Copy, Download, Flame, Share, Share2, Star, Target, Trophy, X, Zap,
+  Award, Check, Clock, Copy, Download, Flame, Share2, Star, Target, Trophy, X, Zap,
 } from 'lucide-react';
 import { buildPlatformShareUrls } from '../../../../shared/dailyPractice/shareAchievement.mjs';
 import { useLanguage } from '../../context/LanguageContext';
-import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../utils/giaSuTinHoc24hTheme';
 import Mascot from './dailyPractice/Mascot';
+import Button from '../ui/Button';
 
 const STAT_ICONS = {
   award: Award,
@@ -73,41 +74,24 @@ function TelegramIcon() {
 }
 
 /**
- * Nút bấm chia sẻ gọn nhẹ, đồng bộ thương hiệu đỏ phẳng.
+ * Nút chia sẻ dùng chung ở mọi màn kết quả: nút phụ, cùng cỡ với nút bên cạnh.
  */
 export function ShareTriggerButton({
   onClick,
   label = 'Chia sẻ',
   size = 'md',
-  variant = 'sky',
   className = '',
   ariaLabel = 'Chia sẻ thành tích lên nền tảng khác',
 }) {
-  const toneClass = variant === 'white'
-    ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-    : variant === 'dark'
-      ? 'border border-white/25 bg-white/15 text-white hover:bg-white/25'
-      : 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100';
-
-  const padClass = size === 'sm'
-    ? 'px-3 py-1.5 text-[11px] rounded-lg gap-1.5'
-    : 'px-3.5 py-2 text-xs rounded-xl gap-1.5';
-
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={ariaLabel}
-      className={`inline-flex items-center justify-center font-bold transition active:scale-[0.985] cursor-pointer ${toneClass} ${padClass} ${className}`}
-    >
-      <Share size={size === 'sm' ? 13 : 15} strokeWidth={2.6} aria-hidden="true" />
-      <span>{label}</span>
-    </button>
+    <Button variant="secondary" size={size} icon={Share2} onClick={onClick} aria-label={ariaLabel} className={`whitespace-nowrap ${className}`.trim()}>
+      {label}
+    </Button>
   );
 }
 
 /**
- * Modal Chia sẻ thành tích phẳng, gọn gàng, đồng bộ thương hiệu đỏ #DC2626.
+ * Modal Chia sẻ thành tích phẳng, gọn gàng, đồng bộ thương hiệu đỏ #C62828.
  */
 export default function ShareAchievementModal({ open, onClose, data }) {
   const { tr } = useLanguage();
@@ -279,7 +263,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       role="dialog"
       aria-modal="true"
       aria-label="Chia sẻ thành tích lên nền tảng khác"
@@ -337,7 +321,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
               {translatedHeadline || data.headline}
             </h3>
 
-            <div className="mt-3 grid grid-cols-2 gap-2 text-left">
+            <div className="mt-3 grid grid-cols-1 gap-2 text-left min-[360px]:grid-cols-2">
               {(data.stats || []).slice(0, 4).map((item) => (
                 <div
                   key={item.key}
@@ -364,15 +348,9 @@ export default function ShareAchievementModal({ open, onClose, data }) {
 
         {/* Cụm nút chia sẻ gọn gàng */}
         <div className="mt-3 space-y-2.5">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handlePrimaryShare}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-sm font-bold text-white transition hover:bg-red-700 active:scale-[0.985] cursor-pointer disabled:opacity-60"
-          >
-            <Share2 size={16} strokeWidth={2.3} aria-hidden="true" />
-            <span>{busy ? 'Đang tạo ảnh...' : 'Chia sẻ ngay'}</span>
-          </button>
+          <Button icon={Share2} loading={busy} onClick={handlePrimaryShare} fullWidth>
+            {busy ? 'Đang tạo ảnh...' : 'Chia sẻ ngay'}
+          </Button>
 
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <button

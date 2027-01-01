@@ -77,7 +77,35 @@ async function assertStudentMayWatchLesson({ user, course, lesson }) {
   };
 }
 
+const VIDEO_URL_FIELDS = ['videoUrl', 'url', 'youtubeUrl', 'link'];
+
+function withoutVideoUrls(item) {
+  const out = { ...item };
+  for (const key of VIDEO_URL_FIELDS) delete out[key];
+  return out;
+}
+
+/** Danh sách khóa gửi cho học viên: khóa trả phí chưa mua thì bỏ link video, trừ bài xem thử. */
+async function hideUnpaidVideoUrls(studentId, courses) {
+  const list = Array.isArray(courses) ? courses : [];
+  if (!list.some(isPaidVideoCourse)) return list;
+  const rows = await VideoCoursePurchase.find({ studentId, status: 'paid' }).select('courseId').lean();
+  const owned = new Set(rows.map((row) => String(row.courseId)));
+  const gate = (lessons) => (Array.isArray(lessons)
+    ? lessons.map((lesson) => (isPreviewLesson(lesson) ? lesson : withoutVideoUrls(lesson)))
+    : lessons);
+  return list.map((course) => {
+    if (!isPaidVideoCourse(course) || owned.has(String(course.id || course._id))) return course;
+    const out = withoutVideoUrls(course);
+    if (out.lessons) out.lessons = gate(out.lessons);
+    if (out.videos) out.videos = gate(out.videos);
+    if (Array.isArray(out.chapters)) out.chapters = out.chapters.map((ch) => ({ ...ch, lessons: gate(ch.lessons) }));
+    return out;
+  });
+}
+
 module.exports = {
+  hideUnpaidVideoUrls,
   coursePriceOf,
   isPaidVideoCourse,
   isPreviewLesson,

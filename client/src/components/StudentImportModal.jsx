@@ -98,7 +98,7 @@ export default function StudentImportModal({ onClose, branchId }) {
               <p className="text-[10px] opacity-70 font-bold  tracking-widest">Bulk Import Module</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-xl transition">
+          <button aria-label="Đóng" onClick={onClose} className="p-2 hover:bg-white/10 rounded-xl transition">
             <X size={20} />
           </button>
         </div>

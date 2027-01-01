@@ -7,6 +7,8 @@ import {
 import api from '../../services/api';
 import { useToast } from '../../utils/useToast';
 import { useData } from '../../context/DataContext';
+import { gameSounds } from '../../utils/sound';
+import { PICKED_OPTION_CLASS } from '../../utils/quizPickedOption';
 import ExamClickOutsideGuard from '../exam/ExamClickOutsideGuard';
 import ShareAchievementModal, { ShareTriggerButton } from './ShareAchievementModal';
 import { buildExamShareData } from '../../../../shared/dailyPractice/shareAchievement.mjs';
@@ -17,7 +19,7 @@ function ExamOverlay({ children }) {
   return createPortal(
     <div
       data-exam-surface
-      className="fixed inset-0 z-[99999] h-[100dvh] w-screen max-w-[100vw] bg-[#0b1018] text-white flex flex-col overflow-hidden font-sans"
+      className="fixed inset-0 z-[99999] h-[100dvh] w-screen max-w-[100vw] bg-slate-50 dark:bg-[#0b1018] text-slate-900 dark:text-white flex flex-col overflow-hidden font-sans"
       style={{ isolation: 'isolate' }}
       role="dialog"
       aria-modal="true"
@@ -216,6 +218,9 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
       const res = await api.quizzes.submit(quizId, answerArray);
       if (res.success && res.data) {
         applyResult(res.data);
+        // Chỉ báo đạt/chưa đạt sau khi máy chủ đã chấm; mở lại bài cũ thì không phát.
+        if (res.data.status === 'passed' || res.data.score >= 70) gameSounds.complete();
+        else gameSounds.sad();
         toast.success('Đã nộp bài thành công!');
       } else if (res?.code === 'QUIZ_FORFEITED' && res.data) {
         applyResult(res.data);
@@ -312,8 +317,8 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
   if (loading) {
     return (
       <ExamOverlay>
-        <div className="flex-1 flex flex-col items-center justify-center text-white">
-          <RefreshCw className="animate-spin text-emerald-400 mb-3" size={32} />
+        <div className="flex-1 flex flex-col items-center justify-center text-slate-900 dark:text-white">
+          <RefreshCw className="animate-spin text-emerald-700 dark:text-emerald-400 mb-3" size={32} />
           <p className="text-sm font-bold">Đang tải phòng thi trắc nghiệm...</p>
         </div>
       </ExamOverlay>
@@ -323,9 +328,9 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
   if (!quizData && !resultData) {
     return (
       <ExamOverlay>
-        <div className="flex-1 flex flex-col items-center justify-center p-4 text-white">
-          <p className="text-base font-bold text-red-400 mb-4">{loadError || 'Không có dữ liệu bài thi'}</p>
-          <button type="button" onClick={handleLeaveExamRoom} className="px-4 py-2 bg-slate-800 rounded-xl text-sm font-bold">
+        <div className="flex-1 flex flex-col items-center justify-center p-4 text-slate-900 dark:text-white">
+          <p className="text-base font-bold text-red-600 dark:text-red-400 mb-4">{loadError || 'Không có dữ liệu bài thi'}</p>
+          <button type="button" onClick={handleLeaveExamRoom} className="px-4 py-2 bg-slate-200 dark:bg-slate-800 rounded-xl text-sm font-bold">
             Quay lại
           </button>
         </div>
@@ -345,58 +350,58 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
       <ExamOverlay>
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col items-center">
           <div className="w-full max-w-4xl space-y-6">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">
               <button
                 type="button"
                 onClick={handleLeaveExamRoom}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-xs font-bold transition"
               >
                 <ArrowLeft size={16} /> Quay lại danh sách
               </button>
-              <span className="text-xs font-bold text-slate-400">Kết quả bài trắc nghiệm</span>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Kết quả bài trắc nghiệm</span>
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden shadow-2xl">
-              <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 ${isPassed ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'
+            <div className="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden shadow-2xl">
+              <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 ${isPassed ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30'
                 }`}>
                 <Award size={40} />
               </div>
               <h1 className="text-2xl sm:text-3xl font-black mb-1">{quizData?.title || 'Bài trắc nghiệm'}</h1>
-              <p className="text-xs text-slate-400 mb-6">Giảng viên: {quizData?.teacherName || '-'}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mb-6">Giảng viên: {quizData?.teacherName || '-'}</p>
 
-              <div className="inline-flex flex-col items-center justify-center px-8 py-4 rounded-2xl bg-white/5 border border-white/10 mb-6">
-                <span className="text-4xl sm:text-5xl font-black text-amber-400 tabular-nums">
+              <div className="inline-flex flex-col items-center justify-center px-8 py-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 mb-6">
+                <span className="text-4xl sm:text-5xl font-black text-amber-600 dark:text-amber-400 tabular-nums">
                   {resultData.score}%
                 </span>
-                <span className={`text-xs font-bold  tracking-wider mt-1 ${isPassed ? 'text-emerald-400' : 'text-red-400'}`}>
+                <span className={`text-xs font-bold  tracking-wider mt-1 ${isPassed ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                   {isForfeit ? 'Rớt · thoát giữa giờ' : (isPassed ? 'ĐẠT YÊU CẦU' : 'CHƯA ĐẠT')}
                 </span>
               </div>
 
               {isForfeit && (
-                <p className="text-xs text-red-300/90 mb-6 max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-red-700 dark:text-red-300/90 mb-6 max-w-md mx-auto leading-relaxed">
                   {resultData.exitReason || 'Bạn đã thoát phòng thi khi đang làm bài nên bị tính RỚT.'}
                 </p>
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-lg mx-auto text-left text-xs font-semibold">
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5">
-                  <span className="text-slate-400 block text-[10px]">Số câu đúng</span>
-                  <span className="text-emerald-400 font-bold text-sm">{resultData.correctCount ?? 0}/{resultData.totalQuestions ?? 0}</span>
+                <div className="bg-white dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/5">
+                  <span className="text-slate-600 dark:text-slate-400 block text-[10px]">Số câu đúng</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold text-sm">{resultData.correctCount ?? 0}/{resultData.totalQuestions ?? 0}</span>
                 </div>
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5">
-                  <span className="text-slate-400 block text-[10px]">Số câu sai</span>
-                  <span className="text-red-400 font-bold text-sm">
+                <div className="bg-white dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/5">
+                  <span className="text-slate-600 dark:text-slate-400 block text-[10px]">Số câu sai</span>
+                  <span className="text-red-600 dark:text-red-400 font-bold text-sm">
                     {Math.max(0, (resultData.totalQuestions || 0) - (resultData.correctCount || 0))}
                   </span>
                 </div>
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5">
-                  <span className="text-slate-400 block text-[10px]">Thời gian làm</span>
-                  <span className="text-white font-bold text-sm">{quizData?.timeLimitMinutes != null ? `${quizData.timeLimitMinutes} phút` : '-'}</span>
+                <div className="bg-white dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/5">
+                  <span className="text-slate-600 dark:text-slate-400 block text-[10px]">Thời gian làm</span>
+                  <span className="text-slate-900 dark:text-white font-bold text-sm">{quizData?.timeLimitMinutes != null ? `${quizData.timeLimitMinutes} phút` : '-'}</span>
                 </div>
-                <div className="bg-white/5 p-3 rounded-xl border border-white/5">
-                  <span className="text-slate-400 block text-[10px]">Trạng thái</span>
-                  <span className={`font-bold text-sm ${isPassed ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className="bg-white dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/5">
+                  <span className="text-slate-600 dark:text-slate-400 block text-[10px]">Trạng thái</span>
+                  <span className={`font-bold text-sm ${isPassed ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                     {isForfeit ? 'Rớt do thoát' : (isPassed ? 'Đã hoàn thành' : 'Cần học lại')}
                   </span>
                 </div>
@@ -406,7 +411,6 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                   <ShareTriggerButton
                     onClick={() => setShareOpen(true)}
                     label="Chia sẻ kết quả"
-                    variant="dark"
                   />
                 </div>
               ) : null}
@@ -427,15 +431,15 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
             />
             {!isForfeit && Array.isArray(resultData.detailedReview) && resultData.detailedReview.length > 0 && (
               <section className="space-y-4">
-                <h2 className="text-base font-black text-slate-200">Xem lại đáp án</h2>
+                <h2 className="text-base font-black text-slate-800 dark:text-slate-200">Xem lại đáp án</h2>
                 {resultData.detailedReview.map((question, index) => (
-                  <article key={question._id || index} className="rounded-2xl border border-white/10 bg-white/5 p-4 text-left space-y-3">
+                  <article key={question._id || index} className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 p-4 text-left space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-bold text-slate-100">
-                        <span className="mr-2 text-sky-400">Câu {index + 1}:</span>
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        <span className="mr-2 text-sky-700 dark:text-sky-400">Câu {index + 1}:</span>
                         {question.questionText}
                       </p>
-                      <span className={question.isCorrect ? 'shrink-0 text-xs font-black text-emerald-400' : 'shrink-0 text-xs font-black text-red-400'}>
+                      <span className={question.isCorrect ? 'shrink-0 text-xs font-black text-emerald-700 dark:text-emerald-400' : 'shrink-0 text-xs font-black text-red-600 dark:text-red-400'}>
                         {question.isCorrect ? 'Đúng' : 'Sai'}
                       </span>
                     </div>
@@ -447,10 +451,10 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                           <div
                             key={optionIndex}
                             className={`rounded-xl border px-3 py-2 text-xs font-semibold ${correct
-                              ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200'
+                              ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
                               : picked
-                                ? 'border-red-400/40 bg-red-500/10 text-red-200'
-                                : 'border-white/10 bg-black/10 text-slate-300'
+                                ? 'border-red-400/40 bg-red-500/10 text-red-800 dark:text-red-200'
+                                : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/10 text-slate-700 dark:text-slate-300'
                               }`}
                           >
                             <span className="mr-1 font-black">{String.fromCharCode(65 + optionIndex)}.</span>
@@ -462,7 +466,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                       })}
                     </div>
                     {question.explanation ? (
-                      <p className="rounded-xl border border-sky-400/20 bg-sky-500/10 p-3 text-xs text-sky-100">
+                      <p className="rounded-xl border border-sky-400/20 bg-sky-500/10 p-3 text-xs text-sky-800 dark:text-sky-100">
                         <span className="font-black">Giải thích:</span> {question.explanation}
                       </p>
                     ) : null}
@@ -470,6 +474,15 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                 ))}
               </section>
             )}
+            <div className="flex justify-center pb-4">
+              <button
+                type="button"
+                onClick={handleLeaveExamRoom}
+                className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white cursor-pointer sm:w-auto"
+              >
+                <ArrowLeft size={16} /> Quay lại danh sách bài
+              </button>
+            </div>
           </div>
         </div>
       </ExamOverlay>
@@ -488,24 +501,24 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
         className="flex-1 min-h-0 flex flex-col select-none overflow-x-hidden"
       >
         {/* ── TOPBAR PHÒNG THI ── */}
-        <header className="h-14 bg-[#0e1420] border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+        <header className="h-14 bg-white dark:bg-[#0e1420] border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={requestExit}
-              className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition"
+              className="w-8 h-8 rounded-lg bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
             >
               <ArrowLeft size={16} />
             </button>
             <div className="min-w-0">
-              <h1 className="font-bold text-sm sm:text-base text-slate-100 truncate">{quizData.title}</h1>
-              <p className="text-[11px] text-slate-400 truncate">Lớp: {quizData.courseName || 'Bài thi trắc nghiệm'}</p>
+              <h1 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">{quizData.title}</h1>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">Lớp: {quizData.courseName || 'Bài thi trắc nghiệm'}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-2 bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 rounded-xl text-amber-300 font-black text-sm tabular-nums">
-              <Clock size={16} className="text-amber-400 animate-pulse" />
+            <div className="flex items-center gap-2 bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 rounded-xl text-amber-800 dark:text-amber-300 font-black text-sm tabular-nums">
+              <Clock size={16} className="text-amber-600 dark:text-amber-400 animate-pulse" />
               <span>{formatTime(timeLeft)}</span>
             </div>
             <button
@@ -524,15 +537,15 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
           <div className="flex-1 flex flex-col p-4 sm:p-6 lg:p-8 overflow-y-auto">
             {currentQ ? (
               <div className="max-w-3xl mx-auto w-full space-y-4">
-                <div className="flex items-center justify-between gap-3 text-xs font-bold text-slate-400 border-b border-white/10 pb-3">
-                  <span className="text-sky-400  tracking-widest text-[11px]">
+                <div className="flex items-center justify-between gap-3 text-xs font-bold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-white/10 pb-3">
+                  <span className="text-sky-700 dark:text-sky-400  tracking-widest text-[11px]">
                     Câu hỏi {currentIndex + 1} / {questions.length}
                   </span>
                   <span>Đã chọn: {answeredCount}/{questions.length}</span>
                 </div>
 
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl">
-                  <h2 className="text-base sm:text-lg font-bold text-slate-100 leading-relaxed mb-4">
+                <div className="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl">
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 leading-relaxed mb-4">
                     {currentQ.questionText}
                   </h2>
 
@@ -543,17 +556,19 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                         <button
                           key={optIdx}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => {
+                            gameSounds.pick();
                             setSelectedAnswers(prev => ({ ...prev, [currentIndex]: optIdx }));
                           }}
                           className={`w-full p-3.5 rounded-xl border text-left transition-all flex items-center gap-3 ${isSelected
-                            ? 'bg-emerald-500/20 border-emerald-500 text-white shadow-md shadow-emerald-900/20'
-                            : 'bg-white/5 border-white/10 hover:bg-white/10 text-slate-300'
+                            ? PICKED_OPTION_CLASS
+                            : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300'
                             }`}
                         >
                           <span className={`w-7 h-7 rounded-full border text-xs font-black flex items-center justify-center shrink-0 transition-all ${isSelected
-                            ? 'bg-emerald-500 border-emerald-400 text-slate-950'
-                            : 'border-white/20 text-slate-400'
+                            ? 'bg-sky-500 border-sky-400 text-slate-950'
+                            : 'border-slate-300 dark:border-white/20 text-slate-600 dark:text-slate-400'
                             }`}>
                             {String.fromCharCode(65 + optIdx)}
                           </span>
@@ -570,7 +585,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                     type="button"
                     disabled={currentIndex <= 0}
                     onClick={() => setCurrentIndex(prev => prev - 1)}
-                    className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold flex items-center gap-1.5 transition text-slate-200"
+                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold flex items-center gap-1.5 transition text-slate-800 dark:text-slate-200"
                   >
                     <ChevronLeft size={16} /> Câu trước
                   </button>
@@ -578,21 +593,21 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                     type="button"
                     disabled={currentIndex >= questions.length - 1}
                     onClick={() => setCurrentIndex(prev => prev + 1)}
-                    className="px-4 py-2.5 rounded-xl border border-sky-500/40 bg-sky-500/20 hover:bg-sky-500/30 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold flex items-center gap-1.5 transition text-sky-100"
+                    className="px-4 py-2.5 rounded-xl border border-sky-500/40 bg-sky-500/20 hover:bg-sky-500/30 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold flex items-center gap-1.5 transition text-sky-800 dark:text-sky-100"
                   >
                     Câu tiếp <ChevronRight size={16} />
                   </button>
                 </div>
               </div>
             ) : (
-              <p className="text-center py-10 text-slate-400 text-sm">Chưa có câu hỏi</p>
+              <p className="text-center py-10 text-slate-600 dark:text-slate-400 text-sm">Chưa có câu hỏi</p>
             )}
           </div>
 
           {/* Cột phải: Ma trận số câu hỏi (Sidebar) */}
-          <div className="lg:w-72 xl:w-80 border-t lg:border-t-0 lg:border-l border-white/10 p-4 sm:p-5 bg-[#0e1420] flex flex-col shrink-0 lg:overflow-y-auto">
-            <div className="flex items-center gap-2 mb-3 text-xs font-bold text-slate-300">
-              <LayoutGrid size={16} className="text-sky-400" />
+          <div className="lg:w-72 xl:w-80 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-white/10 p-4 sm:p-5 bg-white dark:bg-[#0e1420] flex flex-col shrink-0 lg:overflow-y-auto">
+            <div className="flex items-center gap-2 mb-3 text-xs font-bold text-slate-700 dark:text-slate-300">
+              <LayoutGrid size={16} className="text-sky-700 dark:text-sky-400" />
               <span>Danh sách câu hỏi</span>
             </div>
 
@@ -600,11 +615,11 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
               {questions.map((_, idx) => {
                 const isAnswered = selectedAnswers[idx] !== undefined;
                 const isCurrent = idx === currentIndex;
-                let btnStyle = 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10';
+                let btnStyle = 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10';
                 if (isCurrent) {
                   btnStyle = 'bg-sky-500 text-slate-950 font-black border-sky-300 ring-2 ring-sky-400/40';
                 } else if (isAnswered) {
-                  btnStyle = 'bg-emerald-500/30 border-emerald-500/60 text-emerald-200 font-bold';
+                  btnStyle = 'bg-emerald-500/30 border-emerald-500/60 text-emerald-800 dark:text-emerald-200 font-bold';
                 }
 
                 return (
@@ -620,7 +635,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
               })}
             </div>
 
-            <div className="mt-3 pt-3 border-t border-white/10 space-y-1.5 text-[11px] text-slate-400 font-semibold shrink-0">
+            <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400 font-semibold shrink-0">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-md bg-sky-500 border border-sky-300" />
                 <span>Đang xem</span>
@@ -630,7 +645,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                 <span>Đã làm ({answeredCount})</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-md bg-white/5 border border-white/10" />
+                <span className="w-3 h-3 rounded-md bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10" />
                 <span>Chưa làm ({questions.length - answeredCount})</span>
               </div>
             </div>
@@ -640,18 +655,18 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
         {/* ── MODAL XÁC NHẬN NỘP BÀI ── */}
         {showConfirmModal && (
           <div data-exam-modal className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#161d2a] border border-white/10 rounded-2xl max-w-sm w-full p-6 text-white space-y-4 shadow-2xl">
-              <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <AlertTriangle className="text-amber-400" size={20} /> Xác nhận nộp bài?
+            <div className="bg-white dark:bg-[#161d2a] border border-slate-200 dark:border-white/10 rounded-2xl max-w-sm w-full p-6 text-slate-900 dark:text-white space-y-4 shadow-2xl">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <AlertTriangle className="text-amber-600 dark:text-amber-400" size={20} /> Xác nhận nộp bài?
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                 Bạn đã hoàn thành <strong>{answeredCount}/{questions.length}</strong> câu hỏi. Bạn có chắc chắn muốn nộp bài thi ngay bây giờ?
               </p>
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowConfirmModal(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition"
                 >
                   Làm tiếp
                 </button>
@@ -671,18 +686,18 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
         {/* ── MODAL THOÁT = RỚT ── */}
         {showExitModal && (
           <div data-exam-modal className="fixed inset-0 z-[10000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#161d2a] border border-emerald-500/30 rounded-2xl max-w-sm w-full p-6 text-white space-y-4 shadow-2xl">
-              <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <AlertTriangle className="text-red-400" size={20} /> Thoát sẽ bị RỚT
+            <div className="bg-white dark:bg-[#161d2a] border border-emerald-500/30 rounded-2xl max-w-sm w-full p-6 text-slate-900 dark:text-white space-y-4 shadow-2xl">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <AlertTriangle className="text-red-600 dark:text-red-400" size={20} /> Thoát sẽ bị RỚT
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Bạn đang trong giờ làm bài. Nếu thoát hoặc tải lại trang, bài sẽ được ghi nhận <strong className="text-red-300">RỚT (0 điểm)</strong> và gửi cho giảng viên.
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                Bạn đang trong giờ làm bài. Nếu thoát hoặc tải lại trang, bài sẽ được ghi nhận <strong className="text-red-700 dark:text-red-300">RỚT (0 điểm)</strong> và gửi cho giảng viên.
               </p>
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={stayInExam}
-                  className="flex-1 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold transition"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-bold transition"
                 >
                   Ở lại làm tiếp
                 </button>

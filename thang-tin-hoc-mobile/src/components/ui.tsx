@@ -22,15 +22,16 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Bell, ChevronLeft, ChevronRight, CircleAlert, Inbox, Menu, Search, type LucideIcon } from 'lucide-react-native';
 import { AiSearchHeaderButton } from './ai/AiSearchHeaderButton';
 import { useFocusEffect, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors, darkColors, droplet, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, darkColors, droplet, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import { useAppTheme } from '../theme/ThemeContext';
 import type { Assignment, ScheduleItem } from '../types';
+import { fixedColor } from '../theme/darkAdapt';
 import { getMobileBrandLogoUrl, peekCachedMobileBrandLogoUrl } from '../services/webSettingsApi';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
@@ -38,11 +39,11 @@ import { getAvatarInitials, hasCustomAvatarUri } from '../utils/contactAvatars';
 import type { AppStackParamList } from '../navigation/types';
 import { useAuth } from '../app/AuthContext';
 import { hasRealCourseEnrollment, isFreePortalMenu } from '../utils/freePortalHelper';
-import { useIsDewSkillAccount } from '../utils/dewskillTheme';
-import { dewShadows } from '../theme/dewskillTokens';
-import { DewButton } from './dewskill/DewButton';
-import { DewGradientFill } from './dewskill/DewGradientFill';
-import { DewBackdropProvider, DewScreenBackdrop } from './dewskill/DewScreenBackdrop';
+import { useIsGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
+import { dewShadows } from '../theme/giaSuTinHoc24hTokens';
+import { DewButton } from './giasutinhoc24h/DewButton';
+import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
+import { DewBackdropProvider, DewScreenBackdrop } from './giasutinhoc24h/DewScreenBackdrop';
 import { KineticDotsLoader } from './KineticDotsLoader';
 
 export { KineticDotsLoader };
@@ -66,7 +67,7 @@ export function useIsBrandStudent(): boolean {
 const BRANDING_HEADER_VISIBILITY_EVENT = 'mobile:branding-header-visibility';
 export const MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT = 'mobile:navigation-bar-visibility';
 export const MOBILE_OPEN_MENU_EVENT = 'mobile:open-menu';
-const BRANDING_HEADER_HEIGHT = 52;
+const BRANDING_HEADER_HEIGHT = 58;
 
 const SCROLL_TOGGLE_DISTANCE = 8;
 /** Trang chỉ dài hơn màn hình chưa tới chiều cao tối thiểu thì giữ nguyên, tránh ẩn/hiện qua lại. */
@@ -170,6 +171,9 @@ export const ChromeScrollView = React.forwardRef<React.ComponentRef<typeof Scrol
   );
 });
 
+/** Khớp barHeight của StudentFiveTabBar trong RootNavigator. */
+const FLOATING_TAB_BAR_HEIGHT = 52;
+
 export function AppScreen({
   children,
   scroll = true,
@@ -190,6 +194,10 @@ export function AppScreen({
   const { isDark } = useAppTheme();
   const auth = useAuth();
   const isTeacher = auth?.user?.role === 'teacher';
+  const insets = useSafeAreaInsets();
+  // Thanh tab nổi đè lên cuối trang: luôn chừa đủ chỗ để nút/nội dung cuối không bị che.
+  const ownPaddingBottom = Number(StyleSheet.flatten([styles.screenContent, contentStyle])?.paddingBottom) || 0;
+  const bottomClearance = Math.max(ownPaddingBottom, FLOATING_TAB_BAR_HEIGHT + Math.max(insets.bottom, 8) + 12);
 
   useFocusEffect(useCallback(() => {
     lastEmittedChromeVisible = true;
@@ -212,7 +220,7 @@ export function AppScreen({
           <View style={styles.screenBodyWrap}>
             <ScrollView
               ref={scrollViewRef}
-              contentContainerStyle={[styles.screenContent, contentStyle]}
+              contentContainerStyle={[styles.screenContent, contentStyle, { paddingBottom: bottomClearance }]}
               showsVerticalScrollIndicator={false}
               bounces={false}
               overScrollMode="never"
@@ -248,9 +256,9 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
   const auth = useAuth();
   const isStudent = auth?.user?.role === 'student';
   const compactLogoWithAi = windowWidth < 430;
-  const isDewSkillAccount = useIsDewSkillAccount();
+  const isGiaSuTinHoc24hAccount = useIsGiaSuTinHoc24hAccount();
   const isFreeStudent =
-    isDewSkillAccount
+    isGiaSuTinHoc24hAccount
     || (
       auth?.user?.role === 'student'
       && (auth?.user?.freePortal === true || String(auth?.user?.course || '').toLowerCase().includes('miễn phí'))
@@ -399,7 +407,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           accessibilityRole="button"
           accessibilityLabel="Mở danh mục"
         >
-          <Menu size={18} color={isDark ? '#E2E8F0' : '#475569'} />
+          <Menu size={22} strokeWidth={2} color={isDark ? '#E2E8F0' : '#475569'} />
         </Pressable>
         <Pressable
           onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
@@ -433,7 +441,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
               source={{ uri: logoUrl }}
               style={styles.brandingLogo}
               resizeMode="contain"
-              accessibilityLabel="Logo Thắng Tin Học LMS"
+              accessibilityLabel="Logo GiaSuTinHoc24h"
               onError={() => setLogoLoadFailed(true)}
             />
           ) : (
@@ -441,7 +449,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
               source={require('../../assets/logo-lms.png')}
               style={styles.brandingLogo}
               resizeMode="contain"
-              accessibilityLabel="Logo Thắng Tin Học LMS"
+              accessibilityLabel="Logo GiaSuTinHoc24h"
             />
           ))}
         </Pressable>
@@ -456,17 +464,16 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           onPress={() => DeviceEventEmitter.emit('mobile:open-notifications')}
           style={({ pressed }) => [
             styles.topBarAction,
-            styles.topBarActionDew,
-            isDark && styles.topBarActionDark,
+            styles.topBarBell,
+            isDark && styles.topBarBellDark,
             Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
-            compactLogoWithAi && styles.topBarActionCompact,
             pressed && styles.topBarNeoPressed,
           ]}
           accessibilityRole="button"
           accessibilityLabel={unreadCount > 0 ? `Mở thông báo, ${unreadCount} chưa đọc` : 'Mở thông báo'}
         >
           <View style={styles.notificationBell}>
-            <Bell size={18} color={isDark ? '#E2E8F0' : colors.muted} />
+            <Bell size={20} strokeWidth={2} color={isDark ? '#E2E8F0' : '#475569'} />
             {unreadCount > 0 ? (
               <View style={styles.notificationUnreadBadge}>
                 <Text style={styles.notificationUnreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
@@ -542,7 +549,7 @@ export const AppHeader = React.memo(function AppHeader({
         <Pressable
           onPress={handleBack}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#DC2626' }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
+          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: brandScale[600] }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
           accessibilityRole="button"
           accessibilityLabel="Quay lại"
         >
@@ -584,7 +591,7 @@ export function SectionHeading({
       <Text style={styles.sectionTitle}>{title}</Text>
       {action ? (
         <Pressable onPress={onPress} accessibilityRole="button">
-          <Text style={[styles.sectionAction, isBrandStudent && { color: '#DC2626' }]}>{action}</Text>
+          <Text style={[styles.sectionAction, isBrandStudent && { color: brandScale[600] }]}>{action}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -592,37 +599,38 @@ export function SectionHeading({
 }
 
 const badgePalette: Record<string, { backgroundColor: string; color: string }> = {
-  'Đang học': { backgroundColor: colors.greenSoft, color: colors.green },
-  'Hoàn thành': { backgroundColor: colors.blueSoft, color: colors.blue },
-  'Đạt': { backgroundColor: colors.greenSoft, color: colors.green },
+  'Đang học': { backgroundColor: colors.greenSoft, color: colors.greenText },
+  'Hoàn thành': { backgroundColor: colors.blueSoft, color: colors.blueText },
+  'Đạt': { backgroundColor: colors.greenSoft, color: colors.greenText },
   'Chưa đạt': { backgroundColor: colors.redSoft, color: colors.red },
-  'Đã nộp': { backgroundColor: colors.greenSoft, color: colors.green },
+  'Đã nộp': { backgroundColor: colors.greenSoft, color: colors.greenText },
   'Chưa làm': { backgroundColor: colors.goldSoft, color: '#9A6C0A' },
   'Quá hạn': { backgroundColor: colors.redSoft, color: colors.red },
   'Cần chấm': { backgroundColor: colors.purpleSoft, color: colors.purple },
   'Cần hỗ trợ': { backgroundColor: colors.redSoft, color: colors.red },
   'Thôi học': { backgroundColor: colors.redSoft, color: colors.red },
-  'Đã chấm': { backgroundColor: colors.greenSoft, color: colors.green },
-  'Đã nhận': { backgroundColor: colors.greenSoft, color: colors.green },
+  'Đã chấm': { backgroundColor: colors.greenSoft, color: colors.greenText },
+  'Đã nhận': { backgroundColor: colors.greenSoft, color: colors.greenText },
   'Chưa nhận': { backgroundColor: colors.goldSoft, color: '#9A6C0A' },
-  'Tốt': { backgroundColor: colors.greenSoft, color: colors.green },
-  'Có mặt': { backgroundColor: colors.greenSoft, color: colors.green },
+  'Tốt': { backgroundColor: colors.greenSoft, color: colors.greenText },
+  'Có mặt': { backgroundColor: colors.greenSoft, color: colors.greenText },
   'Điểm danh': { backgroundColor: '#DCFCE7', color: '#15803D' },
-  'Đã điểm danh': { backgroundColor: colors.greenSoft, color: colors.green },
-  'Đã điểm danh bù': { backgroundColor: colors.greenSoft, color: colors.green },
-  'Đã xác nhận': { backgroundColor: colors.greenSoft, color: colors.green },
+  'Đã điểm danh': { backgroundColor: colors.greenSoft, color: colors.greenText },
+  'Đã điểm danh bù': { backgroundColor: colors.greenSoft, color: colors.greenText },
+  'Đã gửi cho Admin': { backgroundColor: colors.greenSoft, color: colors.greenText },
+  'Đã xác nhận': { backgroundColor: colors.greenSoft, color: colors.greenText },
   'Vắng': { backgroundColor: colors.redSoft, color: colors.red },
   'Đi trễ': { backgroundColor: colors.goldSoft, color: '#9A6C0A' },
-  'Có phép': { backgroundColor: colors.blueSoft, color: colors.blue },
+  'Có phép': { backgroundColor: colors.blueSoft, color: colors.blueText },
   upcoming: { backgroundColor: theme.brandSoft, color: theme.brandDark },
-  completed: { backgroundColor: colors.greenSoft, color: colors.green },
+  completed: { backgroundColor: colors.greenSoft, color: colors.greenText },
   cancelled: { backgroundColor: colors.redSoft, color: colors.red },
 };
 
 export function StatusBadge({ label, compact = false }: { label: string; compact?: boolean }) {
   const isBrandStudent = useIsBrandStudent();
   const basePalette = badgePalette[label] || { backgroundColor: colors.canvas, color: colors.muted };
-  const palette = isBrandStudent && label === 'upcoming' ? { backgroundColor: '#FEF2F2', color: '#B91C1C' } : basePalette;
+  const palette = isBrandStudent && label === 'upcoming' ? { backgroundColor: '#FEF2F2', color: brandScale[700] } : basePalette;
   const displayLabel = ({
     upcoming: 'Sắp tới',
     completed: 'Hoàn thành',
@@ -776,7 +784,7 @@ export function ErrorState({ onRetry, message }: { onRetry: () => void; message?
   const { isDark } = useAppTheme();
   return (
     <Card style={styles.stateCard}>
-      <View style={[styles.stateIcon, { backgroundColor: isDark ? 'rgba(220, 38, 38, 0.18)' : colors.redSoft }]}><CircleAlert size={22} color={colors.red} /></View>
+      <View style={[styles.stateIcon, { backgroundColor: isDark ? 'rgba(198, 40, 40, 0.18)' : colors.redSoft }]}><CircleAlert size={22} color={colors.red} /></View>
       <Text style={styles.stateTitle}>Chưa thể tải nội dung</Text>
       <Text style={styles.stateMessage}>{message || 'Không thể kết nối máy chủ. Vui lòng thử lại.'}</Text>
       <PrimaryButton title="Thử lại" variant="secondary" onPress={onRetry} />
@@ -803,7 +811,7 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
 
 export function ProgressBar({ value }: { value: number }) {
   const pct = Math.max(0, Math.min(100, value));
-  const fillColor = pct >= 100 ? '#16A34A' : '#DC2626';
+  const fillColor = pct >= 100 ? '#16A34A' : brandScale[600];
   return (
     <View
       style={styles.progressTrack}
@@ -901,7 +909,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   brandingTopBarContainerFloating: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30 },
   screenBodyWrap: { flex: 1, position: 'relative' },
   floatingHeaderSpacer: { height: 38 },
-  brandingTopBar: { position: 'relative', zIndex: 20, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: 12, paddingVertical: 6, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(255, 255, 255, 0.92)', backgroundColor: 'rgba(255, 255, 255, 0.16)', shadowColor: '#0F172A', shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8, overflow: 'visible' },
+  brandingTopBar: { position: 'relative', zIndex: 20, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: 12, paddingVertical: 6, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(255, 255, 255, 0.92)', backgroundColor: 'rgba(255, 255, 255, 0.16)', shadowColor: '#0F172A', shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8, overflow: 'visible' },
   brandingTopBarAndroid: { backgroundColor: 'rgba(255, 255, 255, 0.32)' },
   brandingTopBarCompact: { paddingHorizontal: 10, gap: 4 },
   brandingTopBarStudent: { paddingHorizontal: 12, gap: 6 },
@@ -912,25 +920,26 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   capsuleGlassSpecularDark: { backgroundColor: 'rgba(255, 255, 255, 0.24)' },
   topBarSideLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6 },
   topBarSideLeftCompact: { gap: 4 },
-  brandingHomeCentered: { width: 100, height: 34, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 0, paddingVertical: 0, backgroundColor: 'transparent' },
-  brandingHomeCompact: { width: 82, height: 34, paddingHorizontal: 0, paddingVertical: 0 },
-  brandingHomeDarkPill: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
+  brandingHomeCentered: { width: 118, height: 42, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 0, paddingVertical: 0, backgroundColor: 'transparent' },
+  brandingHomeCompact: { width: 112, height: 42, paddingHorizontal: 0, paddingVertical: 0 },
+  brandingHomeDarkPill: { backgroundColor: fixedColor('#F1F5F9'), borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   brandingLogo: { width: '100%', height: '100%' },
   brandingFallback: { color: colors.brandDark, fontSize: typography.small, fontWeight: '800' },
-  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 38, minWidth: 38, height: 38, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.90)', borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', boxShadow: 'none' },
+  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 44, minWidth: 44, height: 44, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.90)', borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', boxShadow: 'none' },
   topBarActionDew: { borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', borderColor: 'rgba(255, 255, 255, 0.90)', boxShadow: 'none' },
   topBarActionDark: { backgroundColor: '#1E293B', borderColor: 'rgba(148, 163, 184, 0.28)', boxShadow: 'none' },
-  topBarMenuCompact: { width: 38, height: 38, minWidth: 38, paddingHorizontal: 0 },
+  topBarMenuCompact: { width: 44, height: 44, minWidth: 44, paddingHorizontal: 0 },
   topBarMenuLabel: { color: '#475569', fontSize: 12, fontWeight: '700', lineHeight: 14 },
+  topBarAction: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  topBarBell: { borderRadius: 20, backgroundColor: '#F1F5F9' },
+  topBarBellDark: { backgroundColor: '#1E293B' },
   topBarActionsRow: { zIndex: 1, flexShrink: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
-  topBarActionsRowStudent: { gap: 5 },
-  topBarAction: { zIndex: 1, width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', borderRadius: 12, backgroundColor: '#F3F6FB', boxShadow: 'none' },
-  topBarActionCompact: { width: 38, height: 38 },
+  topBarActionsRowStudent: { gap: 8 },
   topBarNeoPressed: { opacity: 0.78 },
   notificationBell: { position: 'relative' },
-  notificationUnreadBadge: { position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
-  notificationUnreadBadgeBrand: { backgroundColor: '#DC2626' },
-  notificationUnreadBadgeText: { color: '#FFFFFF', fontSize: 8, lineHeight: 11, fontWeight: '800' },
+  notificationUnreadBadge: { position: 'absolute', top: -13, right: -13, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
+  notificationUnreadBadgeBrand: { backgroundColor: brandScale[600] },
+  notificationUnreadBadgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 13, fontWeight: '800' },
   fill: { flex: 1 },
   screenContent: { flexGrow: 1, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 46, paddingHorizontal: spacing.xs, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 14, shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
@@ -989,8 +998,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   badgeTextCompact: { fontSize: 9, lineHeight: 12, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.brandDark, fontWeight: '800' },
-  button: { minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#DC2626' },
-  buttonBrand: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
+  button: { minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, backgroundColor: brandScale[600], borderWidth: 1, borderColor: brandScale[600] },
+  buttonBrand: { backgroundColor: brandScale[600], borderColor: brandScale[600] },
   buttonSecondary: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1' },
   buttonQuiet: { backgroundColor: 'transparent', borderWidth: 0 },
   buttonDisabled: { opacity: 0.55 },

@@ -16,16 +16,20 @@ import { buildCourseOrCertShareData } from '../../../../shared/dailyPractice/sha
 import LearningLeaderboardCard from './LearningLeaderboardCard';
 import { CompactCoursePicker } from './StudentShared';
 import WelcomeHero from '../WelcomeHero';
+import HomeFoldRow from './HomeFoldRow';
+import { weeklyRankOf } from '../../../../shared/dailyPractice/weeklyLeague.mjs';
+import { summarizeDailyQuests } from '../../../../shared/dailyPractice/dailyQuestSummary.mjs';
 import DashboardAdBannerCarousel from '../DashboardAdBannerCarousel';
 import SeasonalBannerDecor from '../SeasonalBannerDecor';
 import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
-import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './dailyPractice/GiaSuTinHoc24hMascotAvatar';
 import api, { resolveMediaUrl } from '../../services/api';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../../services/dailyPracticeApi';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { LEARNING_GOAL_CHANGED_EVENT, STUDY_MINUTE_EVENT, formatStudyMinutes, openLearningGoal } from '../../utils/learningGoal';
-import { LAST_STUDY_UPDATED_EVENT, formatResumeTimeAgo, readLastStudySession } from '../../utils/resumeLearning';
+import { LAST_STUDY_UPDATED_EVENT, readLastStudySession } from '../../utils/resumeLearning';
 import { formatLmsTimestamp } from '../../utils/lmsLessonUi';
+import { launchDropletRocket, preloadDropletRocket } from '../../utils/dropletRocket';
 import { isScheduleOngoingNow, getScheduleDisplayKind, normalizeScheduleDate } from '../../utils/scheduleTime';
 import { isFreePortalCourseName, isFreePortalSelfRegistrationStudent } from '../../utils/enrollments';
 import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
@@ -206,7 +210,7 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
             e.stopPropagation();
             onClick();
           }}
-          className="dew-btn-primary ml-auto w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+          className="dew-btn-white ml-auto w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
         >
           <span>{cta}</span>
           <ArrowRight size={14} aria-hidden="true" />
@@ -230,7 +234,7 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
         </div>
       </div>
       <DuoButton
-        variant="primary"
+        variant="secondary"
         size="sm"
         className="ml-auto w-full shrink-0 sm:w-auto"
         rightIcon={<ChevronRight size={14} aria-hidden="true" />}
@@ -254,6 +258,7 @@ export default function StudentOverviewTab({
   myAssignments = [],
   mySchedules = [],
   studyLogs: _studyLogs = [],
+  ratingPrompt = null,
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -614,7 +619,22 @@ export default function StudentOverviewTab({
   );
   const accentIconClass = 'text-slate-600';
   const freePortalAccount = freePortalUi;
-  const practiceLocked = portalSub?.state === 'expired' && !freePortalAccount;
+
+  const [weekRank, setWeekRank] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const loadRank = () => {
+      lessonPracticeApi.student.learningLeaderboard()
+        .then((res) => { if (alive) setWeekRank(weeklyRankOf(res?.data)); })
+        .catch(() => { });
+    };
+    loadRank();
+    window.addEventListener(DAILY_PRACTICE_STATS_EVENT, loadRank);
+    return () => {
+      alive = false;
+      window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, loadRank);
+    };
+  }, []);
 
   useEffect(() => {
     const loadGoal = () => {
@@ -743,13 +763,17 @@ export default function StudentOverviewTab({
     : 0;
 
   const effectiveLastStudy = useMemo(() => {
-    if (lastStudy) return lastStudy;
-    if (!practiceLocked && (pathTopic || activePathUnit)) {
+    // Tài khoản học theo lộ trình: luôn trỏ tới câu đang chờ làm, trừ khi video của đúng chủ đề đó đang xem dở.
+    const nextUnitId = freePortalUi ? String(pathTopic?.next?.unitId || '') : '';
+    const watchingNextUnit = Boolean(lastStudy && lastStudy.atSec > 0
+      && (lastStudy.progressPct ?? 0) < 95 && String(lastStudy.unitId || '') === nextUnitId);
+    if (lastStudy && (!nextUnitId || watchingNextUnit)) return lastStudy;
+    if (pathTopic || activePathUnit) {
       const topicName = pathTopic?.topic?.name || 'Lộ trình GiaSuTinHoc24h';
       const lessonTitle = pathTopic?.next?.unitTitle || activePathUnit?.title || topicName;
       const stepLabel = pathTopic?.next?.stepLabel
         ? `${pathTopicNextLinePrefix(pathTopic)} · ${pathTopic.next.stepLabel}`
-        : `Chặng ${activePathUnit?.index || 1}`;
+        : `Chủ đề ${activePathUnit?.index || 1}`;
       return {
         kind: 'daily_practice',
         courseTitle: topicName,
@@ -757,12 +781,14 @@ export default function StudentOverviewTab({
         sectionLabel: stepLabel,
         atSec: 0,
         progressPct: heroProgress,
-        href: '/student/daily-practice',
+        href: nextUnitId
+          ? `/student/daily-practice?practice=next&topicId=${encodeURIComponent(pathTopic?.topic?.id || '')}`
+          : '/student/daily-practice',
         updatedAt: 0,
       };
     }
     return null;
-  }, [lastStudy, practiceLocked, pathTopic, activePathUnit, heroProgress]);
+  }, [lastStudy, freePortalUi, pathTopic, activePathUnit, heroProgress]);
 
   const activeResumeCertReady = Boolean(
     effectiveLastStudy
@@ -850,14 +876,20 @@ export default function StudentOverviewTab({
     });
   }
 
+  const urgentTasks = Boolean(pendingHomework.length || pendingQuizzes.length);
   const todayTasksSection = (
+    <HomeFoldRow
+      icon={CheckCircle2}
+      iconClass="text-emerald-600"
+      title="Việc cần làm hôm nay"
+      summary={tasks.length ? `${tasks.length} việc` : 'Đã xong'}
+      highlight={urgentTasks}
+      autoOpen={!freePortalUi || urgentTasks}
+    >
     <section className={freePortalUi
       ? `dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3 ${tasks.length ? 'p-5' : 'p-4'}`
       : 'flex min-w-0 flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}
     >
-      <h3 className={`flex items-center gap-2 ${freePortalUi ? 'text-[15px] font-extrabold text-slate-900' : 'text-base font-black text-slate-900'}`}>
-        <CheckCircle2 size={18} className={accentIconClass} aria-hidden="true" /> Việc cần làm hôm nay
-      </h3>
       {tasks.length ? (
         <div className="flex flex-col gap-2.5">
           {tasks.map(({ key, ...task }) => <TaskRow key={key} freePortalUi={freePortalUi} {...task} />)}
@@ -872,10 +904,14 @@ export default function StudentOverviewTab({
         </div>
       )}
     </section>
+    </HomeFoldRow>
   );
 
   const handleOpenLastStudy = () => {
-    if (!effectiveLastStudy?.href) return;
+    if (!effectiveLastStudy?.href) {
+      navigate('/student/daily-practice');
+      return;
+    }
     const [pathname, hash] = String(effectiveLastStudy.href || '').split('#');
     if (hash) {
       navigate({ pathname: pathname || '/student', hash });
@@ -884,6 +920,8 @@ export default function StudentOverviewTab({
       navigate(effectiveLastStudy.href);
     }
   };
+
+  useEffect(preloadDropletRocket, []);
 
   const hasLiveTodayClass = todayClasses.some((c) => c.live);
   const rawResumeTitle = effectiveLastStudy?.lessonTitle || effectiveLastStudy?.unitTitle || effectiveLastStudy?.courseTitle || '';
@@ -897,15 +935,23 @@ export default function StudentOverviewTab({
     ? `${currentCourseName} · ${rawResumeSubtitle}`
     : (rawResumeSubtitle || 'Quay lại đúng vị trí bạn đang học dở');
 
-  const todayScheduleSection = (
+  const scheduleSummary = todayClasses.length
+    ? (hasLiveTodayClass ? 'Đang diễn ra' : `${todayClasses[0].time}${todayClasses.length > 1 ? ` · +${todayClasses.length - 1}` : ''}`)
+    : (heroChips[0]?.label || 'Không có lịch');
+  const renderScheduleFold = (className) => (
+    <HomeFoldRow
+      icon={Calendar}
+      title="Lịch học hôm nay"
+      summary={scheduleSummary}
+      highlight={hasLiveTodayClass}
+      autoOpen={!freePortalUi || todayClasses.length > 0}
+      className={className}
+    >
     <section className={freePortalUi
       ? 'dew-app-card flex min-w-0 flex-col gap-3.5 p-5'
       : 'flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className={`flex items-center gap-2 ${freePortalUi ? 'text-[15px] font-extrabold text-slate-900' : 'text-base font-black text-slate-900'}`}>
-          <Calendar size={18} className={accentIconClass} aria-hidden="true" /> Lịch học hôm nay
-        </h3>
+      <div className="flex items-center justify-end gap-2 empty:hidden">
         {canOpenScheduleTab && (freePortalUi || todayClasses.length > 0) ? (
           <button
             type="button"
@@ -1017,6 +1063,7 @@ export default function StudentOverviewTab({
         </div>
       ) : null}
     </section>
+    </HomeFoldRow>
   );
 
   const centerCourseSection = !freePortalCourse && Boolean(currentCourseName) ? (
@@ -1060,10 +1107,10 @@ export default function StudentOverviewTab({
             )}
           </div>
           <DuoButton
-            variant={hasLiveTodayClass ? 'secondary' : 'primary'}
+            variant="secondary"
             size="md"
             className="w-full sm:w-auto sm:min-w-[148px] shrink-0"
-            icon={<Video size={16} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
+            icon={<Video size={16} color="#0F172A" aria-hidden="true" />}
             label="Vào bài học"
             onClick={() => navigate('/student/daily-practice')}
           />
@@ -1072,72 +1119,57 @@ export default function StudentOverviewTab({
     </section>
   ) : null;
 
-  const resumeOneTapCard = effectiveLastStudy ? (
-    <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-slate-700 uppercase">
-            <Zap size={11} aria-hidden="true" /> Học tiếp 1 chạm
-          </span>
-          <span className="text-[11px] font-bold text-slate-600">
-            {resumeKindLabel}
-          </span>
-        </div>
-        <span className="text-[11px] font-semibold text-slate-500">
-          {effectiveLastStudy.updatedAt > 0
-            ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-            : 'Lộ trình hiện tại'}
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="truncate text-[15px] font-black text-slate-900">
-            {resumeTitle}
-          </h3>
-          <p className="truncate text-xs font-semibold text-slate-600">
-            {resumeSubtitle}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {effectiveLastStudy.atSec > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-900 tabular-nums">
-                <Clock size={11} aria-hidden="true" />
-                Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}
-              </span>
-            ) : null}
-            {effectiveLastStudy.progressPct != null ? (
-              <span className="text-[11px] font-bold text-slate-500 tabular-nums">
-                {effectiveLastStudy.progressPct}% hoàn thành
-              </span>
-            ) : null}
+  const continuePct = effectiveLastStudy?.progressPct == null ? null : Math.max(0, Math.min(100, Math.round(effectiveLastStudy.progressPct)));
+  /** Nút chính duy nhất của Tổng quan: bấm là vào thẳng phần đang học. */
+  const continueCard = (
+    <section aria-label="Học tiếp" className="flex min-w-0 flex-col gap-2 rounded-[22px] border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+      <p className="text-xs font-bold text-slate-500">{effectiveLastStudy ? resumeKindLabel : 'Bài học của bạn'}</p>
+      <h2 className="line-clamp-2 text-lg font-black leading-snug text-slate-900 md:text-xl">
+        {effectiveLastStudy ? resumeTitle : (currentCourseName || 'Bắt đầu bài đầu tiên')}
+      </h2>
+      <p className="truncate text-[13px] font-semibold text-slate-600">
+        {effectiveLastStudy ? resumeSubtitle : 'Mở bài học của khóa'}
+      </p>
+      {effectiveLastStudy?.atSec > 0 ? (
+        <p className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 tabular-nums">
+          <Clock size={12} aria-hidden="true" /> Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}
+        </p>
+      ) : null}
+      {continuePct != null ? (
+        <div className="flex items-center gap-2.5">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+            <div className="h-full rounded-full bg-red-700" style={{ width: `${continuePct}%` }} />
           </div>
+          <span className="text-xs font-extrabold tabular-nums text-slate-700">{continuePct}%</span>
         </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-          <DuoButton
-            variant={hasLiveTodayClass ? 'secondary' : 'primary'}
-            size="sm"
-            className="w-full shrink-0 sm:w-auto"
-            icon={<PlayCircle size={15} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
-            rightIcon={<ChevronRight size={14} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
-            label="Học tiếp ngay"
-            onClick={handleOpenLastStudy}
-          />
-        </div>
-      </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={(event) => launchDropletRocket(event.currentTarget, handleOpenLastStudy)}
+        className="dew-btn-primary mt-1.5 inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base font-black cursor-pointer"
+      >
+        <Play size={17} fill="currentColor" aria-hidden="true" />
+        <span>{effectiveLastStudy ? 'Học tiếp' : 'Vào học'}</span>
+      </button>
     </section>
-  ) : null;
+  );
+
+  const questSummary = summarizeDailyQuests({
+    answers: Number(practiceStats?.todayAnswers ?? practiceStats?.todayQuestions) || 0,
+    videos: Number(practiceStats?.todayVideos) || 0,
+    xp: Number(practiceStats?.todayXp) || 0,
+    claimedIds: practiceStats?.claimedDailyQuestIds,
+  });
 
   const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
   const seasonalTheme = useSeasonalBannerTheme({
     previewHoliday,
-    isDewSkill: freePortalUi,
+    isGiaSuTinHoc24h: freePortalUi,
     role: 'student',
   });
   const mobileArtworkSrc = resolveMediaUrl(seasonalTheme.customImageUrl)
     || seasonalTheme.customImageUrl
     || seasonalTheme.mascotImage;
-
-  const nextChip = heroChips[0] || null;
 
   const overviewHeroMetrics = freePortalUi ? [
     {
@@ -1216,17 +1248,6 @@ export default function StudentOverviewTab({
       title: 'XP tích lũy luyện tập',
     },
   ];
-
-  const overviewQuickAction = freePortalUi ? {
-    label: 'Học tiếp ngay',
-    onClick: () => {
-      if (effectiveLastStudy?.href) handleOpenLastStudy();
-      else navigate('/student/daily-practice');
-    },
-  } : {
-    label: 'Vào bài học',
-    onClick: () => navigate('/student/daily-practice'),
-  };
 
   const referralSection = freePortalUi && referralInfo && referralInfo.enabled !== false ? (
     <section className="dew-app-card flex min-w-0 flex-col gap-3 p-4 md:p-5">
@@ -1336,9 +1357,7 @@ export default function StudentOverviewTab({
           showJoin={false}
           accent={freePortalAccount ? 'emerald' : 'brand'}
           overviewMetrics={overviewHeroMetrics}
-          quickAction={overviewQuickAction}
         />
-        <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
       </header>
 
       <div className="lg:hidden pt-1 space-y-3.5 min-w-0">
@@ -1368,7 +1387,7 @@ export default function StudentOverviewTab({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     style={seasonalTheme.id === 'noel'
-                      ? { backgroundColor: '#DC2626', color: '#FFFFFF', borderColor: '#DC2626' }
+                      ? { backgroundColor: '#C62828', color: '#FFFFFF', borderColor: '#C62828' }
                       : {
                         background: seasonalTheme.holidayPillBg || seasonalTheme.badgeBg,
                         color: seasonalTheme.holidayPillTextColor || seasonalTheme.badgeTextColor,
@@ -1436,7 +1455,7 @@ export default function StudentOverviewTab({
                   className="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)] pointer-events-none"
                 />
               ) : (
-                <DewSkillMascotAvatar
+                <GiaSuTinHoc24hMascotAvatar
                   size={56}
                   blendOnLight
                   className="pointer-events-none w-14 h-14 drop-shadow-[0_6px_10px_rgba(15,23,42,0.12)]"
@@ -1445,118 +1464,15 @@ export default function StudentOverviewTab({
             </div>
           </div>
 
-          <div className="relative z-10 mt-3 rounded-2xl bg-slate-50 border border-slate-200/90 px-3 py-2.5 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 text-xs font-extrabold tabular-nums text-slate-900">
-                <Target size={14} className="shrink-0 text-amber-600" aria-hidden="true" />
-                <span className="truncate">
-                  {goalObj
-                    ? `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)} / ${goalObj.hoursPerDay} giờ`
-                    : `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)}`}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={openLearningGoal}
-                className="shrink-0 rounded-full bg-white border border-slate-300 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-800 hover:bg-slate-100 active:translate-y-px cursor-pointer"
-              >
-                {goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}
-              </button>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${todayGoalPct >= 100
-                  ? 'bg-emerald-600'
-                  : 'bg-red-600'
-                  }`}
-                style={{ width: `${Math.max(todayGoalPct, todayGoalMin > 0 ? 6 : 0)}%` }}
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold text-slate-600 truncate">
-                {goalObj
-                  ? (goalObj.expired
-                    ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
-                    : `Còn ${daysLeft} ngày · ${todayGoalPct}% hôm nay`)
-                  : 'Đặt mục tiêu giờ học để duy trì tiến độ'}
-              </span>
-              {nextChip?.label ? (
-                <span
-                  className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                    nextChip.tone === 'live'
-                      ? 'bg-red-600 text-white'
-                      : 'bg-white border border-slate-200 text-slate-700'
-                  }`}
-                >
-                  {nextChip.tone === 'live' ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-yellow-300" /> : null}
-                  <span className="truncate">{nextChip.label}</span>
-                </span>
-              ) : null}
-            </div>
-          </div>
         </section>
-
-        <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
-
-        {/* 2. Thẻ HỌC TIẾP 1 CHẠM nổi bật (Mobile DewSkill) */}
-        {freePortalUi && effectiveLastStudy ? (
-          <section className="rounded-[24px] bg-white border border-slate-200/90 p-4 text-slate-900 shadow-sm relative overflow-hidden space-y-3">
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase text-white">
-                <Zap size={10} aria-hidden="true" />
-                HỌC TIẾP 1 CHẠM
-              </span>
-              <span className="text-[11px] font-semibold text-slate-500">
-                {effectiveLastStudy.updatedAt > 0 ? formatResumeTimeAgo(effectiveLastStudy.updatedAt) : 'Đang mở'}
-              </span>
-            </div>
-
-            <div className="relative z-10 space-y-1">
-              <h3 className="text-[15px] font-black leading-snug text-slate-900 line-clamp-2">
-                {[
-                  [effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
-                    .filter(Boolean)
-                    .join(' · '),
-                  effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle,
-                ]
-                  .filter((part, idx, arr) => Boolean(part) && (idx === 0 || part !== arr[0]))
-                  .join(' - ') || 'Tiếp tục bài học'}
-              </h3>
-              {effectiveLastStudy.atSec > 0 ? (
-                <p className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
-                  <Clock size={11} aria-hidden="true" />
-                  <span>Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}</span>
-                </p>
-              ) : null}
-            </div>
-
-            <div className="relative z-10 flex items-center gap-2.5">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${(effectiveLastStudy.progressPct ?? 0) >= 100 ? 'bg-emerald-600' : 'bg-red-600'}`}
-                  style={{ width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` }}
-                />
-              </div>
-              <span className="text-[11px] font-extrabold text-slate-900 tabular-nums">
-                {effectiveLastStudy.progressPct ?? 0}%
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleOpenLastStudy}
-              className="relative z-10 dew-btn-primary w-full py-2.5 px-4 text-sm font-black text-white inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Play size={14} fill="currentColor" aria-hidden="true" />
-              <span>Học tiếp ngay</span>
-            </button>
-          </section>
-        ) : null}
       </div>
 
-      <div className={freePortalUi ? 'cms-sd-page !py-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-overview-shell cms-sd-page !py-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
+      <div className={freePortalUi ? 'cms-sd-page !py-0 cms-sd-stack lg:!gap-6' : 'cms-overview-shell cms-sd-page !py-0 cms-sd-stack lg:!gap-6'}>
         <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'cms-overview-grid cms-overview-split grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
           <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 xl:col-span-7 lg:gap-6' : 'cms-overview-main flex min-w-0 flex-col gap-4 lg:gap-6'}>
+            {continueCard}
+            <DashboardAdBannerCarousel role="student" isGiaSuTinHoc24h={freePortalUi} />
+            {renderScheduleFold('lg:hidden')}
             {freePortalUi ? (
               <section className="dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3.5 md:gap-4 p-4 md:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1640,7 +1556,7 @@ export default function StudentOverviewTab({
                             <button
                               type="button"
                               onClick={goPractice}
-                              className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
+                              className="dew-btn-white inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
                             >
                               <span>{hasProgress ? 'Tiếp tục' : 'Bắt đầu'}</span>
                               <ArrowRight size={13} aria-hidden="true" />
@@ -1657,7 +1573,7 @@ export default function StudentOverviewTab({
                         Chào mừng bạn đến với GiaSuTinHoc24h!
                       </p>
                       <p className="text-xs font-medium text-slate-600">
-                        Chọn lớp học phù hợp để mở lộ trình từng chặng hoặc học thử Chặng 1 miễn phí ngay.
+                        Chọn lớp học phù hợp để mở lộ trình từng chủ đề hoặc học thử Chủ đề 1 miễn phí ngay.
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
@@ -1668,42 +1584,87 @@ export default function StudentOverviewTab({
                       >
                         Chọn lộ trình
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/student/daily-practice')}
-                        className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold cursor-pointer"
-                      >
-                        <Play size={13} fill="currentColor" aria-hidden="true" />
-                        <span>Học thử Chặng 1</span>
-                      </button>
                     </div>
                   </div>
                 )}
               </section>
             ) : (
               <>
-                {todayScheduleSection}
                 {centerCourseSection}
-                {resumeOneTapCard}
               </>
             )}
 
-            {freePortalUi ? todayScheduleSection : null}
+            {ratingPrompt}
             {freePortalUi ? referralSection : null}
 
           </div>
 
           <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 xl:col-span-5 lg:gap-6' : 'cms-overview-side flex min-w-0 flex-col gap-4 lg:gap-6'}>
+            {renderScheduleFold('hidden lg:flex')}
             {todayTasksSection}
-            <DuoDailyQuestsCard
-              todayAnswers={Number(practiceStats?.todayAnswers ?? practiceStats?.todayQuestions) || 0}
-              todayVideos={Number(practiceStats?.todayVideos) || 0}
-              todayXp={Number(practiceStats?.todayXp) || 0}
-              claimedQuestIds={practiceStats?.claimedDailyQuestIds}
-              onOpenPractice={() => navigate('/student/daily-practice')}
-              dewdropStyle={freePortalUi}
-            />
-            <LearningLeaderboardCard dewdropStyle={freePortalUi} />
+            <HomeFoldRow
+              icon={Gift}
+              iconClass="text-amber-600"
+              title="Nhiệm vụ hôm nay"
+              summary={questSummary.claimable ? 'Có thưởng' : `${questSummary.done}/${questSummary.total}`}
+              highlight={questSummary.claimable > 0}
+            >
+              <DuoDailyQuestsCard
+                todayAnswers={Number(practiceStats?.todayAnswers ?? practiceStats?.todayQuestions) || 0}
+                todayVideos={Number(practiceStats?.todayVideos) || 0}
+                todayXp={Number(practiceStats?.todayXp) || 0}
+                claimedQuestIds={practiceStats?.claimedDailyQuestIds}
+                onOpenPractice={() => navigate('/student/daily-practice')}
+                dewdropStyle={freePortalUi}
+              />
+            </HomeFoldRow>
+            <HomeFoldRow
+              icon={Target}
+              iconClass="text-red-700"
+              title="Mục tiêu học"
+              summary={goalObj ? `${todayGoalPct}% hôm nay` : 'Chưa đặt'}
+            >
+              <div className="rounded-2xl bg-slate-50 border border-slate-200/90 px-3 py-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1 text-xs font-extrabold tabular-nums text-slate-900">
+                    <Target size={14} className="shrink-0 text-amber-600" aria-hidden="true" />
+                    <span className="truncate">
+                      {goalObj
+                        ? `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)} / ${goalObj.hoursPerDay} giờ`
+                        : `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)}`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openLearningGoal}
+                    className="shrink-0 rounded-full bg-white border border-slate-300 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-800 hover:bg-slate-100 active:translate-y-px cursor-pointer"
+                  >
+                    {goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}
+                  </button>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${todayGoalPct >= 100
+                      ? 'bg-emerald-600'
+                      : 'bg-red-600'
+                      }`}
+                    style={{ width: `${Math.max(todayGoalPct, todayGoalMin > 0 ? 6 : 0)}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-slate-600 truncate">
+                    {goalObj
+                      ? (goalObj.expired
+                        ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
+                        : `Còn ${daysLeft} ngày · ${todayGoalPct}% hôm nay`)
+                      : 'Đặt mục tiêu giờ học để duy trì tiến độ'}
+                  </span>
+                </div>
+              </div>
+            </HomeFoldRow>
+            <HomeFoldRow icon={Trophy} iconClass="text-amber-600" title="Bảng xếp hạng tuần" summary={weekRank ? `Hạng ${weekRank.rank}/${weekRank.total}` : 'Xem thứ hạng'}>
+              <LearningLeaderboardCard dewdropStyle={freePortalUi} />
+            </HomeFoldRow>
           </div>
         </div>
       </div>

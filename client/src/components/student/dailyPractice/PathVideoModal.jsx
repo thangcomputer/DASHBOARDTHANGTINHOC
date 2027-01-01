@@ -13,7 +13,7 @@ import BuyXpModal from './BuyXpModal';
 import { extractYouTubeId } from '../../../utils/youtubeDuration';
 import { setStudyMediaPlaying } from '../../../utils/learningGoal';
 import { gameSounds } from '../../../utils/sound';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { VIDEO_CHECK_ANSWER_XP, VIDEO_CHECK_SKIP_XP } from '../../../utils/dailyPractice';
 import { AnswerCheer, CRY_MASCOT, readScreenshot, UploadProgress } from './VideoAnswerFx';
 import {
@@ -44,7 +44,7 @@ function BigPlayOverlay({ onPlay }) {
         onClick={onPlay}
         aria-label="Phát video"
         className="flex h-20 w-20 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95 sm:h-28 sm:w-28 !shadow-none"
-        style={{ background: '#DC2626', boxShadow: '0 0 32px rgba(220,38,38,0.42), 0 8px 24px rgba(0,0,0,0.35)' }}
+        style={{ background: '#C62828', boxShadow: '0 0 32px rgba(198,40,40,0.42), 0 8px 24px rgba(0,0,0,0.35)' }}
       >
         <Play size={40} className="ml-1.5 text-white" fill="white" />
       </button>
@@ -289,7 +289,7 @@ export default function PathVideoModal({
             setRememberedAnswers((prev) => ({ ...nextRemembered, ...prev }));
           }
         })
-        .catch((err) => { if (alive) setError(err.message || 'Không tải được video của chặng'); });
+        .catch((err) => { if (alive) setError(err.message || 'Không tải được video của chủ đề'); });
     };
     syncUnitVideos();
     const onFocus = () => syncUnitVideos();
@@ -398,8 +398,8 @@ export default function PathVideoModal({
         unitId: String(unit.id),
         unitTitle: unit.title || '',
         lessonId: String(current.id),
-        lessonTitle: current.title || unit.title || 'Video chặng GiaSuTinHoc24h',
-        sectionLabel: `Chặng ${unit.index || 1} · Video bài học`,
+        lessonTitle: current.title || unit.title || 'Video chủ đề GiaSuTinHoc24h',
+        sectionLabel: `Chủ đề ${unit.index || 1} · Video bài học`,
         atSec: Math.floor(getVideoCurrentTime()),
         href: '/student/daily-practice?watch=stage',
       });
@@ -676,7 +676,7 @@ export default function PathVideoModal({
         {data && !current && (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm font-semibold text-white/75">
             <Lock size={22} />
-            {lesson?.locked ? lesson.message : 'Chặng này chưa có video.'}
+            {lesson?.locked ? lesson.message : 'Chủ đề này chưa có video.'}
           </div>
         )}
         {current && (isCurrentYouTube ? (
@@ -1012,7 +1012,7 @@ export default function PathVideoModal({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-white">{video.title}</span>
                   <span className="block text-[11px] font-semibold text-white/50">
-                    {video.source === 'lesson' ? `Bài giảng · ${lesson?.title || ''}` : video.stepLabel ? `${video.stepLabel} · Video cấp` : 'Video chặng'}
+                    {video.source === 'lesson' ? `Bài giảng · ${lesson?.title || ''}` : video.stepLabel ? `${video.stepLabel} · Video cấp` : 'Video chủ đề'}
                   </span>
                 </span>
                 {done && <CheckCircle2 size={16} className="shrink-0 text-emerald-400" aria-label="Đã xem" />}
@@ -1148,17 +1148,17 @@ export default function PathVideoModal({
   }
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()} className="dp-video-backdrop fixed inset-0 z-[9600] flex items-center justify-center p-2 sm:p-4 md:p-6" role="presentation">
+    <div data-theme={getGiaSuTinHoc24hThemeAttr()} className="dp-video-backdrop fixed inset-0 z-[9600] flex items-center justify-center p-2 sm:p-4 md:p-6" role="presentation">
       <div
         className="dp-pop flex max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] w-full max-w-5xl mx-auto flex-col overflow-hidden rounded-2xl sm:rounded-[22px] bg-[#1C1F26] shadow-[0_30px_80px_rgba(69,10,10,0.55)] ring-1 ring-white/10"
         role="dialog"
         aria-modal="true"
-        aria-label={`Video chặng ${unit.index}`}
+        aria-label={`Video chủ đề ${unit.index}`}
       >
         <div className="flex items-center gap-2 sm:gap-3 border-b border-white/5 bg-[#16181E] px-3 py-2.5 sm:px-4 sm:py-3">
           <h2 className="flex min-w-0 flex-1 items-center justify-start gap-1.5 text-left text-xs sm:text-base font-black text-white" title={current?.title || ''}>
             <Clapperboard size={15} className="shrink-0 text-red-600" aria-hidden="true" />
-            <span className="line-clamp-1 sm:line-clamp-2 break-words">{current?.title || 'Video của chặng'}</span>
+            <span className="line-clamp-1 sm:line-clamp-2 break-words">{current?.title || 'Video của chủ đề'}</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="cms-btn cms-btn-primary cms-btn-brand shrink-0 !min-h-0 !h-auto !rounded-lg !py-1 !px-2.5 sm:!py-1.5 sm:!px-3 text-[11px] sm:text-xs font-black">
             Đóng

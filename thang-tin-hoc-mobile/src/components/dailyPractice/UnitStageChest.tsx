@@ -21,9 +21,9 @@ import { buildChestShareData } from '../../../../shared/dailyPractice/shareAchie
 import { useAuth } from '../../app/AuthContext';
 import { isFreePortalMenu } from '../FreePortalModals';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
-import { DewButton } from '../dewskill/DewButton';
-import { DewAnimatedMascot } from '../dewskill/DewFinishMascotSvg';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewAnimatedMascot } from '../giasutinhoc24h/DewFinishMascotSvg';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
 
 function GoldenLightningSvg({ size = 28 }: { size?: number }) {
@@ -284,7 +284,7 @@ type Props = {
 
 export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props) {
   const { user } = useAuth();
-  const isDewSkill = Boolean(user && isFreePortalMenu(user));
+  const isGiaSuTinHoc24h = Boolean(user && isFreePortalMenu(user));
   const { doneSteps, totalSteps } = unitStepProgress(unit);
   const rewardXp = unit.chestRewardXp ?? UNIT_CHEST_REWARD_XP;
   const complete = unit.state === 'completed' || (totalSteps > 0 && doneSteps >= totalSteps);
@@ -301,7 +301,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
 
   const liveCounter = useAnimatedCount(claimedXp, 850, showCelebration);
 
-  // Animations for celebration popup & floating DewSkill chest nudge
+  // Animations for celebration popup & floating GiaSuTinHoc24h chest nudge
   const scaleAnim = useRef(new Animated.Value(0.2)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const chestBounce = useRef(new Animated.Value(0)).current;
@@ -330,7 +330,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
   }, [claiming, chestShakeX]);
 
   useEffect(() => {
-    if (!isDewSkill || !claimable) {
+    if (!isGiaSuTinHoc24h || !claimable) {
       pillBounce.setValue(0);
       return;
     }
@@ -352,7 +352,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
     );
     loop.start();
     return () => loop.stop();
-  }, [isDewSkill, claimable, pillBounce]);
+  }, [isGiaSuTinHoc24h, claimable, pillBounce]);
 
   useEffect(() => {
     if (showCelebration) {
@@ -410,7 +410,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
       triggerDewHaptic('celebration');
       if (earned > 0) {
         play?.('chest');
-        if (isDewSkill) {
+        if (isGiaSuTinHoc24h) {
           void playDewNotificationSound();
         }
       }
@@ -436,14 +436,14 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
           {claimedStyle
             ? `Đã mở rương · +${rewardXp} XP`
             : doneStyle
-              ? `Mở rương chặng · +${rewardXp} XP`
-              : `Rương phần thưởng chặng (${doneSteps}/${totalSteps})`}
+              ? `Mở rương chủ đề · +${rewardXp} XP`
+              : `Rương phần thưởng chủ đề (${doneSteps}/${totalSteps})`}
         </Text>
         <Text style={styles.sub}>
           {claimedStyle
             ? 'Phần thưởng đã được cộng vào điểm XP của bạn'
             : doneStyle
-              ? 'Chúc mừng bạn đã chinh phục toàn bộ chặng!'
+              ? 'Chúc mừng bạn đã chinh phục toàn bộ chủ đề!'
               : 'Hoàn thành các bài tập để nhận quà'}
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -463,10 +463,10 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
   );
 
   const ariaLabel = claimedStyle
-    ? `Đã mở rương chặng, +${rewardXp} XP`
+    ? `Đã mở rương chủ đề, +${rewardXp} XP`
     : doneStyle
-      ? `Mở rương chặng, nhận ${rewardXp} XP`
-      : `Rương phần thưởng chặng ${doneSteps}/${totalSteps}`;
+      ? `Mở rương chủ đề, nhận ${rewardXp} XP`
+      : `Rương phần thưởng chủ đề ${doneSteps}/${totalSteps}`;
 
   const chipIcon = (
     <View style={[styles.chipIcon, claimedStyle ? styles.iconClaimed : doneStyle ? styles.iconDone : styles.iconPending]}>
@@ -495,11 +495,11 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
     </View>
   );
 
-  const stageTitle = String(unit.title || '').trim() || (unit.index ? `Chặng ${unit.index}` : 'chặng học này');
+  const stageTitle = String(unit.title || '').trim() || (unit.index ? `Chủ đề ${unit.index}` : 'chủ đề học này');
   const progressRatioText = totalSteps > 0 ? `${doneSteps}/${totalSteps}` : '100%';
 
-  // ── Thiết kế riêng cho tài khoản DewSkill — KHÔNG ảnh hưởng Tài khoản Trung tâm ──
-  if (isDewSkill) {
+  // ── Thiết kế riêng cho tài khoản GiaSuTinHoc24h — KHÔNG ảnh hưởng Tài khoản Trung tâm ──
+  if (isGiaSuTinHoc24h) {
     return (
       <>
         {claimable ? (
@@ -559,12 +559,12 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
           </View>
         ) : claimed ? (
           <View style={styles.dewClaimedBadge} accessibilityLabel={ariaLabel}>
-            <Check size={14} color="#16A34A" strokeWidth={2.6} />
+            <Check size={14} color="#16A34A" strokeWidth={2} />
             <Text style={styles.dewClaimedBadgeText}>{`Đã nhận +${rewardXp} XP (${progressRatioText})`}</Text>
           </View>
         ) : (
           <View style={styles.dewLockedBadge} accessibilityLabel={ariaLabel}>
-            <Lock size={13} color="#94A3B8" />
+            <Lock size={14} color="#94A3B8" />
             <Text style={styles.dewLockedBadgeText}>{`Rương thưởng (${progressRatioText}) · +${rewardXp} XP`}</Text>
           </View>
         )}
@@ -597,12 +597,12 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
                 accessibilityRole="button"
                 accessibilityLabel="Đóng"
               >
-                <X size={16} color="#64748B" strokeWidth={2.2} />
+                <X size={16} color="#64748B" strokeWidth={2} />
               </Pressable>
 
               {/* Pill HOÀN THÀNH CHẶNG (không icon sao ✨) */}
               <View style={styles.dewModalTag}>
-                <Text style={styles.dewModalTagText}>HOÀN THÀNH CHẶNG</Text>
+                <Text style={styles.dewModalTagText}>HOÀN THÀNH CHỦ ĐỀ</Text>
               </View>
 
               {/* Minh họa trung tâm: Rương báu mở đầy xu XP lấp lánh + Mascot Hạt Nước ăn mừng */}
@@ -628,18 +628,13 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
 
               {/* Hàng nút đáy: Chia sẻ (trái) + Tuyệt vời, tiếp tục (phải, 1 dòng) */}
               <View style={styles.dewModalActions}>
-                <Pressable
+                <ShareTriggerButton
                   onPress={() => {
                     play?.('tap');
                     setShareOpen(true);
                   }}
-                  style={({ pressed }) => [styles.dewModalShareBtn, pressed && { opacity: 0.85 }]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Chia sẻ"
-                >
-                  <Share2 size={15} color="#334155" strokeWidth={2.2} />
-                  <Text numberOfLines={1} style={styles.dewModalShareText}>Chia sẻ</Text>
-                </Pressable>
+                  label="Chia sẻ"
+                />
                 <View style={styles.dewModalPrimaryWrap}>
                   <DewButton
                     variant="primary"
@@ -747,8 +742,8 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
 
             {/* Tag chúc mừng */}
             <View style={styles.badgeCelebration}>
-              <Sparkles size={13} color="#D97706" />
-              <Text style={styles.badgeCelebrationText}>PHẦN THƯỞNG HOÀN THÀNH CHẶNG</Text>
+              <Sparkles size={14} color="#D97706" />
+              <Text style={styles.badgeCelebrationText}>PHẦN THƯỞNG HOÀN THÀNH CHỦ ĐỀ</Text>
             </View>
 
             {/* Rương nhảy nhót bay ra với hào quang vàng */}
@@ -765,7 +760,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
             {/* Tiêu đề */}
             <Text style={styles.celebrationTitle}>Mở Rương Thành Công!</Text>
             <Text style={styles.celebrationSub}>
-              Chúc mừng bạn đã chinh phục toàn bộ chặng học và nhận trọn vẹn phần thưởng!
+              Chúc mừng bạn đã chinh phục toàn bộ chủ đề học và nhận trọn vẹn phần thưởng!
             </Text>
 
             {/* Khung số XP nhảy số siêu nhanh và mượt từ 1 đến 50 */}
@@ -787,8 +782,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
                   play?.('tap');
                   setShareOpen(true);
                 }}
-                label="SHARE"
-                style={styles.chestShareBtn}
+                label="Chia sẻ"
               />
               <Pressable
                 onPress={handleCloseCelebration}
@@ -885,7 +879,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 14, fontWeight: '800', color: '#475569' },
   titleDone: { color: '#92400E' },
   titleClaimed: { color: '#166534' },
-  sub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   error: { fontSize: 11, color: '#DC2626', marginTop: 4, fontWeight: '600' },
   badge: {
     width: 28,
@@ -953,9 +947,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     right: 14,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1057,13 +1051,13 @@ const styles = StyleSheet.create({
   xpCounterNumber: {
     fontSize: 34,
     fontWeight: '900',
-    color: '#D97706',
+    color: '#B45309',
     letterSpacing: -0.5,
   },
   xpNote: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#16A34A',
+    color: '#15803D',
     textAlign: 'center',
     marginBottom: 20,
   },
@@ -1072,10 +1066,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: 8,
-  },
-  chestShareBtn: {
-    borderRadius: 18,
-    paddingHorizontal: 14,
   },
   actionBtnFlex: {
     flex: 1,
@@ -1127,7 +1117,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.3,
   },
-  // ── Styles riêng cho tài khoản DewSkill ──
+  // ── Styles riêng cho tài khoản GiaSuTinHoc24h ──
   dewBannerOuter: {
     width: '100%',
     maxWidth: 460,
@@ -1344,7 +1334,7 @@ const styles = StyleSheet.create({
   dewModalXpNum: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#D97706',
+    color: '#B45309',
     letterSpacing: -0.4,
   },
   dewModalXpNote: {
@@ -1360,24 +1350,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  dewModalShareBtn: {
-    height: 44,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    flexShrink: 0,
-  },
-  dewModalShareText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#334155',
   },
   dewModalPrimaryWrap: {
     flex: 1,

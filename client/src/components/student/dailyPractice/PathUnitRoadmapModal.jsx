@@ -5,7 +5,7 @@ import {
   BookOpen, Check, Crown, Dumbbell, Flame, Lock, Play, Route, Video as VideoIcon, X,
 } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { resolvePathNodeDisplay } from '../../../../../shared/dailyPractice/pathNodeDisplay.mjs';
 import { collectUnitVideos } from './PathUnitStageHeader';
 import { readVideoLessonProgress } from './VideoLessonWorkspace';
@@ -13,22 +13,22 @@ import { readVideoLessonProgress } from './VideoLessonWorkspace';
 const NODE_ICONS = { book: BookOpen, dumbbell: Dumbbell, flame: Flame, crown: Crown };
 const LEVEL_LABELS = { learn: 'Dễ', practice: 'Vừa', challenge: 'Khó' };
 
-function nodeStatus(state, t) {
-  if (state === 'locked') return { text: t('Đang khóa', 'Locked'), tone: 'bg-slate-100 text-slate-600' };
-  if (state === 'incomplete') return { text: t('Chưa xong', 'Incomplete'), tone: 'bg-red-50 text-red-700' };
-  if (state === 'completed') return { text: t('Đã xong', 'Completed'), tone: 'bg-emerald-50 text-emerald-800' };
-  return { text: t('Đang mở', 'Available'), tone: 'bg-amber-50 text-amber-900' };
+function nodeStatus(state) {
+  if (state === 'locked') return { text: 'Đang khóa', tone: 'bg-slate-100 text-slate-600' };
+  if (state === 'incomplete') return { text: 'Chưa xong', tone: 'bg-red-50 text-red-700' };
+  if (state === 'completed') return { text: 'Đã xong', tone: 'bg-emerald-50 text-emerald-800' };
+  return { text: 'Đang mở', tone: 'bg-amber-50 text-amber-900' };
 }
 
-function levelSummary(node, t) {
+function levelSummary(node) {
   const levels = node.levels || [];
   if (!levels.length) return '';
   const done = levels.filter((l) => l.state === 'completed').length;
-  const names = levels.map((l) => t(LEVEL_LABELS[l.key] || l.label, ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[l.key] || l.label)).join(' · ');
-  return t(`${done}/${levels.length} cấp (${names})`, `${done}/${levels.length} levels (${names})`);
+  const names = levels.map((l) => LEVEL_LABELS[l.key] || l.label).join(' · ');
+  return `${done}/${levels.length} cấp (${names})`;
 }
 
-function RoadmapModalHeader({ unit, color: _color, openCount, total, onClose, t, tr }) {
+function RoadmapModalHeader({ unit, color: _color, openCount, total, onClose, t }) {
   return (
     <div
       className="shrink-0 border-b border-slate-200 bg-white px-4 pb-3 pt-4 text-slate-900 sm:px-5 sm:pt-5"
@@ -39,20 +39,20 @@ function RoadmapModalHeader({ unit, color: _color, openCount, total, onClose, t,
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">
-            {t(`Chặng ${unit.index} · Lộ trình trong chặng`, `Unit ${unit.index} · Unit path`)}
+            {t(`Chủ đề ${unit.index} · Lộ trình bài học`, `Unit ${unit.index} · Unit path`)}
           </p>
           <h2 id="unit-roadmap-title" className="mt-0.5 text-lg font-black leading-tight text-slate-900 sm:text-xl">
-            {tr(unit.title)}
+            {unit.title}
           </h2>
           <p className="mt-1 text-xs font-semibold text-slate-500">
-            {t(`${openCount}/${total} mốc đã mở · từ đầu đến cuối chặng`, `${openCount}/${total} milestones unlocked · from start to end of the unit`)}
+            {t(`${openCount}/${total} mốc đã mở · từ đầu đến cuối chủ đề`, `${openCount}/${total} milestones unlocked · from start to end of the unit`)}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 cursor-pointer"
-          aria-label={t('Đóng', 'Close')}
+          aria-label="Đóng"
         >
           <X size={20} aria-hidden="true" />
         </button>
@@ -68,7 +68,7 @@ export default function PathUnitRoadmapModal({
   onPickNode,
   onOpenVideo,
 }) {
-  const { t, tr } = useLanguage();
+  const { t } = useLanguage();
   const nodes = useMemo(
     () => [...(unit?.pathNodes || [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
     [unit],
@@ -82,7 +82,7 @@ export default function PathUnitRoadmapModal({
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[1200] flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       role="presentation"
       onClick={onClose}
@@ -93,7 +93,7 @@ export default function PathUnitRoadmapModal({
         className="dew-modal flex max-h-[min(92vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <RoadmapModalHeader unit={unit} color={color} openCount={openCount} total={nodes.length} onClose={onClose} t={t} tr={tr} />
+        <RoadmapModalHeader unit={unit} color={color} openCount={openCount} total={nodes.length} onClose={onClose} t={t} />
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2">
           <ol className="relative space-y-0 pl-1">
             {nodes.map((node, index) => {
@@ -107,8 +107,8 @@ export default function PathUnitRoadmapModal({
               const done = resolved.effectiveDone;
               const active = !locked && !done;
               const Icon = NODE_ICONS[node.icon] || Dumbbell;
-              const status = nodeStatus(resolved.effectiveState, t);
-              const summary = levelSummary(node, t);
+              const status = nodeStatus(resolved.effectiveState);
+              const summary = levelSummary(node);
               const canPick = !locked && onPickNode;
               const RowTag = canPick ? 'button' : 'div';
               return (
@@ -121,15 +121,14 @@ export default function PathUnitRoadmapModal({
                   ) : null}
                   <div className="relative z-[1] shrink-0">
                     <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-2xl border-2 shadow-sm ${
-                        locked
-                          ? 'border-slate-200 bg-slate-100 text-slate-400'
-                          : done
-                            ? 'border-emerald-400 bg-emerald-500 text-white'
-                            : active
-                              ? 'border-amber-300 bg-white text-amber-700 dp-roadmap-node-glow'
-                              : 'border-slate-200 bg-white text-slate-800'
-                      }`}
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl border-2 shadow-sm ${locked
+                        ? 'border-slate-200 bg-slate-100 text-slate-400'
+                        : done
+                          ? 'border-emerald-400 bg-emerald-500 text-white'
+                          : active
+                            ? 'border-amber-300 bg-white text-amber-700 dp-roadmap-node-glow'
+                            : 'border-slate-200 bg-white text-slate-800'
+                        }`}
                     >
                       {locked ? <Lock size={20} aria-hidden="true" /> : done ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <Icon size={20} aria-hidden="true" />}
                     </span>
@@ -143,7 +142,7 @@ export default function PathUnitRoadmapModal({
                     className={`min-w-0 flex-1 pt-0.5 text-left ${canPick ? 'rounded-xl transition hover:bg-slate-50 active:bg-slate-100' : ''}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-base font-black text-slate-900">{tr(resolved.displayLabel)}</p>
+                      <p className="text-base font-black text-slate-900">{resolved.displayLabel}</p>
                       <span className={`rounded-lg px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${status.tone}`}>
                         {status.text}
                       </span>
@@ -152,10 +151,10 @@ export default function PathUnitRoadmapModal({
                     {canPick ? (
                       <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-black text-slate-900">
                         <Play size={12} fill="currentColor" aria-hidden="true" />
-                        {t('Vào mốc này', 'Open this milestone')}
+                        Vào mốc này
                       </p>
                     ) : locked ? (
-                      <p className="mt-1 text-xs font-semibold text-slate-400">{t('Hoàn thành mốc trước để mở khóa', 'Complete the previous milestone to unlock this one')}</p>
+                      <p className="mt-1 text-xs font-semibold text-slate-400">Hoàn thành mốc trước để mở khóa</p>
                     ) : null}
                   </RowTag>
                 </li>
@@ -174,7 +173,7 @@ export default function PathUnitRoadmapModal({
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-sm font-black text-slate-800 transition hover:bg-slate-200"
             >
               <VideoIcon size={18} aria-hidden="true" />
-              {t('Video & hướng dẫn chặng', 'Unit video & guide')}
+              {t('Video & hướng dẫn chủ đề', 'Unit video & guide')}
             </button>
           </div>
         ) : null}

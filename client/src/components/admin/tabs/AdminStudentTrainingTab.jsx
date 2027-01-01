@@ -1514,7 +1514,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
               <h3 className="font-bold text-lg sm:text-xl flex items-center gap-2 sm:gap-3 min-w-0">
                 <Trophy size={22} className="shrink-0" /> {erForm.id ? 'Chỉnh sửa / Chấm điểm' : 'Thêm kết quả thi mới'}
               </h3>
-              <button type="button" onClick={() => setErForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-11 min-h-11 hover:bg-white/10 rounded-full transition"><X size={20} /></button>
+              <button aria-label="Đóng" type="button" onClick={() => setErForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-11 min-h-11 hover:bg-white/10 rounded-full transition"><X size={20} /></button>
             </div>
             <div className="p-4 sm:p-8 space-y-5 max-h-[75vh] overflow-y-auto">
               {/* Chọn học viên */}

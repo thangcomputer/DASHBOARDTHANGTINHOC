@@ -89,8 +89,8 @@ export default function StudentScheduleTab({
     return Array.from(map.values());
   }, [mySchedules, meetSchedules]);
 
-  const { isDewskillStudent, enrolledCourses, activeCourse } = useActiveCourse();
-  const isDewStudent = Boolean(isDewskillStudent || isFreePortalSelfRegistrationStudent(viewStudent));
+  const { isGiaSuTinHoc24hStudent, enrolledCourses, activeCourse } = useActiveCourse();
+  const isDewStudent = Boolean(isGiaSuTinHoc24hStudent || isFreePortalSelfRegistrationStudent(viewStudent));
 
   const realEnrollments = useMemo(
     () => (enrollments || []).filter((enrollment) => {
@@ -116,7 +116,7 @@ export default function StudentScheduleTab({
           courseName: c.title,
           name: c.title,
           status: 'active',
-          isDewskillCourse: true,
+          isGiaSuTinHoc24hCourse: true,
         }))
       : [];
 
@@ -182,7 +182,7 @@ export default function StudentScheduleTab({
   const selectedEnrollment = effectiveEnrollments.find(
     (enrollment) => (enrollment.courseName || enrollment.name) === scheduleCourseName,
   );
-  const scheduleStudent = selectedEnrollment && !selectedEnrollment.isDewskillCourse
+  const scheduleStudent = selectedEnrollment && !selectedEnrollment.isGiaSuTinHoc24hCourse
     ? scopeStudentToEnrollment(viewStudent, selectedEnrollment)
     : viewStudent;
   const schedulesForSelectedCourse = useMemo(() => {

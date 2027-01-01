@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { CalendarX2, Flame, Gamepad2, Play, Trophy, Users, X, Zap } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
 import { reminderCopy } from '../../../utils/dailyPractice';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import Mascot from './Mascot';
 
 /** Popup nhắc luyện tập hằng ngày - hiện tối đa một lần mỗi ngày khi HV chưa luyện tập. */
@@ -25,12 +25,12 @@ export default function DailyPracticeReminder({ stats, topicCount, onStart, onCl
     ]
     : [
       { icon: Flame, value: stats?.streak || 0, label: 'ngày liên tiếp', tone: 'bg-orange-50 text-orange-600', iconTone: 'fill-orange-300 text-orange-500' },
-      { icon: Zap, value: stats?.xpTotal || 0, label: 'tổng XP', tone: 'bg-amber-50 text-amber-600', iconTone: 'fill-amber-300 text-amber-500' },
+      { icon: Zap, value: stats?.studyXpTotal ?? stats?.xpTotal ?? 0, label: 'XP học tập', tone: 'bg-amber-50 text-amber-600', iconTone: 'fill-amber-300 text-amber-500' },
       { icon: Trophy, value: stats?.bestStreak || 0, label: 'kỷ lục chuỗi', tone: 'bg-emerald-50 text-emerald-600', iconTone: 'text-emerald-500' },
     ];
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()} className="fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]" role="presentation">
+    <div data-theme={getGiaSuTinHoc24hThemeAttr()} className="fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]" role="presentation">
       <div className="dew-modal cms-goal-in relative w-full max-w-sm overflow-hidden rounded-[28px] bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="daily-reminder-title">
         <div className={`relative overflow-hidden px-6 pb-5 pt-7 text-center ${lost ? 'bg-gradient-to-br from-sky-50 via-white to-slate-100' : 'bg-gradient-to-br from-emerald-50 via-white to-amber-50'}`}>
           <span className="cms-goal-droplet left-5 top-6 h-6 w-6" aria-hidden="true" />

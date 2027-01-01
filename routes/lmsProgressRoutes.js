@@ -17,7 +17,7 @@ function requireStudentRole(req, res, next) {
 
 const requireAdmin = [
   authMiddleware,
-  checkAnyPermission(PERMISSIONS.MANAGE_DEWSKILL_XP, PERMISSIONS.MANAGE_STUDENT_TRAINING),
+  checkAnyPermission(PERMISSIONS.MANAGE_GIASUTINHOC24H_XP, PERMISSIONS.MANAGE_STUDENT_TRAINING),
 ];
 
 router.get('/settings', ...requireAdmin, async (req, res) => {

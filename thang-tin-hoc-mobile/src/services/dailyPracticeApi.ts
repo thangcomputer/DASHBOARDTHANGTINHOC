@@ -7,13 +7,14 @@ import {
   type AiQuestionQuota,
 } from './aiSupportApi';
 import { coalesceCached, invalidateCache, peekCached, setCached } from '../utils/requestCache';
-import { setDewSkillMascotState } from '../utils/dewMascotStore';
+import { setGiaSuTinHoc24hMascotState } from '../utils/dewMascotStore';
+import { finishXpBreakdown } from '../../../shared/dailyPractice/finishXpBonus.mjs';
 import type { RibbonTab } from '../constants/ribbonPresets';
 
 const DP_OVERVIEW_CACHE_KEY = 'daily-practice:overview';
 const DP_PATH_CACHE_KEY = 'daily-practice:path';
 const DP_PATH_SUMMARY_CACHE_KEY = 'daily-practice:path-summary';
-const DP_CACHE_TTL_MS = 15 * 1000;
+const DP_CACHE_TTL_MS = 4 * 1000;
 
 export type DpOverviewPayload = {
   topics: DpTopic[];
@@ -26,7 +27,7 @@ export const DAILY_PRACTICE_STATS_EVENT = 'cms:daily-practice-stats';
 export const OPEN_XP_SHOP_EVENT = 'cms:open-xp-shop';
 export const QUESTION_STAKE_XP = 5;
 export const SESSION_STAKE_XP = 50;
-export const TEST_OUT_XP = 50;
+export const TEST_OUT_XP = 40;
 export const UNIT_CHEST_REWARD_XP = 50;
 
 export function openXpShopModal() {
@@ -88,7 +89,7 @@ export function emitDailyPracticeStats(payload: unknown) {
         ? stats.equippedMascotId
         : (typeof stats.equippedMascotAccessory === 'string' ? stats.equippedMascotAccessory : null)));
   if (ownedMascots !== null || equippedMascot !== null) {
-    setDewSkillMascotState({
+    setGiaSuTinHoc24hMascotState({
       ...(ownedMascots !== null ? { ownedMascotIds: ownedMascots } : {}),
       ...(equippedMascot !== null ? { equippedMascotId: equippedMascot } : {}),
     });
@@ -298,6 +299,8 @@ export type DpCorrectAnswer = {
 export type DpAnswerResult = {
   correct: boolean;
   xp: number;
+  rewardXp?: number;
+  studyXpTotal?: number;
   sessionXp: number;
   correctCount: number;
   answered: number;
@@ -467,6 +470,8 @@ export type DpPathUnit = {
   testedOut: boolean;
   canTestOut: boolean;
   requiresSubscription?: boolean;
+  requiresPreviousTopic?: boolean;
+  previousTopicName?: string;
   lockMode?: 'unlocked' | 'sequential' | 'locked';
   adminLocked?: boolean;
   chestClaimed?: boolean;
@@ -529,7 +534,21 @@ export type DpNextStep = {
 };
 
 export type DpTopicPath = {
-  topic: { id: string; name: string; description: string; icon: string; color: string };
+  topic: {
+    id: string;
+    name: string;
+    description: string;
+    icon: string;
+    color: string;
+    unlockMode?: 'sequential' | 'open' | 'locked';
+    adminLocked?: boolean;
+    requireSubscription?: boolean;
+    requiresSubscription?: boolean;
+    requiresPreviousTopic?: boolean;
+    previousTopicName?: string;
+    hasFullAccess?: boolean;
+  };
+  locked?: boolean;
   units: DpPathUnit[];
   completedUnits: number;
   totalUnits: number;
@@ -593,6 +612,8 @@ export type DpSummary = {
   passed?: boolean;
   stars: number;
   xp: number;
+  studyXpGained?: number;
+  completionBonusXp?: number;
   bonusXp: number;
   hintPenaltyXp?: number;
   failPenaltyXp?: number;
@@ -689,12 +710,15 @@ async function call<T>(path: string, body?: unknown, method: 'POST' | 'PUT' | 'D
 /** Luyện tập hằng ngày - cùng API với web. */
 export const dailyPracticeApi = {
   peekOverview: () => peekCached<DpOverviewPayload>(DP_OVERVIEW_CACHE_KEY),
-  overview: () => coalesceCached(DP_OVERVIEW_CACHE_KEY, DP_CACHE_TTL_MS, () =>
-    call<DpOverviewPayload>('/overview').then((data) => {
-      emitDailyPracticeStats(data);
-      return data;
-    }),
-  ),
+  overview: (opts?: { force?: boolean }) => {
+    if (opts?.force) invalidateCache(DP_OVERVIEW_CACHE_KEY);
+    return coalesceCached(DP_OVERVIEW_CACHE_KEY, DP_CACHE_TTL_MS, () =>
+      call<DpOverviewPayload>('/overview').then((data) => {
+        emitDailyPracticeStats(data);
+        return data;
+      }),
+    );
+  },
   updatePreferences: (payload: { microGoalMinutes?: number; streakReminderEnabled?: boolean }) => call<{
     microGoalMinutes?: number | null;
     streakReminderEnabled?: boolean | null;
@@ -709,12 +733,22 @@ export const dailyPracticeApi = {
     emitDailyPracticeStats(data);
     return data;
   }),
-  path: () => coalesceCached(
-    DP_PATH_CACHE_KEY,
-    DP_CACHE_TTL_MS,
-    () => call<{ topics: DpTopicPath[] }>('/path') as Promise<{ topics: DpTopicPath[]; activeTopicId?: string; canTestOut?: boolean }>,
-  ),
-  pathSummary: () => {
+  path: (opts?: { force?: boolean }) => {
+    if (opts?.force) {
+      invalidateCache(DP_PATH_CACHE_KEY);
+      invalidateCache(DP_PATH_SUMMARY_CACHE_KEY);
+    }
+    return coalesceCached(
+      DP_PATH_CACHE_KEY,
+      DP_CACHE_TTL_MS,
+      () => call<{ topics: DpTopicPath[] }>('/path') as Promise<{ topics: DpTopicPath[]; activeTopicId?: string; canTestOut?: boolean }>,
+    );
+  },
+  pathSummary: (opts?: { force?: boolean }) => {
+    if (opts?.force) {
+      invalidateCache(DP_PATH_CACHE_KEY);
+      invalidateCache(DP_PATH_SUMMARY_CACHE_KEY);
+    }
     const fullCached = peekCached<{ topics: DpTopicPath[]; activeTopicId?: string; canTestOut?: boolean }>(DP_PATH_CACHE_KEY);
     if (fullCached) return Promise.resolve(fullCached);
     return coalesceCached(
@@ -822,53 +856,76 @@ export const dailyPracticeApi = {
     checkIndex: number,
     optionIndex: number,
     extra: { text?: string; checkId?: string; imageDataUrl?: string } = {},
-  ) => call<{
-    correct: boolean;
-    alreadyPassed?: boolean;
-    passed?: boolean;
-    allChecksPassed?: boolean;
-    xpDelta?: number;
-    profileXp?: number;
-    hint?: string;
-    reviewAnswer?: string;
-    reviewHint?: string;
-    reviewChoiceIndex?: number;
-    needsReview?: boolean;
-  }>('/path/videos/check', { unitId, videoId, checkIndex, choiceIndex: optionIndex, optionIndex, ...extra }).then((data) => {
-    invalidateCache('daily-practice:');
-    emitDailyPracticeStats(data);
-    return data;
-  }),
-  buyVideoHint: (unitId: string, videoId: string, checkIndex: number, checkId?: string) => call<{
-    hint: string;
-    cost?: number;
-    costXp?: number;
-    profileXp: number;
-    purchasedXp?: number;
-    dailyXp?: number;
-  }>('/path/videos/hint', { unitId, videoId, checkIndex, ...(checkId ? { checkId } : {}) }).then((data) => {
-    invalidateCache('daily-practice:');
-    emitDailyPracticeStats(data);
-    return data;
-  }),
-  skipVideoCheck: (unitId: string, videoId: string, checkIndex: number, checkId?: string) => call<{
-    skipped: boolean;
-    passed: boolean;
-    review?: boolean;
-    reviewAnswer?: string;
-    reviewHint?: string;
-    reviewChoiceIndex?: number;
-    cost?: number;
-    charged?: number;
-    xpDelta?: number;
-    profileXp?: number;
-    purchasedXp?: number;
-    dailyXp?: number;
-  }>('/path/videos/skip', { unitId, videoId, checkIndex, ...(checkId ? { checkId } : {}) }).then((data) => {
-    invalidateCache('daily-practice:');
-    emitDailyPracticeStats(data);
-    return data;
-  }),
+  ) => {
+    const cleanCheckId = String(extra?.checkId || '').trim();
+    const endpoint = cleanCheckId
+      ? `/path/units/${encodeURIComponent(unitId)}/videos/${encodeURIComponent(videoId)}/checks/${encodeURIComponent(cleanCheckId)}/answer`
+      : '/path/videos/check';
+    const body = cleanCheckId
+      ? { choiceIndex: optionIndex, ...extra }
+      : { unitId, videoId, checkIndex, choiceIndex: optionIndex, optionIndex, ...extra };
+    return call<{
+      correct: boolean;
+      alreadyPassed?: boolean;
+      passed?: boolean;
+      allChecksPassed?: boolean;
+      xpDelta?: number;
+      profileXp?: number;
+      hint?: string;
+      reviewAnswer?: string;
+      reviewHint?: string;
+      reviewChoiceIndex?: number;
+      needsReview?: boolean;
+    }>(endpoint, body).then((data) => {
+      invalidateCache('daily-practice:');
+      emitDailyPracticeStats(data);
+      return data;
+    });
+  },
+  buyVideoHint: (unitId: string, videoId: string, checkIndex: number, checkId?: string) => {
+    const cleanCheckId = String(checkId || '').trim();
+    const endpoint = cleanCheckId
+      ? `/path/units/${encodeURIComponent(unitId)}/videos/${encodeURIComponent(videoId)}/checks/${encodeURIComponent(cleanCheckId)}/hint`
+      : '/path/videos/hint';
+    const body = cleanCheckId ? {} : { unitId, videoId, checkIndex };
+    return call<{
+      hint: string;
+      cost?: number;
+      costXp?: number;
+      profileXp: number;
+      purchasedXp?: number;
+      dailyXp?: number;
+    }>(endpoint, body).then((data) => {
+      invalidateCache('daily-practice:');
+      emitDailyPracticeStats(data);
+      return data;
+    });
+  },
+  skipVideoCheck: (unitId: string, videoId: string, checkIndex: number, checkId?: string) => {
+    const cleanCheckId = String(checkId || '').trim();
+    const endpoint = cleanCheckId
+      ? `/path/units/${encodeURIComponent(unitId)}/videos/${encodeURIComponent(videoId)}/checks/${encodeURIComponent(cleanCheckId)}/skip`
+      : '/path/videos/skip';
+    const body = cleanCheckId ? {} : { unitId, videoId, checkIndex };
+    return call<{
+      skipped: boolean;
+      passed: boolean;
+      review?: boolean;
+      reviewAnswer?: string;
+      reviewHint?: string;
+      reviewChoiceIndex?: number;
+      cost?: number;
+      charged?: number;
+      xpDelta?: number;
+      profileXp?: number;
+      purchasedXp?: number;
+      dailyXp?: number;
+    }>(endpoint, body).then((data) => {
+      invalidateCache('daily-practice:');
+      emitDailyPracticeStats(data);
+      return data;
+    });
+  },
   startPath: (unitId: string, step: DpStepKey, testOut = false, nodeKey = '', opts: { review?: boolean } = {}) => call<DpSession>(
     '/sessions',
     { mode: 'path', unitId, step, testOut, nodeKey, review: Boolean(opts.review) },
@@ -1001,7 +1058,9 @@ export function practiceFinishXpDisplay(summary: Partial<DpSummary> = {}) {
   }
   const gained = Number(summary.gainedXp) || 0;
   const reward = Math.max(0, Number(summary.xp) || 0);
-  const stake = Math.max(0, Number(summary.stakeXp) || 0);
+  const answerXp = Math.max(0, Number(summary.studyXpGained ?? reward) || 0);
+  const bonusXp = Math.max(0, Number(summary.completionBonusXp) || 0);
+  const studyXp = answerXp + bonusXp;
   const hintNote = summary.hintPenaltyXp ? ` (−${summary.hintPenaltyXp} gợi ý)` : '';
   const passed = summary.passed !== undefined
     ? Boolean(summary.passed)
@@ -1012,19 +1071,18 @@ export function practiceFinishXpDisplay(summary: Partial<DpSummary> = {}) {
       amount: gained,
       prefix: gained < 0 ? '' : '+',
       positive: false,
-      caption: gained < 0
-        ? `Ròng ${gained} XP · không đạt nên không nhận XP câu đúng`
-        : (stake ? `Chưa hoàn lại −${stake} XP` : 'XP lượt này'),
+      caption: 'Chưa đạt yêu cầu nên chưa nhận XP học tập',
     };
   }
-  if (gained > 0) {
+  if (studyXp > 0) {
     return {
-      amount: gained,
+      amount: studyXp,
       prefix: '+',
       positive: true,
       caption: summary.recovery
-        ? `Phục hồi · miễn phí XP · nhận +${gained} XP`
-        : `Lời +${gained} XP${hintNote}`,
+        ? `Phục hồi · miễn phí XP · nhận +${studyXp} XP`
+        : `+${studyXp} XP Học tập (tích lũy)${hintNote}`,
+      breakdown: finishXpBreakdown(answerXp, bonusXp),
     };
   }
   if (reward > 0) {
@@ -1032,14 +1090,14 @@ export function practiceFinishXpDisplay(summary: Partial<DpSummary> = {}) {
       amount: reward,
       prefix: '+',
       positive: true,
-      caption: `Hoàn lại ${reward} XP · ví giữ nguyên${hintNote}`,
+      caption: `+${reward} XP Học tập${hintNote}`,
     };
   }
   return {
     amount: 0,
     prefix: '',
     positive: true,
-    caption: `Hoàn lại XP · ví giữ nguyên${hintNote}`,
+    caption: `Hoàn tất lượt luyện${hintNote}`,
   };
 }
 
@@ -1109,8 +1167,8 @@ const TYPE_CHIP = { soft: '#F1F5F9', color: '#475569' };
 export function playQuestionHeaderChips(path: DpSession['path'], typeLabel: string, levelMeta: typeof DP_DIFFICULTIES[number]) {
   if (path) {
     const pathText = path.testOut
-      ? `Chặng ${path.unitIndex} · Kiểm tra vượt`
-      : [`Chặng ${path.unitIndex}`, path.pathNodeLabel, path.stepLabel].filter(Boolean).join(' · ');
+      ? `Chủ đề ${path.unitIndex} · Kiểm tra vượt`
+      : [`Chủ đề ${path.unitIndex}`, path.pathNodeLabel, path.stepLabel].filter(Boolean).join(' · ');
     return [
       { id: 'path', text: pathText, soft: '#F0FDF4', color: '#15803D' },
       { id: 'type', text: typeLabel, ...TYPE_CHIP },
@@ -1123,12 +1181,12 @@ export function playQuestionHeaderChips(path: DpSession['path'], typeLabel: stri
 }
 
 export const DP_TOPIC_COLORS: Record<string, { from: string; to: string; soft: string }> = {
-  red: { from: '#4ADE80', to: '#15803D', soft: '#F0FDF4' },
+  red: { from: '#F87171', to: '#B91C1C', soft: '#FEF2F2' },
   blue: { from: '#60A5FA', to: '#1D4ED8', soft: '#EFF6FF' },
   green: { from: '#4ADE80', to: '#15803D', soft: '#F0FDF4' },
   orange: { from: '#FB923C', to: '#C2410C', soft: '#FFF7ED' },
   purple: { from: '#C084FC', to: '#7E22CE', soft: '#FAF5FF' },
-  teal: { from: '#2DD4BF', to: '#15803D', soft: '#F0FDFA' },
+  teal: { from: '#2DD4BF', to: '#0F766E', soft: '#F0FDFA' },
   pink: { from: '#F472B6', to: '#BE185D', soft: '#FDF2F8' },
   amber: { from: '#FBBF24', to: '#B45309', soft: '#FFFBEB' },
   sky: { from: '#38BDF8', to: '#0369A1', soft: '#F0F9FF' },

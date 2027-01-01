@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect, use
 import { createPortal } from 'react-dom';
 import { X, AlertCircle, CheckCircle, Info, HelpCircle } from 'lucide-react';
 import StandardModal from '../components/ui/StandardModal.jsx';
-import { getDewSkillThemeAttr } from './dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from './giaSuTinHoc24hTheme';
 
 export { StandardModal };
 
@@ -121,7 +121,7 @@ export const ModalProvider = ({ children }) => {
   );
 };
 
-/** Mở popup xác nhận chuẩn DewSkill thay thế hoàn toàn `window.confirm`. */
+/** Mở popup xác nhận chuẩn GiaSuTinHoc24h thay thế hoàn toàn `window.confirm`. */
 export async function appConfirm(optionsOrContent) {
   if (typeof optionsOrContent === 'string') {
     if (typeof window !== 'undefined' && typeof window.cmsConfirm === 'function') {
@@ -135,7 +135,7 @@ export async function appConfirm(optionsOrContent) {
   return false;
 }
 
-/** Mở popup thông báo chuẩn DewSkill thay thế hoàn toàn `window.alert`. */
+/** Mở popup thông báo chuẩn GiaSuTinHoc24h thay thế hoàn toàn `window.alert`. */
 export async function appAlert(content, type = 'info', title = 'Thông báo') {
   if (typeof window !== 'undefined' && typeof window.cmsAlert === 'function') {
     await window.cmsAlert(content, type, title);
@@ -144,7 +144,7 @@ export async function appAlert(content, type = 'info', title = 'Thông báo') {
   return false;
 }
 
-/** Mở popup nhập liệu chuẩn DewSkill thay thế hoàn toàn `window.prompt`. */
+/** Mở popup nhập liệu chuẩn GiaSuTinHoc24h thay thế hoàn toàn `window.prompt`. */
 export async function appPrompt(optionsOrContent, defaultValue = '') {
   if (typeof window !== 'undefined' && typeof window.cmsPrompt === 'function') {
     return window.cmsPrompt(optionsOrContent, defaultValue);
@@ -249,7 +249,7 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
         role="dialog"
         aria-modal="true"
         data-app-modal
-        data-theme={getDewSkillThemeAttr()}
+        data-theme={getGiaSuTinHoc24hThemeAttr()}
         aria-label={modal.title || 'Thông báo'}
         tabIndex={-1}
         className={`cms-sheet w-full ${sizeClass} dew-modal`.trim()}

@@ -113,7 +113,7 @@ export const ForcePasswordResetModal = React.memo(function ForcePasswordResetMod
               ) : (
                 <>
                   <View style={styles.noticeBox}>
-                    <ShieldCheck size={17} color={brandScale[700]} />
+                    <ShieldCheck size={18} color={brandScale[700]} />
                     <Text style={styles.noticeText}>
                       Hãy tạo mật khẩu mới cho tài khoản của bạn. Lần đăng nhập sau hãy dùng mật khẩu mới này.
                     </Text>
@@ -149,7 +149,7 @@ export const ForcePasswordResetModal = React.memo(function ForcePasswordResetMod
                         accessibilityRole="button"
                         accessibilityLabel={showNew ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'}
                       >
-                        {showNew ? <EyeOff size={15} color={ink.ink600} /> : <Eye size={15} color={ink.ink600} />}
+                        {showNew ? <EyeOff size={16} color={ink.ink600} /> : <Eye size={16} color={ink.ink600} />}
                       </Pressable>
                     </View>
                   </View>
@@ -179,7 +179,7 @@ export const ForcePasswordResetModal = React.memo(function ForcePasswordResetMod
                         accessibilityRole="button"
                         accessibilityLabel={showConfirm ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'}
                       >
-                        {showConfirm ? <EyeOff size={15} color={ink.ink600} /> : <Eye size={15} color={ink.ink600} />}
+                        {showConfirm ? <EyeOff size={16} color={ink.ink600} /> : <Eye size={16} color={ink.ink600} />}
                       </Pressable>
                     </View>
                   </View>
@@ -192,7 +192,7 @@ export const ForcePasswordResetModal = React.memo(function ForcePasswordResetMod
                   >
                     {saving ? <ActivityIndicator color="#FFFFFF" /> : (
                       <>
-                        <CheckCircle2 size={17} color="#FFFFFF" />
+                        <CheckCircle2 size={18} color="#FFFFFF" />
                         <Text style={styles.primaryBtnText}>Lưu mật khẩu mới</Text>
                       </>
                     )}

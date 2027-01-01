@@ -26,7 +26,7 @@ interface DuoHeroCardProps {
 export function DuoHeroCard({
   playedToday = false,
   streak = 0,
-  stageTitle = 'Windows cơ bản · Chặng 1',
+  stageTitle = 'Windows cơ bản · Chủ đề 1',
   stageSubtitle = 'Bắt đầu làm quen với chuột & bàn phím',
   lessonSubtitle,
   progressPercent,
@@ -53,7 +53,7 @@ export function DuoHeroCard({
         <View style={styles.infoCol}>
           <View style={styles.badgeRow}>
             <View style={[styles.eyebrowBadge, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-              <Text style={[styles.eyebrowText, isBrandStudent && { color: '#16A34A' }]}>
+              <Text style={[styles.eyebrowText, isBrandStudent && { color: '#15803D' }]}>
                 {playedToday ? 'ĐÃ HOÀN THÀNH HÔM NAY' : 'BÀI HỌC HIỆN TẠI'}
               </Text>
             </View>
@@ -72,7 +72,7 @@ export function DuoHeroCard({
         <View style={styles.track}>
           <View style={[styles.fill, isBrandStudent && { backgroundColor: '#22C55E' }, { width: `${Math.min(100, Math.max(5, finalProgress))}%` }]} />
         </View>
-        <Text style={[styles.progressText, isBrandStudent && { color: '#16A34A' }]}>{`${Math.round(finalProgress)}%`}</Text>
+        <Text style={[styles.progressText, isBrandStudent && { color: '#15803D' }]}>{`${Math.round(finalProgress)}%`}</Text>
       </View>
 
       {/* Big Tactile 3D Action Button */}
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   eyebrowText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#16A34A',
+    color: '#15803D',
     letterSpacing: 0.5,
   },
   title: {
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   progressText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#16A34A',
+    color: '#15803D',
     width: 36,
     textAlign: 'right',
   },

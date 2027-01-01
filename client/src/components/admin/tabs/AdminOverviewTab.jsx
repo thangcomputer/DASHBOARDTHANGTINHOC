@@ -45,13 +45,13 @@ function getAutomationBadge(item, language) {
   if (language !== 'en') return item.badge;
   if (item.kind === 'renewal' && Number.isFinite(Number(item.remainingSessions))) {
     const count = Number(item.remainingSessions);
-    return `⏰ ${count} ${count === 1 ? 'session' : 'sessions'} left`;
+    return `${count} ${count === 1 ? 'session' : 'sessions'} left`;
   }
   if (item.kind === 'nudge' && Number.isFinite(Number(item.daysInactive))) {
-    return `📩 Inactive for ${item.daysInactive} days`;
+    return `Inactive for ${item.daysInactive} days`;
   }
   if (item.kind === 'birthday') {
-    return item.isBirthdayToday ? '🎂 Birthday today' : '🎂 Birthday this month';
+    return item.isBirthdayToday ? 'Birthday today' : 'Birthday this month';
   }
   return item.badge;
 }

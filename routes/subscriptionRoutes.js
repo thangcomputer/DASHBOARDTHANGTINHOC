@@ -10,7 +10,7 @@ const referralConfigService = require('../services/referralConfigService');
 
 const requireStudentAdmin = [
   authMiddleware,
-  checkAnyPermission(PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS),
+  checkAnyPermission(PERMISSIONS.MANAGE_GIASUTINHOC24H_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS),
 ];
 const requireFinanceAdmin = [authMiddleware, checkPermission(PERMISSIONS.MANAGE_FINANCE)];
 
@@ -128,7 +128,7 @@ router.get('/codes/export.csv', ...requireStudentAdmin, async (req, res) => {
   }
 });
 
-router.get('/students', authMiddleware, branchFilter, checkAnyPermission(PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS), handle((req) => service.searchStudents(
+router.get('/students', authMiddleware, branchFilter, checkAnyPermission(PERMISSIONS.MANAGE_GIASUTINHOC24H_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS), handle((req) => service.searchStudents(
   String(req.query.q || ''),
   req.branchFilter || {},
 )));

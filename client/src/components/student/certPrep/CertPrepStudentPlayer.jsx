@@ -5,6 +5,7 @@ import { Loader2, List, LayoutGrid } from 'lucide-react';
 import useCertPrepSession, { isQuestionAnswered } from '../../../hooks/useCertPrepSession';
 import { isImmediateFeedback } from '../../../utils/certPrepGrade';
 import { useData } from '../../../context/DataContext';
+import { gameSounds } from '../../../utils/sound';
 import certPrepApi from '../../../services/certPrepApi';
 import ExamClickOutsideGuard from '../../exam/ExamClickOutsideGuard';
 import CertPrepPlayerHeader from './CertPrepPlayerHeader';
@@ -262,7 +263,11 @@ export default function CertPrepStudentPlayer() {
                     value={player.answers[q.id]}
                     disabled={answerLocked}
                     showFeedback={immediate && currentRevealed}
-                    onChange={(value) => player.selectAnswer(q.id, value)}
+                    onChange={(value) => {
+                      // Chỉ báo đã chọn; âm giống nhau cho mọi đáp án để không lộ đúng/sai.
+                      gameSounds.pick();
+                      player.selectAnswer(q.id, value);
+                    }}
                   />
                 </div>
               ) : (
@@ -318,7 +323,8 @@ export default function CertPrepStudentPlayer() {
           submitting={player.submitting}
           onCancel={() => { if (!player.submitting) setConfirmOpen(false); }}
           onConfirm={async () => {
-            await player.submit({ auto: false });
+            const submitted = await player.submit({ auto: false });
+            if (submitted) gameSounds.drop();
             setConfirmOpen(false);
           }}
         />

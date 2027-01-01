@@ -1,4 +1,6 @@
+import { brandScale } from '../theme/tokens';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import {
   ActivityIndicator,
   Alert,
@@ -37,21 +39,23 @@ import {
 } from 'lucide-react-native';
 import Svg, { Circle, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { AppScreen, ChromeScrollView } from '../components/ui';
+import { useAuth } from '../app/AuthContext';
 import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
-import { DewButton } from '../components/dewskill/DewButton';
-import { DewCard } from '../components/dewskill/DewCard';
-import { DewCourseEnrollmentModal } from '../components/dewskill/DewCourseEnrollmentModal';
-import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
-import { DewWaterOrb } from '../components/dewskill/DewWaterOrb';
+import { DewButton } from '../components/giasutinhoc24h/DewButton';
+import { DewCard } from '../components/giasutinhoc24h/DewCard';
+import { DewCourseEnrollmentModal } from '../components/giasutinhoc24h/DewCourseEnrollmentModal';
+import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
+import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
+import { DewWaterOrb } from '../components/giasutinhoc24h/DewWaterOrb';
 import type { AppStackParamList } from '../navigation/types';
 import { getMobileImageSource } from '../services/apiClient';
 import { isNativeCompanionMode } from '../services/nativeIapService';
+import { addTrialCourseId, writeActiveCourseId } from '../utils/trialCoursesStorage';
 import {
   CATALOG_CATEGORY_FILTERS,
   CATALOG_LEVEL_FILTERS,
   cleanCourseShortTitle,
-  dewskillClassApi,
+  giaSuTinHoc24hClassApi,
   FEATURED_BANNER_FALLBACK,
   filterCatalogCourses,
   formatPriceVnd,
@@ -59,12 +63,12 @@ import {
   HERO_MINI_BANNERS_FALLBACK,
   HERO_SLIDES_FALLBACK,
   TIER_STYLES_MOBILE,
-  type DewSkillCatalogUi,
-  type DewSkillClassItem,
-  type DewSkillReferralDiscount,
-} from '../services/dewskillClassApi';
+  type GiaSuTinHoc24hCatalogUi,
+  type GiaSuTinHoc24hClassItem,
+  type GiaSuTinHoc24hReferralDiscount,
+} from '../services/giaSuTinHoc24hClassApi';
 import { SOCKET_EVENTS } from '../services/socketService';
-import { dewColors, dewGradients, dewShadows } from '../theme/dewskillTokens';
+import { dewColors, dewGradients, dewShadows } from '../theme/giaSuTinHoc24hTokens';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 
@@ -86,7 +90,7 @@ function resolveMascotSource(url?: string, fallbackKey = '/mascot/wor-excel-powe
 }
 
 const LEGACY_GREEN_RE = /(#16C172|#0EA885|#08949E|#10B981|#059669|#22C55E|#16A34A|#15803D|#047857|#0D9488|#14B8A6|#34D399|#4ADE80)/i;
-const BRAND_RED_GRADIENT = ['#DC2626', '#B91C1C'] as const;
+const BRAND_RED_GRADIENT = [brandScale[600], brandScale[700]] as const;
 
 function parseCssGradientColors(rawGradient: string | undefined, fallback: readonly string[]): readonly string[] {
   if (!rawGradient) return fallback;
@@ -96,7 +100,7 @@ function parseCssGradientColors(rawGradient: string | undefined, fallback: reado
   return fallback;
 }
 
-function CourseThumbnailGraphic({ cls }: { cls: DewSkillClassItem }) {
+function CourseThumbnailGraphic({ cls }: { cls: GiaSuTinHoc24hClassItem }) {
   const tierInfo = TIER_STYLES_MOBILE[cls.tier] || TIER_STYLES_MOBILE['cap-2'];
   const rawThumb = String(cls.thumbnail || '').trim();
   const [failedThumb, setFailedThumb] = useState('');
@@ -227,10 +231,12 @@ function MiniBannerIcon({ visual, customImageUrl }: { visual?: string; customIma
 }
 
 /**
- * Danh mục khóa học DewSkill trên Mobile - đồng bộ 100% Web StudentCoursesCatalogPage.jsx
+ * Danh mục khóa học GiaSuTinHoc24h trên Mobile - đồng bộ 100% Web StudentCoursesCatalogPage.jsx
  * về phong cách Giọt Nước 3D, lọc Danh mục/Trình độ, Banner từ server, ưu đãi giới thiệu & Checkout QR/Mã.
  */
 export function StudentCoursesScreen() {
+  const { user } = useAuth();
+  const studentId = String(user?.id || (user as { _id?: string } | null)?._id || '').trim();
   const navigation = useNavigation<Navigation>();
   const { width: windowWidth } = useWindowDimensions();
   const isWide = windowWidth >= 820;
@@ -238,17 +244,17 @@ export function StudentCoursesScreen() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [items, setItems] = useState<DewSkillClassItem[]>([]);
-  const [catalogUi, setCatalogUi] = useState<DewSkillCatalogUi | null>(null);
-  const [referralDiscount, setReferralDiscount] = useState<DewSkillReferralDiscount | null>(null);
+  const [items, setItems] = useState<GiaSuTinHoc24hClassItem[]>([]);
+  const [catalogUi, setCatalogUi] = useState<GiaSuTinHoc24hCatalogUi | null>(null);
+  const [referralDiscount, setReferralDiscount] = useState<GiaSuTinHoc24hReferralDiscount | null>(null);
   const [previewAsAdmin, setPreviewAsAdmin] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('all');
   const [filterPicker, setFilterPicker] = useState<'category' | 'level' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedClass, setSelectedClass] = useState<DewSkillClassItem | null>(null);
-  const [enrollingClass, setEnrollingClass] = useState<DewSkillClassItem | null>(null);
+  const [selectedClass, setSelectedClass] = useState<GiaSuTinHoc24hClassItem | null>(null);
+  const [enrollingClass, setEnrollingClass] = useState<GiaSuTinHoc24hClassItem | null>(null);
   const [showAllCourses, setShowAllCourses] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
 
@@ -256,7 +262,7 @@ export function StudentCoursesScreen() {
     if (!silent) setLoading(true);
     setError('');
     try {
-      const res = await dewskillClassApi.myVisible();
+      const res = await giaSuTinHoc24hClassApi.myVisible();
       setItems(Array.isArray(res.data) ? res.data : []);
       setPreviewAsAdmin(Boolean(res.meta?.previewAsAdmin));
       if (res.meta?.catalogUi) setCatalogUi(res.meta.catalogUi);
@@ -276,13 +282,13 @@ export function StudentCoursesScreen() {
 
   useEffect(() => {
     const subs = [
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CATALOG_UI_UPDATED, (nextUi: DewSkillCatalogUi) => {
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CATALOG_UI_UPDATED, (nextUi: GiaSuTinHoc24hCatalogUi) => {
         if (nextUi && typeof nextUi === 'object') setCatalogUi(nextUi);
       }),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, () => {
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_PAID, () => {
         void loadCatalog(true);
       }),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, () => {
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_EXPIRED, () => {
         void loadCatalog(true);
       }),
     ];
@@ -365,18 +371,36 @@ export function StudentCoursesScreen() {
     setShowAllCourses(true);
   };
 
-  const handleOpenCourseModal = (cls: DewSkillClassItem) => {
+  const handleOpenCourseModal = (cls: GiaSuTinHoc24hClassItem) => {
     setSelectedClass(null);
     setEnrollingClass(cls);
   };
 
-  const handleEnterCourse = (cls: DewSkillClassItem) => {
+  const handleStartTrial = (cls: GiaSuTinHoc24hClassItem) => {
+    const cid = String(cls?._id || cls?.id || '').trim();
+    if (cid && cls.accessLevel !== 'full') {
+      void addTrialCourseId(studentId, cid);
+    }
+    setSelectedClass(cls);
+  };
+
+  const handleEnterCourse = (cls: GiaSuTinHoc24hClassItem) => {
     setSelectedClass(null);
+    const cid = String(cls?._id || cls?.id || '').trim();
+    if (cid) {
+      if (cls.accessLevel === 'full') void writeActiveCourseId(studentId, cid);
+      else void addTrialCourseId(studentId, cid);
+    }
     const firstTopic = cls?.dailyPracticeTopicIds?.[0] || cls?.topicIds?.[0];
     const topicId = String(firstTopic?._id || '').trim();
     navigation.navigate('MainTabs', {
       screen: 'DailyPractice',
-      params: topicId ? { topicId } : undefined,
+      params: topicId || cid
+        ? {
+          ...(topicId ? { topicId } : {}),
+          ...(cid ? { courseId: cid } : {}),
+        }
+        : undefined,
     });
   };
 
@@ -525,7 +549,7 @@ export function StudentCoursesScreen() {
                 />
                 {searchQuery ? (
                   <Pressable onPress={() => setSearchQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Xóa từ khóa">
-                    <X size={15} color="#64748B" />
+                    <X size={16} color="#64748B" />
                   </Pressable>
                 ) : null}
               </View>
@@ -545,7 +569,7 @@ export function StudentCoursesScreen() {
                     >
                       {activeCategoryLabel}
                     </Text>
-                    <ChevronDown size={15} color={isCatFiltered ? '#DC2626' : '#64748B'} strokeWidth={2.2} />
+                    <ChevronDown size={16} color={isCatFiltered ? '#C62828' : '#64748B'} strokeWidth={2} />
                   </Pressable>
                 </View>
 
@@ -563,7 +587,7 @@ export function StudentCoursesScreen() {
                     >
                       {activeLevelLabel}
                     </Text>
-                    <ChevronDown size={15} color={isLvlFiltered ? '#DC2626' : '#64748B'} strokeWidth={2.2} />
+                    <ChevronDown size={16} color={isLvlFiltered ? '#C62828' : '#64748B'} strokeWidth={2} />
                   </Pressable>
                 </View>
               </View>
@@ -613,7 +637,7 @@ export function StudentCoursesScreen() {
 
         {loading ? (
           <DewCard contentStyle={styles.centerBox}>
-            <ActivityIndicator size="large" color="#DC2626" />
+            <ActivityIndicator size="large" color={brandScale[600]} />
             <Text style={styles.mutedText}>Đang tải danh mục khóa học của bạn...</Text>
           </DewCard>
         ) : error ? (
@@ -632,7 +656,7 @@ export function StudentCoursesScreen() {
               variant="primary"
               size="sm"
               label="Vào khu Luyện tập"
-              icon={<Gamepad2 size={15} color="#FFFFFF" />}
+              icon={<Gamepad2 size={16} color="#FFFFFF" />}
               onPress={() => navigation.navigate('MainTabs', { screen: 'DailyPractice' })}
             />
           </DewCard>
@@ -746,7 +770,7 @@ export function StudentCoursesScreen() {
                           </View>
                           {includesMeet ? (
                             <View style={styles.meetInlineBadge}>
-                              <Video size={11} color="#334155" />
+                              <Video size={12} color="#334155" />
                               <Text style={styles.meetInlineText}>Meet GV</Text>
                             </View>
                           ) : null}
@@ -757,7 +781,7 @@ export function StudentCoursesScreen() {
                           size="sm"
                           fullWidth
                           label="Vào học ngay"
-                          icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+                          icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
                           onPress={() => handleEnterCourse(cls)}
                         />
                       </View>
@@ -770,7 +794,7 @@ export function StudentCoursesScreen() {
                               size="sm"
                               fullWidth
                               label="Học thử"
-                              onPress={() => setSelectedClass(cls)}
+                              onPress={() => handleStartTrial(cls)}
                             />
                           </View>
                         ) : null}
@@ -826,7 +850,7 @@ export function StudentCoursesScreen() {
                   variant="white"
                   size="xs"
                   label={featuredBanner.ctaLabel || 'Nhận tư vấn lộ trình'}
-                  rightIcon={<ArrowRight size={13} color="#0F172A" />}
+                  rightIcon={<ArrowRight size={14} color="#0F172A" />}
                   onPress={() => navigation.navigate('Support')}
                 />
               </View>
@@ -846,7 +870,7 @@ export function StudentCoursesScreen() {
           <Pressable style={styles.modalSheet} onPress={() => undefined}>
             {selectedClass ? (
               <>
-                <View style={[styles.modalAccent, { backgroundColor: '#DC2626' }]} />
+                <View style={[styles.modalAccent, { backgroundColor: brandScale[600] }]} />
                 <View style={styles.modalHeader}>
                   <View style={styles.modalHeaderText}>
                     <Text style={styles.modalTierLabel}>
@@ -898,8 +922,16 @@ export function StudentCoursesScreen() {
                       label="Đi tới khu Luyện tập chung"
                       icon={<Gamepad2 size={16} color="#FFFFFF" />}
                       onPress={() => {
+                        const cid = String(selectedClass?._id || selectedClass?.id || '').trim();
+                        if (cid) {
+                          if (selectedClass.accessLevel === 'full') void writeActiveCourseId(studentId, cid);
+                          else void addTrialCourseId(studentId, cid);
+                        }
                         setSelectedClass(null);
-                        navigation.navigate('MainTabs', { screen: 'DailyPractice' });
+                        navigation.navigate('MainTabs', {
+                          screen: 'DailyPractice',
+                          params: cid ? { courseId: cid } : undefined,
+                        });
                       }}
                     />
                   ) : (
@@ -916,7 +948,7 @@ export function StudentCoursesScreen() {
                                 if (isNativeCompanionMode()) {
                                   Alert.alert(
                                     'Nội dung thuộc khóa học đã đăng ký',
-                                    'Bạn đang xem chế độ học thử. Nếu tài khoản của bạn đã có quyền truy cập khóa học này, hãy vào Hồ sơ → Khôi phục giao dịch mua để đồng bộ.',
+                                    'Bạn đang xem chế độ học thử. Nếu tài khoản của bạn đã có quyền truy cập khóa học này, hãy vào Hồ sơ → Đồng bộ khóa học & quyền học để cập nhật.',
                                   );
                                 } else if (selectedClass.allowRegistration !== false) {
                                   handleOpenCourseModal(selectedClass);
@@ -929,16 +961,24 @@ export function StudentCoursesScreen() {
                                 return;
                               }
                               const tid = String(t._id);
+                              const cid = String(selectedClass?._id || selectedClass?.id || '').trim();
+                              if (cid) {
+                                if (selectedClass.accessLevel === 'full') void writeActiveCourseId(studentId, cid);
+                                else void addTrialCourseId(studentId, cid);
+                              }
                               setSelectedClass(null);
-                              navigation.navigate('MainTabs', { screen: 'DailyPractice', params: { topicId: tid } });
+                              navigation.navigate('MainTabs', {
+                                screen: 'DailyPractice',
+                                params: { topicId: tid, ...(cid ? { courseId: cid } : {}) },
+                              });
                             }}
                             style={[styles.topicRow, locked && styles.topicRowLocked]}
                           >
                             <View style={[styles.topicBadge, locked && styles.topicBadgeLocked]}>
-                              {locked ? <Lock size={13} color="#B45309" /> : <Text style={styles.topicBadgeText}>{i + 1}</Text>}
+                              {locked ? <Lock size={14} color="#B45309" /> : <Text style={styles.topicBadgeText}>{i + 1}</Text>}
                             </View>
                             <Text style={styles.topicTitle}>{t.name}</Text>
-                            <ChevronRight size={16} color={locked ? '#D97706' : '#DC2626'} />
+                            <ChevronRight size={16} color={locked ? '#D97706' : brandScale[600]} />
                           </TouchableOpacity>
                         );
                       })}
@@ -959,7 +999,7 @@ export function StudentCoursesScreen() {
                                   if (isNativeCompanionMode()) {
                                     Alert.alert(
                                       'Nội dung thuộc khóa học đã đăng ký',
-                                      'Bạn đang xem chế độ học thử. Nếu tài khoản của bạn đã có quyền truy cập khóa học này, hãy vào Hồ sơ → Khôi phục giao dịch mua để đồng bộ.',
+                                      'Bạn đang xem chế độ học thử. Nếu tài khoản của bạn đã có quyền truy cập khóa học này, hãy vào Hồ sơ → Đồng bộ khóa học & quyền học để cập nhật.',
                                     );
                                   } else if (selectedClass.allowRegistration !== false) {
                                     handleOpenCourseModal(selectedClass);
@@ -976,7 +1016,7 @@ export function StudentCoursesScreen() {
                               }}
                               style={styles.certRow}
                             >
-                              {!isFull ? <Lock size={16} color="#D97706" /> : <Award size={17} color="#D97706" />}
+                              {!isFull ? <Lock size={16} color="#D97706" /> : <Award size={18} color="#D97706" />}
                               <Text style={styles.topicTitle}>{c.name}</Text>
                               <Text style={styles.certGoText}>{!isFull ? (isNativeCompanionMode() ? 'Đã khóa' : 'Đăng ký') : 'Vào thi'}</Text>
                             </TouchableOpacity>
@@ -1034,7 +1074,7 @@ export function StudentCoursesScreen() {
                     <Text style={[styles.pickerOptionText, isSelected && styles.pickerOptionTextActive]}>
                       {opt.label}
                     </Text>
-                    {isSelected ? <Check size={16} color="#FFFFFF" strokeWidth={2.6} /> : null}
+                    {isSelected ? <Check size={16} color="#FFFFFF" strokeWidth={2} /> : null}
                   </Pressable>
                 );
               })}
@@ -1179,7 +1219,7 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: fixedColor('#FFFFFF'),
   },
   dotIdle: {
     width: 7,
@@ -1277,12 +1317,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   filterSelectBtn: {
-    height: 38,
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
-    borderRadius: 11,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
@@ -1301,7 +1341,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   filterSelectValueActive: {
-    color: '#B91C1C',
+    color: brandScale[700],
   },
   pickerBackdrop: {
     flex: 1,
@@ -1332,8 +1372,8 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   pickerCloseBtn: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     borderRadius: 9,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -1354,7 +1394,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   pickerOptionActive: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   pickerOptionText: {
     fontSize: 13.5,
@@ -1422,7 +1462,7 @@ const styles = StyleSheet.create({
   resetFilterLink: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#DC2626',
+    color: brandScale[600],
   },
   centerBox: {
     alignItems: 'center',
@@ -1438,7 +1478,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#DC2626',
+    color: brandScale[600],
     textAlign: 'center',
   },
   emptyMascot: {
@@ -1562,7 +1602,7 @@ const styles = StyleSheet.create({
   courseOrigPrice: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#64748B',
     textDecorationLine: 'line-through',
   },
   courseMetaNote: {
@@ -1777,6 +1817,6 @@ const styles = StyleSheet.create({
   certGoText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#D97706',
+    color: '#B45309',
   },
 });

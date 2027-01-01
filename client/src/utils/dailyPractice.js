@@ -1,6 +1,7 @@
 import {
   BookOpen, Code2, Cpu, FileText, Globe, Image, Keyboard, Mail, Monitor, Presentation, Sheet, ShieldCheck,
 } from 'lucide-react';
+import { finishXpBreakdown } from '../../../shared/dailyPractice/finishXpBonus.mjs';
 
 /** Dùng chung cho trang học viên và trang admin luyện tập hằng ngày. */
 export const TOPIC_ICONS = {
@@ -186,7 +187,9 @@ export function practiceFinishXpDisplay(summary) {
   }
   const gained = Number(summary.gainedXp) || 0;
   const reward = Math.max(0, Number(summary.xp) || 0);
-  const studyXp = Math.max(0, Number(summary.studyXpGained ?? reward) || 0);
+  const answerXp = Math.max(0, Number(summary.studyXpGained ?? reward) || 0);
+  const bonusXp = Math.max(0, Number(summary.completionBonusXp) || 0);
+  const studyXp = answerXp + bonusXp;
   const hintNote = summary.hintPenaltyXp ? ` (−${summary.hintPenaltyXp} gợi ý)` : '';
 
   if (!summary.passed) {
@@ -202,6 +205,7 @@ export function practiceFinishXpDisplay(summary) {
       amount: studyXp,
       prefix: '+',
       caption: `+${studyXp} XP Học tập (tích lũy)${hintNote}`,
+      breakdown: finishXpBreakdown(answerXp, bonusXp),
       positive: true,
     };
   }

@@ -398,9 +398,8 @@ export default function DigitalCertificateModal({
                 </button>
                 <ShareTriggerButton
                   onClick={() => setShareOpen(true)}
-                  label="SHARE"
+                  label="Chia sẻ"
                   size="sm"
-                  className="!py-2"
                 />
               </>
             ) : (

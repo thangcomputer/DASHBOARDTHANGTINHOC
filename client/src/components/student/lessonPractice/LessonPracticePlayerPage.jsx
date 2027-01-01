@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Clock, Eye, Lightbulb, Loader2, Maximize2, Minimize2, Move, Play, RotateCcw, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Eye, Lightbulb, Loader2, Maximize2, Minimize2, Move, Play, RotateCcw, Sparkles, Trophy, Volume2, VolumeX, Sprout } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
 import { emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { buildLessonPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { resolveMediaUrl } from '../../../services/api';
 import { SOUND_MUTE_CHANGED_EVENT, gameSounds, isSoundMuted, playLessonCorrectSound, playLessonTick, playLessonWrongSound, setSoundMuted, unlockAudio } from '../../../utils/sound';
+import { prefersReducedMotion } from '../../../utils/motionPreference';
 import { useFocusMode } from '../../../utils/focusMode';
 import { remainingPracticeSeconds, resolvePracticeClock, resolvePracticeGroupTimeLimit, restorePracticeClockSession } from '../../../utils/lessonPracticeClock';
 import { LessonPracticeMatchInput, LessonPracticeSortInput } from './LessonPracticeInteractiveInputs';
@@ -77,7 +78,7 @@ function LessonFigure({ imageUrl, caption, region, point, onPick, compact = fals
 function Explanation({ item }) {
   if (!item.confirmed) return null;
   const tone = item.correct === true
-    ? 'border-red-200 bg-red-50 text-emerald-900'
+    ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-100'
     : item.correct === false
       ? 'border-amber-200 bg-amber-50 text-amber-950'
       : 'border-sky-200 bg-sky-50 text-sky-950';
@@ -252,7 +253,7 @@ function PracticeFeedbackBanner({ feedback, exiting }) {
       role="status"
       aria-live="polite"
     >
-      <span className="quiz-feedback__icon" aria-hidden="true">{feedback.icon}</span>
+      <span className="quiz-feedback__icon" aria-hidden="true"><Sparkles size={24} /></span>
       <div className="quiz-feedback__content">
         <strong>{feedback.text}</strong>
         <p>{feedback.streak >= 3
@@ -270,7 +271,7 @@ function AnimatedResultValue({ value, suffix = '', total }) {
   const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
     const duration = reducedMotion ? 0 : 900;
     const start = performance.now();
     let frame = 0;
@@ -374,7 +375,6 @@ function PracticeResult({
         <ShareTriggerButton
           onClick={() => setShareOpen(true)}
           label="Chia sẻ kết quả"
-          className="!rounded-xl !px-4 !py-2.5"
         />
         {canContinue && (
           <button type="button" onClick={onContinue} disabled={resetting} className="quiz-result-card__button quiz-result-card__button--primary">
@@ -688,13 +688,13 @@ function QuestionCard({
         />
       )}
       {reviewMode && done && (
-        <div className={`rounded-xl border px-4 py-3 text-sm font-bold ${reviewResult ? 'border-red-200 bg-red-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950'}`} role="status" aria-live="polite">
+        <div className={`rounded-xl border px-4 py-3 text-sm font-bold ${reviewResult ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-100' : 'border-amber-200 bg-amber-50 text-amber-950'}`} role="status" aria-live="polite">
           {reviewResult ? 'Bạn đã cải thiện câu này trong lượt ôn tập.' : 'Câu này vẫn cần ôn thêm. Đáp án và giải thích được hiển thị bên dưới.'}
         </div>
       )}
       {attemptFeedback && !attemptFeedback.correct && !done && (
         <div className={`quiz-feedback quiz-feedback--encouragement${feedbackExiting ? ' quiz-feedback--leaving' : ''}`} role="status" aria-live="polite">
-          <span className="quiz-feedback__icon" aria-hidden="true">{attemptFeedback.icon}</span>
+          <span className="quiz-feedback__icon" aria-hidden="true"><Sprout size={24} /></span>
           <div className="min-w-0 flex-1">
             <strong>{attemptFeedback.text}</strong>
             <p>{attemptFeedback.detail || 'Mình cùng xem lại câu hỏi rồi thử tiếp nhé.'}</p>
@@ -1377,7 +1377,7 @@ export default function LessonPracticePlayerPage({
                   </nav>
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[10px] font-medium text-slate-500">
-                      <span className="text-red-700">Đúng</span>
+                      <span className="text-emerald-700 dark:text-emerald-300">Đúng</span>
                       <span className="px-1">·</span>
                       <span className="text-amber-700">Thử lại</span>
                     </p>

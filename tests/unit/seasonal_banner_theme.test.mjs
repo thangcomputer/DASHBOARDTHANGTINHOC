@@ -99,7 +99,7 @@ test('getSeasonalBannerTheme detects all lunar and solar holidays across 2026-20
   assert.equal(sep2.mascotImage, '/assets/mascots/seasonal/mascot-2-9.png');
   assert.equal(sep2.holidayPillText, 'Mừng Quốc Khánh 2/9');
 
-  const normalDew = getSeasonalBannerTheme(vnNoon('2026-12-05'), { isDewSkill: true });
+  const normalDew = getSeasonalBannerTheme(vnNoon('2026-12-05'), { isGiaSuTinHoc24h: true });
   assert.equal(normalDew.badgeText, 'GiaSuTinHoc24h');
   assert.equal(normalDew.mascotImage, '/assets/mascots/seasonal/mascot-normal.png');
 });
@@ -128,7 +128,8 @@ test('all 9 transparent RGBA seasonal mascot PNGs exist on both Web and Mobile',
       assert.ok(fs.existsSync(p), `Missing seasonal mascot asset: ${p}`);
       const buf = fs.readFileSync(p);
       assert.ok(buf.length > 5000, `Seasonal mascot too small: ${p}`);
-      assert.equal(buf[25], 6, `Seasonal mascot must be RGBA (colorType 6): ${p}`);
+      // RGBA (6), hoặc bảng màu có kênh trong suốt (3 + tRNS) sau khi nén.
+      assert.ok(buf[25] === 6 || (buf[25] === 3 && buf.includes('tRNS')), `Seasonal mascot must be transparent: ${p}`);
     }
   }
 });
@@ -211,7 +212,7 @@ test('Admin seasonalConfig schedules auto daysBefore lead time, manual bounds, c
   });
   const studentEv = getSeasonalBannerTheme(vnNoon('2026-06-12'), { seasonalConfig: customCfg, role: 'student' });
   const teacherEv = getSeasonalBannerTheme(vnNoon('2026-06-12'), { seasonalConfig: customCfg, role: 'teacher' });
-  const dewEv = getSeasonalBannerTheme(vnNoon('2026-06-12'), { seasonalConfig: customCfg, role: 'student', isDewSkill: true });
+  const dewEv = getSeasonalBannerTheme(vnNoon('2026-06-12'), { seasonalConfig: customCfg, role: 'student', isGiaSuTinHoc24h: true });
   assert.equal(studentEv.id, 'khai-giang-2026');
   assert.equal(teacherEv.id, 'khai-giang-2026');
   assert.equal(dewEv.id, 'normal');

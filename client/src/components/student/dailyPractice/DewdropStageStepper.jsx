@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from 'react';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
+  MapPin,
   AlertCircle,
   ArrowRight,
-  BookOpen,
   Check,
   ChevronDown,
   ClipboardCheck,
@@ -12,6 +12,7 @@ import {
   Trophy,
   User,
 } from 'lucide-react';
+import { ROAD_WIDTH, roadNodeLeft, roadSegments, roadWaveTop } from '../../../../../shared/dailyPractice/windingRoad.mjs';
 import {
   DEWDROP_BUBBLES,
   DEWDROP_MINI_BUBBLES,
@@ -98,7 +99,7 @@ export const DEFAULT_DEWDROP_STAGES = [
   { id: 1, label: 'Hoàn thành', progress: 100, status: 'completed', icon: 'user' },
   { id: 2, label: 'Đang học', progress: 70, status: 'active', icon: 'graduation' },
   { id: 3, label: 'Chưa mở', progress: 0, status: 'locked', icon: 'lock' },
-  { id: 4, label: 'Vượt chặng', progress: 0, status: 'milestone', icon: 'trophy' },
+  { id: 4, label: 'Vượt chủ đề', progress: 0, status: 'milestone', icon: 'trophy' },
 ];
 
 const STAGE_THEMES = {
@@ -115,10 +116,6 @@ const STAGE_THEMES = {
     ringHoverGlow: 'none',
     dropShadow: 'drop-shadow(0 6px 12px rgba(22, 163, 74, 0.24))',
     badgeClass: 'bg-gradient-to-b from-[#4ADE80] to-[#16A34A] shadow-[0_4px_10px_-2px_rgba(22,163,74,0.42)]',
-    activePillClass: 'bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#16A34A] shadow-[0_8px_18px_-4px_rgba(22,163,74,0.48),inset_0_1.5px_0_rgba(255,255,255,0.48)]',
-    pillTextClass: 'text-[#15803D]',
-    pillAfterGlow: 'after:bg-emerald-400/50',
-    pillActiveRing: 'ring-2 ring-emerald-400/80',
   },
   active: {
     baseStart: '#EFF6FF',
@@ -133,10 +130,6 @@ const STAGE_THEMES = {
     ringHoverGlow: 'none',
     dropShadow: 'drop-shadow(0 8px 14px rgba(37, 99, 235, 0.22))',
     badgeClass: 'bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] shadow-[0_4px_10px_-2px_rgba(37,99,235,0.45)]',
-    activePillClass: 'bg-gradient-to-b from-[#3B82F6] via-[#2563EB] to-[#1D4ED8] shadow-[0_8px_18px_-4px_rgba(37,99,235,0.52),inset_0_1.5px_0_rgba(255,255,255,0.48)]',
-    pillTextClass: 'text-[#0284C7]',
-    pillAfterGlow: 'after:bg-sky-400/50',
-    pillActiveRing: 'ring-2 ring-sky-400/80',
   },
   locked: {
     baseStart: '#E2E8F0',
@@ -151,28 +144,20 @@ const STAGE_THEMES = {
     ringHoverGlow: 'none',
     dropShadow: 'drop-shadow(0 4px 10px rgba(100, 116, 139, 0.16))',
     badgeClass: 'bg-gradient-to-b from-[#94A3B8] to-[#64748B] shadow-xs',
-    activePillClass: 'bg-gradient-to-b from-[#94A3B8] to-[#64748B] shadow-md',
-    pillTextClass: 'text-[#475569]',
-    pillAfterGlow: 'after:bg-slate-300/35',
-    pillActiveRing: 'ring-2 ring-slate-300',
   },
   incomplete: {
     baseStart: '#FEE2E2',
     baseEnd: '#FCA5A5',
     liquidStart: '#F87171',
     liquidMid: '#EF4444',
-    liquidEnd: '#DC2626',
+    liquidEnd: '#C62828',
     waveCrest: 'rgba(254, 226, 226, 0.95)',
     ringStroke: '#EF4444',
     ringTrack: '#FECACA',
     ringGlow: 'none',
     ringHoverGlow: 'none',
-    dropShadow: 'drop-shadow(0 6px 12px rgba(220, 38, 38, 0.28))',
-    badgeClass: 'bg-gradient-to-b from-[#F87171] to-[#DC2626] shadow-[0_4px_10px_-2px_rgba(220,38,38,0.45)]',
-    activePillClass: 'bg-gradient-to-b from-[#F87171] via-[#EF4444] to-[#DC2626] shadow-[0_8px_18px_-4px_rgba(220,38,38,0.5),inset_0_1.5px_0_rgba(255,255,255,0.45)]',
-    pillTextClass: 'text-[#DC2626]',
-    pillAfterGlow: 'after:bg-red-400/50',
-    pillActiveRing: 'ring-2 ring-red-400/80',
+    dropShadow: 'drop-shadow(0 6px 12px rgba(198, 40, 40, 0.28))',
+    badgeClass: 'bg-gradient-to-b from-[#F87171] to-red-600 shadow-[0_4px_10px_-2px_rgba(198,40,40,0.45)]',
   },
   milestone: {
     baseStart: '#FFF7ED',
@@ -187,10 +172,6 @@ const STAGE_THEMES = {
     ringHoverGlow: 'none',
     dropShadow: 'drop-shadow(0 6px 12px rgba(217, 119, 6, 0.2))',
     badgeClass: 'bg-gradient-to-b from-[#FBBF24] to-[#D97706] shadow-[0_4px_10px_-2px_rgba(245,158,11,0.45)]',
-    activePillClass: 'bg-gradient-to-b from-[#FBBF24] via-[#F59E0B] to-[#D97706] shadow-[0_8px_18px_-4px_rgba(245,158,11,0.5),inset_0_1.5px_0_rgba(255,255,255,0.48)]',
-    pillTextClass: 'text-[#D97706]',
-    pillAfterGlow: 'after:bg-amber-400/50',
-    pillActiveRing: 'ring-2 ring-amber-400/80',
   },
 };
 
@@ -234,8 +215,8 @@ function CenterDropIcon({ icon, status, compact = false }) {
   }
   if (status === 'incomplete') {
     const cls = compact
-      ? 'h-3.5 w-3.5 text-white drop-shadow-[0_1px_2px_rgba(127,29,29,0.45)]'
-      : 'h-4 w-4 text-white drop-shadow-[0_1px_2px_rgba(127,29,29,0.45)]';
+      ? 'h-3.5 w-3.5 text-white drop-shadow-[0_1px_2px_rgba(111,26,26,0.45)]'
+      : 'h-4 w-4 text-white drop-shadow-[0_1px_2px_rgba(111,26,26,0.45)]';
     return <AlertCircle className={cls} strokeWidth={2.5} aria-hidden="true" />;
   }
   if (status === 'locked') {
@@ -252,24 +233,7 @@ function CenterDropIcon({ icon, status, compact = false }) {
   return <GraduationCap className={cls} strokeWidth={2.1} aria-hidden="true" />;
 }
 
-function ActivePillIcon({ status, compact = false }) {
-  const iconSize = compact ? 11 : 13;
-  if (status === 'completed') {
-    return <Check size={iconSize} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />;
-  }
-  if (status === 'incomplete') {
-    return <AlertCircle size={iconSize} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />;
-  }
-  if (status === 'milestone') {
-    return <Trophy size={iconSize} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
-  }
-  if (status === 'locked') {
-    return <Lock size={compact ? 11 : 12} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
-  }
-  return <BookOpen size={iconSize} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
-}
-
-/** Nút Giọt Nước Pha Lê 3D có vòng tiến độ SVG, chất lỏng dâng theo % và pill phát sáng. */
+/** Giọt nước pha lê có vòng tiến độ SVG và chất lỏng dâng theo %. */
 export function DewdropNode({
   stage,
   isSelected = false,
@@ -328,7 +292,7 @@ export function DewdropNode({
       : status === 'incomplete'
         ? t('Chưa hoàn thành · Làm tiếp', 'Incomplete · Keep going')
         : status === 'milestone'
-          ? t('Mốc vượt chặng · Thưởng XP', 'Milestone · Earn XP')
+          ? t('Mốc vượt chủ đề · Thưởng XP', 'Milestone · Earn XP')
           : t('Hoàn thành bước trước', 'Complete the previous step');
 
   const tooltipPosClass = isFirst && !isLast
@@ -578,23 +542,17 @@ export function DewdropNode({
           </span>
         </div>
 
-        {/* 4. Pill 3D nổi bật cho bước đang chọn / đang học hoặc nhãn đầy đủ không cắt chữ */}
+        {/* 4. Nhãn phẳng cho bước đang chọn / đang học hoặc nhãn đầy đủ không cắt chữ */}
         <div
           ref={isSelected ? anchorRef : undefined}
           className="mt-3 flex min-h-[34px] max-w-full items-center justify-center px-0.5"
         >
           {isPillHighlighted ? (
             <span
-              className={`relative inline-flex max-w-full items-center justify-center overflow-hidden rounded-2xl border border-white/45 font-extrabold text-white whitespace-normal text-center transition ${compactPill ? 'px-2.5 py-1 text-[10.5px] lg:text-[11px] leading-tight' : 'px-3 py-1 text-[11.5px] lg:text-[12px] leading-tight'} ${theme.activePillClass}`}
+              className={`inline-flex shrink-0 items-center justify-center rounded-full py-1 font-bold text-white whitespace-nowrap text-center transition-colors ${compactPill ? 'px-2.5 text-[10.5px] lg:text-[11px] leading-tight' : 'px-3 text-[11.5px] lg:text-[12px] leading-tight'}`}
+              style={{ backgroundColor: theme.liquidMid }}
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[2px] left-3 right-3 h-[42%] rounded-full bg-gradient-to-b from-white/40 to-transparent"
-              />
-              <span className="relative z-10 inline-flex min-w-0 max-w-full items-center justify-center gap-1">
-                <ActivePillIcon status={status} compact={compactPill} />
-                <span className="break-words" title={stage?.label}>{stage?.label}</span>
-              </span>
+              <span title={stage?.label}>{stage?.label}</span>
             </span>
           ) : (
             <span
@@ -773,8 +731,21 @@ function DewdropMiniLiquidSvg({ stage }) {
   );
 }
 
+const roadDone = (stage) => stage?.status !== 'incomplete' && (stage?.status === 'completed' || clampPercent(stage?.progress) >= 100);
+const roadColor = (stage) => (stage?.status === 'incomplete' ? '#EF4444' : roadDone(stage) ? '#22C55E' : '#CBD5E1');
+
+/** Mốc "Bạn đang ở đây" ở vòng đang học. */
+function HereMarker({ className = '' }) {
+  return (
+    <span className={`inline-flex w-fit items-center gap-1 rounded-full bg-[#C62828] px-2 py-0.5 text-[10.5px] font-extrabold text-white whitespace-nowrap ${className}`}>
+      <MapPin size={11} strokeWidth={2.4} aria-hidden="true" />
+      Bạn đang ở đây
+    </span>
+  );
+}
+
 /**
- * Stepper 1–6 nút Giọt Nước Pha Lê 3D phát sáng cho trang Luyện tập DewSkill.
+ * Stepper 1–6 nút Giọt Nước Pha Lê 3D phát sáng cho trang Luyện tập GiaSuTinHoc24h.
  * Desktop (>= 768px): hàng ngang có vòng tiến độ & đường nối chấm-gạch.
  * Mobile (< 768px): timeline dọc gọn dùng giọt mini.
  */
@@ -834,7 +805,10 @@ export default function DewdropStageStepper({
 
             return (
               <div key={stage.nodeKey || stage.id || index} className="contents">
-                <div className="flex min-w-0 flex-1 justify-center">
+                <div className="relative flex min-w-0 flex-1 justify-center" style={{ marginTop: roadWaveTop(index) }}>
+                  {stage?.isCurrent && status !== 'locked' ? (
+                    <HereMarker className="absolute -top-6 left-1/2 z-20 -translate-x-1/2" />
+                  ) : null}
                   <DewdropNode
                     stage={stage}
                     isSelected={isSelected}
@@ -848,7 +822,8 @@ export default function DewdropStageStepper({
                 {index < stages.length - 1 ? (
                   <div
                     aria-hidden="true"
-                    className="mt-[42px] lg:mt-[46px] flex w-6 lg:w-10 shrink-0 items-center justify-center gap-1"
+                    className="mt-[55px] lg:mt-[59px] flex w-6 lg:w-10 shrink-0 items-center justify-center gap-1"
+                    style={{ transform: `rotate(${index % 2 ? -28 : 28}deg)` }}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${leftColor}`} />
                     <span className="relative h-[3px] w-4 lg:w-6 overflow-hidden rounded-full bg-slate-200/90">
@@ -878,8 +853,9 @@ export default function DewdropStageStepper({
   }
 
   return (
-    <div className={`dew-card p-4 sm:p-5 space-y-3 ${className}`}>
+    <div className={`dew-card p-4 sm:p-5 ${className}`}>
       {stages.map((stage, index) => {
+        const road = roadSegments(index, stages.length);
         const pct = clampPercent(stage.progress);
         const status = stage?.status || 'locked';
         const isLocked = status === 'locked';
@@ -905,20 +881,25 @@ export default function DewdropStageStepper({
         };
 
         return (
-          <div key={stage.nodeKey || stage.id || index} className="relative flex items-stretch gap-3">
-            <div className="relative flex w-[54px] shrink-0 flex-col items-center">
-              <DewdropMiniLiquidSvg stage={stage} />
-              {index < stages.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className={`my-1 w-0 flex-1 border-l-2 ${isIncomplete
-                    ? 'border-dashed border-[#EF4444]'
-                    : isDone || pct >= 100
-                      ? 'border-solid border-[#22C55E]'
-                      : 'border-dashed border-[#CBD5E1]'
-                    }`}
-                />
-              )}
+          <div key={stage.nodeKey || stage.id || index} className="relative flex items-stretch gap-2.5">
+            <div className="relative flex min-h-[76px] shrink-0 items-center" style={{ width: ROAD_WIDTH }}>
+              <svg
+                className="pointer-events-none absolute inset-0"
+                style={{ width: '100%', height: '100%' }}
+                viewBox={`0 0 ${ROAD_WIDTH} 100`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {road.top ? (
+                  <path d={road.top} fill="none" stroke={roadColor(stages[index - 1])} strokeWidth="6" strokeDasharray={roadDone(stages[index - 1]) ? undefined : '1 11'} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+                ) : null}
+                {road.bottom ? (
+                  <path d={road.bottom} fill="none" stroke={roadColor(stage)} strokeWidth="6" strokeDasharray={roadDone(stage) ? undefined : '1 11'} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+                ) : null}
+              </svg>
+              <div className="relative" style={{ marginLeft: roadNodeLeft(index) }}>
+                <DewdropMiniLiquidSvg stage={stage} />
+              </div>
             </div>
 
             <button
@@ -928,17 +909,17 @@ export default function DewdropStageStepper({
               data-node-state={stage?.nodeState || status}
               data-path-current={isCurrent ? '1' : undefined}
               onClick={() => stage?.onClick?.(stage)}
-              className={`min-w-0 flex-1 text-left transition ${isLocked
+              className={`my-1.5 min-w-0 flex-1 self-center text-left transition ${isLocked
                 ? 'flex h-[52px] items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-[#FFFFFF] px-3.5 cursor-pointer'
                 : isIncomplete
                   ? 'flex items-center justify-between gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-3 hover:border-[#F87171] hover:bg-[#FEE2E2]/70 cursor-pointer'
                   : isCurrent
                     ? 'flex items-center justify-between gap-2.5 rounded-2xl border-[1.5px] border-[var(--dew-blue-400)] bg-[var(--dew-surface-sky)] px-3.5 py-3 cursor-pointer'
                     : isDone
-                      ? 'flex items-center justify-between gap-2 rounded-2xl border border-[var(--dew-border)] bg-[var(--dew-primary-soft)] px-3.5 py-3 cursor-pointer'
+                      ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl border border-[var(--dew-border)] bg-[var(--dew-primary-soft)] px-3.5 py-3 cursor-pointer'
                       : isMilestone
-                        ? 'flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-[var(--dew-amber-soft)] px-3.5 py-3 cursor-pointer'
-                        : 'flex items-center justify-between gap-2 rounded-2xl border border-sky-200/80 bg-[#FFFFFF] px-3.5 py-3 cursor-pointer'
+                        ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl border border-amber-200 bg-[var(--dew-amber-soft)] px-3.5 py-3 cursor-pointer'
+                        : 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl border border-sky-200/80 bg-[#FFFFFF] px-3.5 py-3 cursor-pointer'
                 } ${isSelected ? (isIncomplete ? 'ring-2 ring-red-400/70' : 'ring-2 ring-[#38BDF8]/70') : ''}`}
             >
               {isLocked ? (
@@ -949,14 +930,14 @@ export default function DewdropStageStepper({
               ) : isIncomplete ? (
                 <>
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-extrabold text-[#991B1B]">{stage?.label}</span>
-                    <span className="mt-0.5 block truncate text-[11px] font-semibold text-[#DC2626]/90">
+                    <span className="block break-words text-sm font-extrabold text-red-800">{stage?.label}</span>
+                    <span className="mt-0.5 line-clamp-2 text-[11px] font-semibold text-red-600/90">
                       {stage?.exercisesTotalCount > 0
                         ? `Đã làm ${stage.exercisesDoneCount || 0}/${stage.exercisesTotalCount} câu · Bấm để làm tiếp`
                         : 'Chưa hoàn thành · Bấm để làm tiếp'}
                     </span>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-extrabold text-[#DC2626] tabular-nums">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-extrabold text-red-600 tabular-nums">
                     <AlertCircle size={11} strokeWidth={2.4} aria-hidden="true" />
                     <span>{pct}%</span>
                   </span>
@@ -964,6 +945,7 @@ export default function DewdropStageStepper({
               ) : isCurrent ? (
                 <>
                   <div className="min-w-0 flex-1 space-y-1.5">
+                    <HereMarker />
                     <p className="truncate text-sm font-black text-[var(--dew-text-1)]">
                       {stage?.label}{pct > 0 ? ` (${pct}%)` : ''}
                     </p>
@@ -984,14 +966,13 @@ export default function DewdropStageStepper({
                       ) : null}
                     </div>
                   </div>
-                  <span className="dew-btn-primary inline-flex shrink-0 items-center gap-1 px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap">
-                    <span>{pct > 0 ? 'Tiếp tục' : 'Học ngay'}</span>
-                    <ArrowRight size={12} aria-hidden="true" />
+                  <span className="inline-flex h-8 w-8 shrink-0 self-end items-center justify-center rounded-full bg-[#C62828] text-white">
+                    <ArrowRight size={16} aria-hidden="true" />
                   </span>
                 </>
               ) : isDone ? (
                 <>
-                  <span className="truncate text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
+                  <span className="min-w-0 break-words text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
                   <span className="dew-badge-emerald shrink-0 px-2.5 py-0.5 text-[11px] font-bold">
                     <Check size={11} strokeWidth={2} aria-hidden="true" />
                     <span>100%</span>
@@ -999,15 +980,15 @@ export default function DewdropStageStepper({
                 </>
               ) : isMilestone ? (
                 <>
-                  <span className="truncate text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
+                  <span className="min-w-0 break-words text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
                   <span className="dew-btn-amber inline-flex shrink-0 items-center gap-1.5 px-3 py-1 text-[11px] font-extrabold whitespace-nowrap">
-                    <span>Vượt chặng</span>
+                    <span>Vượt chủ đề</span>
                     <CtaArrowBadge size="xs" tone="amber" />
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="truncate text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
+                  <span className="min-w-0 break-words text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
                   <span className="dew-badge-blue inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 text-[11px] font-extrabold">
                     {pct > 0 ? `${pct}%` : (
                       <>

@@ -23,7 +23,7 @@ export function formatCallStatusText(call) {
   if (!call) return 'Cuộc gọi';
   const incoming = call.direction === 'incoming';
   if (call.status === 'missed') return incoming ? 'Cuộc gọi nhỡ' : 'Không có người trả lời';
-  if (call.status === 'rejected') return incoming ? 'Bạn đã từ chối cuộc gọi' : 'Cuộc gọi bị từ chối';
+  if (call.status === 'rejected') return incoming ? 'Bạn đã từ chối cuộc gọi' : 'Người nhận đã từ chối cuộc gọi';
   if (call.status === 'busy') return 'Máy bận';
   if (call.status === 'cancelled') return incoming ? 'Cuộc gọi nhỡ' : 'Đã hủy cuộc gọi';
   if (call.status === 'completed') return 'Cuộc gọi đã kết thúc';

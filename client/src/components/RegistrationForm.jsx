@@ -7,7 +7,6 @@ import {
   Clock, RefreshCw, XCircle
 } from 'lucide-react';
 import NavArrow from './ui/NavArrow';
-import { useData } from '../context/DataContext';
 import InvoiceTemplate from './InvoiceTemplate';
 import InvoicePreviewFrame from './InvoicePreviewFrame';
 import exportPDF, { printInvoice, captureAndSendZalo } from '../utils/exportPDF';
@@ -15,13 +14,11 @@ import { generateVietQRUrl } from './bankSelectUtils';
 import TransferPaymentDetails from './shared/TransferPaymentDetails';
 import TransferPaymentHeader from './shared/TransferPaymentHeader';
 import { useModal } from '../utils/Modal.jsx';
-import { useToast } from '../utils/useToast';
 import { isValidVNPhone } from '../utils/validators';
 import { toBranchId, branchOptionLabel } from '../utils/branchIds';
 import { getEffectiveCoursePrice, isCourseDiscountActive } from '../utils/coursePricing';
 
 const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
-const TOTAL = 5 * 60; // 5 phút = 300 giây
 
 function readReEnrollPhone(searchParams) {
   const fromUrl = String(searchParams.get('phone') || '').trim();
@@ -72,12 +69,12 @@ function ExpiredOverlay({ onBack }) {
         </div>
         <h3 className="text-xl font-black text-gray-900 mb-2">Phiên thanh toán hết hạn!</h3>
         <p className="text-gray-500 text-sm mb-6 leading-relaxed">
-          Mã QR đã hết hiệu lực sau 5 phút.<br />
-          Vui lòng quay lại và thử lại để nhận mã mới.
+          Nếu chưa chuyển khoản, hãy quay lại để nhận mã mới.<br />
+          Nếu đã chuyển khoản, đừng chuyển lại: tài khoản sẽ được mở khi tiền về, hoặc liên hệ trung tâm để kiểm tra.
         </p>
         <button
           onClick={onBack}
-          className="w-full bg-red-600 text-white font-bold py-3.5 rounded-2xl hover:from-emerald-700 transition shadow-lg inline-flex items-center justify-center gap-1"
+          className="w-full bg-red-600 text-white font-bold py-3.5 rounded-2xl hover:bg-red-700 transition shadow-lg inline-flex items-center justify-center gap-1"
         >
           <NavArrow size={18} direction="back" className="text-white" />
           Quay lại nhập thông tin
@@ -89,8 +86,6 @@ function ExpiredOverlay({ onBack }) {
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 const RegistrationForm = ({ onNavigate, initialData = {} }) => {
-  const { addStudent } = useData();
-  const toast = useToast();
   const [searchParams] = useSearchParams();
   const isReEnroll = searchParams.get('reEnroll') === '1'
     || (() => { try { return sessionStorage.getItem('cms_re_enroll_notice') === '1'; } catch { return false; } })();
@@ -103,15 +98,16 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
   const [centerBank, setCenterBank] = useState(null);
   const [bankLoading, setBankLoading] = useState(false);
 
-  // Countdown + Session + Polling
-  const [timeLeft, setTimeLeft] = useState(TOTAL);
+  // Phiên thanh toán do server tạo: { sessionId, ref, amount, courseName, expiresIn }
+  const [paySession, setPaySession] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
   const [expired, setExpired] = useState(false);
   const [pollStatus, setPollStatus] = useState('pending'); // pending | paid | expired
   const [pollSeconds, setPollSeconds] = useState(0);
 
   const countdownRef = useRef(null);
   const pollRef = useRef(null);
-  const sessionRef = useRef(null); // tránh tạo session 2 lần
 
   // Courses from DB
   const [dbCourses, setDbCourses] = useState([]);
@@ -185,17 +181,16 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
   }, []);
 
 
-  // Nội dung chuyển khoản: prefix chi nhánh + mã học viên
-  const studentCodeShort = formData.name.replace(/\s+/g, '').slice(0, 8).toUpperCase() || 'HV';
-  const branchPrefix = formData.branchCode ? `${formData.branchCode} ` : '';
-  const ckContent = `${branchPrefix}${studentCodeShort} Nop hoc phi`;
+  // Giá và nội dung chuyển khoản lấy từ phiên của server; trước khi có phiên thì hiện giá niêm yết
+  const payAmount = paySession?.amount || formData.effectivePrice || formData.price;
+  const paidCourseName = paySession?.courseName || formData.course;
 
-  // Fetch bank + tạo session khi vào step 2
+  // Fetch bank + theo dõi phiên khi vào step 2
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 2 || !paySession) return;
 
     // Reset state
-    setTimeLeft(TOTAL);
+    setTimeLeft(paySession.expiresIn);
     setExpired(false);
     setPollStatus('pending');
     setPollSeconds(0);
@@ -214,35 +209,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
       .catch(() => setCenterBank(null))
       .finally(() => setBankLoading(false));
 
-    // 2) Tạo payment session
-    if (!sessionRef.current) {
-      const payAmount = formData.effectivePrice || formData.price;
-      fetch(`${API}/api/webhooks/payment-session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ref: ckContent.toLowerCase(),
-          amount: payAmount,
-          studentName: formData.name,
-          courseName: formData.course,
-          courseId: formData.courseId,
-          branchId: formData.branchId,
-          branchCode: formData.branchCode,
-          studentId: initialData?.id || initialData?._id
-            || (() => { try { return sessionStorage.getItem('cms_re_enroll_student_id') || undefined; } catch { return undefined; } })()
-            || undefined,
-        }),
-      })
-        .then(r => r.json())
-        .then(res => {
-          if (res.success) {
-            sessionRef.current = res.sessionId;
-          }
-        })
-        .catch(console.error);
-    }
-
-    // 3) Đồng hồ đếm ngược
+    // 2) Đồng hồ đếm ngược
     countdownRef.current = setInterval(() => {
       setTimeLeft(t => {
         if (t <= 1) {
@@ -256,12 +223,10 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
       });
     }, 1000);
 
-    // 4) Polling mỗi 3 giây
+    // 3) Polling mỗi 3 giây
     pollRef.current = setInterval(() => {
-      const sid = sessionRef.current;
-      if (!sid) return;
       setPollSeconds(s => s + 3);
-      fetch(`${API}/api/webhooks/payment-session/${sid}`)
+      fetch(`${API}/api/webhooks/registration-session/${paySession.sessionId}`)
         .then(r => r.json())
         .then(res => {
           if (res.status === 'paid') {
@@ -273,18 +238,6 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
               sessionStorage.removeItem('cms_re_enroll_phone');
               sessionStorage.removeItem('cms_re_enroll_student_id');
             } catch { /* ignore */ }
-            const studentPayload = {
-              name: formData.name,
-              age: parseInt(formData.age) || 0,
-              phone: formData.zalo,
-              zalo: formData.zalo,
-              course: formData.course,
-              price: formData.effectivePrice || formData.price,
-              branchId: formData.branchId || undefined,
-              branchCode: formData.branchCode || '',
-              paid: true,
-            };
-
             const handleSuccess = () => {
               showModal({
                 title: 'Hóa đơn đăng ký học',
@@ -293,8 +246,8 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     <InvoicePreviewFrame
                       data={{
                         studentName: formData.name,
-                        courseName: formData.course,
-                        tuitionFee: formData.effectivePrice || formData.price,
+                        courseName: paidCourseName,
+                        tuitionFee: payAmount,
                         date: new Date(),
                         isPaid: true,
                       }}
@@ -303,14 +256,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       <button
                         type="button"
                         onClick={() => printInvoice()}
-                        className="flex-1 min-w-[120px] py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                        className="flex-1 min-w-[120px] py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                       >
                         <Printer size={18} />  In (print)
                       </button>
                       <button
                         type="button"
                         onClick={() => exportPDF({ studentName: formData.name })}
-                        className="flex-1 min-w-[120px] py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                        className="flex-1 min-w-[120px] py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                       >
                         <Download size={18} />    Tải PDF
                       </button>
@@ -330,7 +283,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                           zalo: formData.zalo,
                           phone: formData.zalo,
                           studentName: formData.name,
-                          courseName: formData.course,
+                          courseName: paidCourseName,
                         })}
                         className="w-full py-3.5 bg-[#0068FF] text-white font-bold rounded-xl shadow-lg hover:bg-[#0054d1] transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                       >
@@ -344,22 +297,9 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
               });
             };
 
-            const existingStudentId = initialData?.id || initialData?._id
-              || (() => { try { return sessionStorage.getItem('cms_re_enroll_student_id'); } catch { return null; } })();
-
-            if (existingStudentId) {
-              handleSuccess();
-              setTimeout(() => setStep(3), 500);
-            } else {
-              addStudent(studentPayload)
-                .then(() => {
-                  handleSuccess();
-                  setTimeout(() => setStep(3), 500);
-                })
-                .catch((err) => {
-                  toast.error('Đã thanh toán nhưng đăng ký học viên thất bại: ' + (err.message || ''));
-                });
-            }
+            // Webhook đã tạo tài khoản và mở khóa học phía server
+            handleSuccess();
+            setTimeout(() => setStep(3), 500);
           } else if (res.status === 'expired') {
             clearInterval(countdownRef.current);
             clearInterval(pollRef.current);
@@ -380,7 +320,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
   const handleBack = () => {
     clearInterval(countdownRef.current);
     clearInterval(pollRef.current);
-    sessionRef.current = null;
+    setPaySession(null);
     setExpired(false);
     setStep(1);
   };
@@ -410,7 +350,8 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
 
   const { showModal, closeModal } = useModal();
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    if (creating) return;
     if (!formData.name.trim()) {
       showModal({ title: 'Thiếu thông tin', content: 'Vui lòng nhập họ tên học viên!', type: 'warning' });
       return;
@@ -427,8 +368,32 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
       showModal({ title: 'Thiếu thông tin', content: 'Vui lòng chọn chi nhánh / cơ sở đăng ký học!', type: 'warning' });
       return;
     }
-    sessionRef.current = null; // reset để tạo session mới
-    setStep(2);
+    setCreating(true);
+    try {
+      const r = await fetch(`${API}/api/webhooks/registration-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          age: formData.age,
+          gender: formData.gender,
+          phone: formData.zalo,
+          courseId: formData.courseId,
+          branchId: toBranchId(formData.branchId),
+        }),
+      });
+      const res = await r.json().catch(() => null);
+      if (!res?.success) {
+        showModal({ title: 'Chưa thể thanh toán', content: res?.message || 'Không tạo được phiên thanh toán. Vui lòng thử lại.', type: 'warning' });
+        return;
+      }
+      setPaySession(res);
+      setStep(2);
+    } catch {
+      showModal({ title: 'Lỗi kết nối', content: 'Không kết nối được máy chủ. Vui lòng thử lại.', type: 'warning' });
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleExportPDF = async () => {
@@ -438,15 +403,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
     setExporting(false);
   };
 
-  // QR dùng effectivePrice (giá sau giảm)
-  const qrUrl = centerBank
-    ? generateVietQRUrl(centerBank.bankCode, centerBank.accountNumber, formData.effectivePrice || formData.price, ckContent, centerBank.accountName)
+  const qrUrl = centerBank && paySession
+    ? generateVietQRUrl(centerBank.bankCode, centerBank.accountNumber, paySession.amount, paySession.ref, centerBank.accountName)
     : null;
 
   const invoiceData = {
     studentName: formData.name || 'HỌC VIÊN',
-    courseName: formData.course,
-    tuitionFee: formData.effectivePrice || formData.price, // luôn dùng giá thực tế
+    courseName: paidCourseName,
+    tuitionFee: payAmount,
     date: new Date(),
     receiverName: 'Hồ Thị Nga',
     isPaid: step === 3,
@@ -467,7 +431,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
               <img src="/logo-thang-tin-hoc.svg" alt="Thắng Tin Học" className="h-10 brightness-0 invert" />
               <div>
                 <h1 className="text-white text-lg font-bold tracking-wide">Trung tâm Thắng Tin Học</h1>
-                <p className="text-emerald-100 text-xs">Đăng ký khóa học trực tuyến</p>
+                <p className="text-red-100 text-xs">Đăng ký khóa học trực tuyến</p>
               </div>
             </div>
           </div>
@@ -477,7 +441,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
             <div className="flex items-center gap-2">
               {['Thông tin', 'Thanh toán', 'Hoàn tất'].map((label, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                  <div className={`h-2 w-full rounded-full transition-all duration-500 ${step > i + 1 ? 'bg-green-500' : step === i + 1 ? 'bg-emerald-600' : 'bg-gray-200'
+                  <div className={`h-2 w-full rounded-full transition-all duration-500 ${step > i + 1 ? 'bg-green-500' : step === i + 1 ? 'bg-red-600' : 'bg-gray-200'
                     }`} />
                   <span className={`text-xs font-medium ${step >= i + 1 ? 'text-gray-700' : 'text-gray-400'}`}>{label}</span>
                 </div>
@@ -490,13 +454,13 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
             {/* ===== BƯỚC 1 ===== */}
             {step === 1 && (
               <div className="space-y-5">
-                <h2 className="text-2xl font-bold text-emerald-700 flex items-center gap-2">
+                <h2 className="text-2xl font-bold text-red-700 flex items-center gap-2">
                   <GraduationCap size={28} />  Đăng ký khóa học
                 </h2>
                 {isReEnroll && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 leading-snug">
                     <p className="font-bold">Bạn cần đăng ký khóa học mới</p>
-                    <p className="mt-1 text-amber-800/90">
+                    <p className="mt-1 text-amber-800/90 dark:text-amber-200">
                       Tài khoản đã hết khóa (hủy/hoàn phí). Điền thông tin, thanh toán xong rồi đăng nhập lại bằng số điện thoại đã đăng ký.
                     </p>
                   </div>
@@ -506,7 +470,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     <User size={14} /> Họ và tên học viên
                   </label>
                   <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Nguyễn văn a"
-                    className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none  font-semibold text-gray-800 placeholder:font-normal placeholder:text-gray-400 placeholder: transition-all" />
+                    className="w-full p-3.5 bg-white border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none  font-semibold text-gray-800 placeholder:font-normal placeholder:text-gray-400 placeholder: transition-all" />
                 </div>
 
                 <div>
@@ -518,7 +482,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       type="button"
                       onClick={() => setFormData(f => ({ ...f, gender: 'male' }))}
                       className={`flex-1 py-2.5 px-3 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${formData.gender === 'male' || formData.gender === 'Nam'
-                        ? 'bg-emerald-50 text-emerald-700 border-red-600 shadow-sm'
+                        ? 'bg-red-50 text-red-700 border-red-600 shadow-sm'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                         }`}
                     >
@@ -528,7 +492,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       type="button"
                       onClick={() => setFormData(f => ({ ...f, gender: 'female' }))}
                       className={`flex-1 py-2.5 px-3 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${formData.gender === 'female' || formData.gender === 'Nữ'
-                        ? 'bg-emerald-50 text-emerald-700 border-red-600 shadow-sm'
+                        ? 'bg-red-50 text-red-700 border-red-600 shadow-sm'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                         }`}
                     >
@@ -540,14 +504,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   <div>
                     <label className="text-sm font-semibold text-gray-700 mb-1.5 block">Tuổi</label>
                     <input type="number" name="age" value={formData.age} onChange={handleChange} placeholder="20" min="10" max="80"
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
+                      className="w-full p-3.5 bg-white border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-1.5">
                       <Phone size={14} /> Số Zalo
                     </label>
                     <input type="text" name="zalo" value={formData.zalo} onChange={handleChange} placeholder="093xxxxxxx"
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
+                      className="w-full p-3.5 bg-white border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
                   </div>
                 </div>
 
@@ -562,7 +526,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     </div>
                   ) : (
                     <CmsSelect name="courseId" value={formData.courseId} onChange={handleChange}
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none font-bold text-blue-800 bg-white transition-all">
+                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none font-bold text-slate-900 bg-white transition-all">
                       {dbCourses.map(c => {
                         const ep = getEffectiveCoursePrice(c);
                         const pct = isCourseDiscountActive(c) ? c.discountPercent || 0 : 0;
@@ -609,14 +573,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
 
                 {/* Hiệu ứng marketing giá */}
                 {formData.course && (
-                  <div className="rounded-2xl overflow-hidden border-2 border-emerald-200 shadow-sm">
+                  <div className="rounded-2xl overflow-hidden border-2 border-red-200 shadow-sm">
                     {formData.discountPercent > 0 ? (
                       <div className="bg-red-600 px-5 py-4">
                         <div className="flex items-center gap-3 flex-wrap">
-                          <span className="bg-yellow-400 text-emerald-950 text-xs font-black px-2.5 py-1 rounded-full animate-pulse">
+                          <span className="bg-yellow-400 text-red-950 text-xs font-black px-2.5 py-1 rounded-full animate-pulse">
                             Giảm {formData.discountPercent}%
                           </span>
-                          <span className="line-through text-emerald-100/80 text-base">
+                          <span className="line-through text-red-100/80 text-base">
                             {formData.price.toLocaleString('vi-VN')}đ
                           </span>
                         </div>
@@ -624,23 +588,23 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                           <span className="text-white text-3xl font-black">
                             {formData.effectivePrice.toLocaleString('vi-VN')} VNĐ
                           </span>
-                          <span className="text-emerald-100 text-sm">
+                          <span className="text-red-100 text-sm">
                             (tiết kiệm {(formData.price - formData.effectivePrice).toLocaleString('vi-VN')}đ)
                           </span>
                         </div>
                       </div>
                     ) : (
-                      <div className="bg-emerald-50 border border-emerald-200 px-5 py-4 flex justify-between items-center">
+                      <div className="bg-red-50 border border-red-200 px-5 py-4 flex justify-between items-center">
                         <span className="text-sm text-gray-600 font-medium">Học phí:</span>
-                        <span className="text-2xl font-bold text-emerald-700">{formData.price.toLocaleString('vi-VN')} VNĐ</span>
+                        <span className="text-2xl font-bold text-red-700">{formData.price.toLocaleString('vi-VN')} VNĐ</span>
                       </div>
                     )}
                   </div>
                 )}
 
-                <button onClick={handleNext} disabled={!formData.course || coursesLoading}
+                <button onClick={handleNext} disabled={!formData.course || coursesLoading || creating}
                   className="w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5">
-                  Tiếp tục thanh toán
+                  {creating ? 'Đang tạo mã thanh toán...' : 'Tiếp tục thanh toán'}
                   <NavArrow size={20} className="text-white" />
                 </button>
                 <p className="text-center text-xs text-slate-500 leading-relaxed">
@@ -649,7 +613,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     to="/dieu-khoan"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-emerald-700 hover:underline"
+                    className="font-semibold text-red-700 hover:underline"
                   >
                     Điều khoản sử dụng
                   </Link>{' '}
@@ -658,7 +622,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     to="/bao-mat"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-emerald-700 hover:underline"
+                    className="font-semibold text-red-700 hover:underline"
                   >
                     Chính sách bảo mật
                   </Link>{' '}
@@ -671,19 +635,19 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
             {step === 2 && (
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
-                  <button onClick={handleBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-600 transition-colors">
+                  <button onClick={handleBack} className="flex items-center gap-1 text-sm text-gray-500 hover:text-red-600 transition-colors">
                     <ArrowLeft size={16} /> Quay lại
                   </button>
 
                   {/* Countdown */}
-                  {!expired && <Countdown seconds={timeLeft} total={TOTAL} />}
+                  {!expired && <Countdown seconds={timeLeft} total={paySession?.expiresIn || 1} />}
                 </div>
 
                 <TransferPaymentHeader title="Thanh toán học phí" />
 
                 <TransferPaymentDetails
-                  courseName={formData.course}
-                  amount={formData.effectivePrice || formData.price}
+                  courseName={paidCourseName}
+                  amount={payAmount}
                   qrUrl={qrUrl}
                   bankName={centerBank?.bankName || centerBank?.bankCode}
                   accountNumber={centerBank?.accountNumber}
@@ -699,7 +663,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50 py-2.5 text-xs text-slate-500">
-                    <RefreshCw size={12} className="animate-spin text-blue-400" />
+                    <RefreshCw size={12} className="animate-spin text-slate-400" />
                     Đang tự động kiểm tra thanh toán... ({pollSeconds}s)
                   </div>
                 )}
@@ -717,11 +681,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                 <div>
                   <h2 className="text-2xl font-bold text-gray-800">Đăng ký thành công!</h2>
                   <p className="text-gray-500 mt-2">Thông tin của <span className="font-semibold text-gray-700">{formData.name}</span> đã được lưu vào hệ thống.</p>
+                  <p className="mt-2 text-sm text-gray-600">
+                    Đăng nhập bằng số điện thoại <span className="font-semibold">{formData.zalo}</span>. Nếu là học viên mới, mật khẩu lần đầu chính là số điện thoại này.
+                  </p>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-5 text-left space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-gray-500">Học viên:</span><span className="font-bold">{formData.name}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Khóa học:</span><span className="font-semibold text-blue-700">{formData.course}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-500">Học phí:</span><span className="font-bold text-emerald-700">{(formData.effectivePrice || formData.price).toLocaleString('vi-VN')} VNĐ</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Khóa học:</span><span className="font-semibold text-slate-900">{paidCourseName}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Học phí:</span><span className="font-bold text-red-700">{payAmount.toLocaleString('vi-VN')} VNĐ</span></div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Trạng thái:</span>
                     <span className="font-bold text-green-600 flex items-center gap-1"><CheckCircle size={14} />  Đã thanh toán</span>
@@ -732,14 +699,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     onClick={() => {
                       printInvoice();
                     }}
-                    className="py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                    className="py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                   >
                     <Printer size={20} /> In
                   </button>
                   <button
                     onClick={handleExportPDF}
                     disabled={exporting}
-                    className="py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {exporting ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}    Tải PDF
                   </button>
@@ -754,7 +721,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   <button onClick={() => {
                     const first = dbCourses[0];
                     setStep(1);
-                    sessionRef.current = null;
+                    setPaySession(null);
                     setFormData({
                       name: '', age: '', zalo: '',
                       course: first?.name || '',

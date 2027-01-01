@@ -274,7 +274,7 @@ export function DuoDailyQuestsCard({
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`line-clamp-2 text-[13px] font-bold leading-snug ${isDone ? 'text-[#166534]' : 'text-[#1E293B]'}`}>
+                        <span className={`line-clamp-2 text-[13px] font-bold leading-snug ${isDone ? 'text-[#166534] dark:text-emerald-200' : 'text-[#1E293B]'}`}>
                           {quest.title}
                         </span>
                         <span className={`shrink-0 text-xs font-extrabold tabular-nums ${isDone ? 'text-[#15803D]' : 'text-[#64748B]'}`}>
@@ -283,7 +283,7 @@ export function DuoDailyQuestsCard({
                       </div>
                       <span className="block h-[7px] w-full overflow-hidden rounded-full bg-[#E2E8F0]">
                         <span
-                          className={`block h-full rounded-full transition-all duration-300 ${isDone ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}
+                          className={`block h-full rounded-full transition-all duration-300 ${isDone ? 'bg-[#16A34A]' : 'bg-red-600'}`}
                           style={{ width: `${pct}%` }}
                         />
                       </span>
@@ -295,8 +295,8 @@ export function DuoDailyQuestsCard({
                         canClaim
                           ? 'animate-bounce bg-[#FDE047] text-[#78350F] border-[#F59E0B]'
                           : isClaimed
-                            ? 'bg-[#DCFCE7] text-[#16A34A] border-[#DCFCE7]'
-                            : 'bg-[#FEF3C7] text-[#92400E] border-[#FEF3C7]'
+                            ? 'bg-[#DCFCE7] text-[#15803D] border-[#DCFCE7] dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-500/40'
+                            : 'bg-[#FEF3C7] text-[#92400E] border-[#FEF3C7] dark:bg-amber-500/15'
                       }`}
                     >
                       <Gift size={12} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} aria-hidden="true" />
@@ -383,7 +383,7 @@ export function DuoDailyQuestsCard({
                 </span>
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className={`line-clamp-2 text-[13px] font-bold leading-snug ${isDone ? 'text-[#166534]' : 'text-[#1E293B]'}`}>
+                    <span className={`line-clamp-2 text-[13px] font-bold leading-snug ${isDone ? 'text-[#166534] dark:text-emerald-200' : 'text-[#1E293B]'}`}>
                       {quest.title}
                     </span>
                     <span className={`shrink-0 text-xs font-extrabold tabular-nums ${isDone ? 'text-[#15803D]' : 'text-[#64748B]'}`}>
@@ -392,7 +392,7 @@ export function DuoDailyQuestsCard({
                   </span>
                   <span className="block h-[7px] overflow-hidden rounded-full bg-[#E2E8F0]">
                     <span
-                      className={`block h-full rounded-full transition-all duration-300 ${isDone ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}
+                      className={`block h-full rounded-full transition-all duration-300 ${isDone ? 'bg-[#16A34A]' : 'bg-red-600'}`}
                       style={{ width: `${pct}%` }}
                     />
                   </span>
@@ -403,8 +403,8 @@ export function DuoDailyQuestsCard({
                       canClaim
                         ? 'animate-bounce border border-[#F59E0B] bg-[#FDE047] text-[#78350F]'
                         : isClaimed
-                          ? 'bg-[#DCFCE7] text-[#16A34A]'
-                          : 'bg-[#FEF3C7] text-[#92400E]'
+                          ? 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/20 dark:text-emerald-200'
+                          : 'bg-[#FEF3C7] text-[#92400E] dark:bg-amber-500/15'
                     }`}
                   >
                     <Gift size={13} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} aria-hidden="true" />

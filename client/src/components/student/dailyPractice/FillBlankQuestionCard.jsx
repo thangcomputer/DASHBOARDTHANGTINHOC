@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, GripVertical, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { triggerDewHaptic } from '../../../utils/dewHaptics';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 
 function detectBlankDropTarget(clientX, clientY) {
   const el = document.elementFromPoint(clientX, clientY);
@@ -96,7 +96,7 @@ export default function FillBlankQuestionCard({ question, reveal, result, onChan
     removeBlankToTray,
     handleTap: (chipIndex, fromSlot) => {
       if (locked) return;
-      if (isDewSkillAccount()) triggerDewHaptic('tap');
+      if (isGiaSuTinHoc24hAccount()) triggerDewHaptic('tap');
       if (selectedChip !== null) {
         if (selectedChip === chipIndex) {
           gameSounds.tap();
@@ -440,7 +440,7 @@ export default function FillBlankQuestionCard({ question, reveal, result, onChan
       {draggingChip
         ? createPortal(
           <div
-            data-theme={getDewSkillThemeAttr()}
+            data-theme={getGiaSuTinHoc24hThemeAttr()}
             className="rounded-full border-2 border-slate-200 bg-gradient-to-b from-white to-[#ECFDF5] px-5 py-2.5 text-sm font-bold text-emerald-950 ring-2 ring-emerald-400/80 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.42)] inline-flex items-center gap-1.5 whitespace-nowrap scale-105 rotate-[1.5deg]"
             style={{
               position: 'fixed',

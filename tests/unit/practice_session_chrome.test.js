@@ -157,7 +157,8 @@ test('Web App replaces native alert/confirm/prompt and practice beforeunload dia
       if (/(?:window\.(?:alert|confirm|prompt)(?:\?\.)?\s*\()|(?:(?:^|[^.\w$])alert\s*\()/m.test(code)) {
         violations.push(`${rel} calls native alert/confirm/prompt`);
       }
-      if (/addEventListener\s*\(\s*['"]beforeunload['"]/.test(code)) {
+      // Cuộc gọi đang diễn ra cần cảnh báo của trình duyệt; popup riêng không chặn được việc đóng thẻ.
+      if (!rel.endsWith('/WebCallManager.jsx') && /addEventListener\s*\(\s*['"]beforeunload['"]/.test(code)) {
         violations.push(`${rel} attaches beforeunload handler`);
       }
     }
@@ -167,7 +168,7 @@ test('Web App replaces native alert/confirm/prompt and practice beforeunload dia
   assert.deepEqual(violations, []);
 });
 
-test('Mobile App routes all Alert.alert dialogs through custom DewSkill AppAlertHost popup', () => {
+test('Mobile App routes all Alert.alert dialogs through custom GiaSuTinHoc24h AppAlertHost popup', () => {
   const appCode = read('thang-tin-hoc-mobile/App.tsx');
   assert.match(appCode, /<AppAlertHost\s*\/>/);
 

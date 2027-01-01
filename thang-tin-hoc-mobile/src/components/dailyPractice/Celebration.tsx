@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { Award, Check, Crown, Flame, Gift, Star, Trophy } from 'lucide-react-native';
 import { Mascot } from './Mascot';
-import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
+import { GiaSuTinHoc24hMascotAvatar } from './GiaSuTinHoc24hMascotAvatar';
 import { DuoButton } from '../duo/DuoButton';
 import { AchievementPopup } from './AchievementPopup';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../ShareAchievementModal';
@@ -93,7 +93,7 @@ function Shell({
 
 function DoneStage({
   summary,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   play,
   onNext,
   onClose,
@@ -102,7 +102,7 @@ function DoneStage({
   onShare,
 }: {
   summary: DpSummary;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   play: (s: GameSound) => void;
   onNext: () => void;
   onClose?: () => void;
@@ -119,7 +119,7 @@ function DoneStage({
     <View style={styles.doneOverlay}>
       <AchievementPopup
         summary={summary}
-        isDewSkill={isDewSkill}
+        isGiaSuTinHoc24h={isGiaSuTinHoc24h}
         suppressSound
         play={play}
         onContinue={onNext}
@@ -134,13 +134,13 @@ function DoneStage({
 
 function CourseTrophyStage({
   summary,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   play,
   onNext,
   onShare,
 }: {
   summary: DpSummary;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   play: (s: GameSound) => void;
   onNext: () => void;
   onShare?: (data: ShareAchievementData) => void;
@@ -157,11 +157,11 @@ function CourseTrophyStage({
         <View style={styles.trophyBadge}>
           <Crown size={14} color="#D97706" fill="#FBBF24" />
           <Text style={styles.trophyBadgeText}>
-            {isFullCourse ? 'VINH DANH HOÀN THÀNH KHÓA HỌC' : `HOÀN THÀNH CHẶNG · ${pathResult?.unitTitle || ''}`}
+            {isFullCourse ? 'VINH DANH HOÀN THÀNH KHÓA HỌC' : `HOÀN THÀNH CHỦ ĐỀ · ${pathResult?.unitTitle || ''}`}
           </Text>
         </View>
         <View style={styles.trophyCenterRow}>
-          {isDewSkill ? <DewSkillMascotAvatar size={84} framed /> : <Mascot mood="graduate" size={88} />}
+          {isGiaSuTinHoc24h ? <GiaSuTinHoc24hMascotAvatar size={84} framed /> : <Mascot mood="graduate" size={88} />}
           <View style={{ alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', gap: 4, marginBottom: 6 }}>
               {[1, 2, 3].map((n) => (
@@ -171,22 +171,22 @@ function CourseTrophyStage({
             <View style={styles.trophyCupBox}>
               <Trophy size={46} color="#FFFFFF" />
             </View>
-            <Text style={styles.trophyRibbon}>{isFullCourse ? 'CÚP VÀNG TOÀN KHÓA' : 'CÚP VƯỢT CHẶNG'}</Text>
+            <Text style={styles.trophyRibbon}>{isFullCourse ? 'CÚP VÀNG TOÀN KHÓA' : 'CÚP CHINH PHỤC CHỦ ĐỀ'}</Text>
           </View>
-          {isDewSkill ? <DewSkillMascotAvatar size={84} framed /> : <Mascot mood="celebrate" size={88} />}
+          {isGiaSuTinHoc24h ? <GiaSuTinHoc24hMascotAvatar size={84} framed /> : <Mascot mood="celebrate" size={88} />}
         </View>
         <Text style={styles.trophyTitle}>
-          {isFullCourse ? 'Chúc mừng bạn đã hoàn thành khóa học!' : `Chinh phục thành công ${pathResult?.unitTitle || 'chặng học'}!`}
+          {isFullCourse ? 'Chúc mừng bạn đã hoàn thành khóa học!' : `Chinh phục thành công ${pathResult?.unitTitle || 'chủ đề học'}!`}
         </Text>
         <Text style={styles.trophyDesc}>
           {isFullCourse
-            ? 'Tuyệt vời! Bạn đã vượt qua toàn bộ các chặng thử thách và rước Cúp Vàng Vinh Danh!'
+            ? 'Tuyệt vời! Bạn đã vượt qua toàn bộ các chủ đề thử thách và rước Cúp Vàng Vinh Danh!'
             : (pathResult?.unlockedUnit
-              ? `Xuất sắc! Bạn đã mở khóa Chặng ${pathResult.unlockedUnit.index}: ${pathResult.unlockedUnit.title}.`
+              ? `Xuất sắc! Bạn đã mở khóa Chủ đề ${pathResult.unlockedUnit.index}: ${pathResult.unlockedUnit.title}.`
               : 'Phong độ rất ấn tượng! Hãy tiếp tục tiến bước trên lộ trình chinh phục khóa học.')}
         </Text>
         <View style={styles.trophyMetaPill}>
-          <Award size={15} color="#D97706" />
+          <Award size={16} color="#D97706" />
           <Text style={styles.trophyMetaText}>{`Đạt ${pathResult?.scorePercent || 100}% chính xác · Danh hiệu Học Viên Xuất Sắc`}</Text>
         </View>
       </PopIn>
@@ -199,8 +199,6 @@ function CourseTrophyStage({
             else setLocalShareOpen(true);
           }}
           label="Chia sẻ"
-          variant="white"
-          style={styles.trophyShareBtn}
         />
         <View style={styles.trophyCtaFlex}>
           <DuoButton
@@ -225,12 +223,12 @@ function CourseTrophyStage({
 
 function StreakStage({
   summary,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   play,
   onNext,
 }: {
   summary: DpSummary;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   play: (s: GameSound) => void;
   onNext: () => void;
 }) {
@@ -257,7 +255,7 @@ function StreakStage({
         <Text style={styles.streakBadgeText}>CHUỖI NGÀY HỌC</Text>
       </View>
       <View style={styles.streakSpeechRow}>
-        {isDewSkill ? <DewSkillMascotAvatar size={52} framed /> : <Mascot mood="happy" size={52} />}
+        {isGiaSuTinHoc24h ? <GiaSuTinHoc24hMascotAvatar size={52} framed /> : <Mascot mood="happy" size={52} />}
         <Text style={styles.streakSpeechText}>{speech}</Text>
       </View>
       <View style={styles.streakHero}>
@@ -326,7 +324,7 @@ function QuestStage({ play, onNext }: { play: (s: GameSound) => void; onNext: ()
  */
 export function Celebration({
   summary,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   play,
   onDone,
   onClose,
@@ -335,7 +333,7 @@ export function Celebration({
   onShare,
 }: {
   summary: DpSummary;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   play: (s: GameSound) => void;
   onDone: () => void;
   onClose?: () => void;
@@ -360,14 +358,14 @@ export function Celebration({
     advance();
   }, [advance, play]);
   const stage = stages[index];
-  if (stage === 'trophy') return <CourseTrophyStage key="trophy" summary={summary} isDewSkill={isDewSkill} play={play} onNext={nextWithTap} onShare={onShare} />;
-  if (stage === 'streak') return <StreakStage key="streak" summary={summary} isDewSkill={isDewSkill} play={play} onNext={advance} />;
+  if (stage === 'trophy') return <CourseTrophyStage key="trophy" summary={summary} isGiaSuTinHoc24h={isGiaSuTinHoc24h} play={play} onNext={nextWithTap} onShare={onShare} />;
+  if (stage === 'streak') return <StreakStage key="streak" summary={summary} isGiaSuTinHoc24h={isGiaSuTinHoc24h} play={play} onNext={advance} />;
   if (stage === 'quest') return <QuestStage key="quest" play={play} onNext={advance} />;
   return (
     <DoneStage
       key="done"
       summary={summary}
-      isDewSkill={isDewSkill}
+      isGiaSuTinHoc24h={isGiaSuTinHoc24h}
       play={play}
       onNext={nextWithTap}
       onClose={onClose}
@@ -490,8 +488,8 @@ const styles = StyleSheet.create({
     borderColor: '#FDBA74',
     backgroundColor: '#FFF7ED',
   },
-  milestoneDays: { fontSize: 11, fontWeight: '800', color: '#94A3B8' },
-  milestoneDaysOn: { color: '#EA580C' },
+  milestoneDays: { fontSize: 11, fontWeight: '800', color: '#64748B' },
+  milestoneDaysOn: { color: '#C2410C' },
   milestoneBadge: { marginTop: 2, fontSize: 9, fontWeight: '800', color: '#CBD5E1' },
   milestoneBadgeOn: { color: '#C2410C' },
   weekPanel: {
@@ -500,7 +498,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#FFEDD5',
   },
-  weekLabelToday: { color: '#F97316' },
+  weekLabelToday: { color: '#C2410C' },
   questInner: {
     padding: spacing.md,
     borderRadius: 18,
@@ -514,7 +512,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0EA5E9',
   } as never,
   buttonText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '900', letterSpacing: 0.6 },
-  doneTitle: { color: '#0284C7', fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  doneTitle: { color: '#0369A1', fontSize: 20, fontWeight: '900', textAlign: 'center' },
   doneCaption: { color: '#64748B', fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: -6 },
   statRow: { flexDirection: 'row', gap: 8, alignSelf: 'stretch' },
   statCard: { flex: 1, borderWidth: 2, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF' },
@@ -523,14 +521,14 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 19, fontWeight: '900' },
   speech: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, borderWidth: 2, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   speechText: { color: '#475569', fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  streakNumber: { color: '#EA580C', fontSize: 48, fontWeight: '900', lineHeight: 54 },
-  streakLabel: { color: '#F97316', fontSize: 18, fontWeight: '800' },
+  streakNumber: { color: '#C2410C', fontSize: 48, fontWeight: '900', lineHeight: 54 },
+  streakLabel: { color: '#C2410C', fontSize: 18, fontWeight: '800' },
   weekRow: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-between' },
   weekDay: { alignItems: 'center', gap: 6 },
-  weekLabel: { color: '#94A3B8', fontSize: 12, fontWeight: '900' },
+  weekLabel: { color: '#64748B', fontSize: 12, fontWeight: '900' },
   weekDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E2E8F0' },
   weekDotOn: { backgroundColor: '#F97316' },
-  questTitle: { color: '#F59E0B', fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  questTitle: { color: '#B45309', fontSize: 20, fontWeight: '900', textAlign: 'center' },
   questCard: { alignSelf: 'stretch', padding: 13, borderRadius: 16, borderWidth: 1.5, borderColor: '#FCD34D', backgroundColor: '#FFFBEB', gap: spacing.sm },
   questName: { color: '#92400E', fontSize: 17, fontWeight: '900' },
   questRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -575,6 +573,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   trophyActionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, width: '100%' },
-  trophyShareBtn: { borderRadius: 16, paddingHorizontal: 14 },
   trophyCtaFlex: { flex: 1, minWidth: 0 },
 });

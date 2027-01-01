@@ -7,7 +7,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('DewScreenBackdrop deduplicates nested backdrops via context and AppScreen enables it for teachers', () => {
-  const backdropSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewScreenBackdrop.tsx');
+  const backdropSrc = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewScreenBackdrop.tsx');
   assert.match(backdropSrc, /export const DewBackdropProvider = DewBackdropContext\.Provider/);
   assert.match(backdropSrc, /const hasAncestorBackdrop = useContext\(DewBackdropContext\)/);
   assert.match(backdropSrc, /if \(hasAncestorBackdrop\) return null/);
@@ -54,7 +54,7 @@ test('Teacher bottom nav uses StudentFiveTabBar capsule style without Feed or Su
 
 test('Mobile BrandingTopBar and Web dew-topbar use flush top/side white glass bar with rounded bottom corners', () => {
   const uiSrc = read('thang-tin-hoc-mobile/src/components/ui.tsx');
-  assert.match(uiSrc, /const BRANDING_HEADER_HEIGHT = (?:52|60);/);
+  assert.match(uiSrc, /const BRANDING_HEADER_HEIGHT = (?:58|60);/);
   assert.match(uiSrc, /brandingTopBarContainer:\s*\{[^\n]*paddingHorizontal:\s*0/);
   assert.match(uiSrc, /brandingTopBar:\s*\{[^}]*borderBottomLeftRadius:\s*(?:18|26)/);
   assert.match(uiSrc, /brandingTopBar:\s*\{[^\n]*overflow:\s*'visible'/);
@@ -123,7 +123,7 @@ test('Header and Footer across Web and Mobile share bright crystal liquid glass 
   const dewCss = read('client/src/styles/dewdropStudentTheme.css');
   assert.match(dewCss, /backdrop-filter:\s*blur\(24px\)\s*saturate\(200%\)\s*brightness\(1\.06\)/);
 
-  const tokensCss = read('client/src/styles/dewskill-tokens.css');
+  const tokensCss = read('client/src/styles/giasutinhoc24h-tokens.css');
   assert.match(tokensCss, /backdrop-filter:\s*blur\(24px\)\s*saturate\(200%\)\s*brightness\(1\.06\)/);
 
   const uiSrc = read('thang-tin-hoc-mobile/src/components/ui.tsx');

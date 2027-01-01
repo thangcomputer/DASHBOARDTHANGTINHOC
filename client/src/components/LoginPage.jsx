@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
-  Eye, EyeOff, CheckCircle2, AlertCircle, BookOpen, Lock, User, KeyRound, MonitorX, UserPlus,
-  GraduationCap, Award, Headphones, LogIn, Monitor, Clock,
+  Eye, EyeOff, AlertCircle, BookOpen, Lock, User, MonitorX, UserPlus, Award, Headphones, Clock,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { setTokens, clearOtherRoleSessions, ensureCsrfToken, getWebSettingsCached, API_BASE, SOCKET_BASE } from '../services/api';
@@ -15,12 +14,28 @@ import LanguageSwitcher from './LanguageSwitcher';
 import { useLanguage } from '../context/LanguageContext';
 import { formatLoginErrorText, formatRetryButtonText, useLoginLockCountdown } from '../hooks/useLoginLockCountdown';
 import { LoginLockStatusBanner } from './ui/LoginLockNotice';
+import { keepPhrases } from '../utils/keepPhrases';
+import BlinkingMascot from './ui/BlinkingMascot';
+import '../styles/loginPage.css';
 
 const LOGIN_HIGHLIGHTS = [
   { label: 'Học mọi lúc', desc: 'Lộ trình 1-1 & Video', icon: BookOpen },
   { label: 'Thi chứng nhận', desc: 'Chuẩn MOS / IC3', icon: Award },
   { label: 'Hỗ trợ tận tâm', desc: 'Giảng viên đồng hành', icon: Headphones },
 ];
+
+const LOGIN_GREETINGS = {
+  student: {
+    title: 'Học tiếp cùng mình nhé',
+    text: 'Tiếp tục lộ trình Tin học và MOS của bạn.',
+    mascot: 'graduation',
+  },
+  teacher: {
+    title: 'Xin chào thầy cô',
+    text: 'Đăng nhập để vào lớp và theo dõi học viên.',
+    mascot: 'coder',
+  },
+};
 
 const LoginPage = ({ onLogin }) => {
   const { language, tr } = useLanguage();
@@ -177,260 +192,194 @@ const LoginPage = ({ onLogin }) => {
     navigate(teacherHome);
   };
 
+  const greeting = LOGIN_GREETINGS[role];
+
+  const switchRole = (nextRole) => {
+    setRole(nextRole);
+    resetLockHint();
+    setError(null);
+    setNotFoundError(false);
+    setReEnrollError(false);
+  };
+
   return (
-    <div data-theme="dewskill" className="cms-login-bg relative min-h-[100dvh] md:h-[100dvh] md:max-h-[100dvh] flex items-center justify-center p-0 font-sans overflow-x-hidden md:overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="cms-login-aura cms-login-aura--red" />
-        <div className="cms-login-aura cms-login-aura--blue" />
-        <div
-          className="absolute inset-0 opacity-[0.14]"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(148, 163, 184, 0.20) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
-        />
-        <div className="absolute inset-0 text-white/[0.05]">
-          <GraduationCap size={96} className="cms-login-float absolute left-[5%] top-[9%]" style={{ '--cms-rot': '-12deg', animationDelay: '0s' }} />
-          <BookOpen size={76} className="cms-login-float absolute right-[6%] top-[28%]" style={{ '--cms-rot': '12deg', animationDelay: '-2s' }} />
-          <Award size={68} className="cms-login-float absolute bottom-[18%] left-[4%]" style={{ '--cms-rot': '6deg', animationDelay: '-4s' }} />
-          <Monitor size={80} className="cms-login-float absolute bottom-[6%] right-[9%]" style={{ '--cms-rot': '-6deg', animationDelay: '-1.2s' }} />
-        </div>
+    <div className="ttl-login font-sans">
+      <div className="ttl-login__lang">
+        <LanguageSwitcher variant="pill" theme="light" showIcon={false} />
       </div>
-      <div className="relative z-10 w-full flex-1 md:h-full flex flex-col md:flex-row overflow-x-hidden md:overflow-hidden">
-        <div className="absolute top-3.5 right-4 sm:top-6 sm:right-8 z-30">
-          <LanguageSwitcher variant="pill" theme="dark" />
+
+      <section className="ttl-login__hero">
+        <div className="ttl-login__circle" aria-hidden="true" />
+        <div className="ttl-login__logo">
+          <img
+            src={dynamicLogo || "/logo-thang-tin-hoc.svg"}
+            alt="Thắng Tin Học"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = '/logo-thang-tin-hoc.svg';
+            }}
+          />
         </div>
 
-        {/* CỘT TRÁI */}
-        <div className="hidden md:flex md:w-1/2 p-8 lg:p-12 xl:p-16 flex-col justify-center relative min-w-0">
-          <div className="absolute top-6 left-8 lg:top-10 lg:left-12">
-            <div className="inline-flex items-center gap-2 rounded-full border border-red-400/25 bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-300 backdrop-blur-md">
-              <div className="w-2 h-2 rounded-full bg-red-400 animate-pulse" aria-hidden="true" />
-              <span>Hệ thống đào tạo trực tuyến</span>
-            </div>
+        {/* Điện thoại: lời chào ngắn. Máy tính: phần giới thiệu trung tâm. */}
+        <div className="ttl-login__greeting">
+          <p className="ttl-login__greeting-title">{keepPhrases(tr(greeting.title))}</p>
+          <p className="ttl-login__greeting-text">{tr(greeting.text)}</p>
+        </div>
+        <div className="ttl-login__pitch">
+          <p className="ttl-login__pitch-title">{keepPhrases(tr('Nền tảng học tin học văn phòng chuyên nghiệp'))}</p>
+          <p className="ttl-login__pitch-text">
+            {tr('Tổ chức đào tạo, luyện thi và cấp chứng nhận tin học văn phòng thực chiến với lộ trình cá nhân hóa.')}
+          </p>
+          <ul className="ttl-login__points">
+            {LOGIN_HIGHLIGHTS.map((item) => (
+              <li key={item.label}>
+                <i aria-hidden="true"><item.icon size={21} /></i>
+                <span><b>{tr(item.label)}</b><small>{tr(item.desc)}</small></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <BlinkingMascot id={greeting.mascot} />
+      </section>
+
+      <main className="ttl-login__panel">
+        <div className="ttl-login__box">
+          <div className="ttl-login__heading">
+            <h1>{tr('Đăng nhập tài khoản')}</h1>
+            <p>{tr('Chào mừng trở lại! Vui lòng nhập thông tin của bạn.')}</p>
           </div>
-          <div className="relative z-10 space-y-6 lg:space-y-7 animate-in fade-in slide-in-from-left-10 duration-1000 cms-login-autoscale-left">
-            <h1 className="text-3xl lg:text-4xl xl:text-5xl font-black text-white leading-[1.15] tracking-tight break-anywhere">
-              Nền tảng{' '}
-              <span className="cms-login-text-shimmer bg-gradient-to-r from-red-300 via-rose-200 to-red-400 bg-clip-text text-transparent block md:inline">
-                Học Tin Học
-              </span>{' '}
-              <br />Văn Phòng Chuyên Nghiệp
-            </h1>
-            <p className="text-slate-300/85 text-base lg:text-lg leading-relaxed max-w-lg">
-              Tổ chức đào tạo, luyện thi và cấp chứng nhận tin học văn phòng thực chiến với lộ trình cá nhân hóa.
-            </p>
-            <div className="grid max-w-xl grid-cols-1 gap-3 pt-1 min-[1100px]:grid-cols-3">
-              {LOGIN_HIGHLIGHTS.map((item) => (
-                <div
-                  key={item.label}
-                  className="group min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-red-400/40 hover:bg-red-500/[0.08] hover:shadow-[0_12px_30px_rgba(220,38,38,0.16)]"
-                >
-                  <span className="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-400/25 bg-red-500/15 text-red-300 transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-500/25">
-                    <item.icon size={17} aria-hidden="true" />
-                  </span>
-                  <div className="text-xs font-extrabold text-white">{item.label}</div>
-                  <div className="mt-0.5 text-[11px] font-medium text-slate-400">{item.desc}</div>
+
+          <div className="ttl-login__roles" role="tablist" aria-label={tr('Chọn vai trò đăng nhập')}>
+            {[
+              { value: 'student', label: tr('Học viên') },
+              { value: 'teacher', label: tr('Giảng viên') },
+            ].map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={role === item.value}
+                onClick={() => switchRole(item.value)}
+                className="ttl-login__role"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleLogin} className="ttl-login__form" noValidate>
+            {inactivityMsg && (
+              <div role="status" className="ttl-login__notice ttl-login__notice--warn">
+                <div className="ttl-login__notice-row">
+                  <Clock size={16} aria-hidden="true" />
+                  <span>Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại.</span>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* CỘT PHẢI */}
-        <div className="w-full md:w-1/2 flex-1 flex flex-col px-4 py-5 sm:px-8 md:py-4 lg:px-12 xl:px-16 justify-center relative min-w-0">
-          <div className="w-full max-w-md space-y-3 sm:space-y-3.5 z-10 my-auto mx-auto cms-login-autoscale-right">
-            <div className="flex justify-center animate-in fade-in zoom-in duration-700">
-              <div className="inline-flex items-center justify-center rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-[0_10px_30px_rgba(220,38,38,0.18)] ring-1 ring-red-400/30 transition-transform duration-300 hover:-translate-y-0.5">
-                <img
-                  src={dynamicLogo || "/logo-thang-tin-hoc.svg"}
-                  alt="Thắng Tin Học"
-                  className="h-7 sm:h-8 max-w-[170px] object-contain"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/logo-thang-tin-hoc.svg';
-                  }}
-                />
               </div>
-            </div>
-
-            <div className="relative overflow-hidden rounded-3xl border border-white/15 border-t-red-400/40 bg-slate-900/75 px-5 py-5 sm:px-7 sm:py-6 space-y-4 shadow-[0_24px_60px_rgba(2,6,23,0.65),0_0_36px_rgba(220,38,38,0.06)] backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-10 duration-1000">
-              <div className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-red-400/80 to-transparent" aria-hidden="true" />
-              <div className="text-center space-y-1">
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">Đăng nhập tài khoản</h2>
-                <p className="text-xs sm:text-sm text-slate-400 font-medium">Chào mừng trở lại! Vui lòng nhập thông tin của bạn.</p>
+            )}
+            {sessionReplacedMsg && (
+              <div role="alert" className="ttl-login__notice ttl-login__notice--warn">
+                <div className="ttl-login__notice-row">
+                  <MonitorX size={16} aria-hidden="true" />
+                  <span>Phiên đăng nhập đã kết thúc do tài khoản vừa được đăng nhập ở trình duyệt hoặc thiết bị khác.</span>
+                </div>
               </div>
-
-              <div className="relative grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-slate-950/60 p-1" role="tablist" aria-label="Chọn vai trò đăng nhập">
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-7px)] rounded-xl bg-gradient-to-r from-red-700 to-red-900 shadow-[0_4px_12px_rgba(127,29,29,0.24)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    role === 'teacher' ? 'translate-x-[calc(100%+6px)]' : 'translate-x-0'
-                  }`}
+            )}
+            {error && (
+              <div role="alert" className="ttl-login__notice ttl-login__notice--error">
+                <div className="ttl-login__notice-row">
+                  <AlertCircle size={16} aria-hidden="true" />
+                  <span>{formatLoginErrorText(error, language, tr)}</span>
+                </div>
+                <LoginLockStatusBanner
+                  className="ttl-lock-note"
+                  lockSecondsLeft={lockSecondsLeft}
+                  lockDurationSeconds={lockDurationSeconds}
+                  remainingAttempts={remainingAttempts}
+                  maxAttempts={maxAttempts}
                 />
-                {[
-                  { value: 'student', label: 'Học viên', icon: GraduationCap },
-                  { value: 'teacher', label: 'Giảng viên', icon: User },
-                ].map((item) => (
+                {notFoundError && role === 'student' ? (
                   <button
-                    key={item.value}
                     type="button"
-                    role="tab"
-                    aria-selected={role === item.value}
-                    onClick={() => { setRole(item.value); resetLockHint(); setError(null); setNotFoundError(false); setReEnrollError(false); }}
-                    className={`relative z-10 flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-extrabold transition-colors duration-200 cursor-pointer ${
-                      role === item.value
-                        ? 'text-white'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
+                    onClick={() => {
+                      const contactVal = String(phone || '').trim();
+                      navigate(`/DANGNHAPMIENPHI?mode=register${contactVal ? `&contact=${encodeURIComponent(contactVal)}` : ''}`);
+                    }}
+                    className="ttl-login__small"
                   >
-                    <item.icon size={15} aria-hidden="true" />
-                    {item.label}
+                    <UserPlus size={16} aria-hidden="true" />
+                    Đăng ký tài khoản ngay
                   </button>
-                ))}
+                ) : reEnrollError && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = new URLSearchParams({ reEnroll: '1' });
+                      if (phone) q.set('phone', normalizePhone(phone) || phone);
+                      navigate(`/dangkykhoahoc?${q.toString()}`);
+                    }}
+                    className="ttl-login__small"
+                  >
+                    Đăng ký / thanh toán khóa học
+                  </button>
+                )}
               </div>
+            )}
 
-              <form onSubmit={handleLogin} className="space-y-3" noValidate>
-                {inactivityMsg && (
-                  <div role="status" className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl flex items-center gap-2.5 text-amber-300 text-xs font-bold">
-                    <Clock size={16} aria-hidden="true" className="shrink-0" /> Phiên làm việc đã hết hạn do không hoạt động. Vui lòng đăng nhập lại.
-                  </div>
-                )}
-                {sessionReplacedMsg && (
-                  <div role="alert" className="bg-amber-500/15 border border-amber-400/35 p-3 rounded-xl flex items-start gap-2.5 text-amber-200 text-xs font-bold leading-relaxed">
-                    <MonitorX size={16} aria-hidden="true" className="shrink-0 mt-0.5 text-amber-400" />
-                    <span>Phiên đăng nhập đã kết thúc do tài khoản vừa được đăng nhập ở trình duyệt hoặc thiết bị khác.</span>
-                  </div>
-                )}
-                {error && (
-                  <div role="alert" className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl flex flex-col gap-1.5 text-red-400 text-xs font-bold">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
-                      <span>{formatLoginErrorText(error, language, tr)}</span>
-                    </div>
-                    <LoginLockStatusBanner
-                      compact
-                      lockSecondsLeft={lockSecondsLeft}
-                      lockDurationSeconds={lockDurationSeconds}
-                      remainingAttempts={remainingAttempts}
-                      maxAttempts={maxAttempts}
-                    />
-                    {notFoundError && role === 'student' ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const contactVal = String(phone || '').trim();
-                          navigate(`/DANGNHAPMIENPHI?mode=register${contactVal ? `&contact=${encodeURIComponent(contactVal)}` : ''}`);
-                        }}
-                        className="mt-1 w-full py-2 rounded-xl bg-red-600 text-white text-xs font-black tracking-wide hover:bg-red-500 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <UserPlus size={14} aria-hidden="true" />
-                        Đăng ký tài khoản ngay
-                        <NavArrow size={14} className="text-white" />
-                      </button>
-                    ) : reEnrollError && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const q = new URLSearchParams({ reEnroll: '1' });
-                          if (phone) q.set('phone', normalizePhone(phone) || phone);
-                          navigate(`/dangkykhoahoc?${q.toString()}`);
-                        }}
-                        className="mt-1 w-full py-2 rounded-xl bg-red-600 text-white text-xs font-black tracking-wide hover:bg-red-500 transition inline-flex items-center justify-center gap-1"
-                      >
-                        Đăng ký / thanh toán khóa học
-                        <NavArrow size={14} className="text-white" />
-                      </button>
-                    )}
-                  </div>
-                )}
-                <div className="space-y-2.5">
-                  <div className="space-y-1">
-                    <label htmlFor="login-identifier" className="text-[11px] font-bold text-slate-400 block ml-1">Số điện thoại hoặc Gmail</label>
-                    <div className="cms-login-field !min-h-[44px] sm:!min-h-[46px] !px-3.5 !rounded-xl group">
-                      <User size={16} className="shrink-0 text-slate-400 group-focus-within:text-red-400 transition-colors" aria-hidden="true" />
-                      <input id="login-identifier" type="text" inputMode="email" required value={phone} onChange={(e) => { setPhone(e.target.value); setNotFoundError(false); resetLockHint(); }} autoComplete="username"
-                        className="cms-login-input !py-2 text-sm"
-                        placeholder="0912345678 hoặc ten@gmail.com" />
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="login-password" className="text-[11px] font-bold text-slate-400 block ml-1">Mật khẩu</label>
-                    <div className="cms-login-field !min-h-[44px] sm:!min-h-[46px] !px-3.5 !rounded-xl group">
-                      <Lock size={16} className="shrink-0 text-slate-400 group-focus-within:text-red-400 transition-colors" aria-hidden="true" />
-                      <input id="login-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
-                        className="cms-login-input !py-2 text-sm"
-                        placeholder="••••••••" />
-                      <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} className="shrink-0 text-slate-400 hover:text-white transition-colors">
-                        {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex justify-end -mt-1">
-                  <button type="button" onClick={() => { setShowForgot(true); setForgotRole(role); }}
-                    className="text-[11px] font-bold text-slate-400 hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer">
-                    <KeyRound size={12} aria-hidden="true" /> Quên mật khẩu?
-                  </button>
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading || lockSecondsLeft > 0}
-                  className="dew-btn-droplet-primary dew-btn-primary cms-login-btn-sheen relative overflow-hidden mx-auto min-w-[200px] px-8 min-h-[44px] flex items-center justify-center gap-2 rounded-full text-white text-sm font-black transition-all duration-150 disabled:opacity-60 cursor-pointer"
-                >
-                  {loading
-                    ? <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />
-                    : lockSecondsLeft > 0
-                      ? <><Clock size={16} aria-hidden="true" /><span>{formatRetryButtonText(lockSecondsLeft, language)}</span></>
-                      : <><LogIn size={16} aria-hidden="true" /> Đăng nhập ngay</>}
+            <div>
+              <div className="ttl-login__label-row">
+                <label htmlFor="login-identifier" className="ttl-login__label">Số điện thoại hoặc Gmail</label>
+              </div>
+              <div className="ttl-login__field">
+                <User size={18} aria-hidden="true" />
+                <input id="login-identifier" type="text" inputMode="email" required value={phone} onChange={(e) => { setPhone(e.target.value); setNotFoundError(false); resetLockHint(); }} autoComplete="username"
+                  className="ttl-login__input"
+                  placeholder={tr('Nhập số điện thoại hoặc Gmail')} />
+              </div>
+            </div>
+            <div>
+              <div className="ttl-login__label-row">
+                <label htmlFor="login-password" className="ttl-login__label">Mật khẩu</label>
+                <button type="button" onClick={() => { setShowForgot(true); setForgotRole(role); }} className="ttl-login__link cms-touch">
+                  Quên mật khẩu?
                 </button>
-              </form>
-              {role === 'student' && (
-                <div className="pt-2 border-t border-white/10 text-center text-xs text-slate-300">
-                  <span>Chưa có tài khoản? </span>
-                  <Link
-                    to="/DANGNHAPMIENPHI?mode=register"
-                    className="font-extrabold text-red-400 hover:text-red-300 hover:underline transition-colors"
-                  >
-                    Đăng ký học thử miễn phí
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 md:hidden">
-              {LOGIN_HIGHLIGHTS.map((item) => (
-                <div key={item.label} className="cms-login-highlight">
-                  <span className="cms-login-highlight__icon"><item.icon size={14} aria-hidden="true" /></span>
-                  <span>{item.label}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="text-center animate-in fade-in duration-1000 delay-500 pt-0.5 space-y-1.5">
-              <div className="flex items-center justify-center gap-2 text-slate-400 text-[11px]">
-                <span className="font-black text-slate-500 tracking-wider">Hỗ trợ kỹ thuật:</span>
-                <span className="font-bold">Hotline 0984 623 486</span>
               </div>
-              <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
-                <Link
-                  to="/dieu-khoan"
-                  className="font-semibold text-slate-500 hover:text-red-400 hover:underline transition-colors"
-                >
-                  Điều khoản sử dụng
-                </Link>
-                <span aria-hidden="true">·</span>
-                <Link
-                  to="/bao-mat"
-                  className="font-semibold text-slate-500 hover:text-red-400 hover:underline transition-colors"
-                >
-                  Chính sách bảo mật
-                </Link>
+              <div className="ttl-login__field">
+                <Lock size={18} aria-hidden="true" />
+                <input id="login-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
+                  className="ttl-login__input"
+                  placeholder={tr('Nhập mật khẩu')} />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} className="ttl-login__eye">
+                  {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                </button>
               </div>
             </div>
+            <button type="submit" disabled={loading || lockSecondsLeft > 0} className="ttl-login__submit">
+              {loading
+                ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" role="status" aria-label={tr('Đang đăng nhập')} />
+                : lockSecondsLeft > 0
+                  ? <><Clock size={17} aria-hidden="true" /><span>{formatRetryButtonText(lockSecondsLeft, language)}</span></>
+                  : tr('Đăng nhập')}
+            </button>
+          </form>
+
+          {/* Giữ sẵn chiều cao để form không nhảy khi đổi vai trò */}
+          <div className="ttl-login__register">
+            {role === 'student' && (
+              <>
+                <span>Chưa có tài khoản? </span>
+                <Link to="/DANGNHAPMIENPHI?mode=register" className="ttl-login__link cms-touch">Đăng ký học thử miễn phí</Link>
+              </>
+            )}
           </div>
         </div>
-      </div>
+
+        <footer className="ttl-login__legal">
+          <span>{tr('Hỗ trợ kỹ thuật:')} <b>0984 623 486</b></span>
+          <Link to="/dieu-khoan" className="cms-touch">Điều khoản sử dụng</Link>
+          <Link to="/bao-mat" className="cms-touch">Chính sách bảo mật</Link>
+        </footer>
+      </main>
 
       {/* ═══ MODAL: QUÊN MẬT KHẨU QUA OTP EMAIL / SMS ═══ */}
       <ForgotPasswordModal
@@ -446,43 +395,22 @@ const LoginPage = ({ onLogin }) => {
 
       {/* ═══ DIALOG: CẢNH BÁO THIẾT BỊ KHÁC ═══ */}
       {deviceConflict && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#1e293b] rounded-3xl w-full max-w-sm border border-amber-500/30 shadow-2xl overflow-hidden">
-            <div className="bg-gradient-to-r from-amber-600 to-orange-600 px-6 py-5 flex items-center gap-3">
-              <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                <MonitorX size={20} className="text-white" />
-              </div>
-              <div>
-                <h3 className="text-white font-black text-lg">Phát hiện đăng nhập khác</h3>
-                <p className="text-white/70 text-xs font-medium">Tài khoản đang hoạt động trên thiết bị khác</p>
-              </div>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4">
-                <p className="text-amber-300 text-sm font-bold leading-relaxed">
-                  ⚠️ Tài khoản <strong className="text-white">{phone}</strong> hiện đang đăng nhập trên một máy tính khác.
-                </p>
-                <p className="text-gray-400 text-xs mt-2">
-                  Nếu bạn tiếp tục, phiên đăng nhập trên máy kia sẽ bị đăng xuất ngay lập tức.
-                </p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => { setDeviceConflict(false); pendingLoginRef.current = null; }}
-                  className="flex-1 py-3 border-2 border-white/10 text-gray-400 font-bold rounded-xl hover:border-white/20 transition text-sm"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  onClick={handleForceLogin}
-                  disabled={loading}
-                  className="flex-[2] py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black rounded-xl hover:from-amber-600 disabled:opacity-50 transition text-sm flex items-center justify-center gap-2"
-                >
-                  {loading
-                    ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    : <><MonitorX size={15} /> Đăng nhập, đăng xuất máy kia</>}
-                </button>
-              </div>
+        <div className="ttl-login__overlay">
+          <div className="ttl-login__dialog" role="alertdialog" aria-modal="true" aria-labelledby="device-conflict-title">
+            <h2 id="device-conflict-title">Phát hiện đăng nhập khác</h2>
+            <p>Tài khoản <strong>{phone}</strong> hiện đang đăng nhập trên một máy tính khác.</p>
+            <p>Nếu bạn tiếp tục, phiên đăng nhập trên máy kia sẽ bị đăng xuất ngay lập tức.</p>
+            <div className="ttl-login__actions">
+              <button
+                type="button"
+                onClick={() => { setDeviceConflict(false); pendingLoginRef.current = null; }}
+                className="ttl-login__small ttl-login__small--ghost"
+              >
+                Hủy bỏ
+              </button>
+              <button type="button" onClick={handleForceLogin} disabled={loading} className="ttl-login__small">
+                Đăng nhập, đăng xuất máy kia
+              </button>
             </div>
           </div>
         </div>

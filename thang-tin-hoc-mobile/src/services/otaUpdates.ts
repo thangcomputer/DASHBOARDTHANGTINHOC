@@ -67,7 +67,7 @@ export async function checkAndApplyOtaUpdate(): Promise<{
   if (!Updates || !Updates.isEnabled || __DEV__) {
     return {
       status: 'unsupported_dev',
-      message: 'EAS Update OTA hoạt động trên bản dựng preview / production (không bật trong chế độ Metro Dev / Expo Go).',
+      message: 'Tính năng kiểm tra phiên bản tự động chỉ khả dụng trên bản phát hành chính thức.',
     };
   }
   try {
@@ -83,7 +83,7 @@ export async function checkAndApplyOtaUpdate(): Promise<{
       return {
         status: 'downloaded',
         requiresReload: true,
-        message: 'Đã tải xong bản vá lỗi OTA mới. Nhấn khởi động lại để áp dụng ngay!',
+        message: 'Đã tải xong bản cải thiện mới. Nhấn khởi động lại để áp dụng ngay.',
       };
     }
     return {
@@ -93,7 +93,7 @@ export async function checkAndApplyOtaUpdate(): Promise<{
   } catch (error) {
     return {
       status: 'error',
-      message: error instanceof Error ? error.message : 'Không thể kiểm tra cập nhật OTA lúc này.',
+      message: error instanceof Error ? error.message : 'Không thể kiểm tra phiên bản mới lúc này. Vui lòng thử lại sau.',
     };
   }
 }

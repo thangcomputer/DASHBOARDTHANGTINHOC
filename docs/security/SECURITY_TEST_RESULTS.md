@@ -7,7 +7,7 @@ Phương pháp: đọc mã, rồi sửa ba mục đã duyệt. `node --test test
 | Học viên xem học viên khác qua GET /students/:id | 403 trên database thử, ngày 2026-12-05 |
 | Học viên gọi API admin | GET /api/students trả 403. Chưa thử hết route admin |
 | Giảng viên lớp không được gán | Mã lọc teacherId trên list và studentMatchesTeacher trên chi tiết. NOT TESTED thực nghiệm |
-| DewSkill gọi dữ liệu trung tâm và ngược lại | Một số API có lọc. NOT TESTED bằng hai token |
+| GiaSuTinHoc24h gọi dữ liệu trung tâm và ngược lại | Một số API có lọc. NOT TESTED bằng hai token |
 | Trung tâm ngoài chi nhánh | canAccessBranch trên chi tiết học viên. NOT TESTED |
 | Free dùng tính năng trả phí | API luyện tập và lớp có check. NOT TESTED bằng token free |
 | Hàng nghìn request | Không chạy |
@@ -42,6 +42,6 @@ Phương pháp: đọc mã, rồi sửa ba mục đã duyệt. `node --test test
 
 Webhook: hàm kiểm chữ ký trả `invalid_signature` khi đã có secret và chữ ký sai. Process dev không có khóa SePay vẫn bỏ qua kiểm tra. Hồ sơ học viên trên database thử mất 13ms, danh bạ 5ms. Đây là bộ dữ liệu nhỏ, chưa phải số production.
 
-Đếm đọc trên database runtime của máy này: 4 học viên, 0 thiếu gói, 3 DewSkill và cả 3 đều có `freePortal`, không có bản ghi lệch hai cờ. Database thử: 11 học viên, 0 thiếu gói, 1 DewSkill, không lệch cờ.
+Đếm đọc trên database runtime của máy này: 4 học viên, 0 thiếu gói, 3 GiaSuTinHoc24h và cả 3 đều có `freePortal`, không có bản ghi lệch hai cờ. Database thử: 11 học viên, 0 thiếu gói, 1 GiaSuTinHoc24h, không lệch cờ.
 
 Chưa phục hồi backup. Chưa đo điện thoại tầm trung.

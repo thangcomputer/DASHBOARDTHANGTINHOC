@@ -345,7 +345,7 @@ function makeFakeEmitter() {
   return { emitted, io, notifyUser };
 }
 
-test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
+test('GiaSuTinHoc24h AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
   const store = installInMemoryStore();
   t.after(() => store.cleanup());
 
@@ -380,7 +380,7 @@ test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
     assert.equal(store.taskDocs.length, 0);
   });
 
-  await t.test('2. AI ON: wait expires -> DewSkill AI replies with required identity & metadata', async () => {
+  await t.test('2. AI ON: wait expires -> GiaSuTinHoc24h AI replies with required identity & metadata', async () => {
     store.convDocs.length = 0;
     store.taskDocs.length = 0;
     store.messageDocs.length = 0;
@@ -660,7 +660,7 @@ test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
     const aiMsg = await Message.create({
       conversationId: CONV_ID,
       senderId: 'ai_support',
-      senderName: 'DewSkill AI',
+      senderName: 'GiaSuTinHoc24h AI',
       senderRole: 'system',
       senderType: 'ai',
       receiverId: STUDENT_ID,

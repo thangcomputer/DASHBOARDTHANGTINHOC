@@ -297,24 +297,24 @@ test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures
   const ROOT = path.resolve(__dirname, '../..');
   const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-  const classService = read('services/dewskillClassService.js');
+  const classService = read('services/giaSuTinHoc24hClassService.js');
   assert.match(classService, /out\.appleProductId\s*=/);
   assert.match(classService, /out\.googleProductId\s*=/);
 
-  const formModal = read('client/src/components/admin/dewskillClasses/DewskillClassFormModal.jsx');
+  const formModal = read('client/src/components/admin/giaSuTinHoc24hClasses/GiaSuTinHoc24hClassFormModal.jsx');
   assert.match(formModal, /dew-class-apple-sku/);
   assert.match(formModal, /dew-class-google-sku/);
   assert.match(formModal, /appleProductId:\s*form\.appleProductId\.trim\(\)/);
   assert.match(formModal, /googleProductId:\s*form\.googleProductId\.trim\(\)/);
 
-  const enrollModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
+  const enrollModal = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewCourseEnrollmentModal.tsx');
   assert.match(enrollModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);
   assert.match(enrollModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/privacy-policy/);
   assert.match(enrollModal, /tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ/);
   assert.equal(enrollModal.includes('Tư vấn Zalo') || enrollModal.includes('Zalo'), false);
   assert.equal(enrollModal.includes('Chuyển khoản QR'), false);
 
-  const aiModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx');
+  const aiModal = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPackagesModal.tsx');
   assert.match(aiModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);
   assert.match(aiModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/privacy-policy/);
   assert.match(aiModal, /tự động gia hạn qua tài khoản Apple ID/);

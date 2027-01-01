@@ -100,7 +100,7 @@ test('Frontend & Admin wiring: chuyển thẻ giới thiệu sang Giảm giá 50
   const enrollModal = read('client/src/components/student/courses/CourseEnrollmentModal.jsx');
   const adminPanel = read('client/src/components/admin/subscription/AdminReferralConfigPanel.jsx');
   const adminSubTab = read('client/src/components/admin/tabs/AdminSubscriptionTab.jsx');
-  const adminClassesTab = read('client/src/components/admin/tabs/AdminDewskillClassesTab.jsx');
+  const adminClassesTab = read('client/src/components/admin/tabs/AdminGiaSuTinHoc24hClassesTab.jsx');
 
   assert.equal(overview.includes('Giới thiệu bạn bè · Nhận thưởng XP'), false);
   assert.equal(overview.includes('Nhận XP'), false);
@@ -109,7 +109,7 @@ test('Frontend & Admin wiring: chuyển thẻ giới thiệu sang Giảm giá 50
   assert.ok(enrollModal.includes('referralDiscountVnd'));
   assert.ok(enrollModal.includes('Ưu đãi giới thiệu'));
 
-  assert.equal(adminPanel.includes('data-theme="dewskill"'), false);
+  assert.equal(adminPanel.includes('data-theme="giasutinhoc24h"'), false);
   assert.ok(adminPanel.includes('getReferralConfig'));
   assert.ok(adminPanel.includes('setReferralConfig'));
   assert.ok(adminSubTab.includes('AdminReferralConfigPanel'));
@@ -121,7 +121,7 @@ test('Frontend & Admin wiring: chuyển thẻ giới thiệu sang Giảm giá 50
   assert.ok(mobileCard.includes('discountAmountVnd'));
   assert.ok(mobileCard.includes('Nhận giảm ${shortDiscount}'));
 
-  const classServiceCode = read('services/dewskillClassService.js');
+  const classServiceCode = read('services/giaSuTinHoc24hClassService.js');
   const aiPkgServiceCode = read('services/aiPackageService.js');
   assert.ok(classServiceCode.includes("require('../models/DailyPracticeProfile')"));
   assert.ok(aiPkgServiceCode.includes("require('../models/DailyPracticeProfile')"));

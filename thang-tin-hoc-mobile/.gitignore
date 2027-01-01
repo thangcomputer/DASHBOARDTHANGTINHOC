@@ -44,3 +44,10 @@ yarn-error.*
 google-services.json
 GoogleService-Info.plist
 *firebase-adminsdk*.json
+
+# Local binaries & tooling
+*.exe
+*.dmg
+.claude/
+devices.json
+settings.json

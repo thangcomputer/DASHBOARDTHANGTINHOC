@@ -4,15 +4,15 @@ Không có `tenant_id` do học viên gửi lên để chọn database. Backend 
 
 ## Kiểm soát đã đọc
 
-- Danh sách học viên admin bỏ DewSkill trừ query đặc biệt.
+- Danh sách học viên admin bỏ GiaSuTinHoc24h trừ query đặc biệt.
 - Analytics, BI, đối soát loại `accountType: dewskill` và `freePortal: true`.
-- Luyện tập ngày và lớp DewSkill từ chối học viên trung tâm.
-- Nhóm chat lớp DewSkill từ chối học viên không phải DewSkill.
+- Luyện tập ngày và lớp GiaSuTinHoc24h từ chối học viên trung tâm.
+- Nhóm chat lớp GiaSuTinHoc24h từ chối học viên không phải GiaSuTinHoc24h.
 - `GET /students/:id` admin/staff qua `canAccessBranch`.
 
 ## Điểm yếu kiến trúc
 
-Hai cờ DewSkill có thể lệch (đã ghi SYS-ISO-001 ở audit hệ thống). Giảng viên không có cờ thương hiệu. Socket join `branch_${id}` và `CENTER_STUDENTS` theo dữ liệu user lúc kết nối (`server.js` khoảng 470–576). Chưa thử emit sự kiện giả từ client.
+Hai cờ GiaSuTinHoc24h có thể lệch (đã ghi SYS-ISO-001 ở audit hệ thống). Giảng viên không có cờ thương hiệu. Socket join `branch_${id}` và `CENTER_STUDENTS` theo dữ liệu user lúc kết nối (`server.js` khoảng 470–576). Chưa thử emit sự kiện giả từ client.
 
 Cache SWR nằm trên trình duyệt từng user. Chưa thấy cache server dùng chung trả nhầm thương hiệu. **NOT TESTED** với hai tài khoản đăng nhập song song.
 

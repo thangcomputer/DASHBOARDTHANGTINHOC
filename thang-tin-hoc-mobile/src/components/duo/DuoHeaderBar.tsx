@@ -9,7 +9,7 @@ import {
 import { Crown, Flame, Zap } from 'lucide-react-native';
 import { useAuth } from '../../app/AuthContext';
 
-const DEWSKILL_LOGO = require('../../../assets/logo.webp');
+const GIASUTINHOC24H_LOGO = require('../../../assets/logo.webp');
 const LMS_LOGO = require('../../../assets/logo-lms.png');
 
 interface DuoHeaderBarProps {
@@ -35,14 +35,14 @@ export function DuoHeaderBar({
   const isMeetActive = subState?.state === 'active' || subState?.state === 'lifetime';
 
   // Quy tắc hiển thị logo:
-  // - Học viên đăng ký tài khoản miễn phí -> Logo DewSkill (xanh lá cây)
+  // - Học viên đăng ký tài khoản miễn phí -> Logo GiaSuTinHoc24h (xanh lá cây)
   // - Học viên đăng ký theo khóa học LMS -> Logo LMS Thắng Tin Học (đỏ)
   const hasRealEnrollment = Array.isArray(user?.enrollments) && user.enrollments.some((e) => {
     const label = String(e?.courseName || '').trim().toLocaleLowerCase('vi');
     return Boolean(label) && label !== 'tài khoản miễn phí' && e.status === 'Đang học';
   });
   const isFreeStudent = !hasRealEnrollment && (user?.freePortal === true || String(user?.course || '').trim().toLocaleLowerCase('vi') === 'tài khoản miễn phí');
-  const logoSource = isFreeStudent ? DEWSKILL_LOGO : LMS_LOGO;
+  const logoSource = isFreeStudent ? GIASUTINHOC24H_LOGO : LMS_LOGO;
 
   return (
     <View style={[styles.container, !showBrand && styles.containerPillsOnly]}>
@@ -71,7 +71,7 @@ export function DuoHeaderBar({
           accessibilityRole="button"
           accessibilityLabel={`Ví ${xpTotal} XP`}
         >
-          <Zap size={15} color="#D97706" fill="#F59E0B" />
+          <Zap size={16} color="#D97706" fill="#F59E0B" />
           <Text style={styles.xpText}>{xpTotal.toLocaleString('vi-VN')}</Text>
         </Pressable>
 

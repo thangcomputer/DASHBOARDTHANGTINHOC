@@ -54,7 +54,7 @@ export default function StaffPopup({ session }) {
           <h3 className="text-white font-bold flex items-center gap-2">
             <Bell size={18} /> Thông báo nội bộ
           </h3>
-          <button onClick={handleClose} className="text-white/70 hover:text-white transition">
+          <button aria-label="Đóng" onClick={handleClose} className="text-white/70 hover:text-white transition">
             <X size={18} />
           </button>
         </div>
@@ -79,7 +79,7 @@ export default function StaffPopup({ session }) {
         <div className="px-6 pb-5">
           <button onClick={handleClose}
             className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-xl hover:from-amber-600 transition shadow-lg shadow-amber-100 active:scale-[0.98]">
-            ✓ Đã đọc, đóng thông báo
+            Đã đọc, đóng thông báo
           </button>
         </div>
       </div>

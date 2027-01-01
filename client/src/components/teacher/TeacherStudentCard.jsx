@@ -8,7 +8,7 @@ import {
   Activity, Trash2, Ban, PlayCircle, Phone, Mail, Edit3, Shield,
   Plus, Loader2, History, ListChecks,
 } from 'lucide-react';
-import api, { buildMediaDownloadUrl, resolveMediaUrl, messagesAPI } from '../../services/api';
+import api, { attendanceMakeupAPI, buildMediaDownloadUrl, resolveMediaUrl, messagesAPI } from '../../services/api';
 import { useSocket } from '../../context/SocketContext';
 import { isUserOnline } from '../../utils/presence';
 import { useModal } from '../../utils/Modal.jsx';
@@ -454,11 +454,14 @@ export const StudentCard = ({
     }
   }, [alreadyAttendedToday, makeupKey, attendanceGate?.status, attendanceGate?.schedule, allSchedules]);
 
+  const serverMakeupPending = Boolean(attendanceGate?.schedule?.makeupRequestPending);
+  const isMakeupPending = makeupPending || serverMakeupPending;
+
   const isOverdueMakeup = (attendanceGate?.status === 'overdue' || studentConfirmPhase === 'confirm_expired')
     && !alreadyAttendedToday
     && !isPendingConfirm
     && !isCompleted
-    && !makeupPending;
+    && !isMakeupPending;
 
   // Có buổi hôm nay (scheduled / overdue / done) → hiện cặp nút điểm danh + hủy
   const showSessionActionRow = Boolean(
@@ -466,7 +469,7 @@ export const StudentCard = ({
     && !isCompleted && (
       isPendingConfirm
       || alreadyAttendedToday
-      || makeupPending
+      || isMakeupPending
       || (attendanceGate && attendanceGate.status !== 'no_schedule')
     ),
   );
@@ -583,7 +586,7 @@ export const StudentCard = ({
   ]);
 
   const sendMakeupRequestToAdmin = useCallback(async () => {
-    if (makeupPending) return;
+    if (isMakeupPending) return;
     setSendingMakeup(true);
     try {
       const teacherName = currentUser?.name || 'Giảng viên';
@@ -594,6 +597,29 @@ export const StudentCard = ({
         schedule: sch,
         teacherName,
       });
+      const scheduleId = String(sch?._id || sch?.id || '').trim();
+      if (scheduleId) {
+        const created = await attendanceMakeupAPI.create({
+          scheduleId,
+          requestType: 'makeup',
+          reason: draft,
+        });
+        if (created?.code === 'MAKEUP_REQUEST_ALREADY_PENDING') {
+          if (makeupKey) {
+            markMakeupPending(makeupKey, {
+              scheduleId,
+              studentId: String(student._id || student.id || ''),
+            });
+            setMakeupPending(true);
+          }
+          setShowMakeupModal(false);
+          toast.info('Buổi học này đã được gửi yêu cầu điểm danh bù cho Admin trước đó.');
+          return;
+        }
+        if (created && created.success === false) {
+          throw new Error(created.message || 'Không lưu được yêu cầu điểm danh bù');
+        }
+      }
       let peer = { id: 'admin', name: 'Admin', role: 'admin', adminRole: 'SUPER_ADMIN' };
       try {
         const res = await messagesAPI.getContacts();
@@ -615,7 +641,7 @@ export const StudentCard = ({
       });
       if (makeupKey) {
         markMakeupPending(makeupKey, {
-          scheduleId: String(sch?._id || sch?.id || ''),
+          scheduleId,
           studentId: String(student._id || student.id || ''),
         });
         setMakeupPending(true);
@@ -627,7 +653,7 @@ export const StudentCard = ({
     } finally {
       setSendingMakeup(false);
     }
-  }, [attendanceGate?.schedule, currentUser, student, toast, makeupKey, makeupPending]);
+  }, [attendanceGate?.schedule, currentUser, student, toast, makeupKey, isMakeupPending]);
 
   const canCancelSession = showSessionActionRow
     && !alreadyAttendedToday
@@ -1137,7 +1163,7 @@ export const StudentCard = ({
                 <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white/70 blur-[3px]" aria-hidden="true" />
                 <Icon size={16} strokeWidth={2.4} className="relative drop-shadow-sm" aria-hidden="true" />
               </span>
-              <span className="block truncate max-w-full leading-tight px-0.5">{label}</span>
+              <span className="block max-w-full text-center leading-tight px-0.5">{label}</span>
               {activePanel === key && (
                 <div className="absolute bottom-0 left-1 right-1 h-0.5 bg-blue-600 rounded-t-full" />
               )}
@@ -1315,10 +1341,10 @@ export const StudentCard = ({
                   <button
                     type="button"
                     onClick={handleLinkSave}
-                    className={`shrink-0 w-full sm:w-auto min-h-11 px-6 sm:px-10 py-3 sm:py-4 rounded-2xl font-black text-xs  tracking-widest transition-all shadow-lg whitespace-nowrap ${linkSaved ? 'bg-red-50 border border-red-200 text-red-700 shadow-slate-900/10' : 'bg-slate-900 text-white hover:bg-slate-900 shadow-slate-900/10'
+                    className={`shrink-0 w-full sm:w-auto min-h-11 px-6 sm:px-10 py-3 sm:py-4 rounded-2xl font-black text-xs  tracking-widest transition-all shadow-lg whitespace-nowrap ${linkSaved ? 'bg-red-50 border border-red-200 text-red-700 shadow-slate-900/10' : 'bg-red-600 hover:bg-red-700 text-white'
                       }`}
                   >
-                    {linkSaved ? 'Đã lưu ✓' : 'Cập nhật'}
+                    {linkSaved ? 'Đã lưu' : 'Cập nhật'}
                   </button>
                 </div>
               </div>
@@ -1604,7 +1630,7 @@ export const StudentCard = ({
                   onClick={handleGradeSave}
                   className="w-full max-w-sm bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-medium text-sm transition-all"
                 >
-                  {gradeSaved ? 'Đã lưu ✓' : 'Lưu kết quả đánh giá'}
+                  {gradeSaved ? 'Đã lưu' : 'Lưu kết quả đánh giá'}
                 </button>
               </div>
             </div>
@@ -1828,7 +1854,7 @@ export const StudentCard = ({
           </div>
         )}
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-800 to-slate-700 px-4 py-4 sm:px-6">
+        <div className="cms-dark-panel bg-gradient-to-r from-slate-800 to-slate-700 px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-4 min-[440px]:flex-row min-[440px]:items-start min-[440px]:justify-between min-w-0">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shrink-0 bg-white">
@@ -1959,11 +1985,22 @@ export const StudentCard = ({
               {/* === 2-COLUMN LAYOUT: Điểm danh | Hủy ca / Hủy điểm danh === */}
               {showSessionActionRow ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {!isCompleted && isMakeupPending ? (
+                    <div
+                      className="py-4 rounded-2xl font-black text-sm tracking-tight flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 select-none"
+                      role="status"
+                      aria-label="Đã gửi cho Admin - đang chờ xét duyệt điểm danh bù"
+                    >
+                      <CheckCircle size={18} className="text-emerald-600" />
+                      <span className="text-xs text-center leading-tight">
+                        Đã gửi cho<br />Admin
+                      </span>
+                    </div>
+                  ) : (
                   <button onClick={onAttendanceButton}
                     disabled={leftAttendanceDisabled}
                     title={
                       isCompleted ? 'Hoàn thành' :
-                        makeupPending ? 'Đã gửi yêu cầu - chờ Admin xét duyệt điểm danh bù' :
                           isOverdueMakeup ? 'Quá hạn - gửi yêu cầu điểm danh bù tới Admin' :
                             isCommittingAttendance ? 'Đang ghi nhận điểm danh lên hệ thống' :
                               canUndoAttendance ? `Hủy điểm danh trong ${confirmRemainSec}s - buổi chưa tính` :
@@ -1975,8 +2012,6 @@ export const StudentCard = ({
                     }
                     className={`py-4 rounded-2xl font-black text-sm tracking-tight flex items-center justify-center gap-2 transition-all shadow-xs ${isCompleted
                         ? 'bg-gray-100 text-gray-500 cursor-not-allowed border border-gray-300'
-                        : makeupPending
-                          ? 'bg-slate-50 text-slate-400 cursor-not-allowed pointer-events-none select-none border border-slate-200 opacity-60'
                           : canUndoAttendance
                             ? 'dew-btn-danger text-white font-extrabold cursor-pointer'
                             : isOverdueMakeup
@@ -1995,8 +2030,6 @@ export const StudentCard = ({
                     <span className="text-xs text-center leading-tight">
                       {isCompleted
                         ? 'Hoàn thành'
-                        : makeupPending
-                          ? <>Đã gửi<br />Admin</>
                           : canUndoAttendance
                             ? <>Hủy điểm danh{confirmRemainSec > 0 ? <><br />{confirmRemainSec}s</> : null}</>
                             : isOverdueMakeup
@@ -2014,6 +2047,7 @@ export const StudentCard = ({
                                       : 'Điểm danh'}
                     </span>
                   </button>
+                  )}
 
                   <button
                     type="button"
@@ -2063,7 +2097,7 @@ export const StudentCard = ({
                     className="flex-1 border-2 border-blue-200 rounded-xl px-4 py-2.5 text-sm focus:border-blue-500 outline-none"
                     placeholder="Dán link họp..." />
                   <button onClick={handleLinkSave}
-                    className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${linkSaved ? 'bg-green-500 text-white' : 'bg-slate-800 text-white'}`}>
+                    className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${linkSaved ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-red-600 hover:bg-red-700 text-white'}`}>
                     Lưu
                   </button>
                 </div>

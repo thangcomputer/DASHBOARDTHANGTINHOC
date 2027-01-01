@@ -6,6 +6,11 @@
     "scheme": "thangtinhoc",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
     "userInterfaceStyle": "light",
     "runtimeVersion": {
       "policy": "appVersion"
@@ -32,10 +37,30 @@
             "NSPrivacyAccessedAPITypeReasons": [
               "CA92.1"
             ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
           }
         ]
       },
       "infoPlist": {
+        "NSCameraUsageDescription": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn hoặc trao đổi bài tập.",
+        "NSPhotoLibraryUsageDescription": "Cho phép chọn ảnh để đổi ảnh đại diện, gửi tin nhắn hoặc nộp bài tập.",
         "NSMicrophoneUsageDescription": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
         "NSFaceIDUsageDescription": "Cho phép sử dụng Face ID để đăng nhập nhanh và bảo vệ tài khoản GiaSuTinHoc24h.",
         "ITSAppUsesNonExemptEncryption": false,
@@ -74,9 +99,6 @@
           "autoVerify": true,
           "data": [
             {
-              "scheme": "thangtinhoc"
-            },
-            {
               "scheme": "https",
               "host": "dashboard.giasutinhoc24h.com",
               "pathPrefix": "/"
@@ -104,17 +126,24 @@
         "expo-image-picker",
         {
           "photosPermission": "Cho phép chọn ảnh để đổi ảnh đại diện, gửi tin nhắn hoặc nộp bài tập.",
-          "cameraPermission": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn.",
+          "cameraPermission": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn hoặc trao đổi bài tập.",
           "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên."
         }
       ],
       "expo-sharing",
       "expo-asset",
       "expo-status-bar",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#C62828"
+        }
+      ],
       [
         "@config-plugins/react-native-webrtc",
         {
+          "cameraPermission": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn hoặc trao đổi bài tập.",
           "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên."
         }
       ],

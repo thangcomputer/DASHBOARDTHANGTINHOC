@@ -1,6 +1,7 @@
 // ─── API Service - Hệ thống CMS Thắng Tin Học ───────────────────────────────
 import { shareInflight, snapshotResponse } from './inflightGet.js';
 import { getDeviceAuthFields } from '../utils/deviceFingerprint.js';
+import { syncServerClock } from '../utils/meetJoin.js';
 
 export const SOCKET_BASE = import.meta.env.VITE_API_URL || '';
 export const BASE_URL = SOCKET_BASE;
@@ -85,7 +86,13 @@ async function fetchWithNetworkRetry(url, options = {}, maxAttempts = 3) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false && attempt === 0) {
           await sleep(400);
         }
+        const reqStartMs = Date.now();
         const res = await fetch(url, options);
+        const serverTimeHeader = res.headers?.get?.('X-Server-Time');
+        const serverMs = serverTimeHeader ? Number(serverTimeHeader) : Date.parse(res.headers?.get?.('Date') || '');
+        if (Number.isFinite(serverMs)) {
+          syncServerClock(serverMs, Date.now() - reqStartMs);
+        }
         notifyConnectivity(true);
         return res;
       } catch (err) {
@@ -1335,7 +1342,7 @@ export const studentsAPI = {
   },
   payTeacher: async (studentId, action) => {
     const res = await apiFetch(`/students/${studentId}/pay-teacher`, {
-      method: 'POST',
+      method: 'PUT',
       body: JSON.stringify({ action }),
     });
     return res.json();
@@ -1406,7 +1413,7 @@ export const studentsAPI = {
   },
   pay: async (id, data) => {
     const res = await apiFetch(`/students/${id}/pay`, {
-      method: 'POST',
+      method: 'PUT',
       body: JSON.stringify(data),
     });
     return res.json();
@@ -2009,7 +2016,7 @@ export const messagesAPI = {
       return res.json();
     },
   },
-  getDewskillClassGroupOptions: async () => {
+  getGiaSuTinHoc24hClassGroupOptions: async () => {
     const res = await apiFetch('/messages/dewskill-class-group-options');
     return res.json();
   },

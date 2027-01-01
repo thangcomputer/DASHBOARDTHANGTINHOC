@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 
 const AIPackagesView = lazy(() => import('../../ai/AIPackagesView'));
 
@@ -12,7 +12,7 @@ export default function BuyXpModal({ onClose, onPaid }) {
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[9800] flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2.5 sm:p-4 md:p-6 backdrop-blur-sm"
       role="presentation"
       onClick={(e) => {

@@ -8,6 +8,7 @@ import {
   Newspaper, Search, Plus, Loader2, Eye, Calendar, User, ChevronLeft,
   ImagePlus, Paperclip, Send, Save, EyeOff, Trash2, X, FileText,
   LayoutGrid, List,
+  Globe, UserCheck, GraduationCap,
 } from 'lucide-react';
 import { resolveMediaUrl, blogAPI } from '../services/api';
 import { applyAnchorNewTabPolicy } from '../utils/htmlContent';
@@ -81,7 +82,7 @@ function NewsCard({ post, onOpen, variant = 'grid' }) {
         )}
         {!isList && (
           <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-black tracking-wide shadow-sm">
-            {post.targetAudience === 'teacher' ? '👨‍🏫 Giảng viên' : post.targetAudience === 'student' ? '🎓 Học viên' : '🌐 Tất cả'}
+            {post.targetAudience === 'teacher' ? 'Giảng viên' : post.targetAudience === 'student' ? 'Học viên' : 'Tất cả'}
           </span>
         )}
         {post.topicName ? (
@@ -346,9 +347,9 @@ function EditorForm({ initial, onSaved, onCancel }) {
             </label>
             <div className="flex items-center gap-2 flex-wrap">
               {[
-                { key: 'all', label: '🌐 Tất cả mọi người' },
-                { key: 'teacher', label: '👨‍🏫 Chỉ Giảng viên' },
-                { key: 'student', label: '🎓 Chỉ Học viên' },
+                { key: 'all', label: 'Tất cả mọi người', Icon: Globe },
+                { key: 'teacher', label: 'Chỉ Giảng viên', Icon: UserCheck },
+                { key: 'student', label: 'Chỉ Học viên', Icon: GraduationCap },
               ].map((opt) => (
                 <button
                   key={opt.key}
@@ -359,6 +360,7 @@ function EditorForm({ initial, onSaved, onCancel }) {
                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                 >
+                  <opt.Icon size={14} aria-hidden="true" />
                   {opt.label}
                 </button>
               ))}
@@ -998,8 +1000,8 @@ export default function NewsPage({ session, role = 'admin' }) {
           <option value="last_month">Tháng trước</option>
           <option value="oldest_month">Tháng cũ nhất</option>
         </CmsSelect>
-        <div className="ml-auto flex items-center gap-2">
-          <div className="relative w-52 sm:w-56 shrink-0">
+        <div className="ml-auto flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={qInput}
@@ -1014,7 +1016,7 @@ export default function NewsPage({ session, role = 'admin' }) {
           <button
             type="button"
             onClick={() => setQ(qInput.trim())}
-            className="dew-btn-primary px-5 py-2.5 rounded-full text-white text-xs font-extrabold shrink-0 transition-colors shadow-sm cursor-pointer"
+            className="dew-btn-primary px-5 py-2.5 text-white text-xs font-extrabold shrink-0 transition-colors shadow-sm cursor-pointer"
           >
             Tìm
           </button>

@@ -1,15 +1,17 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import { CtaArrowBadge } from '../components/ui/CtaArrowBadge';
 import {
-  ActivityIndicator, Animated, AppState, DeviceEventEmitter, Easing, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
+  ActivityIndicator, Alert, Animated, AppState, BackHandler, DeviceEventEmitter, Easing, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type ImageStyle, type TextStyle,
+  type HostInstance,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import {
   ArrowLeft, ArrowRight, Award, BookOpen, Bot, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Circle, Code2, Cpu, Crown, Dumbbell, FileText, Flame, Gamepad2, Gift, Globe,
-  HelpCircle, Image as ImageIcon, Info, Keyboard, Layers, Lightbulb, Lock, LogOut, Mail, Maximize2, Minimize2, Monitor, Play, PlayCircle, Plus, Presentation, RefreshCw, RotateCcw, Route, Sheet, ShieldCheck,
-  Shuffle, Sparkles, Star, Store, Target, Trophy, Video as VideoIcon, Volume2, VolumeX, X, XCircle, Zap,
+  Headphones, HelpCircle, Image as ImageIcon, Info, Keyboard, Layers, Lightbulb, Lock, LogOut, Mail, Maximize2, Minimize2, Monitor, Play, PlayCircle, Plus, Presentation, RefreshCw, RotateCcw, Route, Sheet, ShieldCheck,
+  Shuffle, Sparkles, Star, Store, Target, Trophy, Video as VideoIcon, X, XCircle, Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 import Svg, { Circle as SvgCircle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -18,8 +20,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../navigation/types';
 import { AppScreen, ChromeScrollView } from '../components/ui';
 import { Mascot, type MascotMood } from '../components/dailyPractice/Mascot';
-import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascotAvatar';
-import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
+import { GiaSuTinHoc24hMascotAvatar } from '../components/dailyPractice/GiaSuTinHoc24hMascotAvatar';
+import { hydrateGiaSuTinHoc24hMascotCache } from '../utils/dewMascotStore';
 import { DropletMark, PathITBackdrop } from '../components/dailyPractice/PathDecor';
 import { pathNodeMapLabel, pathNodeStartBubbleLabel } from '../../../shared/dailyPractice/pathNodeNudge.mjs';
 import { resolvePathNodeDisplay } from '../../../shared/dailyPractice/pathNodeDisplay.mjs';
@@ -46,6 +48,7 @@ import { DailyPracticeHero } from '../components/dailyPractice/DailyPracticeHero
 import { WelcomeBackModal, takeWelcomeBackTurn } from '../components/dailyPractice/WelcomeBackModal';
 import { DigitalCertificateModal } from '../components/DigitalCertificateModal';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../components/ShareAchievementModal';
+import { withCompletionBonus } from '../../../shared/dailyPractice/finishXpBonus.mjs';
 import { buildPracticeShareData } from '../../../shared/dailyPractice/shareAchievement.mjs';
 import { CenterFreePracticePanel } from './CourseVideosScreen';
 import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
@@ -62,22 +65,10 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { isFreePortalMenu } from '../utils/freePortalHelper';
 import {
   cancelMascotSpeech,
-  DEW_VOICE_CHANGED_EVENT,
-  getDewVoiceGender,
-  getDewVoiceRegion,
-  isDewVoiceEnabled,
-  isMascotSpeaking,
   pickContextualMascotLine,
-  prefetchMascotLine,
-  prefetchMascotVoices,
-  prefetchNextMascotVoices,
   resetRecentMascotLines,
-  speakMascot,
-  toggleDewVoiceEnabled,
-  toggleDewVoiceGender,
-  toggleDewVoiceRegion,
 } from '../utils/dewMascotVoice';
-import { triggerDewHaptic } from '../utils/dewHaptics';
+import { triggerDewHaptic, type DewHapticType } from '../utils/dewHaptics';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { FillQuestion, MatchQuestion, McqQuestion, OrderQuestion, SortQuestion, TrueFalseQuestion } from '../components/dailyPractice/Questions';
 import { RibbonSimulatorQuestion } from '../components/dailyPractice/RibbonSimulatorQuestion';
@@ -98,7 +89,7 @@ import {
   type DpNodeState, type DpAnswer, type DpAnswerResult, type DpDifficulty, type DpLevelSectionConfig, type DpNextStep, type DpPathNode, type DpPathResult, type DpPathStep, type DpPathUnit, type DpPathVideo, type DpPlanType, type DpSectionKey, type DpSpacedRepetitionSummary, type DpStepKey,
   type DpRelatedLesson, type DpReveal, type DpSession, type DpStats, type DpSummary, type DpTopic, type DpTopicPath, type DpXpCheckout, type DpXpPack, type DpXpPurchaseStatus,
 } from '../services/dailyPracticeApi';
-import { colors, radius, spacing, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, theme, createThemedStyles } from '../theme/tokens';
 import {
   persistLastPathTopicId,
   pickActivePathTopic,
@@ -111,29 +102,55 @@ import {
   resolveUnitBannerMascot,
 } from '../../../shared/dailyPractice/stageBannerTheme.mjs';
 import { getCompletedRegisteredSubjects } from '../../../shared/dailyPractice/completedSubjects.mjs';
+import {
+  findUnitAndTopic,
+  formatTopicBannerTitle,
+  formatUnitBannerTitle,
+  getTopicLockReason,
+  isEntireCourseCompleted,
+  isTopicCompletedItem,
+  isTopicLockedItem,
+  resolveDisplayUnitForTopic,
+  resolveLessonCardPalette,
+  resolveTopicThemesForList,
+} from '../../../shared/dailyPractice/pathTopicsAccordion.mjs';
 import { PLAY_QUESTION_CHROME } from '../../../shared/dailyPractice/playQuestionChrome.mjs';
 import { VietnamJourneyStage } from '../components/dailyPractice/VietnamJourneyStage';
 import { LevelUnlockBanner } from '../components/dailyPractice/LevelUnlockBanner';
 import { useNewlyUnlockedUnit } from '../components/dailyPractice/useNewlyUnlockedUnit';
 import MilestoneHubModal from '../components/dailyPractice/MilestoneHubModal';
 import VideoLessonWorkspace from '../components/dailyPractice/VideoLessonWorkspace';
-import { PlacementEntryCard, SpacedReviewCard } from '../components/dailyPractice/DailyPracticeSideCards';
+import { StandardBottomSheet } from '../components/StandardBottomSheet';
+import { PlacementEntryCard, SpacedReviewRow } from '../components/dailyPractice/DailyPracticeSideCards';
 import { PlacementTestModal, readPlacementResult, type PlacementResult } from '../components/dailyPractice/PlacementTestModal';
-import { DewButton } from '../components/dewskill/DewButton';
-import { DewCard } from '../components/dewskill/DewCard';
-import { DewCourseEnrollmentModal } from '../components/dewskill/DewCourseEnrollmentModal';
-import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
-import { DewWaterOrb } from '../components/dewskill/DewWaterOrb';
+import { DewButton } from '../components/giasutinhoc24h/DewButton';
+import { launchDropletRocket } from '../components/DropletRocketHost';
+import { DewCard } from '../components/giasutinhoc24h/DewCard';
+import { DewCourseEnrollmentModal } from '../components/giasutinhoc24h/DewCourseEnrollmentModal';
+import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
+import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
+import { DewWaterOrb } from '../components/giasutinhoc24h/DewWaterOrb';
 import { DewdropHorizontalJourney } from '../components/dailyPractice/DewdropHorizontalJourney';
 import { ComboBadge } from '../components/dailyPractice/ComboBadge';
 import { StageNodePopover, type DewPathStage, type DewPathStageTier } from '../components/dailyPractice/StageNodePopover';
+import { COMBO_CELEBRATION_TIERS } from '../../../shared/dailyPractice/comboCelebration.mjs';
 import { evaluateComboStep, getRemainingQuestionsMessage } from '../utils/dewCelebrationQueue';
 import { useAiQuota } from '../hooks/useAiQuota';
 import { isNativeCompanionMode } from '../services/nativeIapService';
 import { openAiPackagesModal } from '../services/aiSupportApi';
-import { cleanCourseShortTitle, dewskillClassApi, type DewSkillClassItem } from '../services/dewskillClassApi';
-import { dewBadges, dewColors, dewGradients, dewShadows } from '../theme/dewskillTokens';
+import { cleanCourseShortTitle, giaSuTinHoc24hClassApi, type GiaSuTinHoc24hClassItem } from '../services/giaSuTinHoc24hClassApi';
+import {
+  GIASUTINHOC24H_TRIAL_COURSES_CHANGED_EVENT,
+  extractCourseTopicIds,
+  mergeEnrolledAndTrialCourses,
+  readActiveCourseId,
+  readTrialCourseIds,
+  removeTrialCourseId,
+  resolveCourseScopedTopics,
+  writeActiveCourseId,
+} from '../utils/trialCoursesStorage';
+import { dewBadges, dewColors, dewGradients, dewShadows } from '../theme/giaSuTinHoc24hTokens';
+import { summarizeDailyQuests } from '../../../shared/dailyPractice/dailyQuestSummary.mjs';
 
 const VideoPlayerFrame = (VideoPlayerMod as unknown as { VideoPlayerFrame: React.ComponentType<Record<string, unknown>> }).VideoPlayerFrame;
 
@@ -329,7 +346,7 @@ function buildUnitStages(unit: DpPathUnit, unitLocked = false, stats?: DpStats |
       hasSkippedIncomplete: isSkippedIncomplete,
       heading: isLesson ? `Vòng ${index + 1}: ${firstLesson?.title || unit?.title || title}` : `Vòng ${index + 1}: ${title}`,
       subtitle: isLesson
-        ? ([hasVideo ? 'Video bài giảng' : null, hasTheory ? 'Lý thuyết & File' : null, exercisesTotalCount > 0 ? `${exercisesTotalCount} đề bài tập` : null].filter(Boolean).join(' · ') || 'Bài giảng trọng tâm của chặng')
+        ? ([hasVideo ? 'Video bài giảng' : null, hasTheory ? 'Lý thuyết & File' : null, exercisesTotalCount > 0 ? `${exercisesTotalCount} đề bài tập` : null].filter(Boolean).join(' · ') || 'Bài giảng trọng tâm của chủ đề')
         : '',
       checklist: isLesson
         ? [
@@ -421,7 +438,7 @@ function DailyPracticeGoalPanel({
       <View style={styles.goalHeaderRow}>
         <View style={styles.inline}>
           <View style={[styles.goalIconBox, { backgroundColor: theme.brandSoft }]}>
-            <Target size={17} color={theme.brand} />
+            <Target size={18} color={theme.brand} />
           </View>
           <Text style={styles.goalCardTitle}>Mục tiêu hôm nay</Text>
         </View>
@@ -517,10 +534,10 @@ function DailyPracticeGoalPanel({
           <Flame size={18} color="#F97316" fill="#FB923C" />
           <Text style={styles.goalCardTitle}>Chuỗi học tập</Text>
         </View>
-        <Calendar size={17} color="#64748B" />
+        <Calendar size={18} color="#64748B" />
       </View>
 
-      <Text style={{ fontSize: 24, fontWeight: '900', color: '#EA580C' }}>{`${streak} ngày`}</Text>
+      <Text style={{ fontSize: 24, fontWeight: '900', color: '#C2410C' }}>{`${streak} ngày`}</Text>
       <Text style={styles.goalCardSub}>Học đều mỗi ngày để duy trì chuỗi và nhận thưởng lớn hơn!</Text>
       <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '500' }}>
         {playedToday
@@ -551,7 +568,7 @@ function DailyPracticeGoalPanel({
                 ]}
               >
                 {active ? (
-                  <Flame size={15} color="#FFFFFF" fill="#FDE68A" />
+                  <Flame size={16} color="#FFFFFF" fill="#FDE68A" />
                 ) : (
                   <Text style={{ fontSize: 10.5, fontWeight: '900', color: isToday ? '#C2410C' : '#94A3B8' }}>{label}</Text>
                 )}
@@ -570,7 +587,7 @@ function DailyPracticeGoalPanel({
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5 }}>
         <Info size={12} color="#94A3B8" style={{ marginTop: 2 }} />
-        <Text style={{ flex: 1, fontSize: 10.5, lineHeight: 15, color: '#94A3B8' }}>
+        <Text style={{ flex: 1, fontSize: 10.5, lineHeight: 15, color: '#64748B' }}>
           Lịch tuần hiển thị các ngày đạt chuỗi; hoàn thành ít nhất một lượt luyện tập mỗi ngày để giữ lửa.
         </Text>
       </View>
@@ -586,25 +603,26 @@ function DailyPracticeGoalPanel({
   return (
     <View style={styles.gapMd}>
       {/* Mục tiêu hôm nay - đồng bộ Web DailyPracticeGoalPanel */}
-      <DewCard accent="emerald" style={{ gap: 12 }}>
+      <DewCard adaptive accent="emerald" style={{ gap: 12 }}>
         {goalCardBody}
       </DewCard>
 
       {/* Chuỗi học tập */}
-      <DewCard accent="amber" style={{ gap: 12 }}>
+      <DewCard adaptive accent="amber" style={{ gap: 12 }}>
         {streakCardBody}
       </DewCard>
     </View>
   );
 }
 
-/** Thanh chọn môn học ngang (DewSkill carousel đồng bộ Web DailyPracticeSubjectBar) hoặc lưới 2 cột (Center). */
+/** Thanh chọn môn học ngang (GiaSuTinHoc24h carousel đồng bộ Web DailyPracticeSubjectBar) hoặc lưới 2 cột (Center). */
 function PracticeSubjectStrip({
   pathTopics,
   freeTopics,
   variant = 'path',
   dewdropStyle = false,
   activeId,
+  lockedTopicIds,
   onSelect,
   play,
 }: {
@@ -613,6 +631,7 @@ function PracticeSubjectStrip({
   variant?: 'path' | 'free';
   dewdropStyle?: boolean;
   activeId: string;
+  lockedTopicIds?: Set<string>;
   onSelect: (id: string) => void;
   play: (s: GameSound) => void;
 }) {
@@ -629,15 +648,17 @@ function PracticeSubjectStrip({
       >
         {pathTopics.map((item) => {
           const Icon = TOPIC_ICONS[item.topic.icon] || BookOpen;
-          const tone = DP_TOPIC_COLORS[item.topic.color] || DP_TOPIC_COLORS.emerald;
+          const tone = DP_TOPIC_COLORS[item.topic.color] || DP_TOPIC_COLORS.green;
           const active = item.topic.id === activeId;
-          const locked = Boolean((item as { locked?: boolean }).locked)
-            || (Array.isArray(item.units) && item.units.length > 0 && item.units.every((u) => u.state === 'locked'));
-          const metaLabel = locked
-            ? 'Đã khóa'
-            : item.totalUnits > 0
-              ? `${item.completedUnits}/${item.totalUnits} chặng`
-              : 'Mới';
+          const lockReason = getTopicLockReason(item, lockedTopicIds);
+          const locked = Boolean(lockReason);
+          const metaLabel = lockReason === 'sequential'
+            ? 'Chưa mở'
+            : lockReason
+              ? 'Đã khóa'
+              : item.totalUnits > 0
+                ? `Đã sẵn sàng · ${item.completedUnits}/${item.totalUnits}`
+                : 'Đang soạn';
           return (
             <Pressable
               key={item.topic.id}
@@ -727,7 +748,7 @@ function PracticeSubjectStrip({
                   <Text numberOfLines={1} style={[styles.subjectGridMeta, { color: metaColor, fontWeight: '700' }]}>
                     {metaPrimary}
                     {item.totalUnits > 0 ? (
-                      <Text style={{ color: '#94A3B8', fontWeight: '600' }}>{` · ${item.completedUnits}/${item.totalUnits}`}</Text>
+                      <Text style={{ color: '#64748B', fontWeight: '600' }}>{` · ${item.completedUnits}/${item.totalUnits}`}</Text>
                     ) : null}
                   </Text>
                 </View>
@@ -780,12 +801,12 @@ type PendingPathResume = {
 
 function HomeView({
   topics, stats, loading: _loading, error, starting, onStart, play, initialTopicId = '',
-  mode, onModeChange, pathTopics, pathLoading, pathError, pathCanTestOut = true, onStartStep, onQuickStart: _onQuickStart, onPathChanged, onBuyXp, onOpenUpgrade, onViewProgress: _onViewProgress, onScrollToPath,
+  mode, onModeChange, pathTopics, pathLoading, pathError, pathCanTestOut = true, onStartStep, onQuickStart, onPathChanged, onBuyXp, onOpenUpgrade, onViewProgress: _onViewProgress, onScrollToPath,
   initialWatchStage = false, onContinueVideoOpened, pendingResume = null, onResumeConsumed, pathActiveTopicId = '',
   requestedLesson = null, onRequestedLessonOpened,
   spacedRepetition: _spacedRepetition, onStartSpacedReview: _onStartSpacedReview, placementResult: _placementResult, onOpenPlacement: _onOpenPlacement, recommendedTopic,
   resumeSubjectId = '', resumeUnitId = '', resumeSectionId = '', onConsumeResumeSubject,
-  dewVisibleClasses = [], activeCourseId = '', onChangeCourseId, onOpenCourses, onRefreshCourses,
+  dewVisibleClasses = [], trialCourseIds = [], activeCourseId = '', onChangeCourseId, onOpenCourses, onRefreshCourses,
 }: {
   topics: DpTopic[];
   stats: DpStats | null;
@@ -825,7 +846,8 @@ function HomeView({
   resumeUnitId?: string;
   resumeSectionId?: string;
   onConsumeResumeSubject?: () => void;
-  dewVisibleClasses?: DewSkillClassItem[];
+  dewVisibleClasses?: GiaSuTinHoc24hClassItem[];
+  trialCourseIds?: string[];
   activeCourseId?: string;
   onChangeCourseId?: (id: string) => void;
   onOpenCourses?: () => void;
@@ -840,6 +862,8 @@ function HomeView({
   const [topicId, setTopicId] = useState('');
   const [difficulty, setDifficulty] = useState<DpDifficulty>('easy');
   const [selectedPathTopicId, setSelectedPathTopicId] = useState(initialTopicId);
+  const [pickerCourseSelected, setPickerCourseSelected] = useState(false);
+  const [pickerTopicSelected, setPickerTopicSelected] = useState(false);
   const [continueVideo, setContinueVideo] = useState(Boolean(initialWatchStage));
   const [focusLessonSeq, setFocusLessonSeq] = useState(0);
   const [certOpen, setCertOpen] = useState(false);
@@ -850,7 +874,9 @@ function HomeView({
   });
   const [centerLessonOpen, setCenterLessonOpen] = useState(false);
   const [mobileCoursePickerOpen, setMobileCoursePickerOpen] = useState(false);
+  const [previewLockedTopic, setPreviewLockedTopic] = useState<{ id: string; seq: number }>({ id: '', seq: 0 });
   const [newLearnerBannerDismissed, setNewLearnerBannerDismissed] = useState(false);
+  const [toolSheet, setToolSheet] = useState<'' | 'quests' | 'pace'>('');
   const [, setSubjectStageOpen] = useState<boolean>(() => Boolean(
     freePortal && (initialTopicId || initialWatchStage || pendingResume || requestedLesson),
   ));
@@ -893,45 +919,96 @@ function HomeView({
   }, [topicId, topics, initialTopicId]);
 
   const enrolledCourses = useMemo(
-    () => (dewVisibleClasses || []).filter((c) => c.accessLevel === 'full'),
-    [dewVisibleClasses],
+    () => mergeEnrolledAndTrialCourses(dewVisibleClasses || [], trialCourseIds),
+    [dewVisibleClasses, trialCourseIds],
   );
   const completedSubjects = useMemo(
     () => (freePortal ? getCompletedRegisteredSubjects(pathTopics, dewVisibleClasses) : []),
     [freePortal, pathTopics, dewVisibleClasses],
   );
-  const filteredPathTopics = useMemo(() => {
-    if (!freePortal || !activeCourseId || !enrolledCourses.length) return pathTopics;
-    const chosen = enrolledCourses.find((c) => String(c.id || c._id) === String(activeCourseId));
-    if (!chosen) return pathTopics;
-    const ids = new Set(
-      [...(chosen.topicIds || []), ...(chosen.dailyPracticeTopicIds || [])].map((v) => String(v)),
+  const activeCourseObj = useMemo(
+    () => enrolledCourses.find((c) => String(c.id || c._id) === String(activeCourseId)) || enrolledCourses[0] || null,
+    [enrolledCourses, activeCourseId],
+  );
+  const courseScope = useMemo(
+    () => (freePortal && activeCourseObj
+      ? resolveCourseScopedTopics(activeCourseObj, pathTopics)
+      : {
+        topics: pathTopics,
+        unlockedTopics: pathTopics,
+        lockedTopicIds: new Set<string>(),
+        needsTopicMapping: false,
+        previewCap: pathTopics.length,
+        isTrial: false,
+      }),
+    [freePortal, activeCourseObj, pathTopics],
+  );
+  const filteredPathTopics = courseScope.topics;
+  const unlockedPathTopics = courseScope.unlockedTopics;
+  const lockedTrialTopicIds = courseScope.lockedTopicIds;
+
+  const continueButtonRef = useRef<HostInstance>(null);
+  const lastScopedCourseRef = useRef('');
+  useEffect(() => {
+    if (!freePortal || !filteredPathTopics.length) return;
+    const cid = String(activeCourseObj?._id || activeCourseObj?.id || '');
+    const courseSwitched = Boolean(cid && lastScopedCourseRef.current !== cid);
+    if (cid) lastScopedCourseRef.current = cid;
+    const currentValid = Boolean(
+      selectedPathTopicId
+      && unlockedPathTopics.some((item) => item.topic.id === selectedPathTopicId),
     );
-    if (!ids.size) return pathTopics;
-    const matched = (pathTopics || []).filter((t) => ids.has(String(t.topic.id)));
-    return matched.length > 0 ? matched : pathTopics;
-  }, [activeCourseId, enrolledCourses, freePortal, pathTopics]);
+    if ((courseSwitched || !currentValid) && unlockedPathTopics.length > 0) {
+      setSelectedPathTopicId(unlockedPathTopics[0].topic.id);
+      setTopicId(unlockedPathTopics[0].topic.id);
+    }
+  }, [freePortal, activeCourseObj, filteredPathTopics, unlockedPathTopics, selectedPathTopicId]);
+
+  const handleLockedTrialTopicPress = useCallback((topicName: string) => {
+    const cap = Math.max(0, Number(courseScope.previewCap) || 0);
+    const courseName = activeCourseObj ? cleanCourseShortTitle(activeCourseObj.name) : 'khóa học này';
+    if (isNativeCompanionMode()) {
+      Alert.alert(
+        'Chủ đề thuộc khóa học đầy đủ',
+        cap > 0
+          ? `Bạn đang học thử ${cap} chủ đề đầu của ${courseName}. Chủ đề "${formatFriendlySubjectName(topicName)}" sẽ mở khi tài khoản được kích hoạt. Nếu bạn đã có quyền học, hãy vào Hồ sơ → Đồng bộ khóa học & quyền học để cập nhật.`
+          : `Chủ đề "${formatFriendlySubjectName(topicName)}" thuộc khóa học đã đăng ký. Nếu bạn đã có quyền học, hãy vào Hồ sơ → Đồng bộ khóa học & quyền học để cập nhật.`,
+      );
+      return;
+    }
+    Alert.alert(
+      'Chủ đề đang khóa (Học thử)',
+      cap > 0
+        ? `Khóa ${courseName} mở học thử ${cap} chủ đề đầu. Đăng ký khóa học để mở "${formatFriendlySubjectName(topicName)}" và toàn bộ nội dung nhé!`
+        : `Đăng ký khóa ${courseName} để mở "${formatFriendlySubjectName(topicName)}" và toàn bộ chủ đề.`,
+      [
+        { text: 'Để sau', style: 'cancel' },
+        { text: 'Xem khóa học', onPress: () => onOpenCourses?.() },
+      ],
+    );
+  }, [activeCourseObj, courseScope.previewCap, onOpenCourses]);
 
   const activePathTopic = useMemo(() => {
+    const pool = unlockedPathTopics;
     if (selectedPathTopicId) {
-      const found = (filteredPathTopics || []).find((item) => item.topic.id === selectedPathTopicId);
+      const found = pool.find((item) => item.topic.id === selectedPathTopicId);
       if (found) return found;
     }
     return pickActivePathTopic(
-      { topics: filteredPathTopics, activeTopicId: pathActiveTopicId },
+      { topics: pool, activeTopicId: pathActiveTopicId },
       initialTopicId,
       pathActiveTopicId,
     );
-  }, [filteredPathTopics, initialTopicId, selectedPathTopicId, pathActiveTopicId]);
+  }, [unlockedPathTopics, initialTopicId, selectedPathTopicId, pathActiveTopicId]);
 
   const hasCompletedFirstNode = useMemo(
-    () => (filteredPathTopics || []).some((t) => (
+    () => (unlockedPathTopics || []).some((t) => (
       (t.completedUnits || 0) > 0
       || (t.units || []).some((u) => (
         u.state === 'completed' || (u.pathNodes || []).some((n) => n.state === 'completed')
       ))
     )),
-    [filteredPathTopics],
+    [unlockedPathTopics],
   );
   const showLowAiBanner = Boolean(freePortal && aiQuota.applies && !aiQuota.isUnlimited && aiQuota.aiQuotaPercent <= 20);
 
@@ -971,15 +1048,17 @@ function HomeView({
   const subjectBarActiveId = freePortal
     ? (activePathTopic?.topic.id || selectedPathTopicId || pathActiveTopicId || topicId)
     : topicId;
-  const activeCourseObj = useMemo(
-    () => enrolledCourses.find((c) => String(c.id || c._id) === String(activeCourseId)) || enrolledCourses[0] || null,
-    [enrolledCourses, activeCourseId],
-  );
   const hasActiveCourse = Boolean(activeCourseObj || activePathTopic?.topic?.name);
   const activeCourseLabel = activeCourseObj
     ? cleanCourseShortTitle(activeCourseObj.name)
     : (activePathTopic?.topic?.name || 'Chọn khóa học');
   const studyXpTotal = Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0);
+  const questSummary = summarizeDailyQuests({
+    answers: Number(stats?.todayQuestions) || 0,
+    videos: Number(stats?.todayVideos) || 0,
+    xp: Number(stats?.todayXp) || 0,
+    claimedIds: stats?.claimedDailyQuestIds,
+  });
 
   return (
     <View style={styles.gapMd}>
@@ -989,9 +1068,12 @@ function HomeView({
             <Pressable
               onPress={() => {
                 play('tap');
+                setPickerCourseSelected(false);
+                setPickerTopicSelected(false);
                 setMobileCoursePickerOpen(true);
               }}
               accessibilityRole="button"
+              hitSlop={{ top: 7, bottom: 4 }}
               accessibilityLabel={hasActiveCourse ? `Chọn khóa học: ${activeCourseLabel}` : 'Chọn khóa học'}
               style={({ pressed }) => [
                 styles.dewMobileClassBtn,
@@ -1007,12 +1089,17 @@ function HomeView({
                   </>
                 ) : activeCourseLabel}
               </Text>
-              <ChevronDown size={14} color={dewColors.primary600} strokeWidth={2.5} />
+              {activeCourseObj?.courseStatus === 'trial' ? (
+                <View style={styles.dewMobileClassTrialPill}>
+                  <Text style={styles.dewMobileClassTrialPillText}>Học thử</Text>
+                </View>
+              ) : null}
+              <ChevronDown size={14} color={dewColors.primary600} strokeWidth={2} />
             </Pressable>
 
             <View style={[styles.dewMobileStatsRow, isCompactTopBar && styles.dewMobileStatsRowCompact]}>
               <View style={[styles.dewMobileStatPill, styles.dewMobileStatStreak]}>
-                <Flame size={11} color={dewBadges.amber.text} fill={dewColors.amber500} />
+                <Flame size={12} color={dewBadges.amber.text} fill={dewColors.amber500} />
                 <Text style={styles.dewMobileStatStreakText}>{`${stats?.streak || 0} ngày`}</Text>
               </View>
               <Pressable
@@ -1021,6 +1108,7 @@ function HomeView({
                   openXpShopModal();
                 }}
                 accessibilityRole="button"
+                hitSlop={{ top: 4, bottom: 10, left: 6, right: 6 }}
                 accessibilityLabel="Mở Cửa hàng Đổi XP"
                 style={({ pressed }) => [
                   styles.dewMobileStatPill,
@@ -1028,24 +1116,28 @@ function HomeView({
                   pressed && { opacity: 0.85 },
                 ]}
               >
-                <Star size={11} color="#D97706" fill="#FBBF24" />
+                <Star size={12} color="#D97706" fill="#FBBF24" />
                 <Text style={styles.dewMobileStatXpText}>{`${studyXpTotal.toLocaleString('vi-VN')} XP`}</Text>
               </Pressable>
               <Pressable
-                onPress={() => {
-                  play('tap');
-                  openXpShopModal();
-                }}
+                onPress={() => { play('tap'); setToolSheet('quests'); }}
                 accessibilityRole="button"
-                accessibilityLabel="Mở Cửa hàng XP"
-                style={({ pressed }) => [
-                  styles.dewMobileStatPill,
-                  styles.dewMobileStatAi,
-                  pressed && { opacity: 0.85 },
-                ]}
+                hitSlop={{ top: 4, bottom: 10, left: 4, right: 4 }}
+                accessibilityLabel={`Nhiệm vụ hôm nay ${questSummary.done}/${questSummary.total}${questSummary.claimable ? ', có thưởng chờ nhận' : ''}`}
+                style={({ pressed }) => [styles.dewMobileStatPill, styles.dewMobileStatAi, pressed && { opacity: 0.85 }]}
               >
-                <Store size={11} color={dewBadges.blue.text} />
-                <Text style={styles.dewMobileStatAiText}>Cửa hàng</Text>
+                <Gift size={12} color={dewBadges.blue.text} />
+                <Text style={styles.dewMobileStatAiText}>{`${questSummary.done}/${questSummary.total}`}</Text>
+                {questSummary.claimable > 0 ? <View style={styles.dewStatDot} /> : null}
+              </Pressable>
+              <Pressable
+                onPress={() => { play('tap'); setToolSheet('pace'); }}
+                accessibilityRole="button"
+                hitSlop={{ top: 4, bottom: 10, left: 4, right: 6 }}
+                accessibilityLabel="Nhịp học mỗi ngày và giờ nhắc"
+                style={({ pressed }) => [styles.dewMobileStatPill, styles.dewStatTarget, pressed && { opacity: 0.85 }]}
+              >
+                <Target size={14} color="#B91C1C" />
               </Pressable>
             </View>
           </View>
@@ -1060,52 +1152,107 @@ function HomeView({
               <Pressable onPress={(e) => e.stopPropagation()} style={styles.dewMobilePickerSheet}>
                 <View style={styles.dewMobilePickerHeader}>
                   <Text style={styles.dewMobilePickerTitle}>Chọn khóa / chủ đề học</Text>
-                  <Pressable onPress={() => setMobileCoursePickerOpen(false)} accessibilityRole="button" accessibilityLabel="Đóng">
+                  <Pressable onPress={() => setMobileCoursePickerOpen(false)} accessibilityRole="button" hitSlop={8} accessibilityLabel="Đóng">
                     <X size={18} color="#64748B" />
                   </Pressable>
                 </View>
                 <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: 6 }}>
-                  {enrolledCourses.length > 0 ? enrolledCourses.map((c) => {
-                    const cId = String(c.id || c._id || '');
-                    const isSelected = cId && cId === String(activeCourseId || activeCourseObj?.id || activeCourseObj?._id || '');
-                    return (
-                      <Pressable
-                        key={cId || c.name}
-                        onPress={() => {
-                          play('tap');
-                          onChangeCourseId?.(cId);
-                          setMobileCoursePickerOpen(false);
-                        }}
-                        style={[styles.dewMobilePickerOption, isSelected && styles.dewMobilePickerOptionActive]}
-                      >
-                        <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isSelected && styles.dewMobilePickerOptionTextActive]}>
-                          {cleanCourseShortTitle(c.name)}
-                        </Text>
-                        {isSelected ? <Check size={15} color="#0F172A" strokeWidth={2.8} /> : null}
-                      </Pressable>
-                    );
-                  }) : null}
-                  {filteredPathTopics.length > 1 ? (
+                  {enrolledCourses.length > 0 ? (
+                    <>
+                      <Text style={styles.dewMobilePickerSectionLabel}>KHÓA HỌC CỦA TÔI</Text>
+                      {enrolledCourses.map((c) => {
+                        const cId = String(c.id || c._id || '');
+                        const isSelected = cId && cId === String(activeCourseId || activeCourseObj?.id || activeCourseObj?._id || '');
+                        const isTrialCourse = c.courseStatus === 'trial';
+                        return (
+                          <Pressable
+                            key={cId || c.name}
+                            onPress={() => {
+                              play('tap');
+                              onChangeCourseId?.(cId);
+                              setPickerCourseSelected(true);
+                              if (pickerTopicSelected) setMobileCoursePickerOpen(false);
+                            }}
+                            style={[styles.dewMobilePickerOption, isSelected && styles.dewMobilePickerOptionActive]}
+                          >
+                            <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isSelected && styles.dewMobilePickerOptionTextActive]}>
+                              {cleanCourseShortTitle(c.name)}
+                            </Text>
+                            {isTrialCourse ? (
+                              <View style={styles.dewMobilePickerTrialPill}>
+                                <Text style={styles.dewMobilePickerTrialPillText}>Học thử</Text>
+                              </View>
+                            ) : (
+                              <View style={styles.dewMobilePickerOwnedPill}>
+                                <Text style={styles.dewMobilePickerOwnedPillText}>Đã sở hữu</Text>
+                              </View>
+                            )}
+                            {isSelected ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}
+                          </Pressable>
+                        );
+                      })}
+                    </>
+                  ) : null}
+                  {filteredPathTopics.length > 1 || (enrolledCourses.length > 0 && filteredPathTopics.length > 0) ? (
                     <>
                       <Text style={styles.dewMobilePickerSectionLabel}>CHỦ ĐỀ TRONG KHÓA</Text>
                       {filteredPathTopics.map((item) => {
-                        const isTopicSelected = item.topic.id === subjectBarActiveId;
+                        const lockReason = getTopicLockReason(item, lockedTrialTopicIds);
+                        const isLocked = Boolean(lockReason);
+                        const isTopicSelected = !isLocked && item.topic.id === subjectBarActiveId;
                         return (
                           <Pressable
                             key={item.topic.id}
                             onPress={() => {
                               play('tap');
+                              if (isLocked) {
+                                setPreviewLockedTopic((prev) => ({ id: item.topic.id, seq: prev.seq + 1 }));
+                                return;
+                              }
                               setTopicId(item.topic.id);
                               setSelectedPathTopicId(item.topic.id);
-                              setSubjectStageOpen(true);
-                              setMobileCoursePickerOpen(false);
+                              setPickerTopicSelected(true);
+                              void dailyPracticeApi.setActivePathTopic(item.topic.id);
+                              void persistLastPathTopicId(studentId, item.topic.id);
+                              if (pickerCourseSelected) {
+                                setMobileCoursePickerOpen(false);
+                                setSubjectStageOpen(true);
+                              }
                             }}
-                            style={[styles.dewMobilePickerOption, isTopicSelected && styles.dewMobilePickerOptionActive]}
+                            style={[
+                              styles.dewMobilePickerOption,
+                              isTopicSelected && styles.dewMobilePickerTopicActive,
+                              isLocked && styles.dewMobilePickerOptionLocked,
+                            ]}
                           >
-                            <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isTopicSelected && styles.dewMobilePickerOptionTextActive]}>
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.dewMobilePickerOptionText,
+                                isTopicSelected && styles.dewMobilePickerTopicTextActive,
+                                isLocked && { color: '#64748B' },
+                              ]}
+                            >
                               {formatFriendlySubjectName(item.topic.name)}
                             </Text>
-                            {isTopicSelected ? <Check size={15} color="#0F172A" strokeWidth={2.8} /> : null}
+                            {isLocked ? (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                <Lock size={14} color={lockReason === 'sequential' ? '#64748B' : '#B45309'} />
+                                <View style={[
+                                  styles.dewMobilePickerTrialPill,
+                                  lockReason === 'sequential' && { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1' },
+                                ]}
+                                >
+                                  <Text style={[
+                                    styles.dewMobilePickerTrialPillText,
+                                    lockReason === 'sequential' && { color: '#475569' },
+                                  ]}
+                                  >
+                                    {lockReason === 'sequential' ? 'Chưa mở' : 'Khóa'}
+                                  </Text>
+                                </View>
+                              </View>
+                            ) : isTopicSelected ? <Check size={16} color="#16A34A" strokeWidth={3} /> : null}
                           </Pressable>
                         );
                       })}
@@ -1122,8 +1269,10 @@ function HomeView({
                     accessibilityRole="button"
                     style={[styles.dewAddCourseBtn, { justifyContent: 'center', marginTop: 6 }]}
                   >
-                    <Plus size={14} color="#0F172A" strokeWidth={2.5} />
-                    <Text style={styles.dewAddCourseBtnText}>Đăng ký thêm khóa</Text>
+                    <Plus size={14} color="#0F172A" strokeWidth={2} />
+                    <Text style={styles.dewAddCourseBtnText}>
+                      {isNativeCompanionMode() ? 'Khám phá thêm khóa' : 'Đăng ký thêm khóa'}
+                    </Text>
                   </Pressable>
                 ) : null}
               </Pressable>
@@ -1144,7 +1293,7 @@ function HomeView({
                   key={cId || c.name}
                   variant={isSelected ? 'primary' : 'white'}
                   size="xs"
-                  label={cleanCourseShortTitle(c.name)}
+                  label={`${cleanCourseShortTitle(c.name)}${c.courseStatus === 'trial' ? ' (Học thử)' : ''}`}
                   onPress={() => {
                     play('tap');
                     onChangeCourseId?.(cId);
@@ -1158,7 +1307,7 @@ function HomeView({
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.dewAddCourseBtn, pressed && { opacity: 0.8 }]}
               >
-                <Plus size={13} color="#0F172A" strokeWidth={2.5} />
+                <Plus size={14} color="#0F172A" strokeWidth={2} />
                 <Text style={styles.dewAddCourseBtnText}>Đăng ký thêm khóa</Text>
               </Pressable>
             ) : null}
@@ -1213,28 +1362,6 @@ function HomeView({
         </View>
       ) : null}
 
-      {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && (Number(stats?.xpTotal) || 0) <= 50 ? (
-        <View style={styles.newLearnerBanner}>
-          <DewSkillMascotAvatar size={40} userId={user?.id} framed />
-          <View style={styles.flex}>
-            <Text style={styles.newLearnerTitle}>
-              Chào bạn mới! Chọn nhịp học 5–10 phút và làm bài đầu tiên nhé
-            </Text>
-            <Text style={styles.newLearnerDesc}>
-              Hoàn thành 1 bài ngắn để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => setNewLearnerBannerDismissed(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Đóng lời chào bạn mới"
-            style={styles.newLearnerCloseBtn}
-          >
-            <X size={15} color="#64748B" />
-          </Pressable>
-        </View>
-      ) : null}
-
       {freePortal && error ? <Text style={styles.error}>{error}</Text> : null}
       {freePortal && pathError ? <Text style={styles.error}>{pathError}</Text> : null}
 
@@ -1253,53 +1380,36 @@ function HomeView({
       ) : (
         <View style={isWide ? styles.dewMainGridWide : styles.gapMd}>
           <View style={isWide ? styles.dewMainLeftCol : styles.gapMd}>
-            {!isWide ? (
-              <>
-                <SpacedReviewCard
-                  dewdropStyle
-                  compact
-                  spaced={_spacedRepetition}
-                  starting={starting}
-                  onStart={_onStartSpacedReview}
+            {pathContinue && !courseScope.needsTopicMapping ? (
+              <View ref={continueButtonRef} collapsable={false}>
+                <DewButton
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={starting}
+                  disabled={starting}
+                  icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
+                  label="Học tiếp"
+                  accessibilityLabel={`Học tiếp: ${activePathTopic?.next?.unitTitle || activePathTopic?.topic?.name || 'bài đang học'}`}
+                  onPress={() => { play('tap'); launchDropletRocket(continueButtonRef.current, () => onQuickStart(activePathTopic)); }}
                 />
-                <DewMicroGoalCard
-                  todayXp={Number(stats?.todayXp) || 0}
-                  playedToday={Boolean(stats?.playedToday)}
-                  streak={Number(stats?.streak) || 0}
-                  serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
-                  serverReminderEnabled={stats?.streakReminderEnabled ?? null}
-                />
-                <DuoDailyQuestsCard
-                  todayAnswers={Number(stats?.todayQuestions) || 0}
-                  todayVideos={Number(stats?.todayVideos) || 0}
-                  todayXp={Number(stats?.todayXp) || 0}
-                  claimedQuestIds={stats?.claimedDailyQuestIds}
-                  onOpenPractice={onScrollToPath}
-                  isBrandStudent
-                  dewdropStyle
-                />
-                {completedSubjects.length > 0 ? (
-                  <PlacementEntryCard
-                    dewdropStyle
-                    compact
-                    completedSubjectsCount={completedSubjects.length}
-                    completedSubjectNames={completedSubjects.map((s) => s.name)}
-                    placementResult={_placementResult}
-                    onPress={_onOpenPlacement}
-                  />
-                ) : null}
-              </>
+              </View>
             ) : null}
-
             {isWide && filteredPathTopics.length > 1 ? (
-              <DewCard contentStyle={{ padding: 12 }}>
+              <DewCard adaptive contentStyle={{ padding: 12 }}>
                 <PracticeSubjectStrip
                   pathTopics={filteredPathTopics}
                   freeTopics={topics}
                   variant="path"
                   dewdropStyle
                   activeId={subjectBarActiveId}
+                  lockedTopicIds={lockedTrialTopicIds}
                   onSelect={(id) => {
+                    const clickedItem = filteredPathTopics.find((t) => t.topic.id === id);
+                    if (getTopicLockReason(clickedItem, lockedTrialTopicIds)) {
+                      setPreviewLockedTopic((prev) => ({ id, seq: prev.seq + 1 }));
+                      return;
+                    }
                     setTopicId(id);
                     setSelectedPathTopicId(id);
                     setSubjectStageOpen(true);
@@ -1311,6 +1421,14 @@ function HomeView({
 
             {pathLoading && !filteredPathTopics.length ? (
               <ActivityIndicator color={theme.brand} style={{ marginVertical: 20 }} />
+            ) : courseScope.needsTopicMapping ? (
+              <View style={styles.empty}>
+                <Lock size={30} color="#B45309" />
+                <Text style={styles.emptyTitle}>Khóa học này chưa có lộ trình luyện tập khả dụng.</Text>
+                <Text style={[styles.muted, styles.center]}>
+                  Chủ đề có thể chưa được gắn vào khóa học hoặc chưa có nội dung đã xuất bản. Vui lòng chọn khóa học khác hoặc liên hệ trung tâm.
+                </Text>
+              </View>
             ) : filteredPathTopics.length > 0 ? (
               <PathView
                 freePortal
@@ -1318,6 +1436,10 @@ function HomeView({
                 dewClasses={dewVisibleClasses}
                 onRefreshCourses={onRefreshCourses}
                 topics={filteredPathTopics}
+                lockedTopicIds={lockedTrialTopicIds}
+                previewTopicId={previewLockedTopic.id}
+                previewTopicSeq={previewLockedTopic.seq}
+                onLockedTopicAction={handleLockedTrialTopicPress}
                 activeTopicId={selectedPathTopicId || pathActiveTopicId}
                 loading={pathLoading}
                 error={pathError}
@@ -1350,32 +1472,47 @@ function HomeView({
                 <Text style={[styles.muted, styles.center]}>Vui lòng quay lại sau nhé!</Text>
               </View>
             )}
+            {!isWide ? (
+              <>
+                <SpacedReviewRow spaced={_spacedRepetition} starting={starting} onStart={_onStartSpacedReview} />
+                {completedSubjects.length > 0 ? (
+                  <PlacementEntryCard
+                    dewdropStyle
+                    compact
+                    completedSubjectsCount={completedSubjects.length}
+                    completedSubjectNames={completedSubjects.map((s) => s.name)}
+                    placementResult={_placementResult}
+                    onPress={_onOpenPlacement}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && (Number(stats?.xpTotal) || 0) <= 50 ? (
+              <View style={styles.newLearnerBanner}>
+                <GiaSuTinHoc24hMascotAvatar size={40} userId={user?.id} framed />
+                <View style={styles.flex}>
+                  <Text style={styles.newLearnerTitle}>
+                    Chào bạn mới! Chọn nhịp học 5–10 phút và làm bài đầu tiên nhé
+                  </Text>
+                  <Text style={styles.newLearnerDesc}>
+                    Hoàn thành 1 bài ngắn để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setNewLearnerBannerDismissed(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng lời chào bạn mới"
+                  style={styles.newLearnerCloseBtn}
+                >
+                  <X size={16} color="#64748B" />
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           {isWide ? (
             <View style={styles.dewMainRightCol}>
-              <SpacedReviewCard
-                dewdropStyle
-                spaced={_spacedRepetition}
-                starting={starting}
-                onStart={_onStartSpacedReview}
-              />
-              <DewMicroGoalCard
-                todayXp={Number(stats?.todayXp) || 0}
-                playedToday={Boolean(stats?.playedToday)}
-                streak={Number(stats?.streak) || 0}
-                serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
-                serverReminderEnabled={stats?.streakReminderEnabled ?? null}
-              />
-              <DuoDailyQuestsCard
-                todayAnswers={Number(stats?.todayQuestions) || 0}
-                todayVideos={Number(stats?.todayVideos) || 0}
-                todayXp={Number(stats?.todayXp) || 0}
-                claimedQuestIds={stats?.claimedDailyQuestIds}
-                onOpenPractice={onScrollToPath}
-                isBrandStudent
-                dewdropStyle
-              />
+              <SpacedReviewRow spaced={_spacedRepetition} starting={starting} onStart={_onStartSpacedReview} />
               {completedSubjects.length > 0 ? (
                 <PlacementEntryCard
                   dewdropStyle
@@ -1395,6 +1532,34 @@ function HomeView({
           ) : null}
         </View>
       )}
+
+      {freePortal ? (
+        <StandardBottomSheet
+          visible={toolSheet !== ''}
+          onClose={() => setToolSheet('')}
+          title={toolSheet === 'pace' ? 'Nhịp học và giờ nhắc' : 'Nhiệm vụ hôm nay'}
+        >
+          {toolSheet === 'pace' ? (
+            <DewMicroGoalCard
+              todayXp={Number(stats?.todayXp) || 0}
+              playedToday={Boolean(stats?.playedToday)}
+              streak={Number(stats?.streak) || 0}
+              serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
+              serverReminderEnabled={stats?.streakReminderEnabled ?? null}
+            />
+          ) : (
+            <DuoDailyQuestsCard
+              todayAnswers={Number(stats?.todayQuestions) || 0}
+              todayVideos={Number(stats?.todayVideos) || 0}
+              todayXp={Number(stats?.todayXp) || 0}
+              claimedQuestIds={stats?.claimedDailyQuestIds}
+              onOpenPractice={() => setToolSheet('')}
+              isBrandStudent
+              dewdropStyle
+            />
+          )}
+        </StandardBottomSheet>
+      ) : null}
 
       {certOpen ? (
         <DigitalCertificateModal
@@ -1420,7 +1585,7 @@ const STEP_LABELS: Partial<Record<DpStepKey, string>> = { learn: 'Dễ', practic
 const STEP_HINTS: Partial<Record<DpStepKey, string>> = {
   learn: 'Câu hỏi mức dễ - làm xong mới mở cấp Vừa',
   practice: 'Câu hỏi mức vừa - làm xong mới mở cấp Khó',
-  challenge: 'Câu hỏi mức khó - qua cấp này để mở chặng tiếp theo',
+  challenge: 'Câu hỏi mức khó - qua cấp này để mở chủ đề tiếp theo',
 };
 
 const VIDEO_DIFF_META: Array<{ key: 'easy' | 'medium' | 'hard'; step: string; label: string }> = [
@@ -1777,7 +1942,7 @@ function StepNode({ step, isNext, unitProgress, color, selected, onPress }: {
           {step.state === 'completed' && big ? <View style={styles.nodeCrown}><Crown size={20} color="#F59E0B" fill="#FCD34D" /></View> : null}
         </Pressable>
       </View >
-      <Text style={[styles.nodeLabel, locked && { color: '#94A3B8' }]}>{STEP_LABELS[step.key] || step.label}</Text>
+      <Text style={[styles.nodeLabel, locked && { color: '#64748B' }]}>{STEP_LABELS[step.key] || step.label}</Text>
     </View >
   );
 }
@@ -1806,13 +1971,13 @@ function VideoNode({ video, color, onPress }: { video: DpPathVideo; color: { fro
             },
           ]}
         >
-          {locked ? <Lock size={24} color="#9CA3AF" strokeWidth={2.8} /> : <VideoIcon size={26} color="#FFFFFF" strokeWidth={2.6} />}
+          {locked ? <Lock size={24} color="#9CA3AF" strokeWidth={2} /> : <VideoIcon size={26} color="#FFFFFF" strokeWidth={2} />}
           {video.state === 'completed' ? (
             <View style={styles.videoWatchedBadge}><Check size={12} color="#FFFFFF" strokeWidth={3.5} /></View>
           ) : null}
         </Pressable>
       </View>
-      <Text numberOfLines={1} style={[styles.nodeLabel, styles.videoLabel, locked && { color: '#94A3B8' }]}>{video.title}</Text>
+      <Text numberOfLines={1} style={[styles.nodeLabel, styles.videoLabel, locked && { color: '#64748B' }]}>{video.title}</Text>
     </View>
   );
 }
@@ -1900,7 +2065,7 @@ function PracticeHubNode({ node, color, isNext, selected, onPress, nodeIndex = 0
                 badgeCorner === 'top-left' ? styles.nodeCrownLeft : styles.nodeCrownRight,
               ]}
             >
-              <Lock size={11} color="#64748B" strokeWidth={2.8} />
+              <Lock size={12} color="#64748B" strokeWidth={2} />
             </View>
           ) : null}
         </Pressable>
@@ -1935,7 +2100,7 @@ function LevelHubPopover({ node, color, starting, onClose, onStartStep }: {
       <Pressable style={styles.quitBackdrop} onPress={onClose}>
         <Pressable onPress={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 360 }}>
           <Animated.View style={[styles.hubModalCard, gradient(color.from, color.to), { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
-            <Pressable onPress={onClose} style={styles.popoverClose} accessibilityRole="button" accessibilityLabel="Đóng">
+            <Pressable onPress={onClose} style={styles.popoverClose} accessibilityRole="button" hitSlop={8} accessibilityLabel="Đóng">
               <X size={18} color="rgba(255,255,255,0.85)" />
             </Pressable>
             <Text style={styles.popoverTitle}>{node.label}</Text>
@@ -1996,7 +2161,7 @@ function StudyHubPopover({ node, color, onClose, onOpenLesson }: {
       <Pressable style={styles.quitBackdrop} onPress={onClose}>
         <Pressable onPress={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 360 }}>
           <Animated.View style={[styles.hubModalCard, gradient(color.from, color.to), { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
-            <Pressable onPress={onClose} style={styles.popoverClose} accessibilityRole="button" accessibilityLabel="Đóng">
+            <Pressable onPress={onClose} style={styles.popoverClose} accessibilityRole="button" hitSlop={8} accessibilityLabel="Đóng">
               <X size={18} color="rgba(255,255,255,0.85)" />
             </Pressable>
             <Text style={styles.popoverTitle}>{node.label}</Text>
@@ -2425,7 +2590,7 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
     try {
       const checkId = String(gate._id || gate.id || '');
       const checkIndex = checks.findIndex((c: any) => String(c._id || c.id || '') === checkId);
-      const res = await dailyPracticeApi.buyVideoHint(unit.id, stepVideo.id, Math.max(0, checkIndex));
+      const res = await dailyPracticeApi.buyVideoHint(unit.id, stepVideo.id, Math.max(0, checkIndex), checkId);
       setCheckHint(res.hint || gate.paidHint || gate.shortHint || 'Đọc kỹ lý thuyết nhé!');
       play('hint');
     } catch (err) {
@@ -2706,7 +2871,7 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
 
             {stepVideo?.url && pendingChecksCount > 0 && !gate ? (
               <View style={styles.lessonPendingBanner}>
-                <Lightbulb size={15} color="#B45309" />
+                <Lightbulb size={16} color="#B45309" />
                 <Text style={styles.lessonPendingNote}>
                   {`Video có ${pendingChecksCount} mốc trắc nghiệm tương tác. Trả lời đúng từng mốc để tiếp tục!`}
                 </Text>
@@ -2868,7 +3033,7 @@ function CourseTrophyCeremonyModal({ current, play, onClose }: {
                 <Trophy size={52} color="#FFFFFF" />
               </View>
               <View style={styles.finaleStarsRow}>
-                {[0, 1, 2].map((i) => <Star key={i} size={15} color="#F59E0B" fill="#FBBF24" />)}
+                {[0, 1, 2].map((i) => <Star key={i} size={16} color="#F59E0B" fill="#FBBF24" />)}
               </View>
             </View>
             <Mascot mood="celebrate" size={82} />
@@ -2879,8 +3044,8 @@ function CourseTrophyCeremonyModal({ current, play, onClose }: {
           <Text style={styles.finaleModalTopic}>{formatFriendlySubjectName(current.topic.name)}</Text>
           <Text style={styles.finaleDoneSub}>
             {isCompleted
-              ? `Bạn đã kiên trì vượt qua toàn bộ ${totalUnits}/${totalUnits} chặng học và thử thách. Chiếc Cúp Vàng này là minh chứng cho nỗ lực tuyệt vời của bạn!`
-              : `Hoàn thành đủ ${totalUnits} chặng để thắp sáng Cúp Vàng Vinh Danh (${completedUnits}/${totalUnits} chặng)!`}
+              ? `Bạn đã kiên trì vượt qua toàn bộ ${totalUnits}/${totalUnits} chủ đề học và thử thách. Chiếc Cúp Vàng này là minh chứng cho nỗ lực tuyệt vời của bạn!`
+              : `Hoàn thành đủ ${totalUnits} chủ đề để thắp sáng Cúp Vàng Vinh Danh (${completedUnits}/${totalUnits} chủ đề)!`}
           </Text>
           <View style={styles.finaleStatsRow}>
             <View style={styles.finaleStatBox}>
@@ -2889,7 +3054,7 @@ function CourseTrophyCeremonyModal({ current, play, onClose }: {
             </View>
             <View style={styles.finaleStatBox}>
               <Text style={styles.finaleStatVal}>{`${completedUnits}/${totalUnits}`}</Text>
-              <Text style={styles.finaleStatLbl}>Chặng đạt</Text>
+              <Text style={styles.finaleStatLbl}>Chủ đề đạt</Text>
             </View>
             <View style={styles.finaleStatBox}>
               <Text style={styles.finaleStatVal}>Cúp Vàng</Text>
@@ -2903,7 +3068,7 @@ function CourseTrophyCeremonyModal({ current, play, onClose }: {
                 size="md"
                 fullWidth
                 text="Bắn pháo hoa"
-                icon={<Sparkles size={15} color="#D97706" />}
+                icon={<Sparkles size={16} color="#D97706" />}
                 onPress={() => { play('win'); setBurstKey((k) => k + 1); }}
               />
             </View>
@@ -2929,7 +3094,7 @@ const PATH_LEVEL_LABELS: Record<string, string> = { learn: 'Dễ', practice: 'V�
 
 function pathNodeStatusLabel(state: DpNodeState) {
   if (state === 'locked') return { text: 'Đang khóa', bg: '#F1F5F9', color: '#475569' };
-  if (state === 'completed') return { text: 'Đã xong', bg: colors.greenSoft, color: colors.green };
+  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#15803D' };
   return { text: 'Đang mở', bg: '#FEF3C7', color: '#92400E' };
 }
 
@@ -2973,14 +3138,14 @@ function UnitStageRoadmapModal({
         <Pressable style={styles.roadmapSheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.roadmapHeader}>
             <View style={styles.roadmapHeaderIcon}>
-              <Route size={20} color="#DC2626" />
+              <Route size={20} color={brandScale[600]} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.roadmapEyebrow}>{`Chặng ${unit.index} · Lộ trình trong chặng`}</Text>
+              <Text style={styles.roadmapEyebrow}>{`Chủ đề ${unit.index} · Lộ trình bài học`}</Text>
               <Text style={styles.roadmapTitle}>{unit.title}</Text>
-              <Text style={styles.roadmapSub}>{`${openCount}/${nodes.length} mốc đã mở · từ đầu đến cuối chặng`}</Text>
+              <Text style={styles.roadmapSub}>{`${openCount}/${nodes.length} mốc đã mở · từ đầu đến cuối chủ đề`}</Text>
             </View>
-            <Pressable onPress={onClose} style={styles.roadmapClose} accessibilityRole="button" accessibilityLabel="Đóng">
+            <Pressable onPress={onClose} style={styles.roadmapClose} accessibilityRole="button" hitSlop={8} accessibilityLabel="Đóng">
               <X size={20} color="#475569" />
             </Pressable>
           </View>
@@ -3007,7 +3172,7 @@ function UnitStageRoadmapModal({
                         active && styles.roadmapNodeActive,
                       ]}
                     >
-                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#DC2626' : colors.green} />}
+                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#C62828' : '#15803D'} />}
                     </View>
                     <Text style={styles.roadmapNodeIndex}>{index + 1}</Text>
                   </View>
@@ -3051,7 +3216,7 @@ function UnitStageRoadmapModal({
               accessibilityRole="button"
             >
               <VideoIcon size={18} color="#334155" />
-              <Text style={styles.roadmapVideoBtnText}>Video & hướng dẫn chặng</Text>
+              <Text style={styles.roadmapVideoBtnText}>Video & hướng dẫn chủ đề</Text>
             </Pressable>
           ) : null}
         </Pressable>
@@ -3077,6 +3242,7 @@ function UnitStageHeader({
   isLockedExpanded = false,
   onTogglePreview,
   freePortal = false,
+  attachedBottom = false,
 }: {
   unit: DpPathUnit;
   tone: { from: string; to: string };
@@ -3093,9 +3259,11 @@ function UnitStageHeader({
   isLockedExpanded?: boolean;
   onTogglePreview?: () => void;
   freePortal?: boolean;
+  attachedBottom?: boolean;
 }) {
   const { width: unitHeaderWidth } = useWindowDimensions();
   const { user: stageAuthUser } = useAuth();
+  const companionMode = isNativeCompanionMode();
   const isWideStageHeader = unitHeaderWidth >= 640;
   const hasRoadmap = (unit.pathNodes || []).length > 0;
   const done = unit.state === 'completed';
@@ -3106,64 +3274,58 @@ function UnitStageHeader({
     : activeAndStarted
       ? 'Đang học'
       : locked && unit.requiresSubscription
-        ? 'Cần đăng ký gói'
+        ? (companionMode ? 'Cần hỗ trợ truy cập' : 'Cần đăng ký gói')
         : locked && unit.adminLocked
           ? 'Đã khóa'
           : locked
             ? 'Chưa mở'
             : 'Chưa học';
-  const subtitleText = unit.description || (locked
-    ? (unit.requiresSubscription
-      ? 'Đăng ký gói để mở khóa toàn bộ bài học & thực hành'
-      : 'Hoàn thành chặng trước để mở khóa chặng này')
-    : '');
+  const subtitleText = locked && unit.adminLocked
+    ? 'Bài học này đang được quản trị viên khóa'
+    : locked && unit.requiresPreviousTopic
+      ? `Hoàn thành ${unit.previousTopicName || 'chủ đề trước'} để mở khóa bài này`
+      : unit.description || (locked
+        ? (unit.requiresSubscription
+          ? (companionMode
+            ? 'Nếu bạn đã có quyền truy cập, hãy đồng bộ hoặc liên hệ hỗ trợ khóa học.'
+            : 'Đăng ký gói để mở khóa toàn bộ bài học & thực hành')
+          : 'Hoàn thành bài trước để mở khóa bài này')
+        : '');
 
   const rawCtaLabel = unitStageCtaLabel(unit, { isNextUnit });
   const ctaLabel = (!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học')
     ? 'Bắt đầu học'
     : rawCtaLabel;
   const progressPct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : Math.round(progress * 100);
-  const palette = resolveStageBannerPalette(unit.bannerColor, { locked, done });
+  const _stageThemeRef = resolveStageBannerPalette(unit.bannerColor, { locked, done });
+  void _stageThemeRef;
+  const palette = resolveLessonCardPalette(unit, { locked, done, activeAndStarted });
   const mascotSpec = resolveUnitBannerMascot(unit);
-  const sparkleColor = palette.isLightBg ? '#D97706' : '#FACC15';
-
-  const statusPillBg = done
-    ? (palette.isLightBg ? '#DCFCE7' : 'rgba(34, 197, 94, 0.2)')
-    : activeAndStarted
-      ? (palette.isLightBg ? '#E0F2FE' : 'rgba(255, 255, 255, 0.13)')
-      : palette.pillBg;
-  const statusPillBorder = done
-    ? (palette.isLightBg ? '#86EFAC' : 'rgba(74, 222, 128, 0.45)')
-    : activeAndStarted
-      ? (palette.isLightBg ? '#7DD3FC' : palette.progressDot)
-      : palette.pillBorder;
-  const statusPillText = done
-    ? (palette.isLightBg ? '#166534' : '#86EFAC')
-    : activeAndStarted
-      ? (palette.isLightBg ? '#0369A1' : '#FFFFFF')
-      : palette.pillText;
+  const statusPillBg = palette.pillBg;
+  const statusPillBorder = palette.pillBorder;
+  const statusPillText = palette.pillText;
 
   const bannerBody = (
     <View
       style={[
         styles.dewMobileStageHeroCard,
         isWideStageHeader && styles.dewStageDesktopCard,
-        { borderColor: palette.borderColor },
-        dewShadows.card,
+        attachedBottom
+          ? {
+            borderWidth: 0,
+            borderTopLeftRadius: 15,
+            borderTopRightRadius: 15,
+            borderBottomLeftRadius: 0,
+            borderBottomRightRadius: 0,
+            backgroundColor: palette.from,
+          }
+          : { borderColor: palette.borderColor, borderRadius: 16, backgroundColor: palette.from },
       ]}
     >
       <DewGradientFill
         colors={[palette.from, palette.mid, palette.to]}
         direction="diagonal"
-        borderRadius={20}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.dewStageWavePrimary, { backgroundColor: palette.waveBg }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.dewStageWaveSecondary, { backgroundColor: palette.waveSecondaryBg }]}
+        borderRadius={attachedBottom ? 0 : 16}
       />
 
       <Pressable
@@ -3173,20 +3335,14 @@ function UnitStageHeader({
         style={styles.dewMobileHeroTopRow}
       >
         <View style={styles.dewStageMascotSlot}>
-          {!locked ? (
-            <View style={styles.dewStageSparklesRow}>
-              <View style={[styles.dewStageSparkleTick, { backgroundColor: sparkleColor, transform: [{ rotate: '-18deg' }] }]} />
-              <View style={[styles.dewStageSparkleTickTall, { backgroundColor: sparkleColor, transform: [{ rotate: '14deg' }] }]} />
-            </View>
-          ) : null}
           <View
             style={[
               isWideStageHeader ? styles.dewStageMascotMedallion : styles.dewStageMascotMedallionSm,
-              { backgroundColor: palette.glassBg, borderColor: palette.glassBorder },
+              { backgroundColor: palette.glassBg, borderColor: palette.glassBorder, borderRadius: 13 },
             ]}
           >
-            <DewSkillMascotAvatar
-              size={isWideStageHeader ? 40 : 36}
+            <GiaSuTinHoc24hMascotAvatar
+              size={isWideStageHeader ? 36 : 32}
               mascotId={mascotSpec.mascotId}
               customUrl={mascotSpec.customUrl}
               userId={stageAuthUser?.id}
@@ -3194,40 +3350,38 @@ function UnitStageHeader({
               style={locked ? { opacity: 0.65 } : undefined}
             />
             {locked ? (
-              <View style={styles.dewStageLockBadge}>
-                <Lock size={10} color="#FFFFFF" strokeWidth={2.4} />
+              <View style={[styles.dewStageLockBadge, { backgroundColor: '#B45309', borderColor: '#FFFFFF' }]}>
+                <Lock size={10} color="#FFFFFF" strokeWidth={2} />
               </View>
             ) : null}
           </View>
         </View>
 
-        <View style={[styles.dewStageDivider, { backgroundColor: palette.dividerColor }]} />
-
         <View style={styles.dewMobileHeroTextCol}>
-          <View style={styles.dewStageHeaderTopMeta}>
+          <View style={[styles.dewStageHeaderTopMeta, { alignItems: 'flex-start' }]}>
             <Text
-              numberOfLines={isWideStageHeader ? 1 : 2}
+              numberOfLines={2}
               style={[
                 isWideStageHeader ? styles.dewStageDesktopTitle : styles.dewMobileStageHeroTitle,
-                { color: palette.textColor, flex: 1, minWidth: 80 },
+                { color: palette.textColor, flex: 1, fontSize: isWideStageHeader ? 16 : 15 },
               ]}
             >
-              {unit.title}
+              {formatUnitBannerTitle(unit)}
             </Text>
             <View
               style={[
                 styles.dewUnitStatusBadge,
-                { backgroundColor: statusPillBg, borderColor: statusPillBorder, flexShrink: 0 },
+                { backgroundColor: statusPillBg, borderColor: statusPillBorder, flexShrink: 0, marginTop: 2 },
               ]}
             >
               <Text style={[styles.dewUnitStatusText, { color: statusPillText }]}>
-                {`CHẶNG ${unit.index} · ${statusLabel}`}
+                {statusLabel}
               </Text>
             </View>
           </View>
           {subtitleText ? (
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[
                 isWideStageHeader ? styles.dewStageDesktopDesc : styles.dewMobileStageHeroDesc,
                 { color: palette.subTextColor },
@@ -3238,6 +3392,21 @@ function UnitStageHeader({
           ) : null}
         </View>
       </Pressable>
+
+      {locked && unit.requiresSubscription && onUpgrade ? (
+        <View style={{ alignItems: 'center' }}>
+          <DewButton
+            variant="gold"
+            size="lg"
+            label={companionMode ? 'Liên hệ hỗ trợ khóa học' : `Mở khóa Bài ${unit.index}`}
+            icon={companionMode
+              ? <Headphones size={16} color="#FFFFFF" />
+              : <Crown size={16} color="#FFFFFF" />}
+            onPress={onUpgrade}
+            style={{ alignSelf: 'center', minHeight: 44 }}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.dewUnitHeaderFooter}>
         <View style={styles.dewUnitProgressGroup}>
@@ -3276,27 +3445,27 @@ function UnitStageHeader({
               ]}
               accessibilityRole="button"
               accessibilityState={{ expanded: isLockedExpanded }}
-              accessibilityLabel={isLockedExpanded ? 'Thu gọn xem trước chặng' : 'Xem trước nội dung chặng'}
+              accessibilityLabel={isLockedExpanded ? 'Thu gọn xem trước chủ đề' : 'Xem trước nội dung chủ đề'}
             >
               <Text style={[styles.dewStagePreviewBtnText, { color: palette.guideIconColor }]}>
                 {isLockedExpanded ? 'Thu gọn' : 'Xem trước'}
               </Text>
               {isLockedExpanded ? (
-                <ChevronUp size={13} color={palette.guideIconColor} strokeWidth={2.4} />
+                <ChevronUp size={14} color={palette.guideIconColor} strokeWidth={2} />
               ) : (
-                <ChevronDown size={13} color={palette.guideIconColor} strokeWidth={2.4} />
+                <ChevronDown size={14} color={palette.guideIconColor} strokeWidth={2} />
               )}
             </Pressable>
           ) : ctaLabel && onStageAction ? (
             <DewButton
-              variant="primary"
+              variant={freePortal ? 'white' : 'primary'}
               size="xs"
               label={ctaLabel}
-              icon={<Play size={12} color="#FFFFFF" fill="#FFFFFF" />}
+              icon={<Play size={12} color={freePortal ? '#334155' : '#FFFFFF'} fill={freePortal ? '#334155' : '#FFFFFF'} />}
               onPress={onStageAction}
             />
           ) : null}
-          {hasRoadmap ? (
+          {hasRoadmap && !freePortal ? (
             <Pressable
               onPress={onOpenRoadmap}
               style={[
@@ -3304,9 +3473,9 @@ function UnitStageHeader({
                 { backgroundColor: palette.guideBtnBg, borderColor: palette.guideBtnBorder },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Lộ trình mốc trong chặng"
+              accessibilityLabel="Lộ trình mốc trong chủ đề"
             >
-              <BookOpen size={15} color={palette.guideIconColor} strokeWidth={2.2} />
+              <BookOpen size={16} color={palette.guideIconColor} strokeWidth={2} />
             </Pressable>
           ) : null}
         </View>
@@ -3318,17 +3487,6 @@ function UnitStageHeader({
     <View style={freePortal ? styles.dewUnitHeaderOuter : styles.unitHeaderOuter}>
       {/* Banner chặng đồng bộ Web */}
       {bannerBody}
-      {locked && unit.requiresSubscription && onUpgrade && (!onTogglePreview || isLockedExpanded) ? (
-        <View style={{ alignItems: 'center', marginTop: 8 }}>
-          <DewButton
-            variant="gold"
-            size="xs"
-            label={`Đăng ký gói để mở Chặng ${unit.index}`}
-            icon={<Crown size={13} color="#FFFFFF" />}
-            onPress={onUpgrade}
-          />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -3355,20 +3513,20 @@ function StepPopover({ unit, step, testOut, canTestOut = true, color, starting, 
       <Pressable style={styles.quitBackdrop} onPress={onClose}>
         <Pressable onPress={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 360 }}>
           <Animated.View style={[styles.hubModalCard, gradient(color.from, color.to), { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
-            <Pressable onPress={onClose} style={styles.popoverClose} accessibilityRole="button" accessibilityLabel="Đóng">
+            <Pressable onPress={onClose} style={styles.popoverClose} accessibilityRole="button" hitSlop={8} accessibilityLabel="Đóng">
               <X size={18} color="rgba(255,255,255,0.85)" />
             </Pressable>
-            <Text style={styles.popoverTitle}>{testOut ? 'Kiểm tra vượt chặng' : step.label}</Text>
+            <Text style={styles.popoverTitle}>{testOut ? 'Kiểm tra vượt chủ đề' : step.label}</Text>
             <Text style={styles.popoverMeta}>
-              {testOut ? `Chặng ${unit.index} · Đạt ${step.passPercent}% để vượt chặng` : `Bước ${order}/${unit.steps.length} · Cần đúng ${step.passPercent}%`}
+              {testOut ? `Chủ đề ${unit.index} · Đạt ${step.passPercent}% để vượt chủ đề` : `Bước ${order}/${unit.steps.length} · Cần đúng ${step.passPercent}%`}
             </Text>
             <Text style={styles.popoverHint}>
               {testOut
                 ? (!canTestOut
                   ? (isNativeCompanionMode()
-                    ? 'Hoàn thành các bài học trong chặng để mở khóa chặng tiếp theo.'
-                    : 'Đặc quyền chỉ dành cho học viên mua khóa / gói Google Meet (+300 XP/ngày). Học viên miễn phí không thể thi vượt chặng.')
-                  : `Đạt thì được ${TEST_OUT_XP} XP và vượt chặng. Không đạt hoặc thoát thì chưa hoàn lại ${TEST_OUT_XP} XP.`)
+                    ? 'Hoàn thành các bài học trong chủ đề để mở khóa chủ đề tiếp theo.'
+                    : 'Đặc quyền chỉ dành cho học viên mua khóa / gói Google Meet (+300 XP/ngày). Học viên miễn phí không thể thi vượt chủ đề.')
+                  : `Đạt thì được ${TEST_OUT_XP} XP và vượt chủ đề. Không đạt hoặc thoát thì chưa hoàn lại ${TEST_OUT_XP} XP.`)
                 : step.state === 'completed'
                   ? 'Ôn lại miễn phí: làm sai không trừ XP, thoát giữa chừng không mất XP.'
                   : `${QUESTION_STAKE_XP} XP/câu · Đạt % yêu cầu nhận +${QUESTION_STAKE_XP} XP/câu đúng (ôn lại không mất XP).`}
@@ -3388,8 +3546,8 @@ function StepPopover({ unit, step, testOut, canTestOut = true, color, starting, 
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.popoverButton, { backgroundColor: '#FBBF24', transform: [{ translateY: pressed ? 3 : 0 }] }]}
                 >
-                  <Crown size={16} color="#451A03" />
-                  <Text style={[styles.popoverButtonText, { color: '#451A03' }]}>Nâng cấp gói để vượt</Text>
+                  <Crown size={16} color={fixedColor('#451A03')} />
+                  <Text style={[styles.popoverButtonText, { color: fixedColor('#451A03') }]}>Nâng cấp gói để vượt</Text>
                 </Pressable>
               )
             ) : (
@@ -3465,9 +3623,17 @@ function PathView({
   stats: _stats = null,
   dewClasses = [],
   onRefreshCourses,
+  lockedTopicIds,
+  previewTopicId = '',
+  previewTopicSeq = 0,
+  onLockedTopicAction,
 }: {
   topics: DpTopicPath[];
   activeTopicId?: string;
+  lockedTopicIds?: Set<string>;
+  previewTopicId?: string;
+  previewTopicSeq?: number;
+  onLockedTopicAction?: (topicName: string) => void;
   loading: boolean;
   error: string;
   canTestOut?: boolean;
@@ -3490,16 +3656,17 @@ function PathView({
   bleedEdge?: boolean;
   freePortal?: boolean;
   stats?: DpStats | null;
-  dewClasses?: DewSkillClassItem[];
+  dewClasses?: GiaSuTinHoc24hClassItem[];
   onRefreshCourses?: () => void;
 }) {
   const { user } = useAuth();
   const { width: pathWindowWidth } = useWindowDimensions();
   const isNarrowMobilePath = pathWindowWidth < 720;
   const [expandedLockedIds, setExpandedLockedIds] = useState<Record<string, boolean>>({});
+  const [expandedTopicIds, setExpandedTopicIds] = useState<Record<string, boolean>>({});
   const [topicId, setTopicId] = useState('');
   const [popover, setPopover] = useState<PopoverState | null>(null);
-  const [upgradeModalCourse, setUpgradeModalCourse] = useState<DewSkillClassItem | null>(null);
+  const [upgradeModalCourse, setUpgradeModalCourse] = useState<GiaSuTinHoc24hClassItem | null>(null);
   const [videoOpen, setVideoOpen] = useState<{
     unit: DpPathUnit;
     videoId: string;
@@ -3514,6 +3681,7 @@ function PathView({
     nodeKey: string;
     initialDifficulty?: DpDifficulty | null;
     initialSection?: DpSectionKey | null;
+    initialAtSec?: number;
   } | null>(null);
   const [trophyCeremonyOpen, setTrophyCeremonyOpen] = useState(false);
   const [startedUnitIds, setStartedUnitIds] = useState<string[]>([]);
@@ -3573,8 +3741,20 @@ function PathView({
     }
     targetAppliedRef.current = true;
     onContinueVideoOpened?.();
+    if (freePortal) {
+      const wsNodes = target.unit.pathNodes || [];
+      const wsNode = wsNodes.find((n) => (n.kind === 'study' || n.icon === 'book' || n.icon === 'clipboard') && n.state === 'active')
+        || wsNodes.find((n) => (n.kind === 'study' || n.icon === 'book' || n.icon === 'clipboard') && n.state !== 'locked')
+        || wsNodes.find((n) => n.kind === 'study' || n.icon === 'book' || n.icon === 'clipboard');
+      if (wsNode) {
+        markUnitStarted(target.unit.id);
+        setPopover(null);
+        setMilestoneOpen({ unitId: target.unit.id, nodeKey: wsNode.key });
+        return;
+      }
+    }
     setVideoOpen({ unit: target.unit, videoId: target.videoId });
-  }, [continueVideo, topics, topicId, videoOpen, lessonOpen, onContinueVideoOpened]);
+  }, [continueVideo, freePortal, markUnitStarted, topics, topicId, videoOpen, lessonOpen, onContinueVideoOpened]);
 
   useEffect(() => {
     if (!pendingResume || !topics.length) return;
@@ -3611,6 +3791,44 @@ function PathView({
       || targetTopic.units.find((u) => u.state !== 'locked');
     if (!targetUnit) return;
 
+    const desiredNodeKey = pendingResume.nodeKey
+      || (targetTopic.next?.unitId === targetUnit.id ? targetTopic.next?.nodeKey : '')
+      || targetUnit.pathNodes?.find((n) => n.state === 'active')?.key
+      || targetUnit.pathNodes?.[0]?.key
+      || 'study';
+    const targetNode = targetUnit.pathNodes?.find((n) => n.key === desiredNodeKey);
+    const isWsNode = (n: DpPathNode | undefined) => Boolean(
+      n && (n.kind === 'study' || n.icon === 'book' || (freePortal && n.icon === 'clipboard')),
+    );
+    const workspaceNode = isWsNode(targetNode)
+      ? targetNode
+      : freePortal
+        ? (targetUnit.pathNodes?.find((n) => isWsNode(n) && n.state === 'active')
+          || targetUnit.pathNodes?.find((n) => isWsNode(n) && n.state !== 'locked')
+          || targetUnit.pathNodes?.find((n) => isWsNode(n)))
+        : undefined;
+
+    if (freePortal && workspaceNode) {
+      const [rawDiff, rawSec] = String(pendingResume.sectionId || '').split(':');
+      const initialDifficulty: DpDifficulty | null = (rawDiff === 'easy' || rawDiff === 'medium' || rawDiff === 'hard')
+        ? rawDiff
+        : null;
+      const initialSection: DpSectionKey | null = (rawSec === 'content' || rawSec === 'file' || rawSec === 'video' || rawSec === 'practice')
+        ? rawSec
+        : null;
+      markUnitStarted(targetUnit.id);
+      setPopover(null);
+      setVideoOpen(null);
+      setMilestoneOpen({
+        unitId: targetUnit.id,
+        nodeKey: workspaceNode.key,
+        initialDifficulty,
+        initialSection,
+        initialAtSec: pendingResume.atSec || 0,
+      });
+      return;
+    }
+
     const wantsVideo = Boolean(
       pendingResume.watchStage
       || pendingResume.sectionId === 'video'
@@ -3642,12 +3860,6 @@ function PathView({
       }
     }
 
-    const desiredNodeKey = pendingResume.nodeKey
-      || (targetTopic.next?.unitId === targetUnit.id ? targetTopic.next?.nodeKey : '')
-      || targetUnit.pathNodes?.find((n) => n.state === 'active')?.key
-      || targetUnit.pathNodes?.[0]?.key
-      || 'study';
-    const targetNode = targetUnit.pathNodes?.find((n) => n.key === desiredNodeKey);
     if (targetNode && (targetNode.kind === 'study' || targetNode.icon === 'book')) {
       const [rawDiff, rawSec] = String(pendingResume.sectionId || '').split(':');
       const initialDifficulty: DpDifficulty | null = (rawDiff === 'easy' || rawDiff === 'medium' || rawDiff === 'hard')
@@ -3663,6 +3875,7 @@ function PathView({
         nodeKey: targetNode.key,
         initialDifficulty,
         initialSection,
+        initialAtSec: pendingResume.atSec || 0,
       });
       return;
     }
@@ -3678,7 +3891,7 @@ function PathView({
     }
 
     openUnitStageAction(targetUnit, targetTopic.next?.unitId === targetUnit.id);
-  }, [pendingResume, topics, topicId, activeTopicId, initialTopicId, markUnitStarted, onResumeConsumed, onStartStep]);
+  }, [pendingResume, freePortal, topics, topicId, activeTopicId, initialTopicId, markUnitStarted, onResumeConsumed, onStartStep]);
 
   useEffect(() => {
     if (topicId && topics.some((item) => item.topic.id === topicId)) return;
@@ -3719,7 +3932,13 @@ function PathView({
     onTopicChangeRef.current?.(topicId);
     const userKey = String(user?.id || user?._id || '').trim();
     void persistLastPathTopicId(topicId, userKey);
+    setExpandedTopicIds((prev) => (prev[topicId] ? prev : { ...prev, [topicId]: true }));
   }, [topicId, user?.id, user?._id]);
+
+  useEffect(() => {
+    if (!previewTopicId || !previewTopicSeq) return;
+    setExpandedTopicIds((prev) => ({ ...prev, [previewTopicId]: true }));
+  }, [previewTopicId, previewTopicSeq]);
 
   useEffect(() => {
     if (error) setPopover(null);
@@ -3755,6 +3974,8 @@ function PathView({
     }
   }, [focusLessonSeq, markUnitStarted]);
 
+  const topicThemes = useMemo(() => resolveTopicThemesForList(topics, lockedTopicIds), [topics, lockedTopicIds]);
+
   if (loading && !topics.length) return <ActivityIndicator color={theme.brand} />;
   if (!topics.length) {
     return (
@@ -3769,13 +3990,10 @@ function PathView({
     );
   }
 
-  const triggerCourseUpgrade = () => {
-    const topicIdForUnit = current?.topic?.id;
+  const triggerCourseUpgrade = (topicIdOverride?: string) => {
+    const topicIdForUnit = topicIdOverride || current?.topic?.id;
     const matching = topicIdForUnit
-      ? (dewClasses || []).find((c) => {
-        const tIds = [...(c.topicIds || []), ...(c.dailyPracticeTopicIds || [])].map(String);
-        return tIds.includes(String(topicIdForUnit));
-      })
+      ? (dewClasses || []).find((c) => extractCourseTopicIds(c).includes(String(topicIdForUnit)))
       : undefined;
     const target = matching || (dewClasses || []).find((c) => c.accessLevel !== 'full') || (dewClasses || [])[0] || null;
     if (freePortal && target) {
@@ -3785,17 +4003,27 @@ function PathView({
     onOpenUpgrade?.();
   };
 
+  const toggleTopicExpanded = (tItem: DpTopicPath, topicLocked: boolean) => {
+    play('tap');
+    const id = tItem.topic.id;
+    const willExpand = !expandedTopicIds[id];
+    setExpandedTopicIds((prev) => ({ ...prev, [id]: willExpand }));
+    if (!topicLocked && willExpand) {
+      setTopicId(id);
+    }
+  };
+
   const isStudyFirstNode = (unit: DpPathUnit, nodeKey: string) => {
     const nodes = unit?.pathNodes || [];
     const idx = nodes.findIndex((n) => n.key === nodeKey);
     const node = idx >= 0 ? nodes[idx] : null;
     return Boolean(node && (idx === 0 || node.kind === 'study' || node.icon === 'book' || node.icon === 'clipboard'));
   };
-  const toggleHub = (unit: DpPathUnit, nodeKey: string) => {
+  const toggleHub = (unit: DpPathUnit, nodeKey: string, topicIdOverride?: string) => {
     play('tap');
     if (unit?.id) markUnitStarted(unit.id);
     if (unit?.state === 'locked' && unit?.requiresSubscription) {
-      triggerCourseUpgrade();
+      triggerCourseUpgrade(topicIdOverride);
       return;
     }
     const node = unit.pathNodes?.find((n) => n.key === nodeKey);
@@ -3806,18 +4034,19 @@ function PathView({
     }
     setPopover((prev) => (prev && prev.unitId === unit.id && !prev.testOut && prev.nodeKey === nodeKey ? null : { unitId: unit.id, nodeKey, testOut: false }));
   };
-  const openUnitStageAction = (unit: DpPathUnit, isNextUnit: boolean) => {
+  const openUnitStageAction = (unit: DpPathUnit, isNextUnit: boolean, ownerTopic?: DpTopicPath | null) => {
     play('tap');
     markUnitStarted(unit.id);
     if (unit?.state === 'locked' && unit?.requiresSubscription) {
-      triggerCourseUpgrade();
+      triggerCourseUpgrade(ownerTopic?.topic?.id);
       return;
     }
+    const topicRef = ownerTopic || current;
     let nodeKey = 'study';
     if (unit.state === 'completed') {
       nodeKey = unit.pathNodes?.[0]?.key || 'study';
-    } else if (isNextUnit && current?.next?.unitId === unit.id && current.next.nodeKey) {
-      nodeKey = current.next.nodeKey;
+    } else if (isNextUnit && topicRef?.next?.unitId === unit.id && topicRef.next.nodeKey) {
+      nodeKey = topicRef.next.nodeKey;
     } else {
       const active = unit.pathNodes?.find((n) => n.state === 'active');
       nodeKey = active?.key || unit.pathNodes?.[0]?.key || 'study';
@@ -3832,175 +4061,489 @@ function PathView({
   };
 
   const activeHubPopover = popover && !popover.testOut ? popover : null;
-  const activePopoverUnit = activeHubPopover && current
-    ? current.units.find((u) => u.id === activeHubPopover.unitId) || null
+  const activePopoverMatch = activeHubPopover
+    ? findUnitAndTopic(topics, activeHubPopover.unitId, lockedTopicIds)
     : null;
-  const activePopoverNode = activePopoverUnit && activeHubPopover
-    ? activePopoverUnit.pathNodes?.find((n) => n.key === activeHubPopover.nodeKey) || null
+  const activePopoverUnit: DpPathUnit | null = activePopoverMatch?.unit || null;
+  const activePopoverNode: DpPathNode | null = activePopoverUnit && activeHubPopover
+    ? activePopoverUnit.pathNodes?.find((n: DpPathNode) => n.key === activeHubPopover.nodeKey) || null
     : null;
+  const companionMode = isNativeCompanionMode();
+  const allCourseDone = isEntireCourseCompleted(topics, lockedTopicIds);
+  const showTopicAccordion = topics.length >= 1;
+  const renderUnitList = (topicItem: DpTopicPath, topicLockReason: 'subscription' | 'admin' | 'sequential' | null) => (
+    <View style={freePortal ? styles.dewPathTimelineWrap : [styles.pathTimelineWrap, !bleedEdge && styles.pathTimelineWrapBoxed]}>
+      {topicItem.units.map((rawUnit, unitIdx) => {
+        const unit = resolveDisplayUnitForTopic(rawUnit, topicLockReason);
+        const locked = unit.state === 'locked';
+        const doneSteps = unit.steps.filter((step) => step.state === 'completed').length;
+        const totalSteps = unit.steps.length;
+        const progress = totalSteps ? doneSteps / totalSteps : 0;
+        const testOutStep = unit.pathNodes?.flatMap((n) => n.levels || []).find((level) => level.key === 'challenge')
+          || unit.steps.find((step) => step.key === 'challenge');
+        const testOutOpen = Boolean(popover?.unitId === unit.id && popover?.testOut);
+        const isNextUnit = !topicLockReason && topicItem.next?.unitId === unit.id;
+        const tone = unitColor(unit.index);
+        const isLast = unitIdx === topicItem.units.length - 1;
+        const pathItems = buildUnitPathItems(unit);
+        const nextIdx = pathItems.findIndex((item) => (
+          !topicLockReason
+          && topicItem.next?.unitId === unit.id
+          && (topicItem.next?.nodeKey ? topicItem.next?.nodeKey === item.node?.key : item.node?.key === 'study')
+        ));
+        const isLockedExpanded = Boolean(expandedLockedIds[unit.id]);
+        const showMobileJourney = !freePortal || !locked || isLockedExpanded;
+        const unitDone = unit.state === 'completed';
+        const unitStarted = !locked && (doneSteps > 0 || startedUnitIds.includes(unit.id));
+        const lessonPalette = resolveLessonCardPalette(unit, {
+          locked,
+          done: unitDone,
+          activeAndStarted: unitStarted,
+        });
+        const renderUnitHeaderEl = (attach: boolean) => (
+          <UnitStageHeader
+            unit={unit}
+            tone={tone}
+            locked={locked}
+            isNextUnit={isNextUnit}
+            doneSteps={doneSteps}
+            totalSteps={totalSteps}
+            progress={progress}
+            freePortal={freePortal}
+            attachedBottom={attach}
+            isStarted={startedUnitIds.includes(unit.id)}
+            isLockedExpanded={isLockedExpanded}
+            onTogglePreview={freePortal && locked ? () => {
+              play('tap');
+              setExpandedLockedIds((prev) => ({ ...prev, [unit.id]: !prev[unit.id] }));
+            } : undefined}
+            onStartUnit={() => openUnitStageAction(unit, isNextUnit, topicItem)}
+            onOpenRoadmap={() => {
+              if (freePortal) return;
+              play('tap');
+              setPopover(null);
+              if (unit.requiresSubscription) {
+                triggerCourseUpgrade(topicItem.topic.id);
+                return;
+              }
+              setRoadmapOpen(unit);
+            }}
+            onStageAction={() => openUnitStageAction(unit, isNextUnit, topicItem)}
+            onUpgrade={() => {
+              play('tap');
+              setPopover(null);
+              triggerCourseUpgrade(topicItem.topic.id);
+            }}
+          />
+        );
+        return (
+          <View key={unit.id} style={freePortal ? styles.dewUnitCard : [styles.pathUnitRow, !isLast && styles.pathUnitRowBorder]}>
+            {!freePortal ? (
+              <PathITBackdrop
+                accentSoft={tone.soft}
+                hideMap
+                fullBleed
+                topicCompletedUnits={topicItem.completedUnits}
+                topicTotalUnits={topicItem.totalUnits}
+                unitIndex={unitIdx}
+                unitTotal={topicItem.units.length}
+                unitState={unit.state}
+              />
+            ) : null}
+            {freePortal && showMobileJourney ? (
+              <View style={[styles.dewUnifiedLessonCard, { borderColor: lessonPalette.borderColor }]}>
+                {renderUnitHeaderEl(true)}
+                <View style={styles.dewLessonDividerRow}>
+                  <View style={[styles.dewLessonDividerLine, { backgroundColor: lessonPalette.borderColor }]} />
+                  <View style={[styles.dewLessonDividerDot, { backgroundColor: lessonPalette.progressDot }]} />
+                  <View style={[styles.dewLessonDividerDiamond, { backgroundColor: lessonPalette.progressDot }]} />
+                  <View style={[styles.dewLessonDividerDot, { backgroundColor: lessonPalette.progressDot }]} />
+                  <View style={[styles.dewLessonDividerLine, { backgroundColor: lessonPalette.borderColor }]} />
+                </View>
+                <DewdropHorizontalJourney
+                  unit={unit}
+                  pathItems={pathItems}
+                  nextIdx={nextIdx}
+                  attachedTop
+                  hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? (popover.nodeKey || '') : ''}
+                  locked={locked}
+                  onSelectNode={(nodeKey) => {
+                    if (locked && unit.requiresSubscription) {
+                      play('tap');
+                      triggerCourseUpgrade(topicItem.topic.id);
+                      return;
+                    }
+                    toggleHub(unit, nodeKey, topicItem.topic.id);
+                  }}
+                />
+              </View>
+            ) : (
+              <>
+                {renderUnitHeaderEl(false)}
+                {testOutOpen && testOutStep ? (
+                  <StepPopover
+                    unit={unit}
+                    step={testOutStep}
+                    testOut
+                    canTestOut={canTestOut}
+                    color={{ from: '#64748B', to: '#334155' }}
+                    starting={starting}
+                    onClose={() => setPopover(null)}
+                    onUpgrade={() => {
+                      setPopover(null);
+                      triggerCourseUpgrade(topicItem.topic.id);
+                    }}
+                    onStart={() => onStartStep(unit.id, 'study', 'challenge', true)}
+                  />
+                ) : null}
+                {!freePortal ? (
+                  <View style={styles.nodeSnakeWrap}>
+                    <VietnamJourneyStage
+                      pathItems={pathItems as never}
+                      laneWidthPx={NODE_LANE_WIDTH}
+                      nextIdx={nextIdx}
+                      locked={locked}
+                      mapProps={{
+                        topicCompletedUnits: topicItem.completedUnits,
+                        topicTotalUnits: topicItem.totalUnits,
+                        unitIndex: unitIdx,
+                        unitTotal: topicItem.units.length,
+                        unitState: unit.state,
+                      }}
+                      renderNode={(item, { hubNext, index }) => {
+                        const rawItem = item as unknown as { kind?: string; node: DpPathNode };
+                        const hubSelected = rawItem.kind === 'hub' && popover && !popover.testOut && popover.unitId === unit.id && popover.nodeKey === rawItem.node.key;
+                        const nodeTone = pathNodeColor(rawItem.node, index, { mapDuo: true });
+                        return (
+                          <View style={styles.nodeSlot}>
+                            <PracticeHubNode
+                              node={rawItem.node}
+                              color={nodeTone}
+                              isNext={hubNext}
+                              selected={Boolean(hubSelected)}
+                              nodeIndex={index}
+                              completedSections={unit.completedSections}
+                              onPress={() => toggleHub(unit, rawItem.node.key, topicItem.topic.id)}
+                            />
+                          </View>
+                        );
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </>
+            )}
+            {(!freePortal || unit.state === 'completed') ? (
+              <View style={styles.pathUnitFooter}>
+                <UnitStageChest unit={unit} play={play} variant="chip" onClaimed={onPathChanged} />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
 
   return (
     <View style={styles.gapMd}>
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {current ? (
-        <>
-          {newlyUnlockedUnit ? <LevelUnlockBanner unit={newlyUnlockedUnit} /> : null}
-          <View style={freePortal ? styles.dewPathTimelineWrap : [styles.pathTimelineWrap, !bleedEdge && styles.pathTimelineWrapBoxed]}>
-            {current.units.map((unit, unitIdx) => {
-              const locked = unit.state === 'locked';
-              const doneSteps = unit.steps.filter((step) => step.state === 'completed').length;
-              const totalSteps = unit.steps.length;
-              const progress = totalSteps ? doneSteps / totalSteps : 0;
-              const testOutStep = unit.pathNodes?.flatMap((n) => n.levels || []).find((level) => level.key === 'challenge')
-                || unit.steps.find((step) => step.key === 'challenge');
-              const testOutOpen = popover?.unitId === unit.id && popover.testOut;
-              const isNextUnit = current.next?.unitId === unit.id;
-              const tone = unitColor(unit.index);
-              const isLast = unitIdx === current.units.length - 1;
-              const pathItems = buildUnitPathItems(unit);
-              const nextIdx = pathItems.findIndex((item) => (
-                current.next?.unitId === unit.id
-                && (current.next.nodeKey ? current.next.nodeKey === item.node?.key : item.node?.key === 'study')
-              ));
-              const unitVideos = collectUnitVideos(unit);
-              const preferredVideoId = unitVideos.find((v) => v.state !== 'completed' && v.state !== 'locked')?.id || unitVideos[0]?.id || '';
-              const isLockedExpanded = Boolean(expandedLockedIds[unit.id]);
-              const showMobileJourney = !freePortal || !locked || isLockedExpanded;
-              return (
-                <View key={unit.id} style={freePortal ? styles.dewUnitCard : [styles.pathUnitRow, !isLast && styles.pathUnitRowBorder]}>
-                  {!freePortal ? (
-                    <PathITBackdrop
-                      accentSoft={tone.soft}
-                      hideMap
-                      fullBleed
-                      topicCompletedUnits={current.completedUnits}
-                      topicTotalUnits={current.totalUnits}
-                      unitIndex={unitIdx}
-                      unitTotal={current.units.length}
-                      unitState={unit.state}
-                    />
-                  ) : null}
-                  <UnitStageHeader
-                    unit={unit}
-                    tone={tone}
-                    locked={locked}
-                    isNextUnit={isNextUnit}
-                    doneSteps={doneSteps}
-                    totalSteps={totalSteps}
-                    progress={progress}
-                    freePortal={freePortal}
-                    isStarted={startedUnitIds.includes(unit.id)}
-                    isLockedExpanded={isLockedExpanded}
-                    onTogglePreview={freePortal && locked ? () => {
-                      play('tap');
-                      setExpandedLockedIds((prev) => ({ ...prev, [unit.id]: !prev[unit.id] }));
-                    } : undefined}
-                    onStartUnit={() => openUnitStageAction(unit, isNextUnit)}
-                    onOpenRoadmap={() => {
-                      play('tap');
-                      setPopover(null);
-                      if (unit.requiresSubscription) {
-                        triggerCourseUpgrade();
-                        return;
-                      }
-                      setRoadmapOpen(unit);
-                    }}
-                    onStageAction={() => openUnitStageAction(unit, isNextUnit)}
-                    onUpgrade={() => {
-                      play('tap');
-                      setPopover(null);
-                      triggerCourseUpgrade();
-                    }}
-                  />
-                  {testOutOpen && testOutStep ? (
-                    <StepPopover
-                      unit={unit}
-                      step={testOutStep}
-                      testOut
-                      canTestOut={canTestOut}
-                      color={{ from: '#64748B', to: '#334155' }}
-                      starting={starting}
-                      onClose={() => setPopover(null)}
-                      onUpgrade={() => {
-                        setPopover(null);
-                        triggerCourseUpgrade();
-                      }}
-                      onStart={() => onStartStep(unit.id, 'study', 'challenge', true)}
-                    />
-                  ) : null}
-                  {freePortal ? (
-                    showMobileJourney ? (
-                      <DewdropHorizontalJourney
-                        unit={unit}
-                        pathItems={pathItems}
-                        nextIdx={nextIdx}
-                        hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? (popover.nodeKey || '') : ''}
-                        locked={locked}
-                        onSelectNode={(nodeKey) => {
-                          if (locked && unit.requiresSubscription) {
-                            play('tap');
-                            triggerCourseUpgrade();
-                            return;
-                          }
-                          toggleHub(unit, nodeKey);
-                        }}
-                      />
-                    ) : null
-                  ) : (
-                    <View style={styles.nodeSnakeWrap}>
-                      <VietnamJourneyStage
-                        pathItems={pathItems as never}
-                        laneWidthPx={NODE_LANE_WIDTH}
-                        nextIdx={nextIdx}
-                        locked={locked}
-                        mapProps={{
-                          topicCompletedUnits: current.completedUnits,
-                          topicTotalUnits: current.totalUnits,
-                          unitIndex: unitIdx,
-                          unitTotal: current.units.length,
-                          unitState: unit.state,
-                        }}
-                        renderNode={(item, { hubNext, index }) => {
-                          const rawItem = item as unknown as { kind?: string; node: DpPathNode };
-                          const hubSelected = rawItem.kind === 'hub' && popover && !popover.testOut && popover.unitId === unit.id && popover.nodeKey === rawItem.node.key;
-                          const nodeTone = pathNodeColor(rawItem.node, index, { mapDuo: true });
-                          return (
-                            <View style={styles.nodeSlot}>
-                              <PracticeHubNode
-                                node={rawItem.node}
-                                color={nodeTone}
-                                isNext={hubNext}
-                                selected={Boolean(hubSelected)}
-                                nodeIndex={index}
-                                completedSections={unit.completedSections}
-                                onPress={() => toggleHub(unit, rawItem.node.key)}
-                              />
-                            </View>
-                          );
-                        }}
-                      />
-                    </View>
-                  )}
-                  {(!freePortal || unit.state === 'completed') ? (
-                    <View style={styles.pathUnitFooter}>
-                      <UnitStageChest unit={unit} play={play} variant="chip" onClaimed={onPathChanged} />
-                    </View>
-                  ) : null}
+      {newlyUnlockedUnit ? <LevelUnlockBanner unit={newlyUnlockedUnit} /> : null}
 
-                  {isLast ? (
-                    <CourseFinaleCup
-                      courseDone={!current.next && (current.totalUnits || 0) > 0 && (current.completedUnits || 0) >= (current.totalUnits || 0)}
-                      onPress={() => { play('win'); setTrophyCeremonyOpen(true); }}
+      {showTopicAccordion ? (
+        <View style={styles.gapMd}>
+          {topics.map((topicItem, topicIdx) => {
+            const topicLockReason = getTopicLockReason(topicItem, lockedTopicIds);
+            const topicLocked = Boolean(topicLockReason);
+            const topicDone = isTopicCompletedItem(topicItem, topicLocked);
+            const isExpanded = Boolean(expandedTopicIds[topicItem.topic.id]);
+            const isActiveTopic = !topicLocked && topicItem.topic.id === topicId;
+            const prevExpanded = topicIdx > 0 && Boolean(expandedTopicIds[topics[topicIdx - 1].topic.id]);
+            const topicPct = topicItem.totalUnits > 0
+              ? Math.round(((topicItem.completedUnits || 0) / topicItem.totalUnits) * 100)
+              : 0;
+            const hasStartedUnit = !topicLocked && (topicItem.units || []).some(
+              (u) => startedUnitIds.includes(u.id) || (u.steps || []).some((s) => s.state === 'completed'),
+            );
+            const showInProgress = !topicLocked && !topicDone && (isActiveTopic || hasStartedUnit);
+            const topicTheme = topicThemes[topicIdx];
+            const heroPalette = topicTheme.hero;
+            const shell = topicTheme.shell;
+            const topicMascot = resolveUnitBannerMascot(topicItem.units?.[0]);
+            const sparkleColor = heroPalette.isLightBg ? '#D97706' : '#FACC15';
+            const pillBg = topicDone
+              ? 'rgba(34, 197, 94, 0.2)'
+              : showInProgress
+                ? 'rgba(255, 255, 255, 0.16)'
+                : heroPalette.pillBg;
+            const pillBorder = topicDone
+              ? 'rgba(74, 222, 128, 0.45)'
+              : showInProgress
+                ? heroPalette.progressDot
+                : heroPalette.pillBorder;
+            const pillTextColor = topicDone
+              ? '#86EFAC'
+              : showInProgress
+                ? '#FFFFFF'
+                : heroPalette.pillText;
+            const pillLabel = topicLockReason === 'sequential'
+              ? 'Chưa mở'
+              : topicLockReason
+                ? 'Đã khóa'
+                : topicDone
+                  ? 'Hoàn thành'
+                  : showInProgress
+                    ? 'Đang học'
+                    : 'Đã sẵn sàng';
+            const subtitle = String(topicItem.topic.description || '').trim()
+              || (topicLockReason === 'sequential'
+                ? `Hoàn thành ${topicItem.topic.previousTopicName || 'chủ đề trước'} để mở khóa`
+                : topicLockReason === 'admin'
+                  ? 'Chủ đề này đang được quản trị viên khóa'
+                  : topicLocked
+                    ? 'Bấm để xem danh sách bài trong chủ đề này'
+                    : '');
+
+            return (
+              <View key={topicItem.topic.id} style={styles.dewTopicAccordionSection}>
+                {prevExpanded ? (
+                  <View style={styles.dewTopicNextDivider}>
+                    <View style={styles.dewTopicNextLine} />
+                    <View
+                      style={[
+                        styles.dewTopicNextPill,
+                        topicLockReason === 'sequential'
+                          ? { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1' }
+                          : topicLocked && styles.dewTopicNextPillLocked,
+                      ]}
+                    >
+                      {topicLocked
+                        ? <Lock size={12} color={topicLockReason === 'sequential' ? '#475569' : '#B45309'} strokeWidth={2} />
+                        : <ChevronDown size={12} color="#0369A1" strokeWidth={2} />}
+                      <Text
+                        style={[
+                          styles.dewTopicNextPillText,
+                          topicLockReason === 'sequential'
+                            ? { color: '#475569' }
+                            : topicLocked && { color: '#B45309' },
+                        ]}
+                      >
+                        {topicLockReason === 'sequential'
+                          ? 'Chủ đề tiếp theo · Chưa mở'
+                          : topicLocked
+                            ? 'Chủ đề tiếp theo · Đã khóa'
+                            : 'Chủ đề tiếp theo'}
+                      </Text>
+                    </View>
+                    <View style={styles.dewTopicNextLine} />
+                  </View>
+                ) : null}
+
+                <View
+                  style={[
+                    styles.dewTopicGroupShell,
+                    !isExpanded && styles.dewTopicGroupShellCollapsed,
+                    {
+                      backgroundColor: shell.bg,
+                      borderColor: shell.borderColor,
+                      borderStyle: shell.dashed ? 'dashed' : 'solid',
+                    },
+                  ]}
+                >
+                  <DewGradientFill
+                    colors={[shell.bg, shell.bgEnd]}
+                    direction="vertical"
+                    borderRadius={isExpanded ? 24 : 22}
+                  />
+                  <Pressable
+                    onPress={() => toggleTopicExpanded(topicItem, topicLocked)}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
+                    style={({ pressed }) => [
+                      styles.dewMobileStageHeroCard,
+                      { borderColor: heroPalette.borderColor },
+                      dewShadows.card,
+                      pressed && { transform: [{ scale: 0.99 }] },
+                    ]}
+                  >
+                    <DewGradientFill
+                      colors={[heroPalette.from, heroPalette.mid, heroPalette.to]}
+                      direction="diagonal"
+                      borderRadius={20}
                     />
+                    <View
+                      pointerEvents="none"
+                      style={[styles.dewStageWavePrimary, { backgroundColor: heroPalette.waveBg }]}
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={[styles.dewStageWaveSecondary, { backgroundColor: heroPalette.waveSecondaryBg }]}
+                    />
+
+                    <View style={styles.dewMobileHeroTopRow}>
+                      <View style={styles.dewStageMascotSlot}>
+                        {!topicLocked ? (
+                          <View style={styles.dewStageSparklesRow}>
+                            <View style={[styles.dewStageSparkleTick, { backgroundColor: sparkleColor, transform: [{ rotate: '-18deg' }] }]} />
+                            <View style={[styles.dewStageSparkleTickTall, { backgroundColor: sparkleColor, transform: [{ rotate: '14deg' }] }]} />
+                          </View>
+                        ) : null}
+                        <View
+                          style={[
+                            styles.dewStageMascotMedallionSm,
+                            { backgroundColor: heroPalette.glassBg, borderColor: heroPalette.glassBorder },
+                          ]}
+                        >
+                          <GiaSuTinHoc24hMascotAvatar
+                            size={36}
+                            mascotId={topicMascot.mascotId}
+                            customUrl={topicMascot.customUrl}
+                            userId={user?.id}
+                            framed
+                            style={topicLocked ? { opacity: 0.65 } : undefined}
+                          />
+                          {topicLocked ? (
+                            <View style={styles.dewStageLockBadge}>
+                              <Lock size={10} color="#FFFFFF" strokeWidth={2} />
+                            </View>
+                          ) : null}
+                        </View>
+                      </View>
+
+                      <View style={styles.dewMobileHeroTextCol}>
+                        <View style={[styles.dewStageHeaderTopMeta, { alignItems: 'flex-start' }]}>
+                          <Text
+                            numberOfLines={2}
+                            style={[styles.dewMobileStageHeroTitle, { color: heroPalette.textColor, flex: 1 }]}
+                          >
+                            {formatTopicBannerTitle(topicItem, topicIdx)}
+                          </Text>
+                          <View
+                            style={[
+                              styles.dewUnitStatusBadge,
+                              { backgroundColor: pillBg, borderColor: pillBorder, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
+                            ]}
+                          >
+                            {topicLocked ? <Lock size={10} color={pillTextColor} strokeWidth={2} /> : null}
+                            {topicDone ? <Check size={10} color={pillTextColor} strokeWidth={2} /> : null}
+                            <Text style={[styles.dewUnitStatusText, { color: pillTextColor }]}>
+                              {pillLabel}
+                            </Text>
+                          </View>
+                        </View>
+                        {subtitle ? (
+                          <Text
+                            numberOfLines={2}
+                            style={[styles.dewMobileStageHeroDesc, { color: heroPalette.subTextColor }]}
+                          >
+                            {subtitle}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+
+                    <View style={styles.dewUnitHeaderFooter}>
+                      <View style={styles.dewUnitProgressGroup}>
+                        <View style={[styles.unitHeaderProgressTrack, { backgroundColor: heroPalette.trackBg }]}>
+                          {topicPct > 0 ? (
+                            <View
+                              style={[
+                                styles.unitHeaderProgressFill,
+                                { backgroundColor: heroPalette.progressFill, width: `${topicPct}%` },
+                              ]}
+                            />
+                          ) : null}
+                          <View
+                            pointerEvents="none"
+                            style={[
+                              styles.dewStageProgressDot,
+                              {
+                                left: `${Math.max(0, Math.min(topicPct, 95))}%`,
+                                backgroundColor: heroPalette.progressDot,
+                              },
+                            ]}
+                          />
+                        </View>
+                        <Text style={[styles.unitHeaderProgressCount, { color: heroPalette.countTextColor }]}>
+                          {`${topicItem.completedUnits || 0}/${topicItem.totalUnits || 0} bài · ${topicPct}%`}
+                        </Text>
+                      </View>
+
+                      <View
+                        style={[
+                          styles.dewStagePreviewBtn,
+                          { backgroundColor: heroPalette.guideBtnBg, borderColor: heroPalette.guideBtnBorder },
+                        ]}
+                      >
+                        <Text style={[styles.dewStagePreviewBtnText, { color: heroPalette.guideIconColor }]}>
+                          {isExpanded ? 'Thu gọn' : (topicLocked ? 'Xem trước' : 'Xem bài')}
+                        </Text>
+                        {isExpanded ? (
+                          <ChevronUp size={14} color={heroPalette.guideIconColor} strokeWidth={2} />
+                        ) : (
+                          <ChevronDown size={14} color={heroPalette.guideIconColor} strokeWidth={2} />
+                        )}
+                      </View>
+                    </View>
+                  </Pressable>
+
+                  {isExpanded ? (
+                    <View style={styles.dewTopicAccordionBody}>
+                      {topicLockReason === 'subscription' ? (
+                        <View style={styles.dewTopicLockedBanner}>
+                          <Lock size={14} color="#B45309" strokeWidth={2} />
+                          <Text style={styles.dewTopicLockedBannerText}>
+                            {companionMode
+                              ? 'Chủ đề này thuộc khóa học đầy đủ — Đồng bộ hoặc liên hệ hỗ trợ để mở khóa'
+                              : 'Đăng ký khóa học để mở toàn bộ chủ đề này'}
+                          </Text>
+                          <DewButton
+                            variant="gold"
+                            size="xs"
+                            label={companionMode ? 'Liên hệ hỗ trợ' : 'Mở khóa'}
+                            onPress={() => {
+                              play('tap');
+                              if (onLockedTopicAction) {
+                                onLockedTopicAction(topicItem.topic.name);
+                              } else {
+                                triggerCourseUpgrade(topicItem.topic.id);
+                              }
+                            }}
+                          />
+                        </View>
+                      ) : topicLockReason === 'sequential' ? (
+                        <View style={[styles.dewTopicLockedBanner, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}>
+                          <Lock size={14} color="#0369A1" strokeWidth={2} />
+                          <Text style={[styles.dewTopicLockedBannerText, { color: '#0C4A6E' }]}>
+                            {`Hoàn thành ${topicItem.topic.previousTopicName || 'chủ đề trước'} để mở khóa chủ đề này`}
+                          </Text>
+                        </View>
+                      ) : topicLockReason === 'admin' ? (
+                        <View style={[styles.dewTopicLockedBanner, { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' }]}>
+                          <Lock size={14} color="#BE123C" strokeWidth={2} />
+                          <Text style={[styles.dewTopicLockedBannerText, { color: '#881337' }]}>
+                            Chủ đề này đang được quản trị viên khóa
+                          </Text>
+                        </View>
+                      ) : null}
+                      {renderUnitList(topicItem, topicLockReason)}
+                    </View>
                   ) : null}
                 </View>
-              );
-            })}
-          </View>
-        </>
-      ) : null
-      }
+              </View>
+            );
+          })}
+        </View>
+      ) : current ? (
+        renderUnitList(current, getTopicLockReason(current, lockedTopicIds))
+      ) : null}
+
+      {allCourseDone ? (
+        <CourseFinaleCup
+          courseDone
+          onPress={() => { play('win'); setTrophyCeremonyOpen(true); }}
+        />
+      ) : null}
       {
         activePopoverUnit && activePopoverNode ? (
           freePortal ? (() => {
@@ -4085,16 +4628,19 @@ function PathView({
         ) : null
       }
       {
-        milestoneOpen && current ? (() => {
-          const mUnit = current.units.find((u) => u.id === milestoneOpen.unitId) || null;
+        milestoneOpen ? (() => {
+          const match = findUnitAndTopic(topics, milestoneOpen.unitId, lockedTopicIds);
+          const mUnit: DpPathUnit | null = match?.unit || null;
+          const mTopic = match?.topicItem || current;
           const mNodes = mUnit?.pathNodes || [];
-          const mIdx = mNodes.findIndex((n) => n.key === milestoneOpen.nodeKey);
+          const mIdx = mNodes.findIndex((n: DpPathNode) => n.key === milestoneOpen.nodeKey);
           const mNode = mIdx >= 0 ? mNodes[mIdx] : null;
+          if (!mUnit || !mNode) return null;
           if (freePortal) {
             const prevStageNode = mIdx > 0 ? mNodes[mIdx - 1] : null;
             const nextNodeInOrder = mIdx >= 0 && mIdx + 1 < mNodes.length ? mNodes[mIdx + 1] : null;
             const nextStageNode = nextNodeInOrder
-              || (mIdx >= 0 ? mNodes.find((n, idx) => idx > mIdx && n.state !== 'locked') || null : null);
+              || (mIdx >= 0 ? mNodes.find((n: DpPathNode, idx: number) => idx > mIdx && n.state !== 'locked') || null : null);
             const openStageNode = (target: DpPathNode | null) => {
               if (!mUnit || !target || target.key === mNode?.key) {
                 setMilestoneOpen(null);
@@ -4118,14 +4664,15 @@ function PathView({
               <VideoLessonWorkspace
                 key={`${mUnit?.id || ''}:${mNode?.key || ''}`}
                 visible={Boolean(mUnit && mNode)}
-                topicName={current?.topic?.name || ''}
-                topicId={current?.topic?.id || ''}
+                topicName={mTopic?.topic?.name || ''}
+                topicId={mTopic?.topic?.id || ''}
                 userId={String(user?.id || '')}
                 unit={mUnit}
                 node={mNode}
                 prevNode={prevStageNode}
                 nextNode={nextStageNode}
                 initialDifficulty={milestoneOpen.initialDifficulty ?? null}
+                initialAtSec={milestoneOpen.initialAtSec ?? 0}
                 xpTotal={xpTotal}
                 play={play}
                 onClose={() => setMilestoneOpen(null)}
@@ -4150,8 +4697,8 @@ function PathView({
               visible={Boolean(mUnit && mNode)}
               suspended={Platform.OS !== 'web' && Boolean(videoOpen)}
               userId={String(user?.id || '')}
-              topicId={current?.topic?.id || ''}
-              courseTitle={current?.topic?.name || ''}
+              topicId={mTopic?.topic?.id || ''}
+              courseTitle={mTopic?.topic?.name || ''}
               color={mUnit ? unitColor(mUnit.index) : undefined}
               xpTotal={xpTotal}
               play={play}
@@ -4179,7 +4726,7 @@ function PathView({
       }
       {
         lessonOpen ? (() => {
-          const liveUnit = current?.units.find((u) => u.id === lessonOpen.unit.id) || lessonOpen.unit;
+          const liveUnit = findUnitAndTopic(topics, lessonOpen.unit.id, lockedTopicIds)?.unit || lessonOpen.unit;
           return (
             <PathLessonModal
               unit={liveUnit}
@@ -4194,7 +4741,7 @@ function PathView({
         })() : null
       }
       {
-        roadmapOpen ? (() => {
+        roadmapOpen && !freePortal ? (() => {
           const liveUnit = current?.units.find((u) => u.id === roadmapOpen.id) || roadmapOpen;
           return (
             <UnitStageRoadmapModal
@@ -4223,18 +4770,20 @@ function PathView({
       }
       {
         videoOpen ? (() => {
-          const liveUnit = current?.units.find((u) => u.id === videoOpen.unit.id) || videoOpen.unit;
+          const match = findUnitAndTopic(topics, videoOpen.unit.id, lockedTopicIds);
+          const liveUnit = match?.unit || videoOpen.unit;
+          const liveTopic = match?.topicItem || current;
           return (
             <PathVideoModal
               unit={liveUnit}
               initialVideoId={videoOpen.videoId}
               initialAtSec={videoOpen.initialAtSec || 0}
-              topicId={current?.topic?.id || ''}
+              topicId={liveTopic?.topic?.id || ''}
               nodeKey={videoOpen.nodeKey || ''}
               singleVideoOnly={Boolean(videoOpen.singleVideoOnly)}
               color={unitColor(liveUnit.index)}
               userId={String(user?.id || '')}
-              courseTitle={current?.topic?.name || ''}
+              courseTitle={liveTopic?.topic?.name || ''}
               xpTotal={xpTotal}
               play={play}
               onClose={() => setVideoOpen(null)}
@@ -4262,19 +4811,19 @@ function PathResultCard({ result }: { result: DpPathResult }) {
   let title: string;
   let text: string;
   if (!passed) {
-    title = `Chưa qua ${result.testOut ? 'bài kiểm tra vượt chặng' : `bước ${result.stepLabel}`}`;
+    title = `Chưa qua ${result.testOut ? 'bài kiểm tra vượt chủ đề' : `bước ${result.stepLabel}`}`;
     text = result.testOut
       ? `Bạn đạt ${result.scorePercent}% (cần ${result.passPercent}%). Mất ${TEST_OUT_XP} XP. Ôn lại rồi thử lại nhé!`
       : `Bạn đạt ${result.scorePercent}%, cần từ ${result.passPercent}%. Sai −${QUESTION_STAKE_XP}/câu và không nhận XP câu đúng. Thử lại nhé!`;
   } else if (isCourseComplete) {
     title = 'Hoàn thành toàn bộ lộ trình!';
-    text = 'Bạn đã chinh phục mọi chặng của chủ đề này và giành Cúp Vàng Vinh Danh. Tuyệt vời!';
+    text = 'Bạn đã chinh phục mọi chủ đề trong lộ trình này và giành Cúp Vàng Vinh Danh. Tuyệt vời!';
   } else if (result.testOut) {
-    title = 'Vượt chặng thành công!';
-    text = `Đã hoàn thành đến chặng “${result.unitTitle}”. Bạn được +${TEST_OUT_XP} XP.`;
+    title = 'Vượt chủ đề thành công!';
+    text = `Đã hoàn thành đến chủ đề “${result.unitTitle}”. Bạn được +${TEST_OUT_XP} XP.`;
   } else if (result.unitCompleted && (result.step === 'challenge' || result.step === 'checkpoint')) {
-    title = `Hoàn thành chặng “${result.unitTitle}”!`;
-    text = result.unlockedUnit ? `Đã mở khóa Chặng ${result.unlockedUnit.index}: ${result.unlockedUnit.title}` : 'Tiếp tục giữ phong độ nhé!';
+    title = `Hoàn thành chủ đề “${result.unitTitle}”!`;
+    text = result.unlockedUnit ? `Đã mở khóa Chủ đề ${result.unlockedUnit.index}: ${result.unlockedUnit.title}` : 'Tiếp tục giữ phong độ nhé!';
   } else {
     title = `Qua bước ${result.stepLabel} (${result.scorePercent}%)`;
     text = result.next ? `Bước tiếp theo: ${result.next.stepLabel} · ${result.next.unitTitle}` : 'Tiếp tục giữ phong độ nhé!';
@@ -4288,9 +4837,9 @@ function PathResultCard({ result }: { result: DpPathResult }) {
         </View>
         <View style={styles.flex}>
           <View style={styles.inline}>
-            <Sparkles size={13} color="#D97706" />
+            <Sparkles size={14} color="#D97706" />
             <Text style={styles.pathTrophyEyebrow}>
-              {isCourseComplete ? 'CÚP VÀNG HOÀN THÀNH KHÓA HỌC' : 'DANH HIỆU VƯỢT CHẶNG'}
+              {isCourseComplete ? 'CÚP VÀNG HOÀN THÀNH KHÓA HỌC' : 'DANH HIỆU VƯỢT CHỦ ĐỀ'}
             </Text>
           </View>
           <Text style={styles.pathTrophyTitle}>{title}</Text>
@@ -4341,8 +4890,8 @@ function StakeSessionConfirm({
   onBuyXp: () => void;
 }) {
   const { user } = useAuth();
-  const isDewSkill = isFreePortalMenu(user);
-  const isBrandStudent = Boolean(user && user.role === 'student' && !isDewSkill);
+  const isGiaSuTinHoc24h = isFreePortalMenu(user);
+  const isBrandStudent = Boolean(user && user.role === 'student' && !isGiaSuTinHoc24h);
   const isStart = variant === 'start';
   const isReviewMode = Boolean(review || stakeXp === 0);
   const notEnough = false;
@@ -4406,7 +4955,7 @@ function StakeSessionConfirm({
   const showXpPill = !isReviewMode;
 
   useEffect(() => {
-    if (!isDewSkill) return undefined;
+    if (!isGiaSuTinHoc24h) return undefined;
     Animated.parallel([
       Animated.spring(cardAnim, {
         toValue: 1,
@@ -4441,10 +4990,10 @@ function StakeSessionConfirm({
     return () => {
       loop.stop();
     };
-  }, [isDewSkill, cardAnim, mascotFloat, useNative]);
+  }, [isGiaSuTinHoc24h, cardAnim, mascotFloat, useNative]);
 
   useEffect(() => {
-    if (!isDewSkill || !canAutoStart || busy || secLeft <= 0) return;
+    if (!isGiaSuTinHoc24h || !canAutoStart || busy || secLeft <= 0) return;
     if (lastPulseSecRef.current === secLeft) return;
     const isInitial = lastPulseSecRef.current === null;
     lastPulseSecRef.current = secLeft;
@@ -4457,19 +5006,19 @@ function StakeSessionConfirm({
       useNativeDriver: useNative,
     }).start();
     triggerDewHaptic('tap');
-  }, [isDewSkill, canAutoStart, busy, secLeft, badgePulse, useNative]);
+  }, [isGiaSuTinHoc24h, canAutoStart, busy, secLeft, badgePulse, useNative]);
 
   const nativeCompanion = isNativeCompanionMode();
   let title = 'Bắt đầu lượt luyện?';
   let body = '';
   if (isBlockedFreeTestOut) {
-    title = nativeCompanion ? 'Chưa mở khóa vượt chặng' : 'Đặc quyền học viên gói Meet';
+    title = nativeCompanion ? 'Chưa mở khóa vượt chủ đề' : 'Đặc quyền học viên gói Meet';
     body = nativeCompanion
-      ? 'Hoàn thành các bài học trước đó để mở chặng tiếp theo nhé.'
-      : 'Kiểm tra vượt chặng là tính năng chỉ dành riêng cho học viên đã mua khóa / gói Google Meet. Vui lòng nâng cấp gói để mở khóa đặc quyền này và nhận thêm XP theo gói!';
+      ? 'Hoàn thành các bài học trước đó để mở chủ đề tiếp theo nhé.'
+      : 'Kiểm tra vượt chủ đề là tính năng chỉ dành riêng cho học viên đã mua khóa / gói Google Meet. Vui lòng nâng cấp gói để mở khóa đặc quyền này và nhận thêm XP theo gói!';
   } else if (isReviewMode) {
     title = 'Chuẩn bị ôn lại';
-    body = isDewSkill
+    body = isGiaSuTinHoc24h
       ? 'Ôn lại bài đã qua hoàn toàn miễn phí,\nkhông trừ XP.'
       : 'Ôn lại bài đã qua hoàn toàn miễn phí, không trừ XP.';
   } else if (notEnough) {
@@ -4478,17 +5027,17 @@ function StakeSessionConfirm({
       ? `Bài tập này cần ${stakeXp} XP (hiện có ${xpTotal} XP). Hãy ôn lại bài đã học hoặc hoàn thành nhiệm vụ hằng ngày để nhận thêm XP miễn phí nhé!`
       : `Bài tập này yêu cầu ${stakeXp} XP (cần ≥ ${stakeXp} XP để bắt đầu). Hiện bạn chỉ có ${xpTotal} XP trong ví. Vui lòng nâng cấp gói Meet hoặc mua thêm XP để tiếp tục!`;
   } else if (isStart) {
-    title = testOut ? 'Thử thách vượt chặng?' : 'Chuẩn bị vào luyện tập';
+    title = testOut ? 'Thử thách vượt chủ đề?' : 'Chuẩn bị vào luyện tập';
     body = testOut
-      ? `Hoàn thành thử thách vượt chặng để mở khóa chặng tiếp theo và nhận thưởng +${stakeXp} XP Học tập.`
+      ? `Hoàn thành thử thách vượt chủ đề để mở khóa chủ đề tiếp theo và nhận thưởng +${stakeXp} XP Học tập.`
       : `Hoàn thành đạt yêu cầu để nhận thưởng +${QUESTION_STAKE_XP} XP/câu đúng vào XP Học tập & Chuỗi học.`;
   } else {
     title = 'Làm lại lượt luyện tập?';
     body = `Hoàn thành đạt yêu cầu để nhận thưởng +${QUESTION_STAKE_XP} XP/câu đúng vào XP Học tập & Chuỗi học.`;
   }
 
-  // ── Thiết kế riêng cho tài khoản DewSkill (KHÔNG ảnh hưởng Tài khoản Trung tâm) ──
-  if (isDewSkill) {
+  // ── Thiết kế riêng cho tài khoản GiaSuTinHoc24h (KHÔNG ảnh hưởng Tài khoản Trung tâm) ──
+  if (isGiaSuTinHoc24h) {
     const ringRadius = 50;
     const ringCircumference = 2 * Math.PI * ringRadius;
     const ringProgress = canAutoStart ? Math.max(0, Math.min(1, remainingMs / COUNTDOWN_MS)) : 1;
@@ -4501,7 +5050,7 @@ function StakeSessionConfirm({
     const eyebrowLabel = isReviewMode
       ? 'ÔN TẬP MIỄN PHÍ'
       : testOut
-        ? 'THỬ THÁCH VƯỢT CHẶNG'
+        ? 'THỬ THÁCH VƯỢT CHỦ ĐỀ'
         : isStart
           ? 'LUYỆN TẬP HẰNG NGÀY'
           : 'LÀM LẠI LƯỢT LUYỆN';
@@ -4612,7 +5161,7 @@ function StakeSessionConfirm({
                     opacity: busy ? 0.5 : 1,
                   })}
                 >
-                  <X size={16} color="#64748B" strokeWidth={2.2} />
+                  <X size={16} color="#64748B" strokeWidth={2} />
                 </Pressable>
 
                 {/* Nhãn chế độ nhỏ gọn phía trên vòng mascot */}
@@ -4636,11 +5185,11 @@ function StakeSessionConfirm({
                   }}
                 >
                   {isReviewMode ? (
-                    <BookOpen size={12} color="#334155" strokeWidth={2.4} />
+                    <BookOpen size={12} color="#334155" strokeWidth={2} />
                   ) : testOut ? (
-                    <Crown size={12} color="#B45309" strokeWidth={2.4} />
+                    <Crown size={12} color="#B45309" strokeWidth={2} />
                   ) : (
-                    <Sparkles size={12} color="#334155" strokeWidth={2.4} />
+                    <Sparkles size={12} color="#334155" strokeWidth={2} />
                   )}
                   <Text
                     style={{
@@ -4704,7 +5253,7 @@ function StakeSessionConfirm({
                     />
                   </Svg>
                   <Animated.View style={{ transform: [{ translateY: mascotFloat }] }}>
-                    <DewSkillMascotAvatar size={82} userId={user?.id} />
+                    <GiaSuTinHoc24hMascotAvatar size={82} userId={user?.id} />
                   </Animated.View>
                   {canAutoStart ? (
                     <Animated.View
@@ -4714,7 +5263,7 @@ function StakeSessionConfirm({
                         paddingHorizontal: 11,
                         paddingVertical: 2.5,
                         borderRadius: 999,
-                        backgroundColor: '#DC2626',
+                        backgroundColor: brandScale[600],
                         borderWidth: 2.5,
                         borderColor: '#FFFFFF',
                         shadowColor: '#334155',
@@ -4780,13 +5329,13 @@ function StakeSessionConfirm({
                           marginBottom: 5,
                         }}
                       >
-                        <Zap size={13} color="#15803D" fill="#E2E8F0" />
+                        <Zap size={14} color="#15803D" fill="#E2E8F0" />
                       </View>
                       <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#475569', fontVariant: ['tabular-nums'] }}>
                         {testOut ? `${stakeXp} XP` : `+${QUESTION_STAKE_XP} XP`}
                       </Text>
                       <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
-                        {testOut ? 'Vượt chặng' : 'Mỗi câu đúng'}
+                        {testOut ? 'Vượt chủ đề' : 'Mỗi câu đúng'}
                       </Text>
                     </View>
 
@@ -4813,7 +5362,7 @@ function StakeSessionConfirm({
                           marginBottom: 5,
                         }}
                       >
-                        <Trophy size={13} color="#B45309" />
+                        <Trophy size={14} color="#B45309" />
                       </View>
                       <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#B45309', fontVariant: ['tabular-nums'] }}>
                         {`+${stakeXp} XP`}
@@ -4847,7 +5396,7 @@ function StakeSessionConfirm({
                             marginBottom: 5,
                           }}
                         >
-                          <Flame size={13} color="#EA580C" fill="#FDBA74" />
+                          <Flame size={14} color="#EA580C" fill="#FDBA74" />
                         </View>
                         <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#C2410C', fontVariant: ['tabular-nums'] }}>
                           {xpTotal}
@@ -4878,7 +5427,7 @@ function StakeSessionConfirm({
                     </View>
                     <View style={{ height: 6, width: '100%', borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
                       <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, overflow: 'hidden' }}>
-                        <DewGradientFill colors={['#EF4444', '#DC2626']} direction="horizontal" borderRadius={999} />
+                        <DewGradientFill colors={['#EF4444', brandScale[600]]} direction="horizontal" borderRadius={999} />
                       </View>
                     </View>
                   </View>
@@ -4981,7 +5530,7 @@ function StakeSessionConfirm({
             <Text style={[styles.quitText, { marginTop: 4 }]}>{body}</Text>
             {showXpPill ? (
               <View style={[styles.quitProgress, { marginTop: 10 }]}>
-                <Zap size={13} color="#D97706" fill="#FCD34D" />
+                <Zap size={14} color="#D97706" fill="#FCD34D" />
                 <Text style={styles.quitProgressText}>
                   {testOut ? `Thử thách ${stakeXp} XP` : `${QUESTION_STAKE_XP} XP/câu · tối đa ${stakeXp} XP`}
                   {typeof xpTotal === 'number' ? ` · đang có ${xpTotal}` : ''}
@@ -5028,14 +5577,14 @@ function StakeSessionConfirm({
                   <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
                     {busy || remainingMs <= 0 ? 'Đang vào bài luyện…' : 'Tự động vào luyện sau'}
                   </Text>
-                  <View style={{ backgroundColor: '#DC2626', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                  <View style={{ backgroundColor: brandScale[600], borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
                     <Text style={{ fontSize: 11, fontWeight: '900', color: '#FFFFFF' }}>
                       {remainingMs <= 0 ? '0s' : `${secLeft}s`}
                     </Text>
                   </View>
                 </View>
                 <View style={{ height: 10, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' }}>
-                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, backgroundColor: '#DC2626' }} />
+                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, backgroundColor: brandScale[600] }} />
                 </View>
               </View>
               <DuoButton
@@ -5260,7 +5809,7 @@ function QuitConfirm({
                   opacity: busy ? 0.5 : 1,
                 })}
               >
-                <X size={16} color="#64748B" strokeWidth={2.2} />
+                <X size={16} color="#64748B" strokeWidth={2} />
               </Pressable>
 
               {/* Eyebrow Pill */}
@@ -5279,9 +5828,9 @@ function QuitConfirm({
                 }}
               >
                 {loseXp || isReload ? (
-                  <Flame size={12} color="#E11D48" strokeWidth={2.4} />
+                  <Flame size={12} color="#E11D48" strokeWidth={2} />
                 ) : (
-                  <Sparkles size={12} color="#B45309" strokeWidth={2.4} />
+                  <Sparkles size={12} color="#B45309" strokeWidth={2} />
                 )}
                 <Text
                   style={{
@@ -5350,9 +5899,9 @@ function QuitConfirm({
                   }}
                 >
                   {loseXp ? (
-                    <Flame size={13} color="#FFFFFF" fill="#FDE68A" />
+                    <Flame size={14} color="#FFFFFF" fill="#FDE68A" />
                   ) : (
-                    <Sparkles size={13} color="#FFFFFF" />
+                    <Sparkles size={14} color="#FFFFFF" />
                   )}
                 </View>
               </View>
@@ -5405,7 +5954,7 @@ function QuitConfirm({
                         overflow: 'hidden',
                       }}
                     >
-                      <DewGradientFill colors={['#EF4444', '#DC2626']} direction="horizontal" borderRadius={999} />
+                      <DewGradientFill colors={['#EF4444', brandScale[600]]} direction="horizontal" borderRadius={999} />
                     </View>
                   </View>
                 </View>
@@ -5436,7 +5985,7 @@ function QuitConfirm({
                       marginBottom: 5,
                     }}
                   >
-                    <Target size={13} color="#B45309" />
+                    <Target size={14} color="#B45309" />
                   </View>
                   <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#B45309', fontVariant: ['tabular-nums'] }}>
                     {left > 0 ? `Còn ${left} câu` : 'Câu cuối cùng'}
@@ -5470,7 +6019,7 @@ function QuitConfirm({
                         marginBottom: 5,
                       }}
                     >
-                      <Flame size={13} color="#E11D48" />
+                      <Flame size={14} color="#E11D48" />
                     </View>
                     <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#BE123C', fontVariant: ['tabular-nums'] }}>
                       {`-${lossOnQuit} XP`}
@@ -5503,7 +6052,7 @@ function QuitConfirm({
                         marginBottom: 5,
                       }}
                     >
-                      <ShieldCheck size={13} color="#15803D" />
+                      <ShieldCheck size={14} color="#15803D" />
                     </View>
                     <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#475569', fontVariant: ['tabular-nums'] }}>
                       0 XP
@@ -5523,7 +6072,7 @@ function QuitConfirm({
                   fullWidth
                   glossyHighlight={false}
                   label="Ở lại luyện tiếp"
-                  icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
+                  icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
                   disabled={busy}
                   onPress={onStay}
                   style={{ minHeight: 52 }}
@@ -5562,7 +6111,7 @@ function QuitConfirm({
 }
 
 // ── Màn chơi ─────────────────────────────────────────────────────────────────
-function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggingChange }: {
+function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggingChange, quitRequestSeq = 0 }: {
   session: DpSession;
   stats: DpStats | null;
   pathUnit?: DpPathUnit | null;
@@ -5570,38 +6119,37 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   onQuit: (info?: { abandoned?: boolean; profileXp?: number; stats?: DpStats } | null) => void;
   onFinished: (summary: DpSummary) => void;
   onDraggingChange: (dragging: boolean) => void;
+  quitRequestSeq?: number;
 }) {
   const { user, refreshUser } = useAuth();
-  const isDewSkillPlay = isFreePortalMenu(user);
+  const isGiaSuTinHoc24hPlay = isFreePortalMenu(user);
   const { language } = useLanguage();
   const { width: playWindowWidth } = useWindowDimensions();
-  const [isVoiceEnabled, setIsVoiceEnabled] = useState(() => isDewVoiceEnabled());
-  const [voiceGender, setVoiceGender] = useState(() => getDewVoiceGender());
-  const [voiceRegion, setVoiceRegion] = useState(() => getDewVoiceRegion());
   const prevWasWrongRef = useRef(false);
   const wrongStreakRef = useRef(0);
   const [spokenLine, setSpokenLine] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
 
   useEffect(() => {
     void refreshUser();
     resetRecentMascotLines();
-    const syncVoice = () => {
-      const enabled = isDewVoiceEnabled();
-      setIsVoiceEnabled(enabled);
-      setVoiceGender(getDewVoiceGender());
-      setVoiceRegion(getDewVoiceRegion());
-      setIsSpeaking(false);
-    };
-    const sub = DeviceEventEmitter.addListener(DEW_VOICE_CHANGED_EVENT, syncVoice);
     return () => {
-      sub.remove();
       cancelMascotSpeech();
     };
   }, [refreshUser]);
   const [quitOpen, setQuitOpen] = useState(false);
   const [quitMode, setQuitMode] = useState<'quit' | 'reload'>('quit');
   const [quitting, setQuitting] = useState(false);
+  const lastHandledQuitSeqRef = useRef(quitRequestSeq);
+  useEffect(() => {
+    if (quitRequestSeq > lastHandledQuitSeqRef.current) {
+      lastHandledQuitSeqRef.current = quitRequestSeq;
+      if (!quitting) {
+        setXpDetailOpen(false);
+        setQuitMode('quit');
+        setQuitOpen(true);
+      }
+    }
+  }, [quitRequestSeq, quitting]);
   const allowUnloadRef = useRef(false);
   const [index, setIndex] = useState(0);
   const [pending, setPending] = useState<DpAnswer | null>(null);
@@ -5612,8 +6160,13 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   const [hintChargedXp, setHintChargedXp] = useState(0);
   const [busy, setBusy] = useState(false);
   const [xp, setXp] = useState(0);
+  const [totalComboBonusXp, setTotalComboBonusXp] = useState(0);
+  const [xpDetailOpen, setXpDetailOpen] = useState(false);
   const [profileXp, setProfileXp] = useState<number | null>(() => (
     typeof session.profileXp === 'number' ? session.profileXp : typeof stats?.xpTotal === 'number' ? stats.xpTotal : null
+  ));
+  const [studyXp, setStudyXp] = useState<number>(() => (
+    Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0)
   ));
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
@@ -5668,34 +6221,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   useEffect(() => {
     setExplainOpen(false);
     setHintChargedXp(0);
-    if (!isVoiceEnabled) return;
-    const langCode = language === 'en' ? 'en' : 'vi';
-    prefetchNextMascotVoices({
-      comboCount: comboRef.current,
-      prevWasWrong: prevWasWrongRef.current,
-      wrongStreak: wrongStreakRef.current,
-      questionIndex: index,
-      totalQuestions: total,
-      user,
-      lang: langCode,
-      gender: voiceGender,
-      region: voiceRegion,
-    });
-  }, [question.id, isVoiceEnabled, index, total, user, language, voiceGender, voiceRegion]);
-
-  useEffect(() => {
-    if (!isVoiceEnabled) return;
-    const langCode = language === 'en' ? 'en' : 'vi';
-    if (result && spokenLine) {
-      prefetchMascotLine(spokenLine, {
-        lang: langCode,
-        gender: voiceGender,
-        region: voiceRegion,
-        priority: 'high',
-      });
-    }
-    prefetchMascotVoices(user, langCode, voiceGender, voiceRegion);
-  }, [isVoiceEnabled, user, language, voiceGender, voiceRegion, result, spokenLine]);
+  }, [question.id]);
 
   const isPathSession = session.mode === 'path' || Boolean(session.path);
   const xpDisabled = Boolean(session.xpDisabled || (!isPathSession && session.mode === 'free') || session.review || session.path?.review);
@@ -5703,6 +6229,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   const isTestOutStake = Boolean(session.path?.testOut && stakeXp > 0);
   const isPerQuestionStake = Boolean(!xpDisabled && !session.recovery && !isTestOutStake && isPathSession);
   const walletXp = profileXp !== null ? inPlayWalletXp(profileXp, isTestOutStake ? stakeXp : 0) : null;
+  const earnedSessionXp = xpDisabled ? 0 : (Math.max(0, Number(xp) || 0) + totalComboBonusXp);
   const perQuestionStakeXp = session.perQuestionStakeXp || QUESTION_STAKE_XP;
   const mandatory = !xpDisabled && Boolean(session.mandatory ?? (stakeXp > 0 || isPerQuestionStake));
   const hintCostXp = xpDisabled
@@ -5741,12 +6268,15 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
 
   useEffect(() => {
     if (typeof stats?.xpTotal === 'number') setProfileXp(stats.xpTotal);
-  }, [stats?.xpTotal]);
+    if (typeof stats?.studyXpTotal === 'number') setStudyXp(Math.max(0, stats.studyXpTotal));
+  }, [stats?.xpTotal, stats?.studyXpTotal]);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener(DAILY_PRACTICE_STATS_EVENT, (detail?: Partial<DpStats> & { stats?: Partial<DpStats>; xpTotal?: number | null; spendXp?: number }) => {
       if (typeof detail?.xpTotal === 'number') setProfileXp(detail.xpTotal);
       else if (typeof detail?.stats?.xpTotal === 'number') setProfileXp(detail.stats.xpTotal);
+      if (typeof detail?.studyXpTotal === 'number') setStudyXp(Math.max(0, detail.studyXpTotal));
+      else if (typeof detail?.stats?.studyXpTotal === 'number') setStudyXp(Math.max(0, detail.stats.studyXpTotal));
       const spendXp = Number(detail?.spendXp || 0);
       if (spendXp > 0) setHintChargedXp(spendXp);
     });
@@ -5766,8 +6296,12 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
     try {
       const data = await dailyPracticeApi.answer(session.id, question.id, answer);
       setResult(data);
-      setXp(data.sessionXp);
+      // Máy chủ chỉ chốt XP lượt khi hoàn thành, nên ô XP cộng dồn thưởng từng câu đúng.
+      if (isPerQuestionStake) setXp((prev) => prev + Math.max(0, Number(data.rewardXp) || 0));
+      else setXp(Math.max(0, Number(data.sessionXp) || 0));
       if (typeof data.profileXp === 'number') setProfileXp(data.profileXp);
+      const nextStudyXp = (data as { studyXpTotal?: number }).studyXpTotal;
+      if (typeof nextStudyXp === 'number') setStudyXp(Math.max(0, nextStudyXp));
       const isCorrect = data.correct;
       const prevWasWrong = prevWasWrongRef.current;
       setTitle(isCorrect ? randomPraise() : randomComfort());
@@ -5777,28 +6311,33 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       const nextWrongStreak = isCorrect ? 0 : wrongStreakRef.current + 1;
       wrongStreakRef.current = nextWrongStreak;
       prevWasWrongRef.current = !isCorrect;
-      if ([3, 5, 10].includes(nextCombo)) {
+      const comboMilestone = COMBO_CELEBRATION_TIERS.includes(nextCombo);
+      if (comboMilestone) {
         setComboCelebration(nextCombo);
       }
       const comboStep = evaluateComboStep({
         prevCombo: Math.max(0, nextCombo - (isCorrect ? 1 : 0)),
         isCorrect,
-        isDewSkill: isDewSkillPlay,
+        isGiaSuTinHoc24h: isGiaSuTinHoc24hPlay,
         xpDisabled,
       });
       setComboBonusXp(comboStep.bonusXp);
       if (comboStep.bonusXp > 0) {
-        setXp((prev) => prev + comboStep.bonusXp);
+        setTotalComboBonusXp((prev) => prev + comboStep.bonusXp);
       }
       if (isCorrect) {
         comboPop.setValue(0.6);
         Animated.spring(comboPop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: USE_NATIVE_DRIVER }).start();
       }
       play(isCorrect ? 'correct' : 'wrong');
-      if (isCorrect && isDewSkillPlay) {
-        DeviceEventEmitter.emit('dew:xp-burst', { xp: Math.max(1, Number(data.xp || 10)) });
+      const answerRewardXp = Math.max(0, Number(data.rewardXp) || 0);
+      if (isCorrect && isGiaSuTinHoc24hPlay && answerRewardXp > 0) {
+        DeviceEventEmitter.emit('dew:xp-burst', { xp: answerRewardXp });
       }
-      triggerDewHaptic(isCorrect ? (nextCombo >= 3 ? 'combo' : 'correct') : 'wrong');
+      // Mốc ×3/×5/×10 rung theo nhịp đếm của màn chúc mừng; gọi ở đây để gộp với nhịp rung của tiếng "đúng".
+      triggerDewHaptic(comboMilestone
+        ? (`combo${nextCombo}` as DewHapticType)
+        : (isCorrect ? (nextCombo >= 3 ? 'combo' : 'correct') : 'wrong'));
       const langCode = language === 'en' ? 'en' : 'vi';
       const line = pickContextualMascotLine({
         isCorrect: Boolean(isCorrect),
@@ -5811,17 +6350,12 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
         lang: langCode,
       });
       setSpokenLine(line);
-      setIsSpeaking(isDewVoiceEnabled());
-      speakMascot(line, {
-        lang: langCode,
-        onEnd: () => setIsSpeaking(false),
-      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không gửi được câu trả lời');
     } finally {
       setBusy(false);
     }
-  }, [busy, comboPop, index, isDewSkillPlay, language, play, question.id, result, session.id, total, user, xpDisabled]);
+  }, [busy, comboPop, index, isGiaSuTinHoc24hPlay, isPerQuestionStake, language, play, question.id, result, session.id, total, user, xpDisabled]);
 
   const askHint = async () => {
     if (reveal || result || busy) return;
@@ -5844,7 +6378,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   const next = async () => {
     cancelMascotSpeech();
     setSpokenLine('');
-    setIsSpeaking(false);
+    setXpDetailOpen(false);
     if (index + 1 < total) {
       setIndex(index + 1);
       setPending(null);
@@ -5856,7 +6390,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
     }
     setBusy(true);
     try {
-      onFinished(await dailyPracticeApi.finish(session.id));
+      onFinished(withCompletionBonus(await dailyPracticeApi.finish(session.id), result?.studyXpTotal));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không lưu được kết quả');
       setBusy(false);
@@ -5894,15 +6428,15 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   const props = { question, reveal, result, play, onChange: setPending };
   const immediate = question.type === 'mcq' || question.type === 'truefalse';
   const remainingQuestions = Math.max(0, total - index);
-  const remainingMsg = isDewSkillPlay ? getRemainingQuestionsMessage(remainingQuestions) : '';
+  const remainingMsg = isGiaSuTinHoc24hPlay ? getRemainingQuestionsMessage(remainingQuestions) : '';
   const isFocusedStep = Boolean(
-    isDewSkillPlay && (question.difficulty === 'hard' || session.path?.step === 'challenge' || session.path?.testOut),
+    isGiaSuTinHoc24hPlay && (question.difficulty === 'hard' || session.path?.step === 'challenge' || session.path?.testOut),
   );
   const mood: MascotMood = quitOpen
     ? 'quit'
     : result
       ? (result.correct ? 'happy' : 'thinking')
-      : combo >= 3 && isDewSkillPlay
+      : combo >= 3 && isGiaSuTinHoc24hPlay
         ? 'happy'
         : reveal || isFocusedStep
           ? 'thinking'
@@ -5910,7 +6444,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   const stepTitle = session.spacedReview
     ? `Ôn tập ngắt quãng · ${session.topic?.name || 'Củng cố'}`
     : session.path
-      ? `Chặng ${session.path.unitIndex} · ${session.path.pathNodeLabel || session.path.unitTitle} · ${session.path.stepLabel}`
+      ? `Chủ đề ${session.path.unitIndex} · ${session.path.pathNodeLabel || session.path.unitTitle} · ${session.path.stepLabel}`
       : `Luyện tự do · ${level.label}`;
   const answeredCount = index + ((isVideoQuestion ? videoCompleted : Boolean(result)) ? 1 : 0);
   const quitLossXp = xpDisabled ? 0 : (isPerQuestionStake ? Math.max(0, total - answeredCount) * perQuestionStakeXp : stakeXp);
@@ -5966,11 +6500,9 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   }, [session.id]);
 
   const confirmedQuestionXp = result?.correct
-    ? (typeof result.xpDelta === 'number' && result.xpDelta > 0
-      ? result.xpDelta
-      : (typeof result.xp === 'number' && result.xp > 0
-        ? result.xp
-        : (isPerQuestionStake && !xpDisabled ? perQuestionStakeXp : 0)))
+    ? (Number(result.rewardXp) > 0
+      ? Number(result.rewardXp)
+      : (isPerQuestionStake && !xpDisabled ? perQuestionStakeXp : 0))
     : 0;
 
   const keyActionsRef = useRef({
@@ -6022,7 +6554,6 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       }
       if (current.result) {
         if (event.key === 'Enter' || event.key === 'ArrowRight') {
-          if (isMascotSpeaking()) return;
           event.preventDefault();
           void current.next();
         }
@@ -6072,7 +6603,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       <View
         style={[
           styles.playWrap,
-          isDewSkillPlay && result
+          isGiaSuTinHoc24hPlay && result
             ? (result.correct
               ? (combo >= 3
                 ? Platform.select({
@@ -6090,7 +6621,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
             : null,
         ]}
       >
-        {isDewSkillPlay ? (
+        {isGiaSuTinHoc24hPlay ? (
           <View
             style={{
               flexDirection: 'row',
@@ -6105,7 +6636,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
             }}
           >
             <Pressable
-              onPress={() => setQuitOpen(true)}
+              onPress={() => { setXpDetailOpen(false); setQuitOpen(true); }}
               style={{
                 width: 32,
                 height: 32,
@@ -6115,9 +6646,10 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                 justifyContent: 'center',
               }}
               accessibilityRole="button"
+              hitSlop={8}
               accessibilityLabel="Thoát lượt luyện tập"
             >
-              <X size={16} color="#475569" strokeWidth={2.3} />
+              <X size={16} color="#475569" strokeWidth={2} />
             </Pressable>
 
             <Animated.View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, transform: [{ scale: progressPulse }] }}>
@@ -6127,11 +6659,11 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                     height: '100%',
                     borderRadius: 999,
                     overflow: 'hidden',
-                    backgroundColor: '#16A34A',
+                    backgroundColor: brandScale[600],
                     width: progress.interpolate({ inputRange: [0, 1], outputRange: ['8%', '100%'] }),
                   }}
                 >
-                  <DewGradientFill colors={['#65E01B', '#22C55E', '#16A34A']} direction="horizontal" borderRadius={999} />
+                  <DewGradientFill colors={['#EF4444', brandScale[600], brandScale[600]]} direction="horizontal" borderRadius={999} />
                   <View
                     pointerEvents="none"
                     style={{
@@ -6166,13 +6698,16 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   { transform: [{ scale: comboPop }] },
                 ]}
               >
-                <Flame size={11} color="#FFFFFF" fill="#FFFFFF" />
+                <Flame size={12} color="#FFFFFF" fill="#FFFFFF" />
                 <Text style={{ fontSize: 11, fontWeight: '900', color: '#FFFFFF' }}>{`x${combo}`}</Text>
               </Animated.View>
             ) : null}
 
             <View style={{ position: 'relative' }}>
-              <View
+              <Pressable
+                onPress={() => setXpDetailOpen((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel="Xem chi tiết XP lượt này và ví XP hôm nay"
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -6185,11 +6720,13 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                 }}
               >
                 <DewGradientFill colors={['#FBBF24', '#F59E0B']} direction="vertical" borderRadius={999} />
-                <Zap size={12} color="#0F172A" fill="#0F172A" style={{ zIndex: 1 }} />
-                <Text style={{ fontSize: 12, fontWeight: '900', color: '#0F172A', zIndex: 1 }}>
-                  {`${walletXp ?? xp} XP`}
+                <Zap size={12} color={fixedColor('#0F172A')} fill={fixedColor('#0F172A')} style={{ zIndex: 1 }} />
+                <Text style={{ fontSize: 12, fontWeight: '900', color: fixedColor('#0F172A'), zIndex: 1 }}>
+                  {xpDisabled
+                    ? (session.spacedReview ? `+${session.spacedRewardXp || 15} XP` : 'Ôn tập')
+                    : `+${earnedSessionXp} XP`}
                 </Text>
-              </View>
+              </Pressable>
               {hintChargedXp > 0 ? (
                 <View
                   pointerEvents="none"
@@ -6218,71 +6755,11 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
               ) : null}
             </View>
 
-            <Pressable
-              onPress={() => setIsVoiceEnabled(toggleDewVoiceEnabled())}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                backgroundColor: isVoiceEnabled ? '#DC2626' : '#FFFFFF',
-                borderWidth: isVoiceEnabled ? 0 : 1,
-                borderColor: '#E2E8F0',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={isVoiceEnabled ? 'Tắt giọng đọc' : 'Bật giọng đọc'}
-            >
-              {isVoiceEnabled ? <Volume2 size={14} color="#FFFFFF" /> : <VolumeX size={14} color="#94A3B8" />}
-            </Pressable>
-
-            {isVoiceEnabled ? (
-              <>
-                <Pressable
-                  onPress={() => setVoiceRegion(toggleDewVoiceRegion())}
-                  style={{
-                    height: 32,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: '#E2E8F0',
-                    backgroundColor: '#FFFFFF',
-                    paddingHorizontal: 9,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={voiceRegion === 'bac' ? 'Đổi sang giọng Miền Nam' : 'Đổi sang giọng Miền Bắc'}
-                >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
-                    {voiceRegion === 'bac' ? 'M.Bắc' : 'M.Nam'}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setVoiceGender(toggleDewVoiceGender())}
-                  style={{
-                    height: 32,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: '#E2E8F0',
-                    backgroundColor: '#FFFFFF',
-                    paddingHorizontal: 9,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Đổi sang giọng ${voiceGender === 'male' ? 'Nữ' : 'Nam'} ${voiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'}`}
-                >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
-                    {voiceGender === 'male' ? 'Nam' : 'Nữ'}
-                  </Text>
-                </Pressable>
-              </>
-            ) : null}
           </View>
         ) : (
           <>
             <Pressable onPress={() => setQuitOpen(true)} style={styles.quitBtn} accessibilityRole="button">
-              <LogOut size={15} color="#475569" />
+              <LogOut size={16} color="#475569" />
               <Text style={styles.quitBtnText}>Thoát</Text>
             </Pressable>
             <View style={styles.topBarCard}>
@@ -6302,7 +6779,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
               </View>
               {combo >= 2 ? (
                 <Animated.View style={[styles.comboChip, { transform: [{ scale: comboPop }] }]} accessibilityLabel={`Combo ${combo} câu đúng liên tiếp`}>
-                  <Flame size={13} color="#FFFFFF" fill="#FCD34D" />
+                  <Flame size={14} color="#FFFFFF" fill="#FCD34D" />
                   <Text style={styles.comboText}>{`x${combo}`}</Text>
                 </Animated.View>
               ) : null}
@@ -6329,33 +6806,107 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   </Text>
                 </View>
               ) : walletXp !== null ? (
-                <View style={[styles.xpPill, { overflow: 'hidden', borderWidth: 1, borderColor: '#FBBF24', backgroundColor: '#F59E0B', paddingHorizontal: 12, paddingVertical: 6 }]}>
+                <Pressable
+                  onPress={() => setXpDetailOpen((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Xem chi tiết XP lượt này và ví XP hôm nay"
+                  style={[styles.xpPill, { overflow: 'hidden', borderWidth: 1, borderColor: '#FBBF24', backgroundColor: '#F59E0B', paddingHorizontal: 12, paddingVertical: 6 }]}
+                >
                   <DewGradientFill colors={['#FBBF24', '#F59E0B', '#D97706']} direction="vertical" borderRadius={999} />
-                  <Zap size={13} color="#451A03" fill="#451A03" style={{ zIndex: 1 }} />
+                  <Zap size={14} color={fixedColor('#451A03')} fill={fixedColor('#451A03')} style={{ zIndex: 1 }} />
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, zIndex: 1 }}>
-                    <Text style={[styles.xpText, { color: '#451A03', fontWeight: '900' }]}>{`${walletXp} XP`}</Text>
-                    {isPerQuestionStake ? (
-                      <Text style={[styles.xpSubText, { color: '#78350F', fontWeight: '800' }]}>{`· ${perQuestionStakeXp} XP/câu`}</Text>
-                    ) : (session.review || session.path?.review) ? (
-                      <Text style={[styles.xpSubText, { color: '#78350F', fontWeight: '800' }]}>· Ôn lại</Text>
-                    ) : null}
+                    <Text style={[styles.xpText, { color: fixedColor('#451A03'), fontWeight: '900' }]}>
+                      {xpDisabled ? 'Ôn tập' : `+${earnedSessionXp} XP`}
+                    </Text>
+                    {!xpDisabled ? (
+                      <Text style={[styles.xpSubText, { color: fixedColor('#78350F'), fontWeight: '800' }]}>{`· Ví ${walletXp}`}</Text>
+                    ) : (
+                      <Text style={[styles.xpSubText, { color: fixedColor('#78350F'), fontWeight: '800' }]}>· 0 XP</Text>
+                    )}
                     {hintChargedXp > 0 ? (
-                      <Text style={[styles.xpHintSpend, { color: '#991B1B' }]} accessibilityLiveRegion="polite">{`−${hintChargedXp}`}</Text>
+                      <Text style={[styles.xpHintSpend, { color: fixedColor('#8B1A1A') }]} accessibilityLiveRegion="polite">{`−${hintChargedXp}`}</Text>
                     ) : null}
                   </View>
-                </View>
+                </Pressable>
               ) : (
-                <View style={[styles.xpPill, { overflow: 'hidden', borderWidth: 1, borderColor: '#FBBF24', backgroundColor: '#F59E0B' }]}>
+                <Pressable
+                  onPress={() => setXpDetailOpen((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Xem chi tiết XP lượt này và ví XP hôm nay"
+                  style={[styles.xpPill, { overflow: 'hidden', borderWidth: 1, borderColor: '#FBBF24', backgroundColor: '#F59E0B' }]}
+                >
                   <DewGradientFill colors={['#FBBF24', '#F59E0B', '#D97706']} direction="vertical" borderRadius={999} />
-                  <Zap size={13} color="#451A03" fill="#451A03" style={{ zIndex: 1 }} />
-                  <Text style={[styles.xpText, { color: '#451A03', fontWeight: '900', zIndex: 1 }]}>{`${xp} XP`}</Text>
-                </View>
+                  <Zap size={14} color={fixedColor('#451A03')} fill={fixedColor('#451A03')} style={{ zIndex: 1 }} />
+                  <Text style={[styles.xpText, { color: fixedColor('#451A03'), fontWeight: '900', zIndex: 1 }]}>{`+${earnedSessionXp} XP`}</Text>
+                </Pressable>
               )}
             </View>
           </>
         )}
 
-        <ComboBadge correctCombo={combo} bonusXp={comboBonusXp} visible={isDewSkillPlay} />
+        {xpDetailOpen ? (
+          <View
+            style={{
+              marginTop: 8,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: '#FDE68A',
+              backgroundColor: '#FFFBEB',
+              padding: 12,
+              gap: 8,
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.08,
+              shadowRadius: 10,
+              elevation: 4,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 12.5, fontWeight: '900', color: '#92400E' }}>
+                Chi tiết 2 hệ XP
+              </Text>
+              <Pressable
+                onPress={() => setXpDetailOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Đóng chi tiết XP"
+                style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: '#FEF3C7' }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '800', color: '#92400E' }}>Đóng</Text>
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>XP nhận lượt này</Text>
+                <Text style={{ fontSize: 11, color: '#64748B' }}>Cộng vào XP học tập khi hoàn thành</Text>
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: '900', color: '#15803D' }}>
+                {`+${earnedSessionXp} XP`}
+              </Text>
+            </View>
+            <View style={{ height: 1, backgroundColor: '#FDE68A' }} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Ví XP hôm nay</Text>
+                <Text style={{ fontSize: 11, color: '#64748B' }}>Dùng trừ gợi ý / câu sai / thoát giữa chừng · Làm mới mỗi ngày</Text>
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: '900', color: (walletXp ?? 0) > 0 ? '#B45309' : brandScale[600] }}>
+                {`${walletXp ?? 0} XP`}
+              </Text>
+            </View>
+            <View style={{ height: 1, backgroundColor: '#FDE68A' }} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>XP học tập tích lũy</Text>
+                <Text style={{ fontSize: 11, color: '#64748B' }}>Đua bảng xếp hạng & đổi quà Cửa hàng (không bị trừ khi sai)</Text>
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: '900', color: '#0369A1' }}>
+                {`${studyXp.toLocaleString('vi-VN')} XP`}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        <ComboBadge correctCombo={combo} bonusXp={comboBonusXp} visible={isGiaSuTinHoc24hPlay} />
 
         <Animated.View
           style={[
@@ -6379,7 +6930,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
           </View>
           <DewWaterOrb size={24} opacity={0.65} style={{ position: 'absolute', top: 112, left: -10, zIndex: 1 }} />
           <DewWaterOrb size={28} opacity={0.6} style={{ position: 'absolute', top: 140, right: -12, zIndex: 1 }} />
-          {!isDewSkillPlay && !result && !isVideoQuestion ? (
+          {!isGiaSuTinHoc24hPlay && !result && !isVideoQuestion ? (
             <Pressable
               onPress={() => { void askHint(); }}
               disabled={Boolean(reveal) || busy}
@@ -6395,7 +6946,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
               </Text>
             </Pressable>
           ) : null}
-          <View style={[styles.promptRow, !isDewSkillPlay && !result && !isVideoQuestion ? styles.promptRowHintPad : null]}>
+          <View style={[styles.promptRow, !isGiaSuTinHoc24hPlay && !result && !isVideoQuestion ? styles.promptRowHintPad : null]}>
             <View style={styles.promptMascotBox}>
               <Mascot mood={isVideoQuestion ? (videoCompleted ? 'happy' : 'idle') : mood} size={PLAY_QUESTION_CHROME.mascotSize.mobile} />
             </View>
@@ -6471,7 +7022,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                 variant={videoCompleted ? 'primary' : 'secondary'}
                 size="md"
                 text={videoCompleted ? (index + 1 >= total ? 'Hoàn thành' : 'Tiếp tục') : 'Hoàn thành video để tiếp tục'}
-                icon={videoCompleted ? <ChevronRight size={17} color="#FFFFFF" /> : <Lock size={15} color="#94A3B8" />}
+                icon={videoCompleted ? <ChevronRight size={18} color="#FFFFFF" /> : <Lock size={16} color="#94A3B8" />}
                 disabled={!videoCompleted || busy}
                 onPress={() => {
                   if (!videoCompleted || busy) return;
@@ -6532,10 +7083,9 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   xpDisabled={xpDisabled}
                   explainOpen={explainOpen}
                   onExplainOpenChange={setExplainOpen}
-                  isDewSkill={isDewSkillPlay}
+                  isGiaSuTinHoc24h={isGiaSuTinHoc24hPlay}
                   combo={combo}
                   spokenLine={spokenLine}
-                  isSpeaking={isSpeaking}
                   user={user}
                   language={language === 'en' ? 'en' : 'vi'}
                 />
@@ -6543,7 +7093,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
 
               {!result ? (
                 <View style={styles.playCardFooter}>
-                  {isDewSkillPlay ? (
+                  {isGiaSuTinHoc24hPlay ? (
                     <Pressable
                       onPress={() => { void askHint(); }}
                       disabled={Boolean(reveal) || busy}
@@ -6575,13 +7125,14 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                       variant="primary"
                       size="md"
                       text="Kiểm tra"
-                      icon={busy ? undefined : <CheckCircle2 size={17} color="#FFFFFF" />}
+                      icon={busy ? undefined : <CheckCircle2 size={18} color="#FFFFFF" />}
                       loading={busy}
+                      haptic={false}
                       disabled={!pending || busy}
                       onPress={() => { void submit(pending); }}
                     />
                   ) : (
-                    <Text style={[styles.selectAnswerHint, isDewSkillPlay ? { textAlign: 'right', flexShrink: 1 } : null]}>
+                    <Text style={[styles.selectAnswerHint, isGiaSuTinHoc24hPlay ? { textAlign: 'right', flexShrink: 1 } : null]}>
                       Chọn 1 đáp án bên trên
                     </Text>
                   )}
@@ -6596,7 +7147,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
             <View
               style={[
                 styles.hintBox,
-                isDewSkillPlay
+                isGiaSuTinHoc24hPlay
                   ? {
                     backgroundColor: 'rgba(255, 255, 255, 0.96)',
                     borderColor: 'rgba(253, 230, 138, 0.9)',
@@ -6614,18 +7165,18 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
             >
               <Lightbulb
                 size={PLAY_QUESTION_CHROME.icon.hintSize}
-                color={isDewSkillPlay ? '#F59E0B' : '#64748B'}
+                color={isGiaSuTinHoc24hPlay ? '#F59E0B' : '#64748B'}
                 strokeWidth={PLAY_QUESTION_CHROME.icon.strokeWidth}
               />
               <Text style={styles.hintText}>{hintText}</Text>
             </View>
-            {!isDewSkillPlay && hintChargedXp > 0 ? (
+            {!isGiaSuTinHoc24hPlay && hintChargedXp > 0 ? (
               <Text style={styles.hintChargeLine}>{`Đã trừ −${hintChargedXp} XP từ ví của bạn.`}</Text>
             ) : null}
           </View>
         ) : null}
 
-        {Platform.OS === 'web' && (!isDewSkillPlay || playWindowWidth >= 1024) ? (
+        {Platform.OS === 'web' && (!isGiaSuTinHoc24hPlay || playWindowWidth >= 1024) ? (
           <Text style={styles.shortcutLegend}>
             {isVideoQuestion
               ? 'Phím tắt: Enter tiếp tục sau khi hoàn thành video'
@@ -6691,7 +7242,7 @@ function RelatedLessonCard({ lesson }: { lesson: DpRelatedLesson }) {
         </View>
       </View>
       <Pressable onPress={open} style={styles.primary} accessibilityRole="button">
-        <PlayCircle size={17} color="#FFFFFF" />
+        <PlayCircle size={18} color="#FFFFFF" />
         <Text style={styles.primaryText}>Xem video liên quan</Text>
       </Pressable>
     </View>
@@ -6742,7 +7293,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
         <Text style={styles.resultTitle}>{message.title}</Text>
         <Text style={[styles.muted, styles.center]}>{message.text}</Text>
         <View style={styles.resultStats}>
-          <View style={styles.resultStat}><Text style={[styles.resultValue, { color: '#16A34A' }]}>{`${summary.correctCount}/${summary.total}`}</Text><Text style={styles.statLabel}>câu đúng</Text></View>
+          <View style={styles.resultStat}><Text style={[styles.resultValue, { color: '#15803D' }]}>{`${summary.correctCount}/${summary.total}`}</Text><Text style={styles.statLabel}>câu đúng</Text></View>
           <View style={styles.resultStat}>
             <Text style={[styles.resultValue, { color: !finishXp.positive ? '#16A34A' : finishXp.amount > 0 ? '#D97706' : '#64748B' }]}>
               {`${finishXp.prefix}${finishXp.amount}`}
@@ -6750,7 +7301,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
             <Text style={styles.statLabel}>{summary.xpCapReached ? 'Đã hết XP hôm nay' : 'XP nhận được'}</Text>
           </View>
           <View style={styles.resultStat}>
-            <View style={styles.inline}><Flame size={20} color="#EA580C" fill="#FDBA74" /><Text style={[styles.resultValue, { color: '#EA580C' }]}>{summary.stats.streak}</Text></View>
+            <View style={styles.inline}><Flame size={20} color="#EA580C" fill="#FDBA74" /><Text style={[styles.resultValue, { color: '#C2410C' }]}>{summary.stats.streak}</Text></View>
             <Text style={styles.statLabel}>{summary.streakIncreased ? 'chuỗi ngày tăng!' : 'ngày liên tiếp'}</Text>
           </View>
         </View>
@@ -6776,7 +7327,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
           </Text>
           {!isNativeCompanionMode() ? (
             <Pressable onPress={onBuyXp} style={styles.xpCapBannerBtn} accessibilityRole="button">
-              <Crown size={15} color="#FFFFFF" />
+              <Crown size={16} color="#FFFFFF" />
               <Text style={styles.xpCapBannerBtnText}>Nâng cấp gói Google Meet ngay</Text>
             </Pressable>
           ) : null}
@@ -6845,23 +7396,23 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
 
       <View style={styles.row}>
         <Pressable onPress={onHome} style={[styles.secondary, styles.flex]} accessibilityRole="button">
-          <ArrowLeft size={17} color={colors.ink} />
+          <ArrowLeft size={18} color={colors.ink} />
           <Text style={styles.secondaryText}>{pathResult ? 'Về lộ trình' : 'Chủ đề khác'}</Text>
         </Pressable>
         {canProceedToNext ? (
           <Pressable onPress={() => onNextStep(nextStep)} disabled={starting} style={[styles.primary, styles.flex, starting && styles.disabled]} accessibilityRole="button">
-            {starting ? <ActivityIndicator color="#FFFFFF" /> : <Play size={17} color="#FFFFFF" />}
+            {starting ? <ActivityIndicator color="#FFFFFF" /> : <Play size={18} color="#FFFFFF" />}
             <Text numberOfLines={1} style={styles.primaryText}>{`Tiếp: ${nextStep.stepLabel}`}</Text>
           </Pressable>
         ) : capReached && nextStep && !isNativeCompanionMode() ? (
           /* Có bài tiếp nhưng hết XP - hiện nút mua thay nút tiếp */
           <Pressable onPress={onBuyXp} style={[styles.primary, styles.flex, { backgroundColor: '#7C3AED' } as never]} accessibilityRole="button">
-            <Crown size={17} color="#FFFFFF" />
+            <Crown size={18} color="#FFFFFF" />
             <Text style={styles.primaryText}>Mua gói để tiếp</Text>
           </Pressable>
         ) : (
           <Pressable onPress={onReplay} disabled={starting} style={[styles.primary, styles.flex, starting && styles.disabled]} accessibilityRole="button">
-            <RotateCcw size={17} color="#FFFFFF" />
+            <RotateCcw size={18} color="#FFFFFF" />
             <Text style={styles.primaryText}>{pathResult && !pathResult.passed ? 'Làm lại' : 'Ôn lại'}</Text>
           </Pressable>
         )}
@@ -6926,6 +7477,8 @@ export function DailyPracticeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute<RouteProp<AppStackParamList, 'DailyPractice'>>();
   const linkedTopicId = route.params?.topicId || '';
+  const linkedCourseId = String(route.params?.courseId || '').trim();
+  const dewStudentId = String(user?.id || (user as { _id?: string } | null)?._id || '').trim();
   const play = useGameSounds();
   const [topics, setTopics] = useState<DpTopic[]>([]);
   const [stats, setStats] = useState<DpStats | null>(null);
@@ -6939,28 +7492,31 @@ export function DailyPracticeScreen() {
   const [summary, setSummary] = useState<DpSummary | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const [finishRematchOpen, setFinishRematchOpen] = useState(false);
+  const [quitRequestSeq, setQuitRequestSeq] = useState(0);
   const [lastPick, setLastPick] = useState<PracticePick | null>(null);
   const [starting, setStarting] = useState(false);
   const [scrollEnabled, setScrollEnabled] = useState(true);
-  const isDewskillStudent = isFreePortalMenu(user);
-  const { language: screenLanguage } = useLanguage();
   useEffect(() => {
-    if (isDewskillStudent && user?.id) {
-      void hydrateDewSkillMascotCache(user.id);
-      prefetchMascotVoices(user, screenLanguage === 'en' ? 'en' : 'vi');
+    if (!session) setScrollEnabled(true);
+  }, [session]);
+  const isGiaSuTinHoc24hStudent = isFreePortalMenu(user);
+  useEffect(() => {
+    if (isGiaSuTinHoc24hStudent && user?.id) {
+      void hydrateGiaSuTinHoc24hMascotCache(user.id);
     }
-  }, [isDewskillStudent, user, screenLanguage]);
-  const [dewVisibleClasses, setDewVisibleClasses] = useState<DewSkillClassItem[]>([]);
+  }, [isGiaSuTinHoc24hStudent, user]);
+  const [dewVisibleClasses, setDewVisibleClasses] = useState<GiaSuTinHoc24hClassItem[]>([]);
+  const [trialCourseIds, setTrialCourseIds] = useState<string[]>([]);
   const [activeCourseId, setActiveCourseId] = useState('');
-  const [mode, setMode] = useState<PracticeMode>(() => (isDewskillStudent ? 'path' : 'free'));
+  const [mode, setMode] = useState<PracticeMode>(() => (isGiaSuTinHoc24hStudent ? 'path' : 'free'));
   const [pathTopics, setPathTopics] = useState<DpTopicPath[]>([]);
   const completedSubjectsForModal = useMemo(
-    () => (isDewskillStudent ? getCompletedRegisteredSubjects(pathTopics, dewVisibleClasses) : []),
-    [isDewskillStudent, pathTopics, dewVisibleClasses],
+    () => (isGiaSuTinHoc24hStudent ? getCompletedRegisteredSubjects(pathTopics, dewVisibleClasses) : []),
+    [isGiaSuTinHoc24hStudent, pathTopics, dewVisibleClasses],
   );
   const [pathActiveTopicId, setPathActiveTopicId] = useState('');
   const [pathCanTestOut, setPathCanTestOut] = useState(true);
-  const [pathLoading, setPathLoading] = useState(isDewskillStudent);
+  const [pathLoading, setPathLoading] = useState(isGiaSuTinHoc24hStudent);
   const [pathError, setPathError] = useState('');
   const [stakePrompt, setStakePrompt] = useState<{
     pick: Extract<PracticePick, { mode: 'path' }>;
@@ -6994,6 +7550,24 @@ export function DailyPracticeScreen() {
   const handledResumeKeyRef = useRef(0);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const practiceLockRef = useRef(false);
+  const afterFinishModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (afterFinishModalTimerRef.current) clearTimeout(afterFinishModalTimerRef.current);
+  }, []);
+  const runAfterFinishModalDismiss = useCallback((fn: () => void) => {
+    if (afterFinishModalTimerRef.current) {
+      clearTimeout(afterFinishModalTimerRef.current);
+      afterFinishModalTimerRef.current = null;
+    }
+    if (Platform.OS === 'ios') {
+      afterFinishModalTimerRef.current = setTimeout(() => {
+        afterFinishModalTimerRef.current = null;
+        fn();
+      }, 340);
+    } else {
+      fn();
+    }
+  }, []);
 
   const applyStats = useCallback((statsPatch?: Partial<DpStats> | null) => {
     if (!statsPatch) return;
@@ -7055,9 +7629,9 @@ export function DailyPracticeScreen() {
     };
   }, [user, session]);
 
-  const load = useCallback((silent = false) => {
+  const load = useCallback((silent = false, force = false) => {
     if (!silent) setLoading(true);
-    dailyPracticeApi.overview()
+    dailyPracticeApi.overview(force ? { force: true } : undefined)
       .then((data) => {
         setTopics(data.topics);
         setStats(() => {
@@ -7075,8 +7649,8 @@ export function DailyPracticeScreen() {
         if (!silent) setLoading(false);
       });
   }, []);
-  const loadPath = useCallback((silent = false) => {
-    if (!isDewskillStudent) {
+  const loadPath = useCallback((silent = false, force = false) => {
+    if (!isGiaSuTinHoc24hStudent) {
       setPathTopics([]);
       setPathActiveTopicId('');
       setPathCanTestOut(false);
@@ -7085,7 +7659,7 @@ export function DailyPracticeScreen() {
       return;
     }
     if (!silent) setPathLoading(true);
-    dailyPracticeApi.path()
+    dailyPracticeApi.path(force ? { force: true } : undefined)
       .then((data) => {
         setPathTopics(data.topics);
         setPathActiveTopicId(String(data.activeTopicId || '').trim());
@@ -7097,48 +7671,107 @@ export function DailyPracticeScreen() {
       .finally(() => {
         if (!silent) setPathLoading(false);
       });
-  }, [isDewskillStudent]);
+  }, [isGiaSuTinHoc24hStudent]);
+  useEffect(() => {
+    if (!isGiaSuTinHoc24hStudent || !dewStudentId) {
+      setTrialCourseIds([]);
+      return undefined;
+    }
+    let alive = true;
+    void Promise.all([readTrialCourseIds(dewStudentId), readActiveCourseId(dewStudentId)]).then(([ids, storedActive]) => {
+      if (!alive) return;
+      setTrialCourseIds(ids);
+      if (!linkedCourseId && storedActive) {
+        setActiveCourseId((prev) => prev || storedActive);
+      }
+    });
+    const sub = DeviceEventEmitter.addListener(
+      GIASUTINHOC24H_TRIAL_COURSES_CHANGED_EVENT,
+      (payload?: { studentId?: string; trialIds?: string[]; activeCourseId?: string }) => {
+        if (!alive) return;
+        if (payload?.studentId && payload.studentId !== dewStudentId) return;
+        if (Array.isArray(payload?.trialIds)) {
+          setTrialCourseIds(payload.trialIds);
+        }
+        if (typeof payload?.activeCourseId === 'string' && payload.activeCourseId.trim()) {
+          setActiveCourseId(payload.activeCourseId.trim());
+        }
+      },
+    );
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, [isGiaSuTinHoc24hStudent, dewStudentId, linkedCourseId]);
+
+  useEffect(() => {
+    if (!isGiaSuTinHoc24hStudent || !linkedCourseId) return;
+    setActiveCourseId(linkedCourseId);
+    void writeActiveCourseId(dewStudentId, linkedCourseId);
+  }, [isGiaSuTinHoc24hStudent, linkedCourseId, dewStudentId]);
+
   const loadDewClasses = useCallback(() => {
-    if (!isDewskillStudent) {
+    if (!isGiaSuTinHoc24hStudent) {
       setDewVisibleClasses([]);
       return;
     }
-    dewskillClassApi.myVisible()
+    giaSuTinHoc24hClassApi.myVisible()
       .then((res) => {
         const items = Array.isArray(res?.data) ? res.data : [];
         setDewVisibleClasses(items);
-        setActiveCourseId((prev) => {
-          const full = items.filter((c) => c.accessLevel === 'full');
-          if (prev && full.some((c) => String(c.id || c._id) === prev)) return prev;
-          const first = full[0];
-          return first ? String(first.id || first._id || '') : '';
-        });
+        if (dewStudentId) {
+          items.forEach((cls) => {
+            if (cls?.accessLevel === 'full') {
+              const cid = String(cls._id || cls.id || '').trim();
+              if (cid) void removeTrialCourseId(dewStudentId, cid);
+            }
+          });
+        }
       })
       .catch(() => { });
-  }, [isDewskillStudent]);
+  }, [isGiaSuTinHoc24hStudent, dewStudentId]);
+
+  useEffect(() => {
+    if (!isGiaSuTinHoc24hStudent || !dewVisibleClasses.length) return;
+    const merged = mergeEnrolledAndTrialCourses(dewVisibleClasses, trialCourseIds);
+    setActiveCourseId((prev) => {
+      const has = (id: string) => Boolean(id) && merged.some((c) => String(c.id || c._id) === id);
+      if (linkedCourseId && has(linkedCourseId)) return linkedCourseId;
+      if (has(prev)) return prev;
+      const first = merged[0];
+      return first ? String(first.id || first._id || '') : '';
+    });
+  }, [isGiaSuTinHoc24hStudent, dewVisibleClasses, trialCourseIds, linkedCourseId]);
+
+  const handleChangeCourseId = useCallback((nextId: string) => {
+    const clean = String(nextId || '').trim();
+    setActiveCourseId(clean);
+    void writeActiveCourseId(dewStudentId, clean);
+  }, [dewStudentId]);
   useEffect(() => { load(false); loadPath(false); loadDewClasses(); }, [load, loadPath, loadDewClasses]);
 
   useEffect(() => {
-    if (!isDewskillStudent || !stats) return;
+    if (!isGiaSuTinHoc24hStudent || !stats) return;
     void syncSmartStreakReminders({
       playedToday: Boolean(stats.playedToday),
       streak: Number(stats.streak) || 0,
     }).catch(() => { });
-  }, [isDewskillStudent, stats?.playedToday, stats?.streak]);
+  }, [isGiaSuTinHoc24hStudent, stats?.playedToday, stats?.streak]);
 
   useEffect(() => {
-    if (!isDewskillStudent) return undefined;
+    if (!isGiaSuTinHoc24hStudent) return undefined;
     const onDewClassChanged = () => {
       loadDewClasses();
-      loadPath(true);
+      load(true, true);
+      loadPath(true, true);
     };
-    const sub1 = DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, onDewClassChanged);
-    const sub2 = DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, onDewClassChanged);
+    const sub1 = DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_PAID, onDewClassChanged);
+    const sub2 = DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_EXPIRED, onDewClassChanged);
     return () => {
       sub1.remove();
       sub2.remove();
     };
-  }, [isDewskillStudent, loadDewClasses, loadPath]);
+  }, [isGiaSuTinHoc24hStudent, loadDewClasses, load, loadPath]);
 
   const didFocusSyncRef = useRef(false);
   const lastFocusSyncAtRef = useRef(0);
@@ -7149,24 +7782,27 @@ export function DailyPracticeScreen() {
       return;
     }
     const now = Date.now();
-    if (now - lastFocusSyncAtRef.current < 15000) return;
+    if (now - lastFocusSyncAtRef.current < 4000) return;
     lastFocusSyncAtRef.current = now;
-    load(true);
-    loadPath(true);
-  }, [load, loadPath]));
+    load(true, true);
+    loadPath(true, true);
+    loadDewClasses();
+  }, [load, loadPath, loadDewClasses]));
 
   useEffect(() => {
     const appSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        load(true);
-        loadPath(true);
+        load(true, true);
+        loadPath(true, true);
+        loadDewClasses();
       }
     });
     if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
       const onForeground = () => {
         if (document.visibilityState !== 'hidden') {
-          load(true);
-          loadPath(true);
+          load(true, true);
+          loadPath(true, true);
+          loadDewClasses();
         }
       };
       window.addEventListener('focus', onForeground);
@@ -7180,7 +7816,7 @@ export function DailyPracticeScreen() {
     return () => {
       appSub.remove();
     };
-  }, [load, loadPath]);
+  }, [load, loadPath, loadDewClasses]);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener(DAILY_PRACTICE_STATS_EVENT, (detail?: Partial<DpStats> & { stats?: Partial<DpStats>; xpTotal?: number | null }) => {
@@ -7192,8 +7828,9 @@ export function DailyPracticeScreen() {
       });
     });
     const reloadOnUnlock = () => {
-      load(true);
-      loadPath(true);
+      load(true, true);
+      loadPath(true, true);
+      loadDewClasses();
     };
     const unlockSubs = [
       DeviceEventEmitter.addListener('mobile:free-portal-unlocked', reloadOnUnlock),
@@ -7205,7 +7842,7 @@ export function DailyPracticeScreen() {
       sub.remove();
       unlockSubs.forEach((s) => s.remove());
     };
-  }, [applyStats, load, loadPath]);
+  }, [applyStats, load, loadPath, loadDewClasses]);
 
   const begin = useCallback(async (pick: PracticePick) => {
     setStarting(true);
@@ -7234,6 +7871,7 @@ export function DailyPracticeScreen() {
         setPathError(message);
         setSummary(null);
         loadPath();
+        Alert.alert('Không bắt đầu được lượt chơi', message);
       } else {
         setError(message);
       }
@@ -7264,6 +7902,18 @@ export function DailyPracticeScreen() {
   const startStep = (unitId: string, nodeKey: string, step: DpStepKey, testOut = false, opts: { review?: boolean } = {}) => {
     queueBegin({ mode: 'path', unitId, nodeKey: nodeKey || '', step, testOut, review: opts.review === true });
   };
+  /** Nút "Học tiếp": bắt đầu lượt không trừ XP nên vào thẳng câu hỏi, không qua hộp chuẩn bị. */
+  const startNextDirect = useCallback((topic: DpTopicPath) => {
+    const target = continuePracticeTarget(topic);
+    if (!target) return false;
+    if (target.kind === 'lesson' && target.level) {
+      setRequestedLesson(target);
+      return true;
+    }
+    const pick: PracticePick = { mode: 'path', unitId: target.unit.id, nodeKey: target.nodeKey, step: target.step, testOut: false };
+    void begin({ ...pick, review: isPathPickCompleted(pathTopics, pick) });
+    return true;
+  }, [begin, pathTopics]);
   const quickStart = (preferredTopic?: DpTopicPath | null) => {
     const remembered = pickActivePathTopic(
       { topics: pathTopics, activeTopicId: pathActiveTopicId },
@@ -7276,7 +7926,13 @@ export function DailyPracticeScreen() {
       || pathTopics.find((t) => t.next);
     if (target?.next) {
       setMode('path');
-      startStep(target.next.unitId, target.next.nodeKey || 'practice-1', target.next.step, false);
+      // Chỉ tài khoản miễn phí vào thẳng câu hỏi; tài khoản trung tâm vẫn qua hộp chuẩn bị.
+      if (isGiaSuTinHoc24hStudent) startNextDirect(target);
+      else startStep(target.next.unitId, target.next.nodeKey || 'practice-1', target.next.step, false);
+      return;
+    }
+    if (isGiaSuTinHoc24hStudent) {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
     if (topics[0]) {
@@ -7288,7 +7944,7 @@ export function DailyPracticeScreen() {
     const resumeKey = route.params?.resumeKey || 0;
     if (resumeKey && handledResumeKeyRef.current !== resumeKey) {
       handledResumeKeyRef.current = resumeKey;
-      if (!isDewskillStudent) {
+      if (!isGiaSuTinHoc24hStudent) {
         setMode('free');
         if (route.params?.resumeSubjectId) {
           setPendingCenterSubjectId(String(route.params.resumeSubjectId));
@@ -7335,7 +7991,7 @@ export function DailyPracticeScreen() {
       } as never);
       return;
     }
-    if (!isDewskillStudent && route.params?.resumeSubjectId) {
+    if (!isGiaSuTinHoc24hStudent && route.params?.resumeSubjectId) {
       setMode('free');
       setPendingCenterSubjectId(String(route.params.resumeSubjectId));
       if (route.params?.resumeUnitId) setPendingCenterUnitId(String(route.params.resumeUnitId));
@@ -7348,7 +8004,7 @@ export function DailyPracticeScreen() {
       } as never);
       return;
     }
-    if (route.params?.watch === 'stage' && isDewskillStudent) {
+    if (route.params?.watch === 'stage' && isGiaSuTinHoc24hStudent) {
       setMode('path');
       setPendingWatchStage(true);
       navigation.setParams({ watch: undefined } as never);
@@ -7365,11 +8021,11 @@ export function DailyPracticeScreen() {
     route.params?.watch,
     navigation,
     session,
-    isDewskillStudent,
+    isGiaSuTinHoc24hStudent,
   ]);
 
   useEffect(() => {
-    if (!isDewskillStudent || route.params?.practice !== 'stage' || session || summary || pathLoading || !pathTopics.length) return;
+    if (!isGiaSuTinHoc24hStudent || route.params?.practice !== 'stage' || session || summary || pathLoading || !pathTopics.length) return;
     if (practiceLockRef.current) return;
     const topic = pathTopics.find((item) => continuePracticeTarget(item));
     const target = topic ? continuePracticeTarget(topic) : null;
@@ -7394,6 +8050,23 @@ export function DailyPracticeScreen() {
       practiceLockRef.current = false;
     });
   }, [route.params?.practice, navigation, session, summary, pathLoading, pathTopics, queueBegin, user?.id, user?._id]);
+
+  useEffect(() => {
+    if (!isGiaSuTinHoc24hStudent || route.params?.practice !== 'next') return;
+    if (session) {
+      // Đang làm dở một lượt: giữ nguyên câu hiện tại.
+      navigation.setParams({ practice: undefined } as never);
+      return;
+    }
+    if (pathLoading || !pathTopics.length || practiceLockRef.current) return;
+    navigation.setParams({ practice: undefined } as never);
+    setMode('path');
+    setCelebrating(false);
+    setSummary(null);
+    const wanted = pickActivePathTopic({ topics: pathTopics, activeTopicId: pathActiveTopicId }, linkedTopicId, pathActiveTopicId);
+    const topic = (wanted && continuePracticeTarget(wanted)) ? wanted : pathTopics.find((item) => continuePracticeTarget(item));
+    if (topic) startNextDirect(topic);
+  }, [route.params?.practice, navigation, session, pathLoading, pathTopics, pathActiveTopicId, linkedTopicId, isGiaSuTinHoc24hStudent, startNextDirect]);
 
   const enterWelcome = () => {
     const target = welcomeTarget;
@@ -7484,7 +8157,9 @@ export function DailyPracticeScreen() {
               });
               return;
             }
-            startStep(nextStep.unitId, nextStep.nodeKey || 'study', nextStep.step);
+            runAfterFinishModalDismiss(() => {
+              startStep(nextStep.unitId, nextStep.nodeKey || 'study', nextStep.step);
+            });
             return;
           }
 
@@ -7509,9 +8184,12 @@ export function DailyPracticeScreen() {
     }
 
     if (preferNext && summary?.path?.passed && summary.path.next) {
+      const nextStep = summary.path.next;
       setCelebrating(false);
       setSummary(null);
-      startStep(summary.path.next.unitId, summary.path.next.nodeKey || 'study', summary.path.next.step);
+      runAfterFinishModalDismiss(() => {
+        startStep(nextStep.unitId, nextStep.nodeKey || 'study', nextStep.step);
+      });
       return;
     }
 
@@ -7535,22 +8213,38 @@ export function DailyPracticeScreen() {
       : (summary?.recovery ? 0 : ((summary?.total || 10) * QUESTION_STAKE_XP))
   );
 
-  const handleFinishReplay = () => {
+  const resolveReplayPick = useCallback((): PracticePick | null => {
     const pathResult = summary?.path;
-    const currentXpTotal = stats?.xpTotal;
-    if (pathResult && !pathResult.passed) {
-      if (typeof currentXpTotal === 'number' && currentXpTotal < finishRematchStakeXp) {
-        openAiPackagesModal(null);
-        return;
+    const fallbackPick: PracticePick | null = pathResult?.unitId
+      ? {
+        mode: 'path',
+        unitId: pathResult.unitId,
+        nodeKey: (pathResult as { pathNodeKey?: string }).pathNodeKey || 'study',
+        step: pathResult.step || 'learn',
+        testOut: Boolean(pathResult.testOut),
       }
-      setFinishRematchOpen(true);
-      return;
+      : null;
+    const basePick = lastPick || fallbackPick;
+    if (!basePick) return null;
+    if (basePick.mode === 'path') {
+      return { ...basePick, review: Boolean(pathResult?.passed) };
     }
-    if (lastPick) {
+    return basePick;
+  }, [lastPick, summary]);
+
+  const handleFinishReplay = () => {
+    if (starting) return;
+    const replayPick = resolveReplayPick();
+    if (!replayPick) {
+      setFinishRematchOpen(false);
       setCelebrating(false);
       setSummary(null);
-      queueBegin(pathResult?.passed && lastPick.mode === 'path' ? { ...lastPick, review: true } : lastPick);
+      return;
     }
+    setFinishRematchOpen(false);
+    setCelebrating(false);
+    setSummary(null);
+    void begin(replayPick);
   };
 
   const handleFinishRelatedVideo = () => {
@@ -7571,6 +8265,46 @@ export function DailyPracticeScreen() {
     if (!isNativeCompanionMode()) navigation.navigate('StudentCourses');
   };
 
+  const hasActiveSession = Boolean(session);
+  useLayoutEffect(() => {
+    const opts = { gestureEnabled: !hasActiveSession };
+    try {
+      (navigation as unknown as { setOptions?: (o: Record<string, unknown>) => void }).setOptions?.(opts);
+    } catch { /* ignore */ }
+    const parent = navigation.getParent?.() as unknown as { setOptions?: (o: Record<string, unknown>) => void } | undefined;
+    try {
+      parent?.setOptions?.(opts);
+    } catch { /* ignore */ }
+    return () => {
+      try {
+        (navigation as unknown as { setOptions?: (o: Record<string, unknown>) => void }).setOptions?.({ gestureEnabled: true });
+        parent?.setOptions?.({ gestureEnabled: true });
+      } catch { /* ignore */ }
+    };
+  }, [hasActiveSession, navigation]);
+
+  useEffect(() => {
+    if (!hasActiveSession) return undefined;
+    const handleBeforeRemove = (e: { preventDefault: () => void }) => {
+      e.preventDefault();
+      setQuitRequestSeq((n) => n + 1);
+    };
+    const parent = navigation.getParent?.() as unknown as {
+      addListener?: (event: string, cb: (e: { preventDefault: () => void }) => void) => () => void;
+    } | undefined;
+    const unsubSelf = navigation.addListener('beforeRemove', handleBeforeRemove);
+    const unsubParent = parent?.addListener?.('beforeRemove', handleBeforeRemove);
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setQuitRequestSeq((n) => n + 1);
+      return true;
+    });
+    return () => {
+      unsubSelf();
+      unsubParent?.();
+      backSub.remove();
+    };
+  }, [hasActiveSession, navigation]);
+
   useFocusEffect(useCallback(() => {
     setMobilePracticeSessionActive(Boolean(session));
     return () => {
@@ -7590,7 +8324,7 @@ export function DailyPracticeScreen() {
 
   return (
     <AppScreen scroll={false} hideBrandingTopBar={Boolean(session)} contentStyle={styles.appScreenZeroPad}>
-      {isDewskillStudent ? <DewScreenBackdrop /> : null}
+      {isGiaSuTinHoc24hStudent ? <DewScreenBackdrop /> : null}
       <ChromeScrollView
         ref={scrollRef}
         scrollEnabled={scrollEnabled}
@@ -7598,7 +8332,7 @@ export function DailyPracticeScreen() {
         contentContainerStyle={[
           styles.screen,
           !session && mode === 'path' && styles.screenPathMode,
-          !session && isDewskillStudent && styles.screenDewPathMode,
+          !session && isGiaSuTinHoc24hStudent && styles.screenDewPathMode,
           Boolean(session) && styles.screenPlayMode,
         ]}
         style={mode === 'path' ? ({ scrollbarWidth: 'none' } as never) : undefined}
@@ -7610,6 +8344,7 @@ export function DailyPracticeScreen() {
             pathUnit={pathTopics.flatMap((t) => t.units || []).find((u) => u.id === session.path?.unitId) || null}
             play={play}
             stats={stats}
+            quitRequestSeq={quitRequestSeq}
             onQuit={(info) => {
               const prevSession = session;
               setSession(null);
@@ -7617,12 +8352,16 @@ export function DailyPracticeScreen() {
               else if (typeof info?.profileXp === 'number') applyStats({ xpTotal: info.profileXp });
               resumeMilestoneAfterPractice(false, prevSession);
             }}
-            onDraggingChange={(dragging) => setScrollEnabled(!dragging)}
+            onDraggingChange={(dragging) => {
+              (scrollRef.current as unknown as { setNativeProps?: (props: { scrollEnabled: boolean }) => void } | null)
+                ?.setNativeProps?.({ scrollEnabled: !dragging });
+              setScrollEnabled(!dragging);
+            }}
             onFinished={(data) => {
               setSession(null);
               setSummary(data);
               setCelebrating(true);
-              if (isDewskillStudent && data.total > 0 && data.correctCount === data.total) {
+              if (isGiaSuTinHoc24hStudent && data.total > 0 && data.correctCount === data.total) {
                 DeviceEventEmitter.emit('dew:milestone', { kind: 'session', correct: data.correctCount, total: data.total });
               }
               applyStats(data.stats);
@@ -7655,9 +8394,9 @@ export function DailyPracticeScreen() {
             pathCanTestOut={pathCanTestOut}
             onStartStep={(unitId, nodeKey, step, testOut, opts) => { startStep(unitId, nodeKey, step, testOut, opts); }}
             onQuickStart={quickStart}
-            onPathChanged={() => { load(); loadPath(); }}
+            onPathChanged={() => { load(true, true); loadPath(true, true); loadDewClasses(); }}
             onBuyXp={goToBuyXp}
-            onOpenUpgrade={() => navigation.navigate('StudentCourses')}
+            onOpenUpgrade={() => navigation.navigate(isNativeCompanionMode() ? 'Support' : 'StudentCourses')}
             onViewProgress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
             onScrollToPath={() => scrollRef.current?.scrollTo({ y: 360, animated: true })}
             initialWatchStage={pendingWatchStage}
@@ -7677,8 +8416,9 @@ export function DailyPracticeScreen() {
             resumeSectionId={pendingCenterSectionId}
             onConsumeResumeSubject={consumeCenterSubject}
             dewVisibleClasses={dewVisibleClasses}
+            trialCourseIds={trialCourseIds}
             activeCourseId={activeCourseId}
-            onChangeCourseId={setActiveCourseId}
+            onChangeCourseId={handleChangeCourseId}
             onOpenCourses={() => navigation.navigate('StudentCourses')}
             onRefreshCourses={loadDewClasses}
           />
@@ -7687,7 +8427,7 @@ export function DailyPracticeScreen() {
       {summary && celebrating ? (
         <PracticeFinishOverlay
           visible
-          isDewSkill={isDewskillStudent}
+          isGiaSuTinHoc24h={isGiaSuTinHoc24hStudent}
           pathTopics={pathTopics}
           summary={summary}
           play={play}
@@ -7705,7 +8445,7 @@ export function DailyPracticeScreen() {
         play={play}
         onEnter={enterWelcome}
       />
-      {stakePrompt && !session ? (
+      {stakePrompt && !session && !celebrating ? (
         <StakeSessionConfirm
           variant="start"
           stakeXp={stakePrompt.stakeXp}
@@ -7726,7 +8466,7 @@ export function DailyPracticeScreen() {
           }}
         />
       ) : null}
-      {finishRematchOpen && summary ? (
+      {finishRematchOpen && summary && !celebrating ? (
         <StakeSessionConfirm
           variant="rematch"
           stakeXp={finishRematchStakeXp}
@@ -7742,7 +8482,8 @@ export function DailyPracticeScreen() {
             setFinishRematchOpen(false);
             setCelebrating(false);
             setSummary(null);
-            if (lastPick) void begin(lastPick);
+            const replayPick = resolveReplayPick();
+            if (replayPick) void begin(replayPick);
           }}
         />
       ) : null}
@@ -7820,8 +8561,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   levelMeta: { color: '#64748B', fontSize: 12, fontWeight: '400' },
   primary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, paddingHorizontal: 14, borderRadius: 11,
-    backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 55%, #991B1B 100%)',
-    boxShadow: '0px 6px 14px rgba(153, 27, 27, 0.24)',
+    backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #C62828 0%, #A61E1E 55%, #8B1A1A 100%)',
+    boxShadow: '0px 6px 14px rgba(139, 26, 26, 0.24)',
   } as never,
   primaryBig: { minHeight: 42 },
   primaryText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' },
@@ -7865,7 +8606,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quitProgressText: { color: '#B45309', fontSize: 12, fontWeight: '600' },
   quitActions: { gap: spacing.sm, padding: spacing.lg },
   progressTrack: { flex: 1, height: 14, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: brandScale[600] },
   xpPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   xpText: { color: '#B45309', fontSize: 13, fontWeight: '600' },
   card: { padding: 13, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 9 },
@@ -7916,7 +8657,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedbackRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   feedbackTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   feedbackTitle: { fontSize: 16, fontWeight: '700' },
-  feedbackXp: { color: '#D97706', fontSize: 14, fontWeight: '600' },
+  feedbackXp: { color: '#B45309', fontSize: 14, fontWeight: '600' },
   feedbackAnswer: { color: '#334155', fontSize: 14, fontWeight: '600', marginTop: 2 },
   feedbackExplain: { color: '#475569', fontSize: 13, marginTop: 4, lineHeight: 19, fontWeight: '400' },
   confettiLayer: { position: 'absolute', left: '50%', top: '40%', width: 0, height: 0, zIndex: 20 },
@@ -8431,7 +9172,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   videoWatchedBadge: {
     position: 'absolute', top: -4, right: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.green, borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: '#16A34A', borderWidth: 2, borderColor: '#FFFFFF',
   },
   videoLabel: { maxWidth: 150, textAlign: 'center' },
   ring: { position: 'absolute', left: 0, top: 0 },
@@ -8563,7 +9304,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   unitChestSub: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#64748B',
     marginTop: 2,
   },
   unitChestBadge: {
@@ -8603,7 +9344,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   xpCapPlanBadge: { color: '#334155', fontWeight: '600', fontSize: 12 },
   xpCapBannerBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40,
-    borderRadius: 12, backgroundColor: '#DC2626',
+    borderRadius: 12, backgroundColor: brandScale[600],
   },
   xpCapBannerBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   resultCapBanner: {
@@ -8623,7 +9364,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   lessonModalHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.lg },
   lessonModalEyebrow: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600' },
   lessonModalTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', marginTop: 2 },
-  lessonModalClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
+  lessonModalClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
   lessonVideoCallout: {
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16,
     borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC',
@@ -8756,7 +9497,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   lessonFootDoneBtnDone: {
     backgroundColor: '#4ADE80',
@@ -8774,7 +9515,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FDE68A',
   },
-  finaleLockedEyebrow: { color: '#D97706', fontSize: 11, fontWeight: '600' },
+  finaleLockedEyebrow: { color: '#B45309', fontSize: 11, fontWeight: '600' },
   finaleLockedTitle: { color: colors.ink, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   finaleGhost: {
     alignItems: 'center',
@@ -8990,7 +9731,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 4,
   },
   hintFooterBtnText: { color: '#B45309', fontSize: 13, fontWeight: '800' },
-  selectAnswerHint: { color: '#94A3B8', fontSize: 13, fontWeight: '400' },
+  selectAnswerHint: { color: '#64748B', fontSize: 13, fontWeight: '400' },
   pageEyebrow: { color: colors.brand, fontSize: 12, fontWeight: '600' },
   topGamifiedBar: {
     flexDirection: 'row',
@@ -9165,8 +9906,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   goalTargetBtnActive: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: brandScale[600],
+    borderColor: brandScale[600],
   },
   goalTargetBtnText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   goalFooterBox: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 4 },
@@ -9261,7 +10002,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FECACA',
   },
-  roadmapEyebrow: { fontSize: 10, fontWeight: '800', color: '#DC2626', textTransform: 'uppercase', letterSpacing: 0.4 },
+  roadmapEyebrow: { fontSize: 10, fontWeight: '800', color: brandScale[600], textTransform: 'uppercase', letterSpacing: 0.4 },
   roadmapTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginTop: 2 },
   roadmapSub: { fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 4 },
   roadmapClose: {
@@ -9287,7 +10028,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   roadmapNodeLocked: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
-  roadmapNodeDone: { backgroundColor: colors.green, borderColor: colors.green },
+  roadmapNodeDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
   roadmapNodeActive: { borderColor: '#FCD34D', backgroundColor: '#FFFBEB', boxShadow: '0px 0px 12px rgba(251,191,36,0.55)' },
   roadmapNodeIndex: {
     marginTop: 4,
@@ -9306,7 +10047,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   roadmapStatusPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
   roadmapStatusText: { fontSize: 9, fontWeight: '800', textTransform: 'uppercase' },
   roadmapLevelLine: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 2 },
-  roadmapHint: { fontSize: 11, fontWeight: '600', color: '#94A3B8', marginTop: 4 },
+  roadmapHint: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 4 },
   roadmapGoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   roadmapGoText: { fontSize: 11, fontWeight: '800', color: '#0F172A' },
   roadmapVideoBtn: {
@@ -9572,10 +10313,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     lineHeight: 17,
   },
   dewUnitHeaderFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 10,
   },
   dewUnitProgressGroup: {
     flex: 1,
@@ -9622,13 +10362,195 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewUnitCard: {
     width: '100%',
     alignItems: 'stretch',
+    padding: 0,
+    gap: 10,
+  },
+  dewUnifiedLessonCard: {
+    width: '100%',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  dewLessonDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 1,
+    backgroundColor: '#F6FBFF',
+  },
+  dewLessonDividerLine: {
+    flex: 1,
+    height: 1,
+    opacity: 0.75,
+  },
+  dewLessonDividerDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 999,
+    opacity: 0.75,
+  },
+  dewLessonDividerDiamond: {
+    width: 5,
+    height: 5,
+    borderRadius: 1,
+    transform: [{ rotate: '45deg' }],
+  },
+  dewTopicAccordionSection: {
+    width: '100%',
+    gap: 10,
+  },
+  dewTopicGroupShell: {
+    width: '100%',
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    padding: 12,
+    padding: 10,
     gap: 10,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  dewTopicGroupShellCollapsed: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 5,
+    gap: 0,
+  },
+  dewTopicNextDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 2,
+    paddingTop: 4,
+  },
+  dewTopicNextLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E2E8F0',
+  },
+  dewTopicNextPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    backgroundColor: '#F0F9FF',
+  },
+  dewTopicNextPillLocked: {
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFBEB',
+  },
+  dewTopicNextPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0369A1',
+  },
+  dewTopicAccordionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     ...dewShadows.card,
+  },
+  dewTopicAccordionHeaderExpanded: {
+    borderColor: '#7DD3FC',
+    backgroundColor: '#F8FCFF',
+  },
+  dewTopicAccordionHeaderLocked: {
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFDF7',
+  },
+  dewTopicAccordionIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    flexShrink: 0,
+  },
+  dewTopicAccordionLockDot: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 19,
+    height: 19,
+    borderRadius: 999,
+    backgroundColor: '#B45309',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewTopicAccordionEyebrow: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    color: '#0369A1',
+  },
+  dewTopicAccordionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  dewTopicAccordionPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  dewTopicAccordionTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 19,
+  },
+  dewTopicAccordionSub: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  dewTopicAccordionChevron: {
+    width: 30,
+    height: 30,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  dewTopicAccordionBody: {
+    width: '100%',
+    gap: 10,
+    paddingTop: 2,
+  },
+  dewTopicLockedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFBEB',
+  },
+  dewTopicLockedBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#92400E',
+    lineHeight: 17,
   },
   dewMobileTopBar: {
     flexDirection: 'row',
@@ -9679,6 +10601,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: dewColors.primary600,
     fontWeight: '800',
   },
+  dewMobileClassTrialPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+  },
+  dewMobileClassTrialPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#B45309',
+  },
   dewMobileStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -9721,6 +10656,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: dewBadges.blue.bg,
     borderColor: dewBadges.blue.border,
   },
+  dewStatDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#DC2626',
+  },
+  dewStatTarget: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FECACA',
+  },
   dewMobileStatAiText: {
     fontSize: 10.5,
     fontWeight: '800',
@@ -9750,7 +10695,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewMobilePickerSectionLabel: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: '#64748B',
     marginTop: 6,
     marginBottom: 2,
     letterSpacing: 0.4,
@@ -9768,8 +10713,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   dewMobilePickerOptionActive: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    backgroundColor: brandScale[600],
+    borderColor: brandScale[600],
+  },
+  dewMobilePickerTopicActive: {
+    backgroundColor: '#F0FDF4',
+    borderColor: '#86EFAC',
   },
   dewMobilePickerOptionText: {
     flex: 1,
@@ -9778,6 +10727,40 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: '#334155',
   },
   dewMobilePickerOptionTextActive: {
+    color: '#FFFFFF',
+  },
+  dewMobilePickerTopicTextActive: {
+    color: '#166534',
+  },
+  dewMobilePickerOptionLocked: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    opacity: 0.72,
+  },
+  dewMobilePickerTrialPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  dewMobilePickerTrialPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+  dewMobilePickerOwnedPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  dewMobilePickerOwnedPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
     color: '#475569',
   },
   dewMobileStageHeroCard: {
@@ -9885,9 +10868,15 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   dewStageHeaderTopMeta: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: 8,
+  },
+  dewStageIndexText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   dewStageProgressDot: {
     position: 'absolute',
@@ -9904,6 +10893,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewStageActionGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: 6,
     flexShrink: 0,
   },
@@ -9919,13 +10909,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     gap: 3,
   },
   dewStageDesktopTitle: {
-    flexShrink: 1,
-    flexGrow: 1,
-    minWidth: 100,
+    minWidth: 0,
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '800',
-    lineHeight: 22,
+    lineHeight: 23,
   },
   dewStageDesktopDesc: {
     color: 'rgba(226, 232, 240, 0.86)',
@@ -9934,13 +10922,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     lineHeight: 17,
   },
   dewMobileStageHeroTitle: {
-    flexShrink: 1,
-    flexGrow: 1,
-    minWidth: 80,
+    minWidth: 0,
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '800',
-    lineHeight: 20,
+    lineHeight: 22,
   },
   dewMobileStageHeroDesc: {
     color: 'rgba(226, 232, 240, 0.86)',

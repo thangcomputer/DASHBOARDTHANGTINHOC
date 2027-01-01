@@ -21,7 +21,7 @@
 
 `GET /api/students/:id/full-detail` lặp lại cùng ba nhánh (khoảng 589–598) rồi mới trả lịch, hóa đơn, sổ cái.
 
-`GET /api/students` với admin mặc định loại `accountType: 'dewskill'` trừ khi query xin gồm DewSkill (`studentRoutes.js` khoảng 294).
+`GET /api/students` với admin mặc định loại `accountType: 'dewskill'` trừ khi query xin gồm GiaSuTinHoc24h (`studentRoutes.js` khoảng 294).
 
 `studentMatchesTeacher` (`services/enrollmentService.js` khoảng 534–538) bỏ enrollment `cancelled` và `refunded`.
 

@@ -73,7 +73,7 @@ export function WelcomeBackModal({
   if (!visible) return null;
 
   const where = [
-    unitIndex ? `Chặng ${unitIndex}` : '',
+    unitIndex ? `Chủ đề ${unitIndex}` : '',
     unitTitle || '',
     lessonLabel || '',
   ].filter(Boolean).join(' · ');

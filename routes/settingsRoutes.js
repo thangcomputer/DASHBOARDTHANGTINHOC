@@ -7,6 +7,7 @@ const fs = require('fs');
 const SystemSettings = require('../models/SystemSettings');
 const FreePortalSubmission = require('../models/FreePortalSubmission');
 const { hasRealCourseEnrollment } = require('../services/freePortal');
+const { buildPopupUpdates, resolveLoginPopup } = require('../services/loginPopup');
 const { verifyAdminPassword } = require('../utils/adminPassword');
 const { authMiddleware, userHasPermission } = require('../middleware/auth');
 const { PERMISSIONS } = require('../constants/permissions');
@@ -261,7 +262,6 @@ router.get('/', authMiddleware, ...settingsGuard('system_read'), async (req, res
 router.put('/', authMiddleware, ...settingsGuard('system_write'), async (req, res) => {
   try {
     const allowed = [
-      'popupIsActive', 'popupTitle', 'popupContent', 'popupImageUrl', 'popupTargetRole',
       'invoiceLogoUrl', 'invoiceSignatureUrl', 'invoiceStampText',
       // Tài khoản thu học phí (VietQR trung tâm)
       'centerBankCode', 'centerBankName', 'centerBankAccountNumber', 'centerBankAccountName',
@@ -270,6 +270,9 @@ router.put('/', authMiddleware, ...settingsGuard('system_write'), async (req, re
     for (const key of allowed) {
       if (req.body[key] !== undefined) updates[key] = req.body[key];
     }
+    const popup = buildPopupUpdates(req.body, await getSettings());
+    if (popup.error) return res.status(400).json({ success: false, message: popup.error });
+    Object.assign(updates, popup.updates);
 
     const settings = await updateMainSettings({ $set: updates });
 
@@ -353,13 +356,9 @@ router.get('/popup', authMiddleware, ...settingsGuard('auth_only'), async (req, 
     const settings = await getSettings();
     return res.json({
       success: true,
-      data: {
-        isActive: settings.popupIsActive,
-        title: settings.popupTitle,
-        content: settings.popupContent,
-        imageUrl: settings.popupImageUrl,
-        targetRole: settings.popupTargetRole,
-      },
+      data: await resolveLoginPopup(settings, req.user, {
+        isApp: String(req.get('X-Client-Platform') || '').trim().toLowerCase() === 'mobile',
+      }),
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi server' });
@@ -571,6 +570,10 @@ router.get('/student-training-data', authMiddleware, ...settingsGuard('auth_only
     }
     const settings = await getSettings();
     const data = normalizeTrainingDataUrls(settings.studentTrainingRawData || { videos: [], guides: [], files: [], softwareLinks: [] });
+    if (req.user.role === 'student') {
+      const { hideUnpaidVideoUrls } = require('../utils/videoCourseAccess');
+      data.videos = await hideUnpaidVideoUrls(req.user.id || req.user._id, data.videos);
+    }
     return res.json({ success: true, data });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi server' });
@@ -1260,7 +1263,7 @@ const trainingDir = path.join(__dirname, '..', 'uploads', 'training');
 if (!fs.existsSync(trainingDir)) fs.mkdirSync(trainingDir, { recursive: true });
 
 const ALLOWED_TRAINING_EXT = new Set([
-  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.rar',
+  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.xlsm', '.ppt', '.pptx', '.zip', '.rar',
   '.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.jfif', '.svg',
 ]);
 
@@ -1398,7 +1401,7 @@ router.post('/upload-exam-warning-sound', authMiddleware, ...settingsGuard('stud
   });
 });
 
-// ── POST /api/settings/upload-logo ── Upload logo thương hiệu (Trung tâm / DewSkill × Web / Mobile) ──
+// ── POST /api/settings/upload-logo ── Upload logo thương hiệu (Trung tâm / GiaSuTinHoc24h × Web / Mobile) ──
 const logoDir = path.join(__dirname, '..', 'uploads', 'logo');
 if (!fs.existsSync(logoDir)) fs.mkdirSync(logoDir, { recursive: true });
 const logoStorage = multer.diskStorage({

@@ -167,7 +167,7 @@ const LOCK_CONTEXTS = {
     defaultTitle: 'Mục này đang khóa',
     defaultDesc: 'Tính năng này chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.',
     benefits: [
-      'Mở toàn bộ lộ trình các chặng thực hành chuyên sâu',
+      'Mở toàn bộ lộ trình các chủ đề thực hành chuyên sâu',
       'Học kèm Google Meet cùng giảng viên & phòng thi mô phỏng',
       'Lưu giữ toàn bộ tài liệu, bài tập và chứng nhận hoàn thành',
     ],

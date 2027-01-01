@@ -52,7 +52,7 @@ const dailyPracticeProfileSchema = new mongoose.Schema({
   referralDiscountEarnedVnd: { type: Number, default: 0 },
   referralDiscountUsedVnd: { type: Number, default: 0 },
   referralDiscountConsumedSessions: { type: [String], default: [] },
-  /** Vật phẩm Cửa hàng Đổi XP & Phụ kiện Mascot DewSkill (không ảnh hưởng gói AI). */
+  /** Vật phẩm Cửa hàng Đổi XP & Phụ kiện Mascot GiaSuTinHoc24h (không ảnh hưởng gói AI). */
   streakFreezeCount: { type: Number, default: 0 },
   lastFreezeUsedDay: { type: String, default: '' },
   lastStreakRecoveredDay: { type: String, default: '' },

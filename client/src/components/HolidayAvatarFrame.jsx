@@ -289,14 +289,14 @@ export default function HolidayAvatarFrame({
   previewFrame,
   enabled = true,
   role,
-  isDewSkill,
+  isGiaSuTinHoc24h,
   className = '',
 }) {
   const hookFrame = useHolidayAvatarFrame({
     previewFrame,
     enabled: frame === undefined && enabled,
     role,
-    isDewSkill,
+    isGiaSuTinHoc24h,
   });
   const activeFrame = frame !== undefined ? frame : hookFrame;
   const rawId = useId();

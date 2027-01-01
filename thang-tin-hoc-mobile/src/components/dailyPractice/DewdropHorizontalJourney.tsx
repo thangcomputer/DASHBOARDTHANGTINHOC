@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { resolvePathNodeDisplay } from '../../../../shared/dailyPractice/pathNodeDisplay.mjs';
 import type { DpPathNode, DpPathUnit } from '../../services/dailyPracticeApi';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
 import { DewdropStageStepper, type DewdropStageInput, type DewdropStageStatus } from './DewdropStageStepper';
 
 type PathItemInput = {
@@ -13,7 +13,7 @@ type PathItemInput = {
 };
 
 /**
- * Bản đồ lộ trình chặng Dewdrop 3D cho tài khoản DewSkill Mobile.
+ * Bản đồ lộ trình chặng Dewdrop 3D cho tài khoản GiaSuTinHoc24h Mobile.
  * Khớp logic & màu sắc của client/src/components/student/dailyPractice/DewdropHorizontalJourney.jsx.
  */
 export function DewdropHorizontalJourney({
@@ -23,6 +23,7 @@ export function DewdropHorizontalJourney({
   hubSelectedKey = '',
   locked = false,
   onSelectNode,
+  attachedTop = false,
 }: {
   unit: DpPathUnit;
   pathItems: PathItemInput[];
@@ -30,6 +31,7 @@ export function DewdropHorizontalJourney({
   hubSelectedKey?: string;
   locked?: boolean;
   onSelectNode?: (nodeKey: string) => void;
+  attachedTop?: boolean;
 }) {
   const { width } = useWindowDimensions();
   const isWideCanvas = width >= 720;
@@ -79,7 +81,7 @@ export function DewdropHorizontalJourney({
           : effectiveDone
             ? 'Đã hoàn thành · Chạm để xem lại'
             : isGoalTrophy
-              ? 'Hoàn tất vòng cuối để vượt chặng'
+              ? 'Hoàn tất vòng cuối để vượt chủ đề'
               : isCurrent
                 ? (progress > 0 ? `Đang học · ${progress}%` : 'Chạm để bắt đầu ngay')
                 : (progress > 0 ? `Đã đạt ${progress}%` : 'Đã mở khóa');
@@ -119,15 +121,23 @@ export function DewdropHorizontalJourney({
 
   if (!isWideCanvas) {
     return (
-      <View style={styles.compactWrap}>
+      <View style={attachedTop ? styles.compactWrapAttached : styles.compactWrap}>
+        {attachedTop ? (
+          <DewGradientFill colors={['#F3FAFF', '#F9FDFF', '#EFFCF7']} direction="vertical" borderRadius={0} opacity={0.96} />
+        ) : null}
         <DewdropStageStepper stages={crystalStages} activeStageKey={hubSelectedKey} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <DewGradientFill colors={['#EFF9FF', '#F7FDFF', '#ECFDF6']} direction="horizontal" borderRadius={26} opacity={0.96} />
+    <View style={[styles.container, attachedTop && styles.containerAttached]}>
+      <DewGradientFill
+        colors={['#EFF9FF', '#F7FDFF', '#ECFDF6']}
+        direction="horizontal"
+        borderRadius={attachedTop ? 0 : 26}
+        opacity={0.96}
+      />
       <DewWaterOrb size={44} opacity={0.85} style={styles.orbTopRight} />
       <DewWaterOrb size={28} opacity={0.8} style={styles.orbMidLeft} />
       <DewWaterOrb size={18} opacity={0.72} style={styles.orbBottomLeft} />
@@ -140,6 +150,15 @@ export function DewdropHorizontalJourney({
 const styles = StyleSheet.create({
   compactWrap: {
     width: '100%',
+  },
+  compactWrapAttached: {
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderBottomLeftRadius: 15,
+    borderBottomRightRadius: 15,
   },
   container: {
     width: '100%',
@@ -155,6 +174,17 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
+  },
+  containerAttached: {
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 15,
+    borderBottomRightRadius: 15,
+    borderWidth: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   orbTopRight: {
     top: -10,

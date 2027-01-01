@@ -23,6 +23,7 @@ const formatVnd = (value: number) => `${Math.round(Number(value) || 0).toLocaleS
 /** Khôi phục quyền truy cập hoặc chuyển sang danh sách khóa học chuẩn Store. */
 export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { overview: SubscriptionOverview; onRenewed: () => void }) {
   const [restoring, setRestoring] = useState(false);
+  const companionMode = isNativeCompanionMode();
 
   const handleRestore = async () => {
     if (restoring) return;
@@ -30,13 +31,16 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
     setRestoring(true);
     try {
       const res = await restoreViaNativeStore();
-      Alert.alert('Khôi phục giao dịch mua', res.message);
+      Alert.alert(companionMode ? 'Đồng bộ khóa học' : 'Khôi phục giao dịch mua', res.message);
       if (res.data.reconciledCount > 0 || (res.data.verifiedFromStoreCount || 0) > 0) {
         onRenewed();
       }
     } catch (error) {
       triggerDewHaptic('wrong');
-      Alert.alert('Không thể khôi phục', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+      Alert.alert(
+        companionMode ? 'Không thể đồng bộ' : 'Không thể khôi phục',
+        error instanceof Error ? error.message : 'Vui lòng thử lại.',
+      );
     } finally {
       setRestoring(false);
     }
@@ -74,9 +78,25 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
           size="sm"
           fullWidth
           loading={restoring}
-          text={restoring ? 'Đang khôi phục giao dịch…' : 'Khôi phục giao dịch mua'}
+          text={
+            companionMode
+              ? (restoring ? 'Đang đồng bộ khóa học…' : 'Đồng bộ khóa học & quyền học')
+              : (restoring ? 'Đang khôi phục giao dịch…' : 'Khôi phục giao dịch mua')
+          }
           onPress={() => { void handleRestore(); }}
         />
+        {companionMode ? (
+          <DuoButton
+            variant="secondary"
+            size="sm"
+            fullWidth
+            text="Liên hệ hỗ trợ khóa học"
+            onPress={() => {
+              triggerDewHaptic('tap');
+              if (navigationRef.isReady()) navigationRef.navigate('Support');
+            }}
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -101,7 +121,7 @@ export function SubscriptionExpiredScreen() {
           variant="secondary"
           size="md"
           text="Đăng xuất"
-          icon={<LogOut size={15} color={colors.ink} />}
+          icon={<LogOut size={16} color={colors.ink} />}
           onPress={() => { void signOut(); }}
         />
       </View>
@@ -210,9 +230,9 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
               ]}
             >
               {isLifetime && !isBrandStudent ? (
-                <Crown size={13} color="#FBBF24" />
+                <Crown size={14} color="#FBBF24" />
               ) : (
-                <CalendarClock size={13} color={isBrandStudent ? '#16A34A' : (expiring ? '#FB923C' : '#4ADE80')} />
+                <CalendarClock size={14} color={isBrandStudent ? '#16A34A' : (expiring ? '#FB923C' : '#4ADE80')} />
               )}
             </View>
             <View style={styles.drawerSubCopy}>
@@ -480,7 +500,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   historyRowDate: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 12,
     fontWeight: '500',
     ...tabularNums,

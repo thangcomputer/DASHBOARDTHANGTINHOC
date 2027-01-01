@@ -5,6 +5,7 @@ import { getMessagingRole, isMessageFromSelf } from '../lib/messagingRoles';
 import { API_BASE, SOCKET_BASE, apiFetch, tryRefreshAccessToken } from '../services/api';
 import { appAlert } from '../utils/Modal';
 import { isRetractedStudentScheduleNote } from '../components/teacher/TeacherStudentNoteModal';
+import { syncServerClock } from '../utils/meetJoin';
 
 const SocketContext = createContext(null);
 const SOCKET_URL = SOCKET_BASE;
@@ -468,9 +469,14 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       ));
     };
 
+    const onServerTime = (payload) => {
+      syncServerClock(payload?.nowMs);
+    };
+
     const onClassReminder = (reminder) => {
       if (!reminder || typeof reminder !== 'object') return;
-      if (Number(reminder.offsetMinutes) > 1) return;
+      if (reminder.serverNow != null) syncServerClock(reminder.serverNow);
+      if (Number(reminder.offsetMinutes) > 0) return;
       playNotifySoundOnce();
       const deterministicId = reminder.scheduleId
         ? `class_reminder_${reminder.scheduleId}_${reminder.offsetMinutes ?? ''}`
@@ -553,6 +559,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
     newSocket.on('new-notification', onNewNotification);
     newSocket.on('notification:read-sync', onNotificationReadSync);
     newSocket.on('notification:removed', onNotificationRemoved);
+    newSocket.on('server:time', onServerTime);
     newSocket.on('class:reminder', onClassReminder);
     newSocket.on('SYSTEM_RESET', onSystemReset);
     newSocket.on('CONTACT_LIST_UPDATED', onContactListUpdated);
@@ -618,6 +625,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       newSocket.off('new-notification', onNewNotification);
       newSocket.off('notification:read-sync', onNotificationReadSync);
       newSocket.off('notification:removed', onNotificationRemoved);
+      newSocket.off('server:time', onServerTime);
       newSocket.off('class:reminder', onClassReminder);
       newSocket.off('SYSTEM_RESET', onSystemReset);
       newSocket.off('CONTACT_LIST_UPDATED', onContactListUpdated);

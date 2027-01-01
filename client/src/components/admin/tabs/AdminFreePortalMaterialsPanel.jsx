@@ -503,7 +503,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                 {modal.isEdit ? 'Chỉnh sửa ' : 'Thêm '}
                 {modal.mode === 'files' ? 'Tài liệu miễn phí' : modal.mode === 'softwareLinks' ? 'Phần mềm miễn phí' : 'Bài tập miễn phí'}
               </h3>
-              <button type="button" onClick={() => setModal(null)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100">
+              <button aria-label="Đóng" type="button" onClick={() => setModal(null)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100">
                 <X size={18} />
               </button>
             </div>

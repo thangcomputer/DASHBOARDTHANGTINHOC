@@ -458,7 +458,7 @@ export default function MonitoringPage({ session }) {
             )}
           </section>
 
-          {/* AI DewSkill RAG Pilot Monitoring & Feedback Review (Giai đoạn 6) */}
+          {/* AI GiaSuTinHoc24h RAG Pilot Monitoring & Feedback Review (Giai đoạn 6) */}
           {ragMetrics && (
             <section className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

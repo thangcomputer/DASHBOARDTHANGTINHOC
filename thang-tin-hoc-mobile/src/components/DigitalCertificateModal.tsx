@@ -351,7 +351,7 @@ export function DigitalCertificateModal({
                     </View>
                   </View>
                   <View style={styles.verifiedPill}>
-                    <ShieldCheck size={13} color="#166534" />
+                    <ShieldCheck size={14} color="#166534" />
                     <Text style={styles.verifiedText}>Đã xác thực</Text>
                   </View>
                 </View>
@@ -416,7 +416,7 @@ export function DigitalCertificateModal({
                 {printing ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Printer size={15} color="#FFFFFF" />
+                  <Printer size={16} color="#FFFFFF" />
                 )}
                 <Text style={styles.printButtonText}>In / Lưu PDF</Text>
               </Pressable>
@@ -426,9 +426,9 @@ export function DigitalCertificateModal({
                 accessibilityRole="button"
               >
                 {Platform.OS === 'web' ? (
-                  copied ? <Check size={15} color="#16A34A" /> : <Copy size={15} color="#334155" />
+                  copied ? <Check size={16} color="#16A34A" /> : <Copy size={16} color="#334155" />
                 ) : (
-                  <Share2 size={15} color="#334155" />
+                  <Share2 size={16} color="#334155" />
                 )}
                 <Text style={styles.shareButtonText}>
                   {Platform.OS === 'web' && copied ? 'Đã sao chép mã' : 'Share / Sao chép mã'}
@@ -436,13 +436,12 @@ export function DigitalCertificateModal({
               </Pressable>
               <ShareTriggerButton
                 onPress={() => setShareOpen(true)}
-                label="SHARE"
+                label="Chia sẻ"
                 size="sm"
-                style={{ borderRadius: 12, minHeight: 38 }}
               />
             </View>
             <Pressable onPress={onClose} style={styles.closeButton} accessibilityRole="button">
-              <X size={15} color="#475569" />
+              <X size={16} color="#475569" />
               <Text style={styles.closeButtonText}>Đóng</Text>
             </Pressable>
           </View>
@@ -705,12 +704,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   printButton: {
-    minHeight: 38,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: spacing.md,
-    borderRadius: 11,
+    borderRadius: 12,
     backgroundColor: '#F1F5F9',
   },
   printButtonText: {
@@ -719,12 +718,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   shareButton: {
-    minHeight: 38,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: spacing.sm,
-    borderRadius: 11,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#CBD5E1',
     backgroundColor: '#FFFFFF',
@@ -735,12 +734,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   closeButton: {
-    minHeight: 38,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: spacing.sm,
-    borderRadius: 11,
+    borderRadius: 12,
     backgroundColor: '#E2E8F0',
   },
   closeButtonText: {

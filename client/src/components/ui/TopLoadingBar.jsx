@@ -86,8 +86,8 @@ export default function TopLoadingBar() {
           transition: progress === 100
             ? 'width 0.18s ease-out'
             : 'width 0.22s cubic-bezier(0.2, 0.8, 0.4, 1)',
-          background: 'linear-gradient(90deg, #DC2626 0%, #B91C1C 50%, #EF4444 100%)',
-          boxShadow: '0 0 10px rgba(220, 38, 38, 0.45)',
+          background: 'linear-gradient(90deg, #C62828 0%, #A61E1E 50%, #EF4444 100%)',
+          boxShadow: '0 0 10px rgba(198, 40, 40, 0.45)',
         }}
       />
 

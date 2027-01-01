@@ -80,13 +80,13 @@ test('BUG-01: inferLedgerClassification classifies dewskill_class/subscription_r
   assert.equal(simulated.ecosystem, 'dewskill');
   assert.equal(LedgerEntry.schema.path('ledgerBucket')?.defaultValue || 'real', 'real');
 
-  const dewClassSvcSrc = readRel('services/dewskillClassService.js');
+  const dewClassSvcSrc = readRel('services/giaSuTinHoc24hClassService.js');
   assert.match(dewClassSvcSrc, /ecosystem:\s*'dewskill'[\s\S]{0,120}businessLine:\s*'dewskill_class'/);
   const subSvcSrc = readRel('services/subscriptionService.js');
   assert.match(subSvcSrc, /ecosystem:\s*'dewskill'[\s\S]{0,120}businessLine:\s*'dewskill_class'/);
 });
 
-test('BUG-02: Analytics, BI, and 4-Way Reconciliation exclude DewSkill students via canonical accountType & freePortal filter', () => {
+test('BUG-02: Analytics, BI, and 4-Way Reconciliation exclude GiaSuTinHoc24h students via canonical accountType & freePortal filter', () => {
   const files = [
     'routes/analyticsRoutes.js',
     'services/biService.js',

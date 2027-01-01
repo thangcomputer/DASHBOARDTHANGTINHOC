@@ -21,7 +21,7 @@ Admin nội bộ nằm trên model `Teacher` với `role` là `admin` hoặc `st
 
 ## Module đang phục vụ người dùng
 
-Đăng nhập, thiết bị, học viên, giáo viên, khóa học, lịch, bài tập, quiz và chứng chỉ, luyện tập và XP, thanh toán và gói, tin nhắn, thông báo, tệp, cài đặt, DewSkill (lớp, học viên, AI hỗ trợ).
+Đăng nhập, thiết bị, học viên, giáo viên, khóa học, lịch, bài tập, quiz và chứng chỉ, luyện tập và XP, thanh toán và gói, tin nhắn, thông báo, tệp, cài đặt, GiaSuTinHoc24h (lớp, học viên, AI hỗ trợ).
 
 ## Tích hợp
 

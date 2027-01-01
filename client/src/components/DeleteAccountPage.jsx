@@ -111,7 +111,7 @@ export default function DeleteAccountPage() {
             </button>
 
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#991B1B] text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-800 text-white">
                 <GraduationCap size={16} />
               </div>
               <div className="leading-tight">
@@ -124,13 +124,13 @@ export default function DeleteAccountPage() {
           <nav aria-label="Tài liệu pháp lý" className="flex items-center gap-2 text-xs font-semibold">
             <Link
               to="/privacy-policy"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-red-800"
             >
               Bảo mật
             </Link>
             <Link
               to="/terms-of-service"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-red-800"
             >
               Điều khoản
             </Link>
@@ -158,14 +158,14 @@ export default function DeleteAccountPage() {
               <h2 className="text-base font-bold text-[#0F172A]">Hai cách thực hiện</h2>
               <ul className="space-y-2.5 text-sm leading-relaxed text-slate-700">
                 <li className="flex items-start gap-2.5">
-                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#991B1B]" />
+                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-red-800" />
                   <span>
                     <strong>Cách 1 (Xóa tức thì trong ứng dụng):</strong> Mở ứng dụng GiaSuTinHoc24h → đăng nhập → vào tab{' '}
                     <strong>Hồ sơ</strong> → chọn <strong>Xóa tài khoản vĩnh viễn</strong> → nhập mật khẩu xác nhận.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#991B1B]" />
+                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-red-800" />
                   <span>
                     <strong>Cách 2 (Gửi yêu cầu trên web khi đã gỡ ứng dụng):</strong> Điền biểu mẫu bên dưới để bộ phận hỗ trợ xác minh và hoàn tất xóa tài khoản trong vòng{' '}
                     <strong>7 ngày làm việc</strong>.
@@ -272,19 +272,19 @@ export default function DeleteAccountPage() {
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
                 <Link
                   to="/privacy-policy"
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-red-800"
                 >
                   Chính sách bảo mật
                 </Link>
                 <Link
                   to="/terms-of-service"
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-red-800"
                 >
                   Điều khoản sử dụng
                 </Link>
                 <Link
                   to="/login"
-                  className="rounded-lg bg-[#991B1B] px-3.5 py-1.5 text-white transition-colors hover:bg-[#7F1D1D]"
+                  className="rounded-lg bg-red-800 px-3.5 py-1.5 text-white transition-colors hover:bg-red-900"
                 >
                   Đăng nhập học tập
                 </Link>

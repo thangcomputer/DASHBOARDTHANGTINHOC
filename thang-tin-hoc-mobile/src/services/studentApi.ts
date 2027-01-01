@@ -591,6 +591,8 @@ export type StudentChatCard = {
   name: string;
   course: string;
   enrollments: DemoEnrollment[];
+  courseNames: string[];
+  isRegistered: boolean;
   age: number | null;
   remainingSessions: number | null;
   notes: string;
@@ -612,14 +614,42 @@ export async function getStudentChatCard(studentId: string, teacherId?: string):
     viewerId: resolvedTeacherId,
   });
   const age = Number(student.age);
-  const enrollments = chatInfo.scopedEnrollments
+  const scopedEnrollments = (chatInfo.scopedEnrollments as Array<Record<string, unknown>>)
+    .filter((entry: Record<string, unknown>): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object');
+  const rawEnrollments = Array.isArray(student.enrollments)
+    ? student.enrollments as Array<Record<string, unknown>>
+    : (Array.isArray(student.courses) ? student.courses as Array<Record<string, unknown>> : []);
+  const enrollmentSource = scopedEnrollments.length > 0 ? scopedEnrollments : rawEnrollments;
+  const enrollments: DemoEnrollment[] = enrollmentSource
     .filter((entry: Record<string, unknown>): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+    .filter((entry: Record<string, unknown>) => {
+      const label = text(entry.courseName || entry.course || entry.name).trim();
+      const normalized = label.toLocaleLowerCase('vi');
+      return Boolean(label)
+        && !isPlaceholderCourseName(label)
+        && normalized !== 'tài khoản miễn phí'
+        && !normalized.includes('miễn phí');
+    })
     .map(mapEnrollment);
+  const courseNames: string[] = [...new Set(enrollments
+    .map((entry: DemoEnrollment) => String(entry.courseName || '').trim())
+    .filter((name: string): name is string => Boolean(name)))];
+  const rootCourse = text(student.course || student.courseName).trim();
+  const rootCourseNormalized = rootCourse.toLocaleLowerCase('vi');
+  if (!courseNames.length
+    && rootCourse
+    && !isPlaceholderCourseName(rootCourse)
+    && rootCourseNormalized !== 'tài khoản miễn phí'
+    && !rootCourseNormalized.includes('miễn phí')) {
+    courseNames.push(rootCourse);
+  }
   return {
     id: studentId,
     name: text(student.name, 'Học viên'),
     course: chatInfo.course,
     enrollments,
+    courseNames,
+    isRegistered: courseNames.length > 0,
     age: Number.isFinite(age) && age > 0 ? age : null,
     remainingSessions: chatInfo.remainingSessions,
     notes: chatInfo.notes,
@@ -677,7 +707,7 @@ function mapSubmission(raw: Record<string, unknown> | null | undefined): Assignm
   return {
     id: text(raw._id || raw.id),
     studentName: student,
-    submittedAt: toDateLabel(raw.submittedAt),
+    submittedAt: toDateLabel(raw.submittedAt || raw.createdAt),
     status,
     submittedFileUrl: text(raw.submittedFileUrl) ? resolveMobilePublicUrl(text(raw.submittedFileUrl)) : '',
     grade: raw.grade == null ? undefined : number(raw.grade),

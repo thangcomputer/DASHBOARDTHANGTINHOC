@@ -12,6 +12,7 @@ import {
   isTableRow,
   parseTableCells,
 } from './messageRichTextUtils';
+import { normalizeAiSymbols } from '../../../shared/ai/normalizeAiSymbols.mjs';
 
 /** Deep-link token embedded in chat text: ⟦chat:student:ID|Display Name⟧ */
 const EMBED_RE = /⟦chat:(student|teacher|admin|staff):([^|⟧]+)\|([^⟧]+)⟧|⟦go:(\/[^|⟧]+)\|([^⟧]+)⟧|⟦student_detail:([^|⟧:]+)(?::([^|⟧:]+))?(?::([^|⟧]+))?\|([^⟧]+)⟧/g;
@@ -50,7 +51,7 @@ function highlightChunk(chunk, highlight, keyPrefix) {
     : part);
 }
 
-function renderMarks(chunk, keyPrefix, highlight = '') {
+function renderMarks(chunk, keyPrefix, highlight = '', inTable = false) {
   if (!chunk) return [];
   const out = [];
   let last = 0;
@@ -65,7 +66,7 @@ function renderMarks(chunk, keyPrefix, highlight = '') {
       out.push(
         <span
           key={k}
-          className={`inline-block font-mono font-bold text-[12px] px-1.5 py-0.5 rounded-md mx-0.5 align-baseline ${fnClass(inner)}`}
+          className={`inline-block font-mono font-bold ${inTable ? 'text-[11.5px] px-1 py-0.5' : 'text-[12px] px-1.5 py-0.5'} rounded-md mx-0.5 align-baseline ${fnClass(inner)}`}
         >
           {highlightChunk(inner, highlight, k)}
         </span>,
@@ -126,20 +127,20 @@ function renderMdTable(rawRows, key, mine) {
     while (next.length < colCount) next.push('');
     return next.slice(0, colCount);
   };
-  const line = mine ? 'border-white/50' : 'border-slate-300';
-  const gutterBg = mine ? 'bg-white/20' : 'bg-[#e9edf2]';
+  const line = mine ? 'border-white/40' : 'border-slate-200';
+  const gutterBg = mine ? 'bg-white/20' : 'bg-[#eef2f6]';
   const gutterFg = mine ? 'text-white/90' : 'text-slate-500';
-  const dataHeadBg = mine ? 'bg-white/10' : 'bg-[#f3f6fa]';
-  const cell = `border border-dashed ${line} px-2 py-0.5 whitespace-normal text-left align-middle`;
-  const gutter = `border border-dashed ${line} ${gutterBg} ${gutterFg} px-1.5 py-0.5 text-center font-semibold text-[10px] leading-none whitespace-nowrap select-none`;
+  const dataHeadBg = mine ? 'bg-white/15' : 'bg-[#f1f5f9]';
+  const cell = `border ${line} px-2.5 py-2 whitespace-normal break-words text-left align-top text-[12.5px] leading-[18px]`;
+  const gutter = `border ${line} ${gutterBg} ${gutterFg} px-1 py-1.5 text-center font-bold text-[10.5px] leading-none whitespace-nowrap select-none`;
   return (
-    <div key={key} className="cms-xl-table-wrap my-1.5 max-w-full overflow-x-auto">
-      <table className="border-collapse text-[12px] leading-snug font-normal">
+    <div key={key} className="cms-xl-table-wrap my-2 w-full max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      <table className="w-full min-w-[340px] border-collapse text-[12.5px] leading-relaxed font-normal">
         <thead>
           <tr>
-            <th className={`${gutter} min-w-[1.4rem]`} aria-hidden="true" />
+            <th className={`${gutter} w-7`} aria-hidden="true" />
             {Array.from({ length: colCount }, (_, i) => (
-              <th key={`${key}-col-${i}`} className={`${gutter} min-w-[3rem]`}>
+              <th key={`${key}-col-${i}`} className={gutter}>
                 {excelColLabel(i)}
               </th>
             ))}
@@ -147,17 +148,18 @@ function renderMdTable(rawRows, key, mine) {
         </thead>
         <tbody>
           {rows.map((row, ri) => (
-            <tr key={`${key}-r-${ri}`}>
+            <tr key={`${key}-r-${ri}`} className={ri > 0 && ri % 2 === 0 ? 'bg-slate-50/60' : undefined}>
               <th className={gutter}>{ri + 1}</th>
               {pad(row).map((c, ci) => {
                 const isTitleRow = ri === 0;
+                const isCriteriaCol = !isTitleRow && ci === 0;
                 const Tag = isTitleRow ? 'th' : 'td';
                 return (
                   <Tag
                     key={`${key}-r-${ri}-${ci}`}
-                    className={`${cell} ${isTitleRow ? `${dataHeadBg} font-bold` : 'font-medium'}`}
+                    className={`${cell} ${isTitleRow ? `${dataHeadBg} font-bold text-slate-900` : isCriteriaCol ? 'bg-slate-50/80 font-semibold text-slate-900' : 'font-normal text-slate-700'}`}
                   >
-                    {renderMarks(c, `${key}-r-${ri}-${ci}`)}
+                    {renderMarks(c, `${key}-r-${ri}-${ci}`, '', true)}
                   </Tag>
                 );
               })}
@@ -169,12 +171,45 @@ function renderMdTable(rawRows, key, mine) {
   );
 }
 
+function isFormulaLine(line) {
+  const trimmed = String(line || '').trim();
+  return trimmed.startsWith('=') && /^=[A-Z0-9_.]+\(/i.test(trimmed);
+}
+
 function renderTextBlocks(chunk, segIdx, mine, highlight = '', tr = (s) => s) {
   const lines = String(chunk || '').replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
+  let prevWasBlock = true;
   while (i < lines.length) {
-    if (isTableRow(lines[i])) {
+    const rawLine = lines[i];
+    const trLine = tr(rawLine);
+    const trimmed = trLine.trim();
+
+    if (trimmed.startsWith('```')) {
+      const start = i;
+      const codeLines = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      out.push(
+        <pre
+          key={`code-${segIdx}-${start}`}
+          className={mine
+            ? 'my-1.5 overflow-x-auto rounded-lg border border-white/30 bg-white/15 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-white whitespace-pre-wrap'
+            : 'my-1.5 overflow-x-auto rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-emerald-900 whitespace-pre-wrap'}
+        >
+          {codeLines.join('\n')}
+        </pre>,
+      );
+      prevWasBlock = true;
+      continue;
+    }
+
+    if (isTableRow(rawLine)) {
       const start = i;
       const rows = [];
       while (i < lines.length && isTableRow(lines[i])) {
@@ -185,18 +220,77 @@ function renderTextBlocks(chunk, segIdx, mine, highlight = '', tr = (s) => s) {
       if (dataRows.length >= 2) {
         const table = renderMdTable(rows, `tbl-${segIdx}-${start}`, mine);
         if (table) out.push(table);
+        prevWasBlock = true;
         continue;
       }
       rows.forEach((line, li) => {
-        const trLine = tr(line);
-        out.push(...renderTextWithUrls(emphasizeStepLine(trLine), `${segIdx}-${start}-${li}`, mine, highlight));
-        if (start + li < lines.length - 1) out.push('\n');
+        const tblTrLine = tr(line);
+        if (!prevWasBlock) out.push('\n');
+        out.push(...renderTextWithUrls(emphasizeStepLine(tblTrLine), `${segIdx}-${start}-${li}`, mine, highlight));
+        prevWasBlock = false;
       });
       continue;
     }
-    const trLine = tr(lines[i]);
+
+    if (isFormulaLine(trLine)) {
+      out.push(
+        <div
+          key={`formula-${segIdx}-${i}`}
+          className={mine
+            ? 'my-1.5 rounded-lg border border-white/30 bg-white/15 px-2.5 py-1.5 font-mono text-[12.5px] font-bold text-white'
+            : 'my-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-mono text-[12.5px] font-bold text-emerald-800'}
+        >
+          {trimmed}
+        </div>,
+      );
+      prevWasBlock = true;
+      i += 1;
+      continue;
+    }
+
+    const headingMatch = /^#{1,4}\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      out.push(
+        <div
+          key={`hd-${segIdx}-${i}`}
+          className={`mt-2 mb-0.5 text-[14.5px] font-bold leading-snug ${mine ? 'text-white' : 'text-slate-900'}`}
+        >
+          {renderTextWithUrls(headingMatch[1], `${segIdx}-hd-${i}`, mine, highlight)}
+        </div>,
+      );
+      prevWasBlock = true;
+      i += 1;
+      continue;
+    }
+
+    const bulletMatch = /^(\s*)[-*•]\s+(.+)$/.exec(trLine);
+    if (bulletMatch) {
+      const isNested = bulletMatch[1].length >= 2;
+      out.push(
+        <div key={`bl-${segIdx}-${i}`} className={`my-0.5 flex items-start gap-2 leading-relaxed ${isNested ? 'pl-4' : 'pl-0.5'}`}>
+          <span className={`shrink-0 font-bold ${mine ? 'text-white/90' : 'text-blue-600'}`} aria-hidden="true">
+            {isNested ? '◦' : '•'}
+          </span>
+          <div className="min-w-0 flex-1">
+            {renderTextWithUrls(bulletMatch[2], `${segIdx}-bl-${i}`, mine, highlight)}
+          </div>
+        </div>,
+      );
+      prevWasBlock = true;
+      i += 1;
+      continue;
+    }
+
+    if (!trimmed) {
+      out.push('\n');
+      prevWasBlock = true;
+      i += 1;
+      continue;
+    }
+
+    if (!prevWasBlock) out.push('\n');
     out.push(...renderTextWithUrls(emphasizeStepLine(trLine), `${segIdx}-${i}`, mine, highlight));
-    if (i < lines.length - 1) out.push('\n');
+    prevWasBlock = false;
     i += 1;
   }
   return out;
@@ -209,7 +303,7 @@ export function MessageRichText({ text, mine = false, highlight = '', payload = 
   const navigate = useNavigate();
   const { tr } = useLanguage();
   const baseRaw = String(text || '');
-  const raw = tr(baseRaw);
+  const raw = normalizeAiSymbols(tr(baseRaw));
   if (!raw) return null;
   const sticker = getChatStickerFromMessage({ content: raw, payload });
   if (sticker) {

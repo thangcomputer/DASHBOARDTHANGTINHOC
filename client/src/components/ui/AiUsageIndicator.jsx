@@ -1,5 +1,5 @@
 /**
- * Chỉ báo hạn mức DewSkill AI theo % còn lại + vòng tròn tiến trình + đếm ngược reset 00:00 GMT+7.
+ * Chỉ báo hạn mức GiaSuTinHoc24h AI theo % còn lại + vòng tròn tiến trình + đếm ngược reset 00:00 GMT+7.
  */
 import CtaArrowBadge from './CtaArrowBadge';
 export const AI_QUOTA_UPDATED_EVENT = 'cms:ai-quota-updated';

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import api, { resolveMediaUrl } from '../services/api';
 import { useSocket } from '../context/SocketContext';
-import { isDewSkillAccount } from '../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 import {
   DEFAULT_WEB_BRAND_ASSETS,
   pickBrandBranding,
@@ -19,30 +19,30 @@ import {
 } from '../utils/tabAttention';
 
 const PUBLIC_THEME = '#0f172a';
-const ADMIN_THEME = '#DC2626';
-const DEWSKILL_THEME = '#B91C1C';
+const ADMIN_THEME = '#C62828';
+const GIASUTINHOC24H_THEME = '#A61E1E';
 
-const DEWSKILL_PORTAL_HOSTS = new Set(
+const GIASUTINHOC24H_PORTAL_HOSTS = new Set(
   String(import.meta.env.VITE_DEWSKILL_HOSTS || 'giasutinhoc.com,www.giasutinhoc.com,giasutinhoc24h.com,www.giasutinhoc24h.com')
     .split(',')
     .map((h) => h.trim().toLowerCase())
     .filter(Boolean),
 );
 
-function isDewSkillPortalHost() {
+function isGiaSuTinHoc24hPortalHost() {
   if (typeof window === 'undefined') return false;
-  return DEWSKILL_PORTAL_HOSTS.has(String(window.location.hostname || '').toLowerCase());
+  return GIASUTINHOC24H_PORTAL_HOSTS.has(String(window.location.hostname || '').toLowerCase());
 }
 
-function isDewSkillFaviconContext(pathname) {
+function isGiaSuTinHoc24hFaviconContext(pathname) {
   const path = String(pathname || '');
   if (path.startsWith('/admin') || path.startsWith('/teacher')) return false;
   if (path === '/DANGNHAPMIENPHI' || path.startsWith('/DANGNHAPMIENPHI/')) return true;
-  if (path === '/' && isDewSkillPortalHost()) return true;
+  if (path === '/' && isGiaSuTinHoc24hPortalHost()) return true;
   if (path.startsWith('/student')) {
     try {
       const u = JSON.parse(localStorage.getItem('student_user') || 'null');
-      return isDewSkillAccount(u);
+      return isGiaSuTinHoc24hAccount(u);
     } catch {
       return false;
     }
@@ -160,9 +160,9 @@ export default function FaviconSwitcher() {
 
   const { baseHref, themeColor } = useMemo(() => {
     const isAdminZone = pathname.startsWith('/admin');
-    const isDewSkill = !isAdminZone && isDewSkillFaviconContext(pathname);
+    const isGiaSuTinHoc24h = !isAdminZone && isGiaSuTinHoc24hFaviconContext(pathname);
     const resolved = pickBrandBranding(icons, {
-      brand: isDewSkill ? 'dewskill' : 'center',
+      brand: isGiaSuTinHoc24h ? 'dewskill' : 'center',
       platform: 'web',
       zone: isAdminZone ? 'admin' : 'public',
     });
@@ -174,7 +174,7 @@ export default function FaviconSwitcher() {
     }
     return {
       baseHref: href,
-      themeColor: isAdminZone ? ADMIN_THEME : isDewSkill ? DEWSKILL_THEME : PUBLIC_THEME,
+      themeColor: isAdminZone ? ADMIN_THEME : isGiaSuTinHoc24h ? GIASUTINHOC24H_THEME : PUBLIC_THEME,
     };
   }, [pathname, icons]);
 

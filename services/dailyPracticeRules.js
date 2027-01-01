@@ -89,6 +89,18 @@ function shuffle(list, rng = Math.random) {
   return copy;
 }
 
+/**
+ * Câu trắc nghiệm mẫu được soạn với đáp án đúng luôn ở ô A; xoay vị trí theo số thứ tự
+ * để đáp án rải đều A/B/C/D (học viên không thể chỉ bấm A là qua).
+ */
+function spreadCorrectOption(q, index = 0) {
+  const size = Array.isArray(q?.options) ? q.options.length : 0;
+  if (size < 2 || !Number.isInteger(q.correctIndex)) return q;
+  const shift = index % size;
+  const options = q.options.map((_, i) => q.options[(i - shift + size) % size]);
+  return { ...q, options, correctIndex: (q.correctIndex + shift) % size };
+}
+
 /** Trộn nhưng tránh trùng đúng thứ tự gốc (không thì câu sắp xếp đã có sẵn đáp án). */
 function shuffleChanged(list, rng = Math.random) {
   if (list.length < 2) return [...list];
@@ -762,6 +774,12 @@ function hintCostXp() {
   return Math.floor(QUESTION_STAKE_XP / 2);
 }
 
+/** XP thật sự đã trừ khi mở gợi ý một câu; lượt cũ chưa ghi số thì lấy theo giá. */
+function hintChargeOf(session = {}, questionId) {
+  const row = (session.hintCharges || []).find((item) => String(item.questionId) === String(questionId));
+  return row ? Math.max(0, Number(row.xp) || 0) : hintCostXp();
+}
+
 /** Thay đổi ròng ví sau lượt. */
 function sessionNetXp(session = {}) {
   if (isPracticeXpDisabled(session)) return 0;
@@ -807,6 +825,7 @@ module.exports = {
   sessionStakeTotal,
   hintCostXp,
   answerXpLoss,
+  hintChargeOf,
   usesPerQuestionStake,
   isPracticeXpDisabled,
   TEST_OUT_XP,
@@ -828,6 +847,7 @@ module.exports = {
   TOPIC_COLORS,
   httpError,
   shuffle,
+  spreadCorrectOption,
   parseFill,
   validateQuestion,
   assertExplanationForPublish,

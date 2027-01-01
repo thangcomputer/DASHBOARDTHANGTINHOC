@@ -9,7 +9,7 @@ import { Mascot } from './dailyPractice/Mascot';
 import { useAuth } from '../app/AuthContext';
 import { isFreePortalMenu } from '../utils/freePortalHelper';
 import type { DpStats, DpTopicPath } from '../services/dailyPracticeApi';
-import { colors, spacing } from '../theme/tokens';
+import { brandScale, colors, spacing } from '../theme/tokens';
 
 export function DailyPracticeOverviewCard({
   stats,
@@ -54,10 +54,10 @@ export function DailyPracticeOverviewCard({
   const subtitle = isBrandStudent
     ? 'Ôn tập trắc nghiệm các môn đã học - hoàn toàn không mất XP.'
     : topicDone
-      ? 'Có thể ôn lại từng chặng bên dưới để củng cố kiến thức.'
+      ? 'Có thể ôn lại từng chủ đề bên dưới để củng cố kiến thức.'
       : pathTopic?.next?.unitTitle
         ? `Tiếp theo: ${pathTopic.next.unitTitle}${pathTopic.next.stepLabel ? ` · ${pathTopic.next.stepLabel}` : ''}`
-        : 'Đi hết từng chặng để mở bài mới, nhận XP và giữ chuỗi ngày.';
+        : 'Đi hết từng chủ đề để mở bài mới, nhận XP và giữ chuỗi ngày.';
 
   return (
     <View style={styles.card}>
@@ -71,7 +71,7 @@ export function DailyPracticeOverviewCard({
             </View>
           ) : playedToday ? (
             <View style={[styles.mascotCornerBadge, { backgroundColor: '#F97316' }]}>
-              <Flame size={11} color="#FFFFFF" fill="#FFFFFF" />
+              <Flame size={12} color="#FFFFFF" fill="#FFFFFF" />
             </View>
           ) : null}
         </View>
@@ -79,14 +79,14 @@ export function DailyPracticeOverviewCard({
         <View style={styles.headlineCol}>
           <View style={styles.badgeRow}>
             <View style={[styles.topicPill, { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' }]}>
-              <Sparkles size={11} color="#475569" />
+              <Sparkles size={12} color="#475569" />
               <Text style={[styles.topicPillText, { color: '#334155' }]} numberOfLines={1}>
                 {`LỘ TRÌNH · ${topicName}`}
               </Text>
             </View>
             {topicDone ? (
               <View style={styles.donePill}>
-                <CheckCircle2 size={11} color="#16A34A" />
+                <CheckCircle2 size={12} color="#16A34A" />
                 <Text style={styles.donePillText}>{`Hoàn tất ${completedUnits}/${totalUnits}`}</Text>
               </View>
             ) : null}
@@ -104,10 +104,10 @@ export function DailyPracticeOverviewCard({
         <View style={styles.progressSection}>
           <View style={styles.progressHeader}>
             <Text style={styles.progressLabel}>Tiến độ lộ trình</Text>
-            <Text style={styles.progressValue}>{`${completedUnits}/${totalUnits} chặng · ${pct}%`}</Text>
+            <Text style={styles.progressValue}>{`${completedUnits}/${totalUnits} chủ đề · ${pct}%`}</Text>
           </View>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${barWidth}%`, backgroundColor: pct >= 100 ? '#DC2626' : '#DC2626' }]} />
+            <View style={[styles.progressFill, { width: `${barWidth}%`, backgroundColor: pct >= 100 ? '#C62828' : brandScale[600] }]} />
           </View>
         </View>
       ) : null}

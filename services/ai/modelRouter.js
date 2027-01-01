@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Centralized 4-Tier Paid-Model Router for DewSkill AI & Academy grading/admin tasks.
+ * Centralized 4-Tier Paid-Model Router for GiaSuTinHoc24h AI & Academy grading/admin tasks.
  *
  * Tiers aligned with Google AI Studio paid rate limits:
  *  - Tier 1 (Primary for normal Q&A, classify, text grading, lesson AI, admin light): gemini-3.5-flash-lite

@@ -6,7 +6,7 @@ export default function DailyPracticeQuickStats({ stats, pathTopic, freeTopicNam
     ? (pathTopic?.topic?.name || '-')
     : (freeTopicName || 'Chưa chọn');
   const stageLine = pathTopic?.totalUnits
-    ? `${pathTopic.completedUnits}/${pathTopic.totalUnits} chặng`
+    ? `${pathTopic.completedUnits}/${pathTopic.totalUnits} chủ đề`
     : '-';
 
   const cards = [

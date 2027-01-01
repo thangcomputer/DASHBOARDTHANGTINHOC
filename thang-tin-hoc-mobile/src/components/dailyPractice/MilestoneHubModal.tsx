@@ -462,7 +462,7 @@ export default function MilestoneHubModal({
       lessonId: String(node.key),
       lessonTitle: node.label || unit.title || 'Bài học GiaSuTinHoc24h',
       sectionId: `${activeDiff}:${activeSection || 'hub'}`,
-      sectionLabel: `Chặng ${unit.index || 1} · ${currentTab.label}`,
+      sectionLabel: `Chủ đề ${unit.index || 1} · ${currentTab.label}`,
       progressPct,
       href: '/student/daily-practice',
     });
@@ -604,7 +604,7 @@ export default function MilestoneHubModal({
                   {savingSection ? (
                     <ActivityIndicator size="small" color="#16A34A" />
                   ) : (
-                    <CheckCircle2 size={13} color="#16A34A" />
+                    <CheckCircle2 size={14} color="#16A34A" />
                   )}
                   <Text style={styles.headerDonePillText}>Đã hoàn thành</Text>
                 </View>
@@ -639,7 +639,7 @@ export default function MilestoneHubModal({
               {!activeSection && (
                 <View style={styles.subtitleRow}>
                   <View style={[styles.levelCountBadge, (isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) && styles.lessonDoneBadge]}>
-                    {(isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) ? <CheckCircle2 size={11} color="#166534" /> : null}
+                    {(isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) ? <CheckCircle2 size={12} color="#166534" /> : null}
                     <Text style={[styles.levelCountBadgeText, (isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) && styles.lessonDoneBadgeText]}>
                       {isExerciseOnlyNode
                         ? `${exercisesDoneCount}/${exercisesList.length} bài tập`
@@ -683,8 +683,8 @@ export default function MilestoneHubModal({
                       unlocked && selected && { backgroundColor: tab.activeBg },
                     ]}
                   >
-                    {!unlocked && <Lock size={13} color="#94A3B8" />}
-                    {unlocked && done && <CheckCircle2 size={13} color={selected ? '#FFFFFF' : '#16A34A'} />}
+                    {!unlocked && <Lock size={14} color="#94A3B8" />}
+                    {unlocked && done && <CheckCircle2 size={14} color={selected ? '#FFFFFF' : '#16A34A'} />}
                     <Text style={[styles.tabText, !unlocked && styles.tabTextLocked, unlocked && selected && styles.tabTextActive]}>
                       {unlocked && done ? `${tab.label} · Ôn lại` : tab.label}
                     </Text>
@@ -750,7 +750,7 @@ export default function MilestoneHubModal({
                     <View style={styles.sectionBody}>
                       <View style={styles.sectionTitleRow}>
                         <Text style={styles.sectionTitle}>{meta.title}</Text>
-                        {done && <CheckCircle2 size={15} color="#16A34A" />}
+                        {done && <CheckCircle2 size={16} color="#16A34A" />}
                       </View>
                       <Text numberOfLines={1} style={styles.sectionSub}>
                         {!unlocked ? lockState.reason : sectionSubtitle(secKey)}
@@ -781,7 +781,7 @@ export default function MilestoneHubModal({
               />
             ) : isExerciseOnlyNode ? (
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyText}>Chưa có đề bài tập tự nhập trong chặng này.</Text>
+                <Text style={styles.emptyText}>Chưa có đề bài tập tự nhập trong chủ đề này.</Text>
               </View>
             ) : null}
           </ScrollView>
@@ -919,7 +919,7 @@ export default function MilestoneHubModal({
                       play?.('tap');
                       setShareOpen(true);
                     }}
-                    label="SHARE"
+                    label="Chia sẻ"
                     size="sm"
                   />
                 ) : null}
@@ -980,7 +980,7 @@ export default function MilestoneHubModal({
                   accessibilityRole="button"
                 >
                   <Text style={styles.continueNextText}>Tiếp tục</Text>
-                  <ChevronRight size={15} color="#FFFFFF" />
+                  <ChevronRight size={16} color="#FFFFFF" />
                 </Pressable>
               )
             )}
@@ -1136,7 +1136,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   tabText: { fontSize: 13, fontWeight: '800', color: '#475569' },
-  tabTextLocked: { color: '#94A3B8' },
+  tabTextLocked: { color: '#64748B' },
   tabTextActive: { color: '#FFFFFF' },
   sectionList: { gap: 10 },
   sectionCard: {
@@ -1347,7 +1347,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  practiceFooterBtnTextLocked: { color: '#94A3B8' },
+  practiceFooterBtnTextLocked: { color: '#64748B' },
   footer: {
     padding: 18,
     borderTopWidth: 1,

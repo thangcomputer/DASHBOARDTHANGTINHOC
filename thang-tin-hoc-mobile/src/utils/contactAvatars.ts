@@ -46,7 +46,7 @@ export function getRoleBadgeConfig(role?: string, adminRole?: string | null) {
     return { label: 'NV', bg: '#475569', ring: '#94A3B8' };
   }
   if (r === 'teacher') {
-    return { label: 'GV', bg: '#F59E0B', ring: '#FBBF24' };
+    return { label: 'GV', bg: '#B45309', ring: '#FBBF24' };
   }
   if (r === 'student') {
     return { label: 'HV', bg: '#0EA5E9', ring: '#38BDF8' };

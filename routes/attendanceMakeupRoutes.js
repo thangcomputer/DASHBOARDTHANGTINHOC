@@ -56,6 +56,9 @@ router.post('/', authMiddleware, branchFilter, async (req, res) => {
     if (schedule.status === 'completed') {
       return res.status(409).json({ success: false, code: 'ALREADY_COMPLETED', message: 'Buổi học đã hoàn thành điểm danh' });
     }
+    if (['cancelled', 'canceled', 'no_show'].includes(String(schedule.status || '').toLowerCase())) {
+      return res.status(409).json({ success: false, code: 'SCHEDULE_CANCELLED', message: 'Buổi học đã bị hủy, không thể gửi yêu cầu điểm danh bù' });
+    }
 
     const existingPending = await AttendanceMakeupRequest.findOne({
       scheduleId: schedule._id,
@@ -95,6 +98,20 @@ router.post('/', authMiddleware, branchFilter, async (req, res) => {
 
     const io = req.app?.get?.('io');
     if (io) {
+      const updatedSchedulePayload = {
+        ...schedule,
+        makeupRequestPending: true,
+        makeupRequestStatus: 'pending',
+        makeupRequestId: String(doc._id),
+        makeupRequestedAt: doc.createdAt,
+      };
+      if (schedule.teacherId) {
+        io.to(String(schedule.teacherId)).emit('schedule:updated', updatedSchedulePayload);
+      }
+      io.to('ALL_ADMIN').emit('schedule:updated', updatedSchedulePayload);
+      if (schedule.branchId) {
+        io.to(`ALL_ADMIN_${String(schedule.branchId)}`).emit('schedule:updated', updatedSchedulePayload);
+      }
       NotificationService.notifyAdmins(
         io,
         'Yêu cầu điểm danh bù mới',
@@ -221,6 +238,38 @@ router.put('/:id/review', authMiddleware, branchFilter, async (req, res) => {
       oldValue: { status: 'pending' },
       newValue: { status: reqDoc.status, reviewNote: reqDoc.reviewNote },
     }).catch(() => {});
+
+    const io = req.app?.get?.('io');
+    if (io && reqDoc.teacherId) {
+      const baseSch = attendanceResult?.schedule
+        ? (typeof attendanceResult.schedule.toObject === 'function'
+          ? attendanceResult.schedule.toObject()
+          : attendanceResult.schedule)
+        : { _id: reqDoc.scheduleId };
+      io.to(String(reqDoc.teacherId)).emit('schedule:updated', {
+        ...baseSch,
+        _id: reqDoc.scheduleId,
+        makeupRequestPending: false,
+        makeupRequestStatus: reqDoc.status,
+        makeupRequestId: String(reqDoc._id),
+      });
+      if (dec === 'reject') {
+        NotificationService.send(io, {
+          type: 'SCHEDULE',
+          title: 'Yêu cầu điểm danh bù không được duyệt',
+          content: reqDoc.reviewNote
+            ? `Yêu cầu điểm danh bù cho HV ${reqDoc.studentName || ''} bị từ chối. Lý do: ${reqDoc.reviewNote}`
+            : `Yêu cầu điểm danh bù cho HV ${reqDoc.studentName || ''} không được duyệt.`,
+          receivers: String(reqDoc.teacherId),
+          payload: {
+            kind: 'attendance_makeup_rejected',
+            requestId: String(reqDoc._id),
+            scheduleId: String(reqDoc.scheduleId),
+          },
+          link: '/teacher#schedule',
+        }).catch(() => {});
+      }
+    }
 
     return res.json({
       success: true,

@@ -565,10 +565,12 @@ router.get('/:id', [authMiddleware, branchFilter, policyShadowStudentRead('get_o
 
     const isSelf = req.user.role === 'student' && req.user.id === student._id.toString();
     const isMyTeacher = req.user.role === 'teacher' && studentMatchesTeacher(student, req.user.id);
-    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff';
+    const isSupport = req.user.adminRole === 'SUPPORT' || req.user.adminRole === 'SUPPORT_AGENT';
+    const isSupportViewer = isSupport;
+    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff' || isSupportViewer;
 
     // ⭐ Fail-closed branch guard: Admin/Staff chỉ xem học viên thuộc phạm vi chi nhánh/tenant hợp lệ
-    if (isAdminOrStaff) {
+    if (isAdminOrStaff && !isSupportViewer) {
       const targetBranchId = student.branchId?._id || student.branchId || null;
       if (!canAccessBranch(req, targetBranchId)) {
         return res.status(403).json({ success: false, message: 'Không có quyền truy cập học viên này' });
@@ -1362,6 +1364,15 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
     }
 
     const safeBody = { ...req.body };
+    const { isSafeMeetingLink, UNSAFE_MEETING_LINK_MESSAGE } = require('../utils/meetingLink');
+    const meetingLinks = [
+      safeBody.linkHoc,
+      safeBody.online_meeting_url,
+      ...(Array.isArray(safeBody.enrollments) ? safeBody.enrollments.map((e) => e?.linkHoc) : []),
+    ];
+    if (!meetingLinks.every(isSafeMeetingLink)) {
+      return res.status(400).json({ success: false, message: UNSAFE_MEETING_LINK_MESSAGE });
+    }
     // H12 + P0 integrity: cấm sửa trực tiếp tài chính, số buổi và enrollments qua PUT generic
     delete safeBody.paid;
     delete safeBody.paidAmount;
@@ -1546,10 +1557,10 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
       if (req.user.id !== req.params.id) {
         return res.status(403).json({ success: false, message: 'Bạn chỉ có thể cập nhật hồ sơ của chính mình' });
       }
-      const isDewSkillSelf = before?.accountType === 'dewskill' || before?.freePortal === true;
+      const isGiaSuTinHoc24hSelf = before?.accountType === 'dewskill' || before?.freePortal === true;
       // examProgress: dùng PUT /:id/exam-progress (state machine server-side)
-      // Tài khoản DewSkill tự đăng ký được phép tự cập nhật họ tên hiển thị; tài khoản Trung tâm giữ nguyên khóa tên.
-      const allowedKeys = isDewSkillSelf
+      // Tài khoản GiaSuTinHoc24h tự đăng ký được phép tự cập nhật họ tên hiển thị; tài khoản Trung tâm giữ nguyên khóa tên.
+      const allowedKeys = isGiaSuTinHoc24hSelf
         ? ['name', 'email', 'zalo', 'address', 'password', 'avatar', 'gender']
         : ['email', 'zalo', 'address', 'password', 'avatar', 'gender'];
       Object.keys(safeBody).forEach(key => {
@@ -1557,7 +1568,7 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
           delete safeBody[key];
         }
       });
-      if (isDewSkillSelf && Object.prototype.hasOwnProperty.call(safeBody, 'name')) {
+      if (isGiaSuTinHoc24hSelf && Object.prototype.hasOwnProperty.call(safeBody, 'name')) {
         const nextName = String(safeBody.name || '').replace(/\s+/g, ' ').trim();
         const prevName = String(before?.name || '').replace(/\s+/g, ' ').trim();
         if (!nextName || nextName.toLowerCase() === prevName.toLowerCase()) {

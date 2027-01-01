@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, GripVertical, Lightbulb, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { triggerDewHaptic } from '../../../utils/dewHaptics';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { DewRippleRing, DewSplashParticles } from './DewFeedbackFx';
 import Mascot from './Mascot';
 
@@ -114,7 +114,7 @@ export default function MatchingQuestionCard({
     removeSlotToTray,
     handleTap: (label, fromSlot) => {
       if (locked || disabled) return;
-      if (isDewSkillAccount()) triggerDewHaptic('tap');
+      if (isGiaSuTinHoc24hAccount()) triggerDewHaptic('tap');
       if (selected) {
         if (selected === label) {
           gameSounds.tap();
@@ -273,7 +273,7 @@ export default function MatchingQuestionCard({
             'rounded-full border-2 border-dashed border-slate-200 bg-slate-100/40 px-5 py-3.5 text-slate-400 hover:border-slate-200';
           if (locked) {
             dropZoneClass = ok
-              ? 'dew-animate-pop rounded-full border-[1.5px] border-[#6EE7B7] bg-gradient-to-b from-[#F0FDF9] to-[#DDF7EC] px-5 py-3.5 text-emerald-950 font-semibold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.25),inset_0_1.5px_0_#fff]'
+              ? 'dew-animate-pop rounded-full border-[1.5px] border-[#6EE7B7] bg-gradient-to-b from-[#F0FDF9] to-[#DDF7EC] px-5 py-3.5 text-emerald-950 dark:text-emerald-950 font-semibold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.25),inset_0_1.5px_0_#fff]'
               : 'dew-animate-shake rounded-full border-2 border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 px-5 py-3.5 text-rose-800 font-semibold';
           } else if (isRevealLocked) {
             dropZoneClass =
@@ -499,7 +499,7 @@ export default function MatchingQuestionCard({
       {draggingCard && portalHost
         ? createPortal(
           <div
-            data-theme={getDewSkillThemeAttr()}
+            data-theme={getGiaSuTinHoc24hThemeAttr()}
             className="rounded-full border-2 border-slate-200 bg-gradient-to-b from-white to-[#ECFDF5] px-5 py-2.5 text-sm font-bold text-emerald-950 ring-2 ring-emerald-400/80 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.42)] inline-flex items-center gap-1.5 whitespace-nowrap scale-105 rotate-[1.5deg]"
             style={{
               position: 'fixed',

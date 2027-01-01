@@ -12,6 +12,7 @@ export default function DewdropHorizontalJourney({
   locked = false,
   hubAnchorRef,
   onSelectNode,
+  attachedTop = false,
 }) {
   const [lessonProgressTick, setLessonProgressTick] = useState(0);
   useEffect(() => {
@@ -101,10 +102,17 @@ export default function DewdropHorizontalJourney({
   if (!count) return null;
 
   return (
-    <div data-theme="dewskill" className="w-full">
-      <div className="dew-stepper-surface relative overflow-visible md:rounded-[26px] md:border md:border-white/95 md:bg-gradient-to-br md:from-[#EFF9FF] md:via-[#F7FDFF] md:to-[#ECFDF6] md:px-6 md:py-6 md:shadow-[inset_0_2px_0_rgba(255,255,255,0.95),0_14px_34px_-18px_rgba(14,165,233,0.2)]">
+    <div data-theme="giasutinhoc24h" className="w-full">
+      <div
+        className={attachedTop
+          ? 'dew-stepper-surface relative overflow-visible rounded-t-none rounded-b-[15px] border-0 bg-gradient-to-br from-[#EFF9FF]/90 via-[#F7FDFF] to-[#ECFDF6]/90 px-3.5 py-4 shadow-none md:px-6 md:py-5'
+          : 'dew-stepper-surface relative overflow-visible md:rounded-[26px] md:border md:border-white/95 md:bg-gradient-to-br md:from-[#EFF9FF] md:via-[#F7FDFF] md:to-[#ECFDF6] md:px-6 md:py-6 md:shadow-[inset_0_2px_0_rgba(255,255,255,0.95),0_14px_34px_-18px_rgba(14,165,233,0.2)]'}
+      >
         {/* Hạt sương pha lê 3D trong suốt trang trí nền */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden md:rounded-[26px]">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 overflow-hidden ${attachedTop ? 'rounded-b-[15px]' : 'md:rounded-[26px]'}`}
+        >
           <span aria-hidden="true" className="dew-water-orb hidden md:block -top-3 right-[33%] h-12 w-12 opacity-90" />
           <span aria-hidden="true" className="dew-water-orb hidden md:block top-[48%] -left-2.5 h-8 w-8 opacity-85" />
           <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-5 left-[6%] h-5 w-5 opacity-75" />

@@ -5,7 +5,7 @@ export function getMessagingRole(user) {
   if (id === "admin") return "admin";
   if (user.adminRole === "HIGH_ADMIN") return "admin";
   if (user.adminRole === "SUPER_ADMIN") return "admin";
-  if (user.adminRole === "SUPPORT") return "staff";
+  if (user.adminRole === "SUPPORT" || user.adminRole === "SUPPORT_AGENT") return "staff";
   if (user.adminRole === "STAFF" || user.role === "staff") return "staff";
   if (user.role === "teacher" || user.role === "student" || user.role === "admin") return user.role;
   return user.role || "admin";

@@ -1,16 +1,30 @@
+import { brandScale } from '../theme/tokens';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Calendar, Clock, User, Video, X } from 'lucide-react-native';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { mobileApiRequest } from '../services/apiClient';
-import { isMeetEnded, isMeetLiveNow, isMeetJoinWindow, meetLessonName, vnScheduleClock } from '../utils/meetJoin';
+import {
+  formatLocalEquivalentRange,
+  getServerNowMs,
+  isMeetEnded,
+  isMeetLiveNow,
+  isMeetJoinWindow,
+  meetLessonName,
+  syncServerClock,
+  vnDateKeyFromInput,
+  vnScheduleClock,
+  vnSlotStartMs,
+  vnWeekdayLabel,
+} from '../utils/meetJoin';
 import { getMobileSoundEnabled } from '../services/soundPreferences';
 import { playDewNotificationSound } from '../utils/dewNotificationSounds';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { DuoButton } from './duo/DuoButton';
 import { useAuth } from '../app/AuthContext';
 import { isFreePortalMenu } from './FreePortalModals';
+import { hasRealCourseEnrollment } from '../utils/freePortalHelper';
 import type { DemoUser } from '../types';
 import {
   MEET_ALERT_SNOOZE_MS,
@@ -37,43 +51,16 @@ type AlertClassItem = {
 
 const STORAGE_KEY = 'meet_start_alerted_map';
 
-const VN_DAY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 function dayLabel(day?: string) {
-  if (!day) return 'Hôm nay';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return 'Hôm nay';
-  try {
-    const weekday = new Date(`${day}T12:00:00+07:00`).toLocaleDateString('vi-VN', {
-      weekday: 'long',
-      timeZone: 'Asia/Ho_Chi_Minh',
-    });
-    const [, month, date] = String(day).split('-');
-    return `${weekday}, ${date}/${month}`;
-  } catch {
-    return day;
-  }
+  const key = vnDateKeyFromInput(day);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return 'Hôm nay';
+  const weekday = vnWeekdayLabel(key);
+  const [, month, date] = key.split('-');
+  return weekday ? `${weekday}, ${date}/${month}` : `${date}/${month}`;
 }
 
 function normalizeScheduleDay(raw?: unknown): string {
-  const s = String(raw || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const d = new Date(s);
-  if (Number.isNaN(d.getTime())) return '';
-  const parts = VN_DAY_FORMATTER.formatToParts(d);
-  let year = '';
-  let month = '';
-  let day = '';
-  for (const p of parts) {
-    if (p.type === 'year') year = p.value;
-    else if (p.type === 'month') month = p.value;
-    else if (p.type === 'day') day = p.value;
-  }
-  return `${year}-${month}-${day}`;
+  return vnDateKeyFromInput(raw);
 }
 
 function resolveScheduleFallbackLink(scheduleRow: any): string {
@@ -98,14 +85,18 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
   const userIdKey = String(currentUser?.id || currentUser?._id || 'anon').trim() || 'anon';
   const storageKey = `${STORAGE_KEY}:${userIdKey}`;
   const isFreePortal = role === 'student' && (
-    (currentUser as any)?.freePortal === true || isFreePortalMenu(currentUser)
+    (currentUser as any)?.freePortal === true
+    || (currentUser as any)?.accountType === 'dewskill'
+    || isFreePortalMenu(currentUser)
   );
+  const skipSchedulesApi = isFreePortal && !hasRealCourseEnrollment(currentUser);
 
   const [item, setItem] = useState<AlertClassItem | null>(null);
   const [ready, setReady] = useState(false);
   const [clockTick, setClockTick] = useState(() => Date.now());
   const dismissedMapRef = useRef<Record<string, number>>({});
   const tickRef = useRef<(() => Promise<void>) | null>(null);
+  const nextStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
 
   useEffect(() => () => {
@@ -134,7 +125,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
     meetAlertIds(target).forEach((id) => {
       dismissedMapRef.current[id] = until;
     });
-    void AsyncStorage.setItem(storageKey, JSON.stringify(dismissedMapRef.current)).catch(() => {});
+    void AsyncStorage.setItem(storageKey, JSON.stringify(dismissedMapRef.current)).catch(() => { });
   };
 
   useEffect(() => {
@@ -149,7 +140,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
           dismissedMapRef.current = parsed as Record<string, number>;
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setReady(true);
       });
@@ -162,29 +153,32 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
   useEffect(() => {
     const subReminder = DeviceEventEmitter.addListener(SOCKET_EVENTS.CLASS_REMINDER, (data: any) => {
       if (!data) return;
-      if (Number(data.offsetMinutes) > 1) return;
+      if (data.serverNow != null) syncServerClock(data.serverNow);
+      if (Number(data.offsetMinutes) > 0) return;
       const clock = vnScheduleClock();
-      const day = String(data.day || clock.day);
+      const day = vnDateKeyFromInput(data.day) || clock.day;
       if (data.startTime && !isMeetJoinWindow({
         day,
         startTime: data.startTime,
         endTime: data.endTime,
         nowDay: clock.day,
         nowMinutes: clock.minutes,
-        earlyMinutes: 1,
+        earlyMinutes: 0,
       })) {
+        void tickRef.current?.();
         return;
       }
       if (data.endTime && isMeetEnded({ day, endTime: data.endTime, nowDay: clock.day, nowMinutes: clock.minutes })) {
         return;
       }
-      const isLive = Boolean(data.isLive) || (data.startTime ? isMeetLiveNow({
+      const isLive = data.startTime ? isMeetLiveNow({
         day,
         startTime: data.startTime,
         endTime: data.endTime,
         nowDay: clock.day,
         nowMinutes: clock.minutes,
-      }) : data.isLive !== false);
+      }) : data.isLive === true;
+      if (!isLive) return;
       const incoming: AlertClassItem = {
         id: String(data.scheduleId || data.id || `socket-${data.startTime || Date.now()}`),
         scheduleId: data.scheduleId ? String(data.scheduleId) : '',
@@ -253,14 +247,26 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
     let active = true;
 
     const tick = async () => {
+      if (nextStartTimerRef.current) {
+        clearTimeout(nextStartTimerRef.current);
+        nextStartTimerRef.current = null;
+      }
       if (AppState.currentState !== 'active') return;
       try {
         const clock = vnScheduleClock();
         const todayStr = clock.day;
+        const nowServerMs = getServerNowMs();
+        let nextStartMs = Number.POSITIVE_INFINITY;
+        const trackUpcomingStart = (rowForKey: AlertClassItem, dayVal: string, startVal: string) => {
+          const startAtMs = vnSlotStartMs(dayVal, startVal);
+          if (!Number.isFinite(startAtMs) || startAtMs <= nowServerMs) return;
+          if (isDismissed(rowForKey)) return;
+          if (startAtMs < nextStartMs) nextStartMs = startAtMs;
+        };
         const candidates: AlertClassItem[] = [];
 
-        // 1. Quét lịch học 1 kèm 1 / lịch theo khóa từ /schedules (chỉ dành cho GV hoặc học viên chính quy)
-        if (!isFreePortal) {
+        // 1. Quét lịch học 1 kèm 1 / lịch theo khóa từ /schedules (chỉ dành cho GV hoặc học viên chính quy / đã mua khóa)
+        if (!skipSchedulesApi) {
           try {
             const schRes = await mobileApiRequest<{ data?: any[] }>(
               `/schedules?date=${encodeURIComponent(todayStr)}&status=scheduled&limit=200`,
@@ -280,38 +286,36 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
                 endTime: s.endTime,
                 nowDay: clock.day,
                 nowMinutes: clock.minutes,
-                earlyMinutes: 1,
+                earlyMinutes: 0,
               });
 
+              const row: AlertClassItem = {
+                id,
+                scheduleId: id,
+                course: s.course || s.courseName || 'Khóa học',
+                title: s.title || s.course || 'Ca học theo lịch',
+                day: sDay,
+                startTime: s.startTime || '',
+                endTime: s.endTime || '',
+                linkHoc: resolveScheduleFallbackLink(s),
+                personInfo: isTeacher
+                  ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
+                  : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`,
+                isLive: false,
+              };
+
               if (inWindow) {
-                const isLive = isMeetLiveNow({
+                row.isLive = isMeetLiveNow({
                   day: sDay,
                   startTime: s.startTime,
                   endTime: s.endTime,
                   nowDay: clock.day,
                   nowMinutes: clock.minutes,
                 });
-
-                const person = isTeacher
-                  ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
-                  : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`;
-
-                const link = resolveScheduleFallbackLink(s);
-
-                const row: AlertClassItem = {
-                  id,
-                  scheduleId: id,
-                  course: s.course || s.courseName || 'Khóa học',
-                  title: s.title || s.course || 'Ca học theo lịch',
-                  day: sDay,
-                  startTime: s.startTime || '',
-                  endTime: s.endTime || '',
-                  linkHoc: link,
-                  personInfo: person,
-                  isLive,
-                };
                 if (isDismissed(row)) continue;
                 candidates.push(row);
+              } else {
+                trackUpcomingStart(row, sDay, row.startTime);
               }
             }
           } catch {
@@ -326,39 +330,42 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
           for (const m of meetList) {
             const id = String(m._id || m.id || '');
             if (!id || String(m.status) === 'cancelled') continue;
+            const mDay = vnDateKeyFromInput(m.day);
             const inWindow = isMeetJoinWindow({
-              day: m.day,
+              day: mDay,
               startTime: m.startTime,
               endTime: m.endTime,
               nowDay: clock.day,
               nowMinutes: clock.minutes,
-              earlyMinutes: 1,
+              earlyMinutes: 0,
             });
+            const row: AlertClassItem = {
+              id,
+              scheduleId: id,
+              course: m.title || 'Lớp học trực tuyến',
+              title: meetLessonName(m),
+              day: mDay,
+              startTime: m.startTime || '',
+              endTime: m.endTime || '',
+              linkHoc: resolveMeetJoinLink(
+                m.linkHoc,
+                m.meetingUrl,
+              ),
+              personInfo: '',
+              isLive: false,
+            };
             if (inWindow) {
-              const isLive = isMeetLiveNow({
-                day: m.day,
+              row.isLive = isMeetLiveNow({
+                day: mDay,
                 startTime: m.startTime,
                 endTime: m.endTime,
                 nowDay: clock.day,
                 nowMinutes: clock.minutes,
               });
-              const row: AlertClassItem = {
-                id,
-                scheduleId: id,
-                course: m.title || 'Lớp học trực tuyến',
-                title: meetLessonName(m),
-                day: m.day,
-                startTime: m.startTime || '',
-                endTime: m.endTime || '',
-                linkHoc: resolveMeetJoinLink(
-                  m.linkHoc,
-                  m.meetingUrl,
-                ),
-                personInfo: '',
-                isLive,
-              };
               if (isDismissed(row)) continue;
               candidates.push(row);
+            } else if (mDay === todayStr) {
+              trackUpcomingStart(row, mDay, row.startTime);
             }
           }
         } catch {
@@ -366,6 +373,13 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
         }
 
         if (!active) return;
+
+        if (Number.isFinite(nextStartMs) && nextStartMs > nowServerMs) {
+          const delayMs = Math.min(Math.max(250, nextStartMs - nowServerMs + 250), 60 * 60 * 1000);
+          nextStartTimerRef.current = setTimeout(() => {
+            if (active) void tick();
+          }, delayMs);
+        }
 
         if (candidates.length > 0) {
           candidates.sort((a, b) => (b.isLive ? 1 : 0) - (a.isLive ? 1 : 0));
@@ -390,7 +404,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
               endTime: current.endTime,
               nowDay: clock.day,
               nowMinutes: clock.minutes,
-              earlyMinutes: 1,
+              earlyMinutes: 0,
             })
               ? current
               : null;
@@ -409,9 +423,13 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
     return () => {
       active = false;
       tickRef.current = null;
+      if (nextStartTimerRef.current) {
+        clearTimeout(nextStartTimerRef.current);
+        nextStartTimerRef.current = null;
+      }
       clearInterval(timer);
     };
-  }, [ready, role, isTeacher, isFreePortal, userIdKey]);
+  }, [ready, role, isTeacher, skipSchedulesApi, userIdKey]);
 
   useEffect(() => {
     if (!item) return undefined;
@@ -427,7 +445,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
       const p = playerRef.current;
       if (p) {
         p.pause();
-        void p.seekTo(0).catch(() => {});
+        void p.seekTo(0).catch(() => { });
       }
       return undefined;
     }
@@ -435,7 +453,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
       const p = playerRef.current;
       if (p) {
         p.pause();
-        void p.seekTo(0).catch(() => {});
+        void p.seekTo(0).catch(() => { });
       }
       void playDewNotificationSound();
       const dewReminderTimer = setInterval(() => {
@@ -458,13 +476,13 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
           if (!stopped) p.play();
         });
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       stopped = true;
       const p = playerRef.current;
       if (p) {
         p.pause();
-        void p.seekTo(0).catch(() => {});
+        void p.seekTo(0).catch(() => { });
       }
     };
   }, [item?.id, isFreePortal]);
@@ -474,7 +492,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
     const p = playerRef.current;
     if (p) {
       p.pause();
-      void p.seekTo(0).catch(() => {});
+      void p.seekTo(0).catch(() => { });
     }
     setItem(null);
   };
@@ -491,6 +509,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
     minutesUntilStart: untilStart,
   });
   const quietMs = meetAlertDismissMs(item, clock.minutes);
+  const localRange = formatLocalEquivalentRange(item.day, item.startTime, item.endTime);
 
   const actionText = isTeacher
     ? 'Vào lớp dạy ngay'
@@ -514,18 +533,21 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
 
           {item.personInfo ? (
             <View style={styles.personBadge}>
-              <User size={14} color="#DC2626" />
+              <User size={14} color={brandScale[600]} />
               <Text style={styles.personText}>{item.personInfo}</Text>
             </View>
           ) : null}
 
           <View style={styles.metaRow}>
-            <Clock size={15} color="#DC2626" />
-            <Text style={styles.meta}>{item.startTime} – {item.endTime}</Text>
+            <Clock size={16} color={brandScale[600]} />
+            <Text style={styles.meta}>{item.startTime}{item.endTime ? ` – ${item.endTime}` : ''} (Giờ VN)</Text>
           </View>
+          {localRange ? (
+            <Text style={styles.localMeta}>Giờ tại nơi bạn ở: {localRange}</Text>
+          ) : null}
 
           <View style={styles.metaRow}>
-            <Calendar size={15} color="#DC2626" />
+            <Calendar size={16} color={brandScale[600]} />
             <Text style={styles.meta}>{dayLabel(item.day)}</Text>
           </View>
 
@@ -582,8 +604,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
@@ -592,7 +614,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   kicker: {
-    color: '#DC2626',
+    color: brandScale[600],
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -622,7 +644,7 @@ const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   personText: {
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 13,
     fontWeight: '700',
   },
@@ -636,6 +658,12 @@ const styles = StyleSheet.create({
     color: '#1E293B',
     fontSize: 14,
     fontWeight: '700',
+  },
+  localMeta: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
   },
   join: {
     alignSelf: 'stretch',

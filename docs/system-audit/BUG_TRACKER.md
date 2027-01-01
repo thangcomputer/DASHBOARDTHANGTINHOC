@@ -7,10 +7,10 @@ Mỗi mục có bằng chứng mã hoặc một lần nhìn UI. Không có mục
 - Module: học viên
 - Thương hiệu: cả hai
 - Vai trò: admin, API
-- Mô tả: DewSkill được nhận bởi `accountType === 'dewskill'` hoặc `freePortal === true`. Hai cờ lệch nhau thì một API nhận, API kia loại.
-- Tái hiện: đọc `routes/dailyPracticeRoutes.js`, `services/dewskillClassService.js`, `routes/analyticsRoutes.js`.
+- Mô tả: GiaSuTinHoc24h được nhận bởi `accountType === 'dewskill'` hoặc `freePortal === true`. Hai cờ lệch nhau thì một API nhận, API kia loại.
+- Tái hiện: đọc `routes/dailyPracticeRoutes.js`, `services/giaSuTinHoc24hClassService.js`, `routes/analyticsRoutes.js`.
 - Thực tế: điều kiện OR hoặc loại cả hai field tùy API.
-- Mong muốn: một hàm `isDewSkillStudent(doc)` dùng everywhere, dữ liệu hai field không mâu thuẫn.
+- Mong muốn: một hàm `isGiaSuTinHoc24hStudent(doc)` dùng everywhere, dữ liệu hai field không mâu thuẫn.
 - Gốc: hai đợt sản phẩm cùng ghi nhận cổng miễn phí.
 - Mức: P1
 - Khắc phục: thống nhất helper, rồi đối soát bản sao database. Chưa sửa.
@@ -40,26 +40,26 @@ Mỗi mục có bằng chứng mã hoặc một lần nhìn UI. Không có mục
 - Mô tả: token gốc là emerald, một số rule vẫn cam `#f97316`.
 - Tái hiện: `client/src/index.css` dòng token `--brand-500` và khoảng dòng 3069, 5487.
 - Thực tế: hai sắc cùng hệ trung tâm.
-- Mong muốn: một bảng màu trung tâm, DewSkill giữ xanh lá riêng.
+- Mong muốn: một bảng màu trung tâm, GiaSuTinHoc24h giữ xanh lá riêng.
 - Gốc: nhiều đợt UI.
 - Mức: P2
-- Khắc phục: gom accent trung tâm về token, không đụng theme DewSkill.
+- Khắc phục: gom accent trung tâm về token, không đụng theme GiaSuTinHoc24h.
 - File: `client/src/index.css`
 - Trạng thái: đọc CSS, chưa rà hết class Tailwind lẻ
 
 ## SYS-DS-002
 
-- Module: chữ DewSkill
-- Thương hiệu: DewSkill
+- Module: chữ GiaSuTinHoc24h
+- Thương hiệu: GiaSuTinHoc24h
 - Vai trò: học viên theme dewskill
 - Mô tả: `--font-size-lg` và `--font-size-xl` cùng 20px.
-- Tái hiện: `client/src/styles/dewskill-tokens.css` khoảng 39–50.
+- Tái hiện: `client/src/styles/giasutinhoc24h-tokens.css` khoảng 39–50.
 - Thực tế: hai bậc tiêu đề trùng cỡ.
 - Mong muốn: xl lớn hơn lg.
 - Gốc: scale 6 bậc bị map đè lên thang 7 biến.
 - Mức: P3
 - Khắc phục: tách biến. Chưa sửa.
-- File: `dewskill-tokens.css`
+- File: `giasutinhoc24h-tokens.css`
 - Trạng thái: đọc CSS
 
 ## SYS-RSP-001

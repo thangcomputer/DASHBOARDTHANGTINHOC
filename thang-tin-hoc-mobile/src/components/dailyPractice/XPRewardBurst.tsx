@@ -68,7 +68,7 @@ export function XPRewardBurst({ xpAmount, burstKey = '' }: { xpAmount: number; b
     <View style={styles.wrap} pointerEvents="none">
       {burst ? stars.map((s, i) => <StarParticle key={i} {...s} />) : null}
       <Animated.View style={[styles.pill, { transform: [{ scale: pop }] }]}>
-        <Zap size={13} color="#F59E0B" fill="#FBBF24" />
+        <Zap size={14} color="#F59E0B" fill="#FBBF24" />
         <Text style={styles.pillText}>{`+${amount} XP`}</Text>
       </Animated.View>
     </View>

@@ -1,219 +1,151 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Star, Zap } from 'lucide-react';
-import Mascot from './Mascot';
-import ComboGlowEffect from './ComboGlowEffect';
+import { Zap } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
+import { prefersReducedMotion } from '../../../utils/motionPreference';
+import {
+  COMBO_RAYS,
+  comboParticles,
+  comboScaleStops,
+  comboTier,
+  comboTimeline,
+} from '../../../../../shared/dailyPractice/comboCelebration.mjs';
 import './comboCelebration.css';
-import { comboArtGifSrc, comboArtWebpFallback } from '../../../../../shared/dailyPractice/comboArtSources.mjs';
 
-const TIMING_MS = { 3: 2200, 5: 2800, 10: 2800 };
-const FADE_MS = 320;
+const SHAKE = [0, 9, -8, 6, -4, 2, 0];
 
-const TIER_META = {
-  3: {
-    glow: 'mint',
-    mascot: 'happy',
-    ribbonClass: 'dp-combo-ribbon--x3',
-    ribbonLabel: 'COMBO ×3',
-    message: 'Ba câu đúng liên tiếp - tiếp tục giữ nhịp nhé!',
-    stars: 3,
-    laurel: false,
-    confetti: false,
-  },
-  5: {
-    glow: 'mint',
-    mascot: 'determined',
-    ribbonClass: 'dp-combo-ribbon--x5',
-    ribbonLabel: 'COMBO ×5',
-    message: 'Năm câu đúng liên tiếp - phong độ quá đỉnh!',
-    stars: 4,
-    laurel: true,
-    confetti: true,
-  },
-  10: {
-    glow: 'gold',
-    mascot: 'combo10',
-    ribbonClass: 'dp-combo-ribbon--x10',
-    ribbonLabel: 'COMBO ×10',
-    message: 'Mười câu đúng liên tiếp - huyền thoại GiaSuTinHoc24h!',
-    stars: 5,
-    laurel: true,
-    confetti: true,
-  },
-};
-
-function LaurelSvg({ className = '' }) {
-  return (
-    <svg className={className} viewBox="0 0 40 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M8 42C8 28 14 18 22 10C18 22 16 34 10 42H8Z" fill="#FDE047" stroke="#F59E0B" strokeWidth="1.2" />
-      <path d="M12 38C18 30 20 20 26 12C22 24 20 32 14 38H12Z" fill="#FACC15" />
-      <circle cx="28" cy="14" r="3" fill="#FEF08A" />
-    </svg>
-  );
+/** Chạy mọi lớp trên cùng một trục thời gian; trạng thái đứng yên trong CSS chính là khung hình cuối. */
+function playCombo(root, combo) {
+  const { ticks, hit, end } = comboTimeline(combo);
+  const run = (selector, frames, delayOf = () => 0) => root.querySelectorAll(selector).forEach((el, i) => {
+    const list = typeof frames === 'function' ? frames(el, i) : frames;
+    el.animate(
+      list.map(([at, style, easing]) => ({ ...style, offset: Math.min(1, (at + delayOf(i)) / end), ...(easing ? { easing } : {}) })),
+      { duration: end, fill: 'both' },
+    );
+  });
+  const scale = comboScaleStops(combo);
+  run('[data-combo="emblem"]', scale.at.map((at, i) => [at, { transform: `scale(${scale.value[i]})` }, 'ease-out']));
+  run('[data-combo="stage"]', [
+    [0, { transform: 'none' }],
+    ...SHAKE.map((x, i) => [hit + i * 40, { transform: `translate(${x}px, ${-x / 2}px)` }]),
+    [end, { transform: 'none' }],
+  ]);
+  run('[data-combo="rays"]', [
+    [0, { opacity: 0, transform: 'scale(.4) rotate(0deg)' }],
+    [hit - 40, { opacity: 0, transform: 'scale(.4) rotate(0deg)' }, 'ease-out'],
+    [hit + 240, { opacity: 1, transform: 'scale(1) rotate(14deg)' }],
+    [end, { opacity: 1, transform: 'scale(1) rotate(60deg)' }],
+  ]);
+  run('[data-combo="ring"]', (_, i) => [
+    [0, { opacity: 0, transform: 'scale(.5)' }],
+    [hit + i * 100, { opacity: 0, transform: 'scale(.5)' }],
+    [hit + i * 100 + 20, { opacity: 0.9, transform: 'scale(.6)' }, 'ease-out'],
+    [hit + i * 100 + 460, { opacity: 0, transform: 'scale(2.3)' }],
+    [end, { opacity: 0, transform: 'scale(2.3)' }],
+  ]);
+  const particles = comboParticles(combo);
+  run('[data-combo="spark"]', (_, i) => {
+    const { x, y } = particles[i];
+    return [
+      [0, { opacity: 0, transform: 'translate(0,0) scale(.4)' }],
+      [hit - 10, { opacity: 0, transform: 'translate(0,0) scale(.4)' }],
+      [hit + 20, { opacity: 1, transform: `translate(${x * 0.3}px,${y * 0.3}px) scale(1.2)` }, 'cubic-bezier(.1,.7,.3,1)'],
+      [hit + 420, { opacity: 1, transform: `translate(${x}px,${y}px) scale(.9)` }],
+      [hit + 720, { opacity: 0, transform: `translate(${x * 1.08}px,${y * 1.08 + 26}px) scale(.2)` }],
+      [end, { opacity: 0, transform: `translate(${x * 1.08}px,${y * 1.08 + 26}px) scale(.2)` }],
+    ];
+  });
+  run('[data-combo="dot"]', (_, i) => [
+    [0, { transform: 'scale(0)' }],
+    [ticks[i] - 15, { transform: 'scale(0)' }],
+    [ticks[i] + 30, { transform: 'scale(1.5)' }],
+    [ticks[i] + 110, { transform: 'scale(1)' }],
+    [end, { transform: 'scale(1)' }],
+  ]);
+  run('[data-combo="text"]', (_, i) => [
+    [0, { opacity: 0, transform: 'translateY(18px) scale(.92)' }],
+    [hit + 40 + i * 70, { opacity: 0, transform: 'translateY(18px) scale(.92)' }, 'cubic-bezier(.2,.9,.3,1.4)'],
+    [hit + 280 + i * 70, { opacity: 1, transform: 'none' }],
+    [end, { opacity: 1, transform: 'none' }],
+  ]);
 }
 
-function ComboConfetti({ count = 10 }) {
-  const pieces = useMemo(
-    () => Array.from({ length: count }, (_, id) => ({
-      id,
-      left: `${10 + (id * 17) % 80}%`,
-      top: `${8 + (id % 5) * 6}%`,
-      color: ['#F472B6', '#38BDF8', '#FACC15', '#34D399', '#FB923C'][id % 5],
-      delay: `${880 + (id % 4) * 90}ms`,
-      rotate: `${(id % 7) * 24 - 40}deg`,
-    })),
-    [count],
-  );
-
-  return (
-    <div className="dp-combo-confetti-layer" aria-hidden="true">
-      {pieces.map((p) => (
-        <span
-          key={p.id}
-          className="dp-combo-confetti-bit"
-          style={{
-            left: p.left,
-            top: p.top,
-            backgroundColor: p.color,
-            animationDelay: p.delay,
-            transform: `rotate(${p.rotate})`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function DewComboStars({ count = 5 }) {
-  return (
-    <div className={`dp-combo-stars dp-combo-stars--${count}`} aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <Star key={i} size={i === Math.floor(count / 2) ? 28 : 22} className={`dp-combo-star dp-combo-star--${i}`} />
-      ))}
-    </div>
-  );
-}
-
-function ComboStageContent({ tier, bonusXp = 0 }) {
-  const meta = TIER_META[tier] || TIER_META[3];
-  const pillText = bonusXp > 0 ? `+${bonusXp} XP` : null;
-  return (
-    <>
-      {meta.confetti ? <ComboConfetti count={tier === 10 ? 14 : 10} /> : null}
-      <div className={`dp-combo-stage ${tier >= 5 ? 'dp-combo-stage--tier5' : ''}`}>
-        <ComboGlowEffect variant={meta.glow} />
-        <DewComboStars count={meta.stars} />
-        <div className="dp-combo-mascot-wrap">
-          <Mascot emotion={meta.mascot} size={108} />
-        </div>
-        <div className="dp-combo-hills" aria-hidden="true" />
-        <div className="dp-combo-ribbon-wrap">
-          {meta.laurel ? <LaurelSvg className="dp-combo-laurel" /> : null}
-          <div className={`dp-combo-ribbon ${meta.ribbonClass}`}>
-            <span>{meta.ribbonLabel}</span>
-          </div>
-          {meta.laurel ? <LaurelSvg className="dp-combo-laurel dp-combo-laurel--right" /> : null}
-        </div>
-        <div className="dp-combo-message-card">
-          <p className="dp-combo-message-title">{meta.message}</p>
-          {pillText ? (
-            <span className="dp-combo-pill">
-              <Zap size={14} className="fill-amber-400 text-amber-500" aria-hidden="true" />
-              {pillText}
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ComboArtOverlay({ tier, exiting, bonusXp = 0 }) {
-  const primarySrc = comboArtGifSrc(tier);
-  const fallbackSrc = comboArtWebpFallback(tier);
-  const [src, setSrc] = useState(primarySrc);
-  const [artFailed, setArtFailed] = useState(false);
-  const label = tier === 3 ? 'Combo ba câu đúng liên tiếp' : 'Combo năm câu đúng liên tiếp';
-
-  useEffect(() => {
-    setSrc(primarySrc);
-    setArtFailed(false);
-  }, [primarySrc, tier]);
-
-  return (
-    <div className={`dp-combo-overlay${exiting ? ' dp-combo-overlay--exit' : ''}`} aria-live="polite" role="status">
-      <div className="dp-combo-dim dp-combo-dim--soft" aria-hidden="true" />
-      {artFailed ? (
-        <ComboStageContent tier={tier} bonusXp={bonusXp} />
-      ) : (
-        <div className="dp-combo-art-wrap">
-          <img
-            src={src}
-            alt={label}
-            className="dp-combo-art dp-combo-art--gif"
-            draggable={false}
-            onError={() => {
-              if (src !== fallbackSrc) setSrc(fallbackSrc);
-              else setArtFailed(true);
-            }}
-          />
-          {bonusXp > 0 ? (
-            <span className="dp-combo-pill mt-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-gradient-to-r from-amber-300 to-amber-400 px-3.5 py-1 text-sm font-black text-amber-950 shadow-lg">
-              <Zap size={14} className="fill-amber-950 text-amber-950" aria-hidden="true" />
-              +{bonusXp} XP Combo!
-            </span>
-          ) : null}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ComboTenOverlay({ exiting, bonusXp }) {
-  return (
-    <div className={`dp-combo-overlay${exiting ? ' dp-combo-overlay--exit' : ''}`} aria-live="polite" role="status">
-      <div className="dp-combo-dim dp-combo-dim--soft" aria-hidden="true" />
-      <ComboStageContent tier={10} bonusXp={bonusXp} />
-    </div>
-  );
-}
-
-/**
- * Combo ×3 / ×5: artwork GIF (ưu tiên) + fallback WebP + nền đen nhạt.
- * Combo ×10: overlay lớp (giữ logic hiện có).
- */
+/** Mốc đúng liên tiếp ×3 / ×5 / ×10: đếm nhịp, bung biểu tượng, rung khớp nhịp. Chạm để bỏ qua. */
 export default function ComboCelebrationOverlay({ combo = 3, bonusXp = 0, onDone }) {
-  const tier = [3, 5, 10].includes(combo) ? combo : 3;
-  const displayMs = TIMING_MS[tier] || 2600;
-  const [visible, setVisible] = useState(true);
+  const look = comboTier(combo);
+  const { tier, shine } = look;
+  const particles = useMemo(() => comboParticles(tier), [tier]);
+  const [count, setCount] = useState(() => (prefersReducedMotion() ? tier : 1));
   const [exiting, setExiting] = useState(false);
+  const rootRef = useRef(null);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
+  useLayoutEffect(() => {
+    if (!prefersReducedMotion() && typeof Element.prototype.animate === 'function') playCombo(rootRef.current, tier);
+  }, [tier]);
+
   useEffect(() => {
-    setVisible(true);
+    const { ticks, hit, end, displayMs } = comboTimeline(tier);
+    const reduced = prefersReducedMotion();
     setExiting(false);
-    gameSounds.lightningCombo();
+    setCount(reduced ? tier : 1);
+    const timers = [
+      ...(reduced ? [] : ticks.map((at, i) => window.setTimeout(() => setCount(i + 1), at))),
+      window.setTimeout(() => gameSounds.lightningCombo(), reduced ? 0 : hit - 60),
+      window.setTimeout(() => setExiting(true), end),
+      window.setTimeout(() => onDoneRef.current?.(), displayMs),
+    ];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [tier]);
 
-    const fadeAt = displayMs - FADE_MS;
-    const fadeTimer = window.setTimeout(() => setExiting(true), fadeAt);
-    const closeTimer = window.setTimeout(() => {
-      setVisible(false);
-      onDoneRef.current?.();
-    }, displayMs);
-
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(closeTimer);
-    };
-  }, [combo, displayMs]);
-
-  if (!visible) return null;
-
-  const body = tier === 10
-    ? <ComboTenOverlay exiting={exiting} bonusXp={bonusXp} />
-    : <ComboArtOverlay tier={tier} exiting={exiting} bonusXp={bonusXp} />;
-
-  return createPortal(body, document.body);
+  return createPortal(
+    <div
+      ref={rootRef}
+      className={`dp-combo-overlay${exiting ? ' dp-combo-overlay--exit' : ''}`}
+      style={{ '--combo-main': look.main, '--combo-ray': look.ray, '--combo-edge': look.edge }}
+      role="status"
+      aria-label={`Combo ${tier} câu đúng liên tiếp`}
+      onClick={() => onDoneRef.current?.()}
+    >
+      <div className="dp-combo-dim" aria-hidden="true" />
+      <div className="dp-combo-stage" data-combo="stage" aria-hidden="true">
+        <div className="dp-combo-burst">
+          <svg className="dp-combo-rays" data-combo="rays" viewBox="0 0 400 400"><path d={COMBO_RAYS} fill={look.ray} /></svg>
+          <span className="dp-combo-ring" data-combo="ring" />
+          <span className="dp-combo-ring" data-combo="ring" />
+          {particles.map((spark, i) => (
+            <span
+              key={i}
+              className="dp-combo-spark"
+              data-combo="spark"
+              style={{ width: spark.size, height: spark.size, margin: -spark.size / 2, background: spark.color }}
+            />
+          ))}
+          <div className="dp-combo-emblem" data-combo="emblem">
+            <svg viewBox="-10 -6 220 232">
+              <path d={look.shape} fill={look.edge} stroke="#FFFFFF" strokeWidth="16" strokeLinejoin="round" transform="translate(0 6)" />
+              <path d={look.shape} fill={look.main} />
+              <path d={look.core} fill={look.coreColor} />
+              <ellipse cx={shine.cx} cy={shine.cy} rx={shine.rx} ry={shine.ry} fill="#FFFFFF" opacity=".6" transform={`rotate(${shine.tilt} ${shine.cx} ${shine.cy})`} />
+            </svg>
+            <span className={`dp-combo-number${count >= 10 ? ' dp-combo-number--wide' : ''}`}>×{count}</span>
+          </div>
+        </div>
+        <div className="dp-combo-dots">
+          {Array.from({ length: tier }, (_, i) => <span key={i}><i data-combo="dot" /></span>)}
+        </div>
+        <p className="dp-combo-title" data-combo="text">{look.title}</p>
+        <p className="dp-combo-message" data-combo="text">{look.message}</p>
+        {bonusXp > 0 ? (
+          <span className="dp-combo-pill" data-combo="text">
+            <Zap size={14} aria-hidden="true" />
+            +{bonusXp} XP Combo!
+          </span>
+        ) : null}
+      </div>
+    </div>,
+    document.body,
+  );
 }

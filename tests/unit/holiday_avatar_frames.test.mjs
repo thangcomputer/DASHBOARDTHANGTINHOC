@@ -142,7 +142,8 @@ test('Web & Mobile drop-in asset folders and avatar wiring exist', () => {
       assert.ok(fs.existsSync(pngPath), `Missing PNG ${pngPath}`);
       const buf = fs.readFileSync(pngPath);
       assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `Invalid PNG signature in ${pngPath}`);
-      assert.equal(buf[25], 6, `PNG IHDR colorType must be 6 (RGBA) in ${pngPath}`);
+      // RGBA (6), hoặc bảng màu có kênh trong suốt (3 + tRNS) sau khi nén.
+      assert.ok(buf[25] === 6 || (buf[25] === 3 && buf.includes('tRNS')), `PNG must be transparent in ${pngPath}`);
     }
   }
 

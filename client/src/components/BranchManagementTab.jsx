@@ -99,7 +99,7 @@ function BranchModal({ branch, onClose, onSaved }) {
             </div>
             <h3 className="font-black text-lg">{isEdit ? 'Chỉnh sửa chi nhánh' : 'Thêm chi nhánh mới'}</h3>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition">
+          <button aria-label="Đóng" onClick={onClose} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition">
             <X size={15} />
           </button>
         </div>

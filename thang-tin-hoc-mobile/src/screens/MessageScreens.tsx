@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fixedColor } from '../theme/darkAdapt';
 import {
   ActivityIndicator,
   Alert,
@@ -30,14 +31,14 @@ import {
 } from 'lucide-react-native';
 import { AppHeader, AppScreen, Avatar, Card, ChromeScrollView, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton, SearchField } from '../components/ui';
 import { useAuth } from '../app/AuthContext';
-import { DewButton } from '../components/dewskill/DewButton';
-import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
-import { isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
-import { dewGradients } from '../theme/dewskillTokens';
-import { useIsDewSkillAccount } from '../utils/dewskillTheme';
+import { DewButton } from '../components/giasutinhoc24h/DewButton';
+import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
+import { DewScreenBackdrop } from '../components/giasutinhoc24h/DewScreenBackdrop';
+import { isFreePortalMenu } from '../components/FreePortalModals';
+import { dewGradients } from '../theme/giaSuTinHoc24hTokens';
+import { useIsGiaSuTinHoc24hAccount } from '../utils/giaSuTinHoc24hTheme';
 import { messageService, scheduleService } from '../services/mockService';
-import type { DewskillClassGroupOptions } from '../services/messageApi';
+import type { GiaSuTinHoc24hClassGroupOptions } from '../services/messageApi';
 import { getMobileImageSource } from '../services/apiClient';
 import {
   AI_SUPPORT_WELCOME_CHIPS,
@@ -99,8 +100,9 @@ import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../i18n/lazyTranslate';
 import { formatCompactContactStatus } from '../../../shared/students/teacherAssignedStudents.mjs';
 import { useMockResource } from '../hooks/useMockResource';
+import { useAiQuota } from '../hooks/useAiQuota';
 import { useAppTheme } from '../theme/ThemeContext';
-import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
 import type { ChatMessage, Conversation, ScheduleItem } from '../types';
 import {
@@ -332,11 +334,11 @@ function getChatAttachmentType(name: string) {
     docx: { label: 'Tài liệu Word', color: '#1D4ED8' },
     xls: { label: 'Bảng tính Excel', color: '#15803D' },
     xlsx: { label: 'Bảng tính Excel', color: '#15803D' },
-    ppt: { label: 'Bài thuyết trình PowerPoint', color: '#EA580C' },
-    pptx: { label: 'Bài thuyết trình PowerPoint', color: '#EA580C' },
-    pdf: { label: 'Tài liệu PDF', color: '#DC2626' },
+    ppt: { label: 'Bài thuyết trình PowerPoint', color: '#C2410C' },
+    pptx: { label: 'Bài thuyết trình PowerPoint', color: '#C2410C' },
+    pdf: { label: 'Tài liệu PDF', color: brandScale[600] },
     txt: { label: 'Tệp văn bản', color: '#475569' },
-    zip: { label: 'Tệp ZIP', color: '#D97706' },
+    zip: { label: 'Tệp ZIP', color: '#B45309' },
     rar: { label: 'Tệp RAR', color: '#B45309' },
     '7z': { label: 'Tệp 7Z', color: '#B45309' },
   };
@@ -464,7 +466,7 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
           <View style={styles.avatarContainer}>
             {conversation.category === 'group' && !avatarSource ? (
               <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
-                <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
+                <Users size={22} color="#FFFFFF" strokeWidth={2} />
               </View>
             ) : avatarSource ? (
               <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
@@ -530,10 +532,10 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
             <View style={styles.contactMessageRow}>
               {(conversation.lastActivityType === 'call' || Number(conversation.unseenMissedCount) > 0) ? (
                 conversation.lastActivityIsMissed || Number(conversation.unseenMissedCount) > 0
-                  ? <PhoneMissed size={13} color="#DC2626" />
+                  ? <PhoneMissed size={14} color={brandScale[600]} />
                   : conversation.lastActivityIsRedCall
-                    ? <PhoneOff size={13} color="#DC2626" />
-                    : <Phone size={13} color="#16A34A" />
+                    ? <PhoneOff size={14} color={brandScale[600]} />
+                    : <Phone size={14} color="#16A34A" />
               ) : null}
               <Text
                 numberOfLines={1}
@@ -566,7 +568,7 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
             accessibilityRole="button"
             accessibilityLabel={`Gọi lại cho ${conversation.name}`}
           >
-            <Phone size={10} color="#DC2626" />
+            <Phone size={10} color={brandScale[600]} />
             <Text style={styles.rowCallbackBtnText}>Gọi lại</Text>
           </Pressable>
         ) : null}
@@ -580,6 +582,7 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
           onPress={(event) => onOpenOptions(conversation, event.nativeEvent?.pageY)}
           style={({ pressed }) => [styles.contactOptionsButton, pressed && styles.optionsMenuItemPressed]}
           accessibilityRole="button"
+          hitSlop={6}
           accessibilityLabel={`Tùy chọn cuộc trò chuyện với ${conversation.name}`}
           accessibilityState={{ expanded: isMenuOpen }}
         >
@@ -596,17 +599,16 @@ export function MessagesScreen() {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
   const { isDark } = useAppTheme();
-  const isDewStudent = useIsDewSkillAccount();
+  const isDewStudent = useIsGiaSuTinHoc24hAccount();
   const isTeacher = user?.role === 'teacher';
   const canManageGroups = isTeacher || ['admin', 'staff'].includes(String(user?.role || '').toLowerCase());
-  const isLocked = !canManageGroups && isFreePortalLocked(user);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | 'student' | 'teacher' | 'recruitment' | 'admin' | 'support' | 'group'>('all');
   const [classGroupFilter, setClassGroupFilter] = useState<string>('all');
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [createGroupType, setCreateGroupType] = useState<'general' | 'dewskill_class'>('general');
   const [selectedDewClassId, setSelectedDewClassId] = useState('');
-  const [dewGroupOptions, setDewGroupOptions] = useState<DewskillClassGroupOptions>({ classes: [], students: [], teachers: [] });
+  const [dewGroupOptions, setDewGroupOptions] = useState<GiaSuTinHoc24hClassGroupOptions>({ classes: [], students: [], teachers: [] });
   const [groupName, setGroupName] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -652,8 +654,8 @@ export function MessagesScreen() {
       { id: 'group' as const, label: 'Nhóm' },
     ];
   const loader = useCallback(
-    () => (isLocked ? Promise.resolve([]) : messageService.conversations(isTeacher ? 'teacher' : 'student', user)),
-    [isLocked, isTeacher, user],
+    () => messageService.conversations(isTeacher ? 'teacher' : 'student', user),
+    [isTeacher, user],
   );
   const resource = useMockResource(loader);
   const inboxReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -719,7 +721,7 @@ export function MessagesScreen() {
   useEffect(() => {
     if (!canManageGroups || !showCreateGroup || !user) return undefined;
     let alive = true;
-    messageService.getDewskillClassGroupOptions(user)
+    messageService.getGiaSuTinHoc24hClassGroupOptions(user)
       .then((opts) => {
         if (alive) setDewGroupOptions(opts);
       })
@@ -926,51 +928,26 @@ export function MessagesScreen() {
     }
   };
 
-  if (isLocked) {
-    return (
-      <AppScreen
-        contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
-      >
-        <DewScreenBackdrop />
-        <AppHeader title="Hộp thư" icon={MessageCircle} showBackButton={false} />
-        <View style={styles.inboxLockedContainer}>
-          <View style={styles.inboxLockedCard}>
-            <View style={styles.inboxLockedIconCircle}>
-              <Lock size={34} color="#D97706" strokeWidth={2.4} />
-            </View>
-            <Text style={styles.inboxLockedTitle}>Hộp thư đang khóa</Text>
-            <Text style={styles.inboxLockedDesc}>
-              Tính năng nhắn tin trực tiếp cùng Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
-            </Text>
-
-            <DewButton
-              variant="primary"
-              size="md"
-              fullWidth
-              icon={<Sparkles size={16} color="#FFFFFF" />}
-              label="Đăng ký gói khóa học để mở khóa"
-              onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT)}
-            />
-          </View>
-        </View>
-      </AppScreen>
-    );
-  }
-
   const showPinnedAiRow = (isDewStudent || user?.role === 'student')
     && category === 'all'
     && (!query.trim() || /ai|trợ lý|tro ly|dewskill|giasutinhoc|tin học|tin hoc|hỗ trợ|ho tro/i.test(query.trim()));
   const canCallbackConversation = useCallback((conversation: Conversation) => {
     if (!user || conversation.readOnly || conversation.category === 'group' || !conversation.participantId) return false;
-    const peerRole = String(conversation.participantRole || conversation.category || '').toLowerCase();
+    const peerRole = String(
+      conversation.participantRole
+      || (conversation.category === 'support' ? 'staff' : conversation.category)
+      || '',
+    ).toLowerCase();
     return (user.role === 'student' && peerRole === 'teacher')
-      || (user.role === 'teacher' && peerRole === 'student');
+      || (user.role === 'teacher' && peerRole === 'student')
+      || (['SUPPORT', 'SUPPORT_AGENT'].includes(String(user.adminRole || '').toUpperCase()) && peerRole === 'student');
   }, [user]);
 
   const handleCallbackConversation = useCallback((conversation: Conversation) => {
     if (!canCallbackConversation(conversation) || !conversation.participantId) return;
-    const peerRole = (conversation.participantRole || conversation.category) as 'student' | 'teacher';
+    const peerRole = conversation.participantRole
+      || (conversation.category === 'support' ? 'staff' : conversation.category)
+      || '';
     void markCallsSeen({ conversationId: conversation.id }).then(() => {
       resource.silentReload();
     }).catch(() => { });
@@ -1100,7 +1077,7 @@ export function MessagesScreen() {
       <View style={[styles.inboxFilterRow, !canManageGroups && styles.inboxFilterRowStudent]}>
         {canManageGroups ? (
           <Pressable onPress={() => setShowCreateGroup(true)} style={styles.createGroupButton} accessibilityRole="button" accessibilityLabel="Tạo nhóm chat">
-            <Plus size={25} color={theme.brand} strokeWidth={2.8} />
+            <Plus size={24} color={theme.brand} strokeWidth={2} />
           </Pressable>
         ) : null}
         <ScrollView
@@ -1128,8 +1105,8 @@ export function MessagesScreen() {
                     paddingVertical: 7,
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: active ? '#DC2626' : '#E2E8F0',
-                    backgroundColor: active ? '#DC2626' : '#FFFFFF',
+                    borderColor: active ? '#C62828' : '#E2E8F0',
+                    backgroundColor: active ? '#C62828' : '#FFFFFF',
                     alignItems: 'center',
                     justifyContent: 'center',
                   },
@@ -1213,8 +1190,8 @@ export function MessagesScreen() {
               >
                 <View style={styles.convOptionsModalIconBox}>
                   {optionsMenuTarget.conversation.isPinned
-                    ? <PinOff size={15} color="#475569" />
-                    : <Pin size={15} color="#475569" />}
+                    ? <PinOff size={16} color="#475569" />
+                    : <Pin size={16} color="#475569" />}
                 </View>
                 <Text style={styles.convOptionsModalLabel}>
                   {optionsMenuTarget.conversation.isPinned ? 'Bỏ ghim cuộc trò chuyện' : 'Ghim cuộc trò chuyện'}
@@ -1237,7 +1214,7 @@ export function MessagesScreen() {
                 accessibilityState={{ disabled: hidingConversationId === optionsMenuTarget.conversation.id }}
               >
                 <View style={styles.convOptionsModalIconBoxDanger}>
-                  <EyeOff size={15} color="#EF4444" />
+                  <EyeOff size={16} color="#EF4444" />
                 </View>
                 <Text style={styles.convOptionsModalLabelDanger}>Ẩn trò chuyện</Text>
               </Pressable>
@@ -1379,6 +1356,7 @@ type ConversationComposerBarProps = {
   conversationReadOnly: boolean;
   isPreview: boolean;
   conversationId: string;
+  isAiSupportConversation?: boolean;
   userName?: string;
   sending: boolean;
   hasSelectedAttachment: boolean;
@@ -1393,6 +1371,7 @@ type ConversationComposerBarProps = {
   onPickCamera: () => void;
   onPickDocument: () => void;
   onOpenStickerPicker: () => void;
+  hideStickerPicker?: boolean;
   onOpenAiModal: () => void;
 };
 
@@ -1404,6 +1383,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
   conversationReadOnly,
   isPreview,
   conversationId,
+  isAiSupportConversation = false,
   userName,
   sending,
   hasSelectedAttachment,
@@ -1418,6 +1398,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
   onPickCamera,
   onPickDocument,
   onOpenStickerPicker,
+  hideStickerPicker = false,
   onOpenAiModal,
 }: ConversationComposerBarProps) {
   const [draftState, setDraftState] = useState(() => ({
@@ -1453,7 +1434,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
 
   const handleDraftChange = useCallback((text: string) => {
     if (conversationReadOnly) return;
-    updateDraft(text);
+    updateDraft(String(text).replace(/\r\n?/g, '\n'));
     if (isPreview || !text.trim() || conversationId.startsWith('group_')) {
       stopTyping();
       return;
@@ -1466,7 +1447,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
     typingStopTimerRef.current = setTimeout(stopTyping, 1600);
   }, [conversationId, conversationReadOnly, isPreview, stopTyping, typingActiveRef, typingStopTimerRef, updateDraft, userName]);
 
-  const sendDisabled = sending || (!draft.trim() && !hasSelectedAttachment);
+  const sendDisabled = sending || (!isAiSupportConversation && !draft.trim() && !hasSelectedAttachment);
 
   return (
     <View style={styles.composerBar}>
@@ -1477,7 +1458,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           accessibilityRole="button"
           accessibilityLabel="Gửi ảnh"
         >
-          <ImagePlus size={19} color="#64748B" />
+          <ImagePlus size={20} color="#64748B" />
         </Pressable>
         <Pressable
           onPress={onPickCamera}
@@ -1485,7 +1466,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           accessibilityRole="button"
           accessibilityLabel="Chụp ảnh"
         >
-          <Camera size={19} color="#64748B" />
+          <Camera size={20} color="#64748B" />
         </Pressable>
         <Pressable
           onPress={onPickDocument}
@@ -1493,7 +1474,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           accessibilityRole="button"
           accessibilityLabel="Đính kèm tệp"
         >
-          <Paperclip size={19} color="#64748B" />
+          <Paperclip size={20} color="#64748B" />
         </Pressable>
       </View>
       <View style={styles.composerInputPill}>
@@ -1505,6 +1486,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           style={styles.composerTextInput}
           multiline
           textAlignVertical="center"
+          numberOfLines={5}
           maxLength={500}
           returnKeyType="send"
           submitBehavior="submit"
@@ -1512,9 +1494,11 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           onBlur={stopTyping}
           accessibilityLabel="Nhập tin nhắn"
         />
-        <Pressable onPress={onOpenStickerPicker} style={styles.composerEmoji} accessibilityRole="button" accessibilityLabel="Mở bảng emoji, sticker và GIF">
-          <Smile size={19} color="#94A3B8" />
-        </Pressable>
+        {!hideStickerPicker ? (
+          <Pressable onPress={onOpenStickerPicker} style={styles.composerEmoji} accessibilityRole="button" accessibilityLabel="Mở bảng emoji, sticker và GIF">
+            <Smile size={20} color="#94A3B8" />
+          </Pressable>
+        ) : null}
       </View>
       {canManageAiAutoReply ? (
         <Pressable
@@ -1562,7 +1546,7 @@ export function ConversationScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const { user } = useAuth();
   const { isDark } = useAppTheme();
-  const isDewStudent = useIsDewSkillAccount();
+  const isDewStudent = useIsGiaSuTinHoc24hAccount();
   const isTeacher = user?.role === 'teacher';
   const isPreview = Boolean(user?.previewMode);
   const [showInfo, setShowInfo] = useState(false);
@@ -1603,6 +1587,8 @@ export function ConversationScreen() {
   const conversationReadOnlyReason = superAdminReadOnly
     ? 'Chỉ Admin Super được gửi tin nhắn trong cuộc trò chuyện này.'
     : (threadReadOnlyReason || 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.');
+  const aiQuota = useAiQuota({ autoFetch: isAiSupportConversation && !isPreview });
+  const aiQuotaLocked = isAiSupportConversation && aiQuota.isOutOfQuota;
   const [aiSupportStatus, setAiSupportStatus] = useState<AiSupportStatus>(
     () => resolveAiSupportStatus(route.params.supportStatus),
   );
@@ -1767,16 +1753,19 @@ export function ConversationScreen() {
       let targetContact: Conversation | null = null;
       if (user) {
         try {
-          const contacts = await messageService.conversations(user.role, user);
-          const supportContacts = contacts.filter((contact) => (
-            contact.category === 'support'
-            || String(contact.adminRole || '').toUpperCase() === 'SUPPORT'
-            || String(contact.role || '').toLowerCase() === 'support'
-          )).sort((a, b) => Number(Boolean(b.online)) - Number(Boolean(a.online)));
-
+          const supportContacts = (await messageService.supportContacts(user))
+            .sort((a, b) => Number(Boolean(b.online)) - Number(Boolean(a.online)));
+          const contacts = supportContacts.length
+            ? supportContacts
+            : await messageService.conversations(user.role, user);
           targetContact = supportContacts[0]
-            || contacts.find((c) => c.participantRole === 'staff' || c.participantRole === 'admin')
-            || contacts.find((c) => c.category === 'admin' || c.category === 'recruitment')
+            || contacts.find((contact) => (
+              contact.category === 'support'
+              || ['SUPPORT', 'SUPPORT_AGENT'].includes(String(contact.adminRole || '').toUpperCase())
+              || String(contact.role || '').toLowerCase() === 'support'
+            ))
+            || contacts.find((contact) => contact.participantRole === 'staff' || contact.participantRole === 'admin')
+            || contacts.find((contact) => contact.category === 'admin' || contact.category === 'recruitment')
             || null;
         } catch {
           targetContact = null;
@@ -1844,7 +1833,7 @@ export function ConversationScreen() {
     Promise.all([
       messageService.conversations(user.role, user),
       user.role !== 'student'
-        ? messageService.getDewskillClassGroupOptions(user).catch(() => ({ classes: [], students: [], teachers: [] }))
+        ? messageService.getGiaSuTinHoc24hClassGroupOptions(user).catch(() => ({ classes: [], students: [], teachers: [] }))
         : Promise.resolve({ classes: [], students: [], teachers: [] }),
     ])
       .then(([conversations, dewOpts]) => {
@@ -2026,8 +2015,15 @@ export function ConversationScreen() {
   const teacherCard = useMockResource(teacherCardLoader);
   const studentCardLoader = useCallback(async () => {
     const studentId = route.params.participantId;
-    if (user?.role !== 'teacher' || route.params.participantRole !== 'student' || !studentId || isPreview) return null;
-    return getStudentChatCard(studentId, user.id);
+    const role = String(user?.role || '').toLowerCase();
+    const adminRole = String(user?.adminRole || '').toUpperCase();
+    const canViewStudentCard = role === 'teacher'
+      || role === 'staff'
+      || role === 'admin'
+      || adminRole === 'SUPPORT'
+      || adminRole === 'SUPPORT_AGENT';
+    if (!canViewStudentCard || route.params.participantRole !== 'student' || !studentId || isPreview) return null;
+    return getStudentChatCard(studentId, role === 'teacher' ? user?.id : undefined);
   }, [user?.id, user?.role, route.params.participantId, route.params.participantRole, isPreview]);
   const studentCard = useMockResource(studentCardLoader);
   const ownStudentProfileLoader = useCallback(
@@ -2308,6 +2304,9 @@ export function ConversationScreen() {
   const conversationName = isAiSupportConversation
     ? 'Trợ lý AI'
     : route.params.conversationName || 'Cuộc trò chuyện';
+  const resolvedConversationName = route.params.participantRole === 'student'
+    ? (studentCard.data?.name || conversationName)
+    : conversationName;
   const canManageAiAutoReply = Boolean(
     !isPreview
     && !isGroupConversation
@@ -2807,7 +2806,17 @@ export function ConversationScreen() {
   };
 
   useEffect(() => {
-    if (isPreview || !user || route.params.conversationId.startsWith('group_')) {
+    if (
+      isPreview
+      || !user
+      || route.params.conversationId.startsWith('group_')
+      || !['student', 'teacher', 'staff'].includes(
+        String(user.adminRole || '').toUpperCase() === 'SUPPORT'
+          || String(user.adminRole || '').toUpperCase() === 'SUPPORT_AGENT'
+          ? 'staff'
+          : String(user.role || '').toLowerCase(),
+      )
+    ) {
       setCallHistory([]);
       return undefined;
     }
@@ -3156,6 +3165,7 @@ export function ConversationScreen() {
       if (!payload || typeof payload !== 'object') return;
       const event = payload as Record<string, unknown>;
       if (String(event.conversationId || '') !== route.params.conversationId) return;
+      if (event.selfSync === true || (event.readerId && String(event.readerId) === String(user.id))) return;
       const markOwnMessagesRead = (message: ChatMessage) =>
         message.mine && !message.recipientRejected ? { ...message, state: 'read' as const } : message;
       setMessages((current) => (current || resource.data || []).map(markOwnMessagesRead));
@@ -3191,11 +3201,13 @@ export function ConversationScreen() {
   }, [canManageAiAutoReply, isPreview, resource.data, route.params.conversationId, user]);
 
   const send = async (quickPrompt?: string) => {
-    if (conversationReadOnly) return;
+    if (conversationReadOnly || aiQuotaLocked) return;
     stopTyping();
     const sendingDraftKey = draftKey;
     const isQuickPrompt = typeof quickPrompt === 'string';
-    const text = (isQuickPrompt ? quickPrompt : draftRef.current).trim();
+    const text = (isQuickPrompt ? quickPrompt : draftRef.current)
+      .replace(/\r\n?/g, '\n')
+      .trim();
     const attachment = isQuickPrompt ? null : selectedAttachment;
     if (isAiSupportConversation && aiFeedbackPhase !== 're_explain') {
       setAiFeedbackPhase('agree');
@@ -3544,7 +3556,7 @@ export function ConversationScreen() {
     if (reactionHoverTimerRef.current) clearTimeout(reactionHoverTimerRef.current);
     reactionHoverTimerRef.current = setTimeout(() => {
       setReactionPopupMsgId(null);
-    }, 380);
+    }, 650);
   };
 
   const handleReactionPopupHoverIn = () => {
@@ -3636,39 +3648,6 @@ export function ConversationScreen() {
     return () => connectedSubscription.remove();
   }, [isFocused, isPreview, markCurrentConversationRead, resource.error, resource.loading, user]);
 
-  if (user?.role === 'student' && isFreePortalLocked(user)) {
-    return (
-      <AppScreen
-        contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
-      >
-        <DewScreenBackdrop />
-        <AppHeader title="Cuộc trò chuyện" icon={MessageCircle} />
-        <View style={styles.inboxLockedContainer}>
-          <View style={styles.inboxLockedCard}>
-            <View style={styles.inboxLockedIconCircle}>
-              <Lock size={34} color="#D97706" strokeWidth={2.4} />
-            </View>
-            <Text style={styles.inboxLockedTitle}>Hộp thư đang khóa</Text>
-            <Text style={styles.inboxLockedDesc}>
-              Vui lòng đăng ký gói khóa học để mở khóa nhắn tin trực tiếp cùng Giảng viên.
-            </Text>
-            <DewButton
-              variant="primary"
-              size="md"
-              fullWidth
-              icon={<Sparkles size={16} color="#FFFFFF" />}
-              label="Đăng ký gói khóa học để mở khóa"
-              onPress={() => {
-                DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-              }}
-            />
-          </View>
-        </View>
-      </AppScreen>
-    );
-  }
-
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}>
       <AppScreen scroll={false} contentStyle={[styles.chatScreen, user?.role === 'teacher' && { backgroundColor: 'transparent' }]}>
@@ -3709,7 +3688,7 @@ export function ConversationScreen() {
               if (isGroupConversation && !headerAvatarSource) {
                 return (
                   <View style={styles.groupHeaderAvatar}>
-                    <Users size={20} color="#FFFFFF" strokeWidth={2.2} />
+                    <Users size={20} color="#FFFFFF" strokeWidth={2} />
                   </View>
                 );
               }
@@ -3725,14 +3704,14 @@ export function ConversationScreen() {
                   ]}
                 >
                   <Text style={[styles.chatHeaderAvatarInitialsText, { color: isDark ? '#F8FAFC' : headerBadge.bg }]}>
-                    {getAvatarInitials(conversationName)}
+                    {getAvatarInitials(resolvedConversationName)}
                   </Text>
                 </View>
               );
             })()}
           </View>
           <View style={styles.chatHeaderCopy}>
-            <Text numberOfLines={1} style={styles.chatHeaderName}>{conversationName}</Text>
+            <Text numberOfLines={1} style={styles.chatHeaderName}>{resolvedConversationName}</Text>
             <Text numberOfLines={1} style={[styles.chatHeaderStatus, isPeerOnline && styles.online]}>
               {contactStatus}
             </Text>
@@ -3758,7 +3737,7 @@ export function ConversationScreen() {
               accessibilityHint={meetingSchedule?.isLive && meetingSchedule.meetingUrl ? 'Mở liên kết Meet' : undefined}
             >
               {meetingSchedule?.isLive ? <View style={styles.meetHeaderLiveDot} /> : null}
-              <Video size={17} color={meetingSchedule?.isLive ? '#FFFFFF' : '#94A3B8'} />
+              <Video size={18} color={meetingSchedule?.isLive ? '#FFFFFF' : '#94A3B8'} />
             </Pressable>
           ) : null}
           {pendingAttendanceSchedule ? (
@@ -3768,7 +3747,7 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Xác nhận điểm danh buổi học"
             >
-              <CheckCircle2 size={19} color="#16A34A" />
+              <CheckCircle2 size={20} color="#16A34A" />
             </Pressable>
           ) : null}
           <Pressable
@@ -3780,7 +3759,7 @@ export function ConversationScreen() {
             accessibilityRole="button"
             accessibilityLabel="Tìm kiếm tin nhắn cũ"
           >
-            <Search size={19} color={colors.muted} />
+            <Search size={20} color={colors.muted} />
           </Pressable>
           {isGroupConversation && (isGroupCreator || (isTeacher && groupDetails?.groupType === 'dewskill_class')) ? (
             <Pressable
@@ -3794,7 +3773,7 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Thêm thành viên vào nhóm"
             >
-              <UserPlus size={19} color="#2563EB" />
+              <UserPlus size={20} color="#2563EB" />
             </Pressable>
           ) : null}
           {isGroupConversation && isGroupCreator && user?.role !== 'student' ? (
@@ -3805,7 +3784,7 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Xóa nhóm vĩnh viễn"
             >
-              <Trash2 size={19} color="#475569" />
+              <Trash2 size={20} color="#475569" />
             </Pressable>
           ) : isGroupConversation && groupDetails && !isGroupCreator ? (
             <Pressable
@@ -3820,8 +3799,12 @@ export function ConversationScreen() {
           ) : null}
           {!conversationReadOnly
             && user
-            && user.role !== route.params.participantRole
-            && (route.params.participantRole === 'student' || route.params.participantRole === 'teacher')
+            && (
+              (user.role === 'student' && route.params.participantRole === 'teacher')
+              || (user.role === 'teacher' && route.params.participantRole === 'student')
+              || (['SUPPORT', 'SUPPORT_AGENT'].includes(String(user.adminRole || '').toUpperCase())
+                && route.params.participantRole === 'student')
+            )
             && route.params.participantId ? (
             <Pressable
               onPress={() => {
@@ -3840,11 +3823,11 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Gọi thoại"
             >
-              <Phone size={19} color={colors.muted} />
+              <Phone size={20} color={colors.muted} />
             </Pressable>
           ) : null}
           <Pressable onPress={() => setShowInfo(true)} style={styles.chatHeaderAction} accessibilityRole="button" accessibilityLabel="Thông tin liên hệ">
-            <Info size={19} color={colors.muted} />
+            <Info size={20} color={colors.muted} />
           </Pressable>
         </View>
         {/* Chuyển sang nhân viên hỗ trợ khi cần thiết */}
@@ -3862,9 +3845,9 @@ export function ConversationScreen() {
         {isSearching ? (
           <View>
             <View style={styles.inlineSearch}>
-              <Search size={17} color={colors.muted} />
+              <Search size={18} color={colors.muted} />
               <TextInput value={searchText} onChangeText={setSearchText} placeholder="Tìm kiếm tin nhắn cũ" style={styles.inlineSearchInput} autoFocus />
-              <Pressable onPress={() => { setSearchText(''); setIsSearching(false); }} accessibilityRole="button" accessibilityLabel="Đóng tìm kiếm">
+              <Pressable onPress={() => { setSearchText(''); setIsSearching(false); }} accessibilityRole="button" accessibilityLabel="Đóng tìm kiếm" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                 <X size={18} color={colors.muted} />
               </Pressable>
             </View>
@@ -3880,14 +3863,16 @@ export function ConversationScreen() {
             <View style={styles.pinnedBannerAccent} />
             <View style={styles.pinnedBannerBody}>
               <View style={styles.pinnedBannerIconWrap}>
-                <Pin size={13} color="#2563EB" style={{ transform: [{ rotate: '45deg' }] }} />
+                <Pin size={14} color="#2563EB" style={{ transform: [{ rotate: '45deg' }] }} />
               </View>
               <View style={styles.pinnedBannerContent}>
                 <Text style={styles.pinnedBannerTitle}>Tin nhắn đã ghim</Text>
                 <Text numberOfLines={1} style={styles.pinnedBannerText}>
                   {pinnedMessage.recalled
                     ? 'Tin nhắn đã được thu hồi'
-                    : pinnedMessage.text || pinnedMessage.attachmentName || (pinnedMessage.stickerId ? '[Sticker]' : 'Tin nhắn')}
+                    : pinnedMessage.text
+                      || (pinnedMessage.attachmentType === 'image' ? '[Hình ảnh]' : pinnedMessage.attachmentName)
+                      || (pinnedMessage.stickerId ? '[Sticker]' : 'Tin nhắn')}
                 </Text>
               </View>
             </View>
@@ -3898,7 +3883,7 @@ export function ConversationScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Bỏ ghim tin nhắn"
               >
-                <PinOff size={15} color="#94A3B8" />
+                <PinOff size={16} color="#94A3B8" />
               </Pressable>
             ) : null}
           </View>
@@ -3977,7 +3962,7 @@ export function ConversationScreen() {
                 const call = message.callEvent;
                 const missed = isMissedCallEntry(call);
                 const isRed = isRedCallEvent(call);
-                const callColor = isRed ? '#DC2626' : '#16A34A';
+                const callColor = isRed ? '#C62828' : '#16A34A';
                 const CallIcon = missed || call.status === 'busy'
                   ? PhoneMissed
                   : ['rejected', 'cancelled', 'failed'].includes(call.status)
@@ -4026,7 +4011,7 @@ export function ConversationScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={`Gọi lại ${conversationName}`}
                         >
-                          <Phone size={11} color="#FFFFFF" />
+                          <Phone size={12} color="#FFFFFF" />
                           <Text style={styles.callEventCallbackText}>Gọi lại</Text>
                         </Pressable>
                       ) : null}
@@ -4085,6 +4070,12 @@ export function ConversationScreen() {
                 && !message.mine
                 && !message.recalled
                 && (message.senderType === 'ai' || message.aiMetadata?.source === 'ai_auto_reply' || message.senderId === 'ai_support');
+              const isAiAssistantRow = !isMine && (
+                isAiSupportAssistantMessage
+                || isAiAutoReplyMsg
+                || message.senderId === 'ai_support'
+                || isAiSupportConversation
+              );
               const aiReplyPresentation = isAiSupportAssistantMessage && !message.attachmentType
                 ? getAiSupportReplyPresentation(message.text)
                 : { content: message.text, suggestions: [] as string[] };
@@ -4099,20 +4090,29 @@ export function ConversationScreen() {
                     label,
                   }))
                 : [];
-              const showReactionControls = !conversationReadOnly && (
-                hoverMsgId === message.id
+              const showReactionControls = !isAiAssistantRow && !conversationReadOnly && (
+                Platform.OS !== 'web'
+                || hoverMsgId === message.id
                 || reactionPopupMsgId === message.id
               );
-              const showActions = optionsMenuMsgId === message.id
-                || (hoverMsgId === message.id && reactionPopupMsgId !== message.id);
-              const rowHoverProps: any = {
-                onMouseEnter: () => setHoverMsgId(message.id),
-                onMouseLeave: () => setHoverMsgId((cur) => (cur === message.id ? null : cur)),
-              };
+              const showActions = (
+                optionsMenuMsgId === message.id
+                || (Platform.OS === 'web' && hoverMsgId === message.id && reactionPopupMsgId !== message.id)
+              );
+              const rowHoverProps: any = Platform.OS === 'web'
+                ? {
+                  onMouseEnter: () => setHoverMsgId(message.id),
+                  onMouseLeave: () => setHoverMsgId((cur) => (cur === message.id ? null : cur)),
+                }
+                : {};
 
               const bubble = (
                 <View
-                  style={[styles.bubbleWrap, !isMine && styles.bubbleWrapOther]}
+                  style={[
+                    styles.bubbleWrap,
+                    !isMine && styles.bubbleWrapOther,
+                    isAiAssistantRow && styles.bubbleWrapAi,
+                  ]}
                   onLayout={(event) => { bubbleWidthsRef.current[message.id] = event.nativeEvent.layout.width; }}
                 >
                   <View
@@ -4128,7 +4128,13 @@ export function ConversationScreen() {
                     ]}
                   >
                     <Pressable
-                      onPress={() => setHoverMsgId((cur) => (cur === message.id ? null : message.id))}
+                      onPress={() => {
+                        if (Platform.OS === 'web') {
+                          setHoverMsgId((cur) => (cur === message.id ? null : message.id));
+                        } else {
+                          handleMessageMenu(message);
+                        }
+                      }}
                       onLongPress={() => handleMessageMenu(message)}
                       delayLongPress={350}
                       accessibilityRole="button"
@@ -4221,7 +4227,7 @@ export function ConversationScreen() {
                   </View>
 
                   {/* Bottom-right Corner: Reactions Badge + Like Button */}
-                  {!isAiSupportConversation && !message.recalled && (reactionCounts.length > 0 || showReactionControls) ? (
+                  {!isAiAssistantRow && !isAiSupportConversation && !message.recalled && (reactionCounts.length > 0 || showReactionControls) ? (
                     <View style={styles.bubbleBottomRight}>
                       {reactionCounts.map(({ type, emoji, count }) => (
                         <Pressable
@@ -4279,8 +4285,7 @@ export function ConversationScreen() {
                           ) : null}
                           <Pressable
                             onPress={() => {
-                              void toggleMessageReaction(message.id, message.reaction ? message.reaction : '👍');
-                              setReactionPopupMsgId(null);
+                              setReactionPopupMsgId((current) => current === message.id ? null : message.id);
                             }}
                             onLongPress={() => setReactionPopupMsgId(message.id)}
                             delayLongPress={280}
@@ -4321,7 +4326,7 @@ export function ConversationScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Trả lời"
                       >
-                        <Reply size={13} color="#64748B" />
+                        <Reply size={14} color="#64748B" />
                       </Pressable>
                     ) : null}
                     <Pressable
@@ -4336,7 +4341,7 @@ export function ConversationScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Tùy chọn"
                     >
-                      <MoreHorizontal size={13} color={optionsMenuMsgId === message.id ? '#1E293B' : '#64748B'} />
+                      <MoreHorizontal size={14} color={optionsMenuMsgId === message.id ? '#1E293B' : '#64748B'} />
                     </Pressable>
                   </View>
 
@@ -4345,10 +4350,10 @@ export function ConversationScreen() {
                       nativeID="chat-options-menu"
                       style={[
                         isMine ? styles.optionsMenuCardMine : styles.optionsMenuCardOther,
-                        { width: Math.min(164, windowWidth - 32), left: menuAlignLeft ? 0 : undefined, right: menuAlignLeft ? undefined : 0 },
+                        { width: Math.min(188, windowWidth - 32), left: menuAlignLeft ? 0 : undefined, right: menuAlignLeft ? undefined : 0 },
                       ]}
                     >
-                      {message.attachmentUrl && message.attachmentName && !message.recalled ? (
+                      {!isAiAssistantRow && message.attachmentUrl && message.attachmentName && !message.recalled ? (
                         <Pressable
                           onPress={() => {
                             setOptionsMenuMsgId(null);
@@ -4361,11 +4366,11 @@ export function ConversationScreen() {
                           accessibilityRole="button"
                           accessibilityLabel="Tải tệp"
                         >
-                          <Download size={15} color="#475569" />
+                          <Download size={16} color="#475569" />
                           <Text style={styles.optionsMenuItemText}>Tải {message.attachmentType === 'image' ? 'ảnh' : 'tệp'}</Text>
                         </Pressable>
                       ) : null}
-                      {!message.recalled && !conversationReadOnly ? (
+                      {!isAiAssistantRow && !message.recalled && !conversationReadOnly ? (
                         <Pressable
                           onPress={() => handleTogglePin(message.id)}
                           style={({ pressed, hovered }: any) => [
@@ -4374,8 +4379,8 @@ export function ConversationScreen() {
                           ]}
                           accessibilityRole="button"
                         >
-                          {pinnedId === message.id ? <PinOff size={15} color="#475569" /> : <Pin size={15} color="#475569" />}
-                          <Text style={styles.optionsMenuItemText}>
+                          {pinnedId === message.id ? <PinOff size={16} color="#475569" /> : <Pin size={16} color="#475569" />}
+                          <Text numberOfLines={1} style={styles.optionsMenuItemText}>
                             {pinnedId === message.id ? 'Bỏ ghim tin nhắn' : 'Ghim tin nhắn'}
                           </Text>
                         </Pressable>
@@ -4389,7 +4394,7 @@ export function ConversationScreen() {
                           ]}
                           accessibilityRole="button"
                         >
-                          <Copy size={15} color="#475569" />
+                          <Copy size={16} color="#475569" />
                           <Text style={styles.optionsMenuItemText}>Copy tin nhắn</Text>
                         </Pressable>
                       ) : null}
@@ -4402,11 +4407,11 @@ export function ConversationScreen() {
                           ]}
                           accessibilityRole="button"
                         >
-                          <RotateCcw size={15} color="#D97706" />
+                          <RotateCcw size={16} color="#D97706" />
                           <Text style={[styles.optionsMenuItemText, styles.optionsMenuItemAmber]}>Thu hồi</Text>
                         </Pressable>
                       ) : null}
-                      <Pressable
+                      {!isAiAssistantRow ? (<Pressable
                         onPress={() => handleDeleteForMe(message.id)}
                         style={({ pressed, hovered }: any) => [
                           styles.optionsMenuItem,
@@ -4415,9 +4420,9 @@ export function ConversationScreen() {
                         ]}
                         accessibilityRole="button"
                       >
-                        <Trash2 size={15} color="#DC2626" />
+                        <Trash2 size={16} color={brandScale[600]} />
                         <Text style={[styles.optionsMenuItemText, styles.optionsMenuItemRed]}>Xóa chỉ ở phía tôi</Text>
-                      </Pressable>
+                      </Pressable>) : null}
                       {!isMine && !message.recalled && !isAiSupportConversation && !isPreview ? (
                         <Pressable
                           onPress={() => {
@@ -4438,7 +4443,7 @@ export function ConversationScreen() {
                           ]}
                           accessibilityRole="button"
                         >
-                          <Flag size={15} color="#DC2626" />
+                          <Flag size={16} color={brandScale[600]} />
                           <Text style={[styles.optionsMenuItemText, styles.optionsMenuItemRed]}>Báo cáo vi phạm</Text>
                         </Pressable>
                       ) : null}
@@ -4463,7 +4468,7 @@ export function ConversationScreen() {
                         <View style={styles.msgFooterMine}>
                           {!message.recipientRejected ? (
                             <View style={styles.readStatusWrap}>
-                              <Clock size={11} color="#94A3B8" />
+                              <Clock size={12} color="#94A3B8" />
                               <Text style={styles.readStatusText}>
                                 {message.state === 'read' ? 'Đã xem' : 'Chưa đọc'}
                               </Text>
@@ -4501,7 +4506,12 @@ export function ConversationScreen() {
               return (
                 <View
                   key={message.id}
-                  style={[styles.messageRowOther, isGroupedMessage && styles.messageRowGrouped, isActive && styles.messageRowActive]}
+                  style={[
+                    styles.messageRowOther,
+                    isAiAssistantRow && styles.messageRowAiAssistant,
+                    isGroupedMessage && styles.messageRowGrouped,
+                    isActive && styles.messageRowActive,
+                  ]}
                   {...rowHoverProps}
                 >
                   <View style={styles.otherAvatarWrap}>
@@ -4546,7 +4556,13 @@ export function ConversationScreen() {
                       );
                     })()}
                   </View>
-                  <View style={[styles.messageOtherContainer, isActive && { zIndex: 999999 }]}>
+                  <View
+                    style={[
+                      styles.messageOtherContainer,
+                      isAiAssistantRow && styles.messageOtherContainerAi,
+                      isActive && { zIndex: 999999 },
+                    ]}
+                  >
                     {showGroupSenderHeader ? (
                       <View style={styles.groupSenderHeader}>
                         <Text numberOfLines={1} style={styles.groupSenderName}>{resolvedSenderName}</Text>
@@ -4557,7 +4573,13 @@ export function ConversationScreen() {
                         ) : null}
                       </View>
                     ) : null}
-                    <View style={[styles.bubbleAndActionsRowOther, isActive && { zIndex: 999999 }]}>
+                    <View
+                      style={[
+                        styles.bubbleAndActionsRowOther,
+                        isAiAssistantRow && styles.bubbleAndActionsRowAi,
+                        isActive && { zIndex: 999999 },
+                      ]}
+                    >
                       {bubble}
                       {actions}
                     </View>
@@ -4645,7 +4667,7 @@ export function ConversationScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={r.label}
                         >
-                          <MessageSquare size={13} color="#94A3B8" />
+                          <MessageSquare size={14} color="#94A3B8" />
                           <Text style={styles.aiReasonText}>{r.label}</Text>
                         </Pressable>
                       ))}
@@ -4744,7 +4766,7 @@ export function ConversationScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Bắt đầu phiên mới"
                       >
-                        <RotateCcw size={13} color="#334155" />
+                        <RotateCcw size={14} color="#334155" />
                         <Text style={styles.aiRestartSessionBtnText}>Bắt đầu phiên mới</Text>
                       </Pressable>
                       <Pressable
@@ -4788,7 +4810,7 @@ export function ConversationScreen() {
               ]}
             >
               <Sparkles
-                size={13}
+                size={14}
                 color={aiAutoReplyStatusNotice.tone === 'amber' ? '#B45309' : aiAutoReplyStatusNotice.tone === 'slate' ? '#475569' : '#15803D'}
               />
               <Text
@@ -4809,6 +4831,22 @@ export function ConversationScreen() {
             <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
               <Lock size={16} color="#94A3B8" />
               <Text style={styles.composerLockedText}>{conversationReadOnlyReason}</Text>
+            </View>
+          ) : aiQuotaLocked ? (
+            <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
+              <Lock size={16} color="#94A3B8" />
+              <Text style={styles.composerLockedText}>
+                Đã hết lượt hỏi AI hôm nay. Bạn có thể nhắn chuyên viên hỗ trợ.
+              </Text>
+              <Pressable
+                onPress={() => { void navigateToHumanSupport(); }}
+                disabled={aiSupportBusy}
+                style={({ pressed }) => [styles.aiRestartFooterBtn, pressed && { opacity: 0.85 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Nhắn chuyên viên hỗ trợ"
+              >
+                <Text style={styles.aiRestartFooterBtnText}>Chuyên viên hỗ trợ</Text>
+              </Pressable>
             </View>
           ) : aiSessionEnded ? (
             <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
@@ -4833,6 +4871,7 @@ export function ConversationScreen() {
               conversationReadOnly={conversationReadOnly}
               isPreview={isPreview}
               conversationId={route.params.conversationId}
+              isAiSupportConversation={isAiSupportConversation}
               userName={user?.name}
               sending={sending}
               hasSelectedAttachment={Boolean(selectedAttachment)}
@@ -4842,11 +4881,12 @@ export function ConversationScreen() {
               stopTyping={stopTyping}
               typingActiveRef={typingActiveRef}
               typingStopTimerRef={typingStopTimerRef}
-              onSend={() => { void send(); }}
+                    onSend={() => { void send(); }}
               onOpenAttachmentPicker={() => setPicker('attachment')}
               onPickCamera={() => { if (isPreview) setPicker('attachment'); else void pickImage(true); }}
               onPickDocument={() => { if (isPreview) setPicker('attachment'); else void pickDocument(); }}
               onOpenStickerPicker={() => setPicker('sticker')}
+              hideStickerPicker={isAiSupportConversation}
               onOpenAiModal={() => {
                 Keyboard.dismiss();
                 setAiAutoReplyModalOpen(true);
@@ -4872,7 +4912,7 @@ export function ConversationScreen() {
               <View style={styles.aiAutoReplySheetHeader}>
                 <View style={styles.aiAutoReplySheetTitleWrap}>
                   <View style={styles.aiAutoReplyIconBadge}>
-                    <Sparkles size={15} color="#FFFFFF" />
+                    <Sparkles size={16} color="#FFFFFF" />
                   </View>
                   <View style={styles.aiAutoReplyTitleMeta}>
                     <Text style={styles.aiAutoReplySheetTitle} numberOfLines={1}>AI tự động trả lời</Text>
@@ -4947,7 +4987,7 @@ export function ConversationScreen() {
 
               {aiAutoReplyState?.canToggle === false ? (
                 <View style={styles.aiAutoReplyLockBanner}>
-                  <Lock size={13} color="#92400E" />
+                  <Lock size={14} color="#92400E" />
                   <Text style={styles.aiAutoReplyLockText}>
                     {aiAutoReplyState?.lockedReason || 'Admin đang khóa cài đặt AI tự động trả lời.'}
                   </Text>
@@ -5107,7 +5147,7 @@ export function ConversationScreen() {
               <View style={styles.infoBackdrop}>
                 <View style={styles.teacherAttendanceModal}>
                   <View style={styles.teacherAttendanceModalHeader}>
-                    <View style={styles.teacherAttendanceModalIcon}><CheckCircle2 size={21} color="#FFFFFF" /></View>
+                    <View style={styles.teacherAttendanceModalIcon}><CheckCircle2 size={22} color="#FFFFFF" /></View>
                     <View style={styles.teacherAttendanceModalHeading}>
                       <Text style={styles.teacherAttendanceModalTitle}>ĐIỂM DANH &amp; CHẤM ĐIỂM</Text>
                       <Text numberOfLines={2} style={styles.teacherAttendanceModalSubtitle}>
@@ -5301,7 +5341,7 @@ export function ConversationScreen() {
                 groupActionDialog === 'delete' ? styles.groupActionIconDelete : styles.groupActionIconLeave,
               ]}>
                 {groupActionDialog === 'delete'
-                  ? <Trash2 size={22} color="#DC2626" />
+                  ? <Trash2 size={22} color={brandScale[600]} />
                   : <LogOut size={22} color="#C2410C" />}
               </View>
               <Text style={styles.groupActionTitle}>
@@ -5395,7 +5435,7 @@ export function ConversationScreen() {
                 />
                 {groupMemberSearch ? (
                   <Pressable onPress={() => setGroupMemberSearch('')} accessibilityRole="button" accessibilityLabel="Xóa tìm kiếm">
-                    <X size={17} color={colors.muted} />
+                    <X size={18} color={colors.muted} />
                   </Pressable>
                 ) : null}
               </View>
@@ -5436,7 +5476,7 @@ export function ConversationScreen() {
                         </Text>
                       </View>
                       <View style={[styles.groupMemberCheckbox, selected && styles.groupMemberCheckboxSelected]}>
-                        {selected ? <Check size={15} color="#FFFFFF" strokeWidth={3} /> : null}
+                        {selected ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}
                       </View>
                     </Pressable>
                   );
@@ -5534,7 +5574,7 @@ export function ConversationScreen() {
               >
                 {isGroupConversation && !hasCustomAvatarUri(groupDetails?.avatarUri || route.params.participantAvatarUri) ? (
                   <View style={[styles.groupInfoAvatar, { width: 64, height: 64, borderRadius: 32 }]}>
-                    <Users size={26} color="#FFFFFF" strokeWidth={2.2} />
+                    <Users size={26} color="#FFFFFF" strokeWidth={2} />
                   </View>
                 ) : (
                   <Avatar
@@ -5724,16 +5764,18 @@ export function ConversationScreen() {
                               gap: 2,
                             }}
                           >
-                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Khóa học</Text>
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Khóa đã đăng ký</Text>
                             <Text
-                              numberOfLines={2}
+                              numberOfLines={3}
                               style={{
                                 fontSize: 12,
                                 fontWeight: '700',
                                 color: isDark ? '#F1F5F9' : '#0F172A',
                               }}
                             >
-                              {studentCard.data.course}
+                              {studentCard.data.isRegistered
+                                ? studentCard.data.courseNames.join(', ')
+                                : 'Chưa đăng ký khóa học'}
                             </Text>
                           </View>
                           <View
@@ -5769,7 +5811,7 @@ export function ConversationScreen() {
                               gap: 2,
                             }}
                           >
-                            <Text style={{ fontSize: 11, color: isDark ? '#7DD3FC' : '#0284C7' }}>Buổi còn lại</Text>
+                            <Text style={{ fontSize: 11, color: isDark ? '#7DD3FC' : '#0284C7' }}>Trạng thái đăng ký</Text>
                             <Text
                               style={{
                                 fontSize: 12,
@@ -5777,9 +5819,9 @@ export function ConversationScreen() {
                                 color: isDark ? '#BAE6FD' : '#0369A1',
                               }}
                             >
-                              {studentCard.data.remainingSessions == null
-                                ? 'Chưa cập nhật'
-                                : `${studentCard.data.remainingSessions} buổi`}
+                              {studentCard.data.isRegistered
+                                ? 'Đã đăng ký khóa học'
+                                : 'Chưa đăng ký khóa học'}
                             </Text>
                           </View>
                           <View
@@ -5887,12 +5929,12 @@ export function ConversationScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Báo cáo"
                     >
-                      <Flag size={14} color={isDark ? '#FCA5A5' : '#DC2626'} />
+                      <Flag size={14} color={isDark ? '#FCA5A5' : brandScale[600]} />
                       <Text
                         style={{
                           fontSize: 13,
                           fontWeight: '600',
-                          color: isDark ? '#FCA5A5' : '#DC2626',
+                          color: isDark ? '#FCA5A5' : brandScale[600],
                         }}
                       >
                         Báo cáo
@@ -5951,7 +5993,7 @@ export function ConversationScreen() {
               </View>
               <View style={styles.dewReportTopRow}>
                 <View style={styles.dewReportIconBadge}>
-                  <Flag size={20} color="#E11D48" strokeWidth={2.3} />
+                  <Flag size={20} color="#E11D48" strokeWidth={2} />
                 </View>
                 <Pressable
                   onPress={() => { if (!reportBusy) setReportTarget(null); }}
@@ -6212,7 +6254,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   chatHeaderBackPressedDark: { backgroundColor: '#1E293B' },
   chatHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
   chatHeaderName: { color: '#1E293B', fontSize: typography.body, fontWeight: '700' },
-  chatHeaderStatus: { color: '#94A3B8', fontSize: typography.micro, fontWeight: '500' },
+  chatHeaderStatus: { color: '#64748B', fontSize: typography.micro, fontWeight: '500' },
   aiSupportStatusCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA' },
   aiSupportStatusCopy: { flex: 1, minWidth: 0, gap: 2 },
   aiSupportStatusTitle: { color: '#9A3412', fontSize: typography.caption, fontWeight: '800' },
@@ -6231,9 +6273,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   groupLeaveHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FFF7ED' },
   groupActionDisabled: { opacity: 0.5 },
   meetHeaderAction: { minWidth: 44, height: 34, paddingHorizontal: 10, borderRadius: 9999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  meetHeaderActionLive: { backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#DC2626' },
+  meetHeaderActionLive: { backgroundColor: brandScale[600], borderWidth: 1, borderColor: brandScale[600] },
   meetHeaderActionUpcoming: { backgroundColor: '#F1F5F9', opacity: 0.55 },
-  meetHeaderLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FFFFFF' },
+  meetHeaderLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: fixedColor('#FFFFFF') },
   attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   teacherAttendanceModal: { width: '100%', maxWidth: 420, maxHeight: '90%', overflow: 'hidden', borderRadius: 18, backgroundColor: '#FFFFFF' },
   teacherAttendanceModalHeader: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#0DA76B' },
@@ -6241,13 +6283,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   teacherAttendanceModalHeading: { flex: 1, minWidth: 0, gap: 3 },
   teacherAttendanceModalTitle: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '900' },
   teacherAttendanceModalSubtitle: { color: '#F1F5F9', fontSize: typography.micro, fontWeight: '800' },
-  teacherAttendanceModalClose: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
+  teacherAttendanceModalClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   teacherAttendanceModalBody: { gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.lg },
   teacherAttendanceStudentBox: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#F8FAFC' },
   teacherAttendanceFieldCaption: { color: '#334155', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
   teacherAttendanceStudentName: { color: '#334155', fontSize: typography.heading, fontWeight: '900' },
   teacherAttendanceProgress: { color: '#334155', fontSize: typography.caption, fontWeight: '700' },
-  teacherAttendanceFieldLabel: { marginBottom: spacing.xs, color: '#94A3B8', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.5 },
+  teacherAttendanceFieldLabel: { marginBottom: spacing.xs, color: '#64748B', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.5 },
   teacherAttendanceGradeRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#E5EDF5', borderRadius: 18, backgroundColor: '#F8FAFC' },
   teacherAttendanceGradeStepper: { gap: 2 },
   teacherAttendanceGradeStep: { width: 35, height: 27, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#DBE4EF', borderRadius: 8, backgroundColor: '#FFFFFF' },
@@ -6305,7 +6347,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   attendancePromptSessionTotal: { color: '#E2E8F0', fontSize: typography.title, fontWeight: '800' },
   attendancePromptCourse: { color: '#FFFFFF', fontSize: typography.caption, lineHeight: 18, fontWeight: '800', textAlign: 'center' },
   attendancePromptDetails: { marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md, gap: 5, borderWidth: 1, borderColor: '#E8EEF5', borderRadius: 16, backgroundColor: '#F8FAFC' },
-  attendancePromptDetailLabel: { color: '#94A3B8', fontSize: typography.micro, fontWeight: '900' },
+  attendancePromptDetailLabel: { color: '#64748B', fontSize: typography.micro, fontWeight: '900' },
   attendancePromptTeacher: { color: '#172033', fontSize: typography.body, fontWeight: '900' },
   attendancePromptDate: { color: '#64748B', fontSize: typography.caption },
   attendancePromptTime: { color: '#334155', fontSize: typography.caption, fontWeight: '600' },
@@ -6360,8 +6402,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   callEventCopy: { flexShrink: 1, gap: 2 },
   callEventTitle: { fontSize: typography.micro, fontWeight: '700' },
   callEventSubtitle: { color: '#64748B', fontSize: typography.micro },
-  callEventCallbackBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#DC2626', marginLeft: 4 },
-  callEventCallbackBtnPressed: { backgroundColor: '#B91C1C' },
+  callEventCallbackBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: brandScale[600], marginLeft: 4 },
+  callEventCallbackBtnPressed: { backgroundColor: brandScale[700] },
   callEventCallbackText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   inboxFilterRow: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs },
   inboxFilterRowStudent: { gap: 0 },
@@ -6395,18 +6437,18 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 2,
   },
   filterChipActive: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
-    shadowColor: '#DC2626',
+    backgroundColor: brandScale[600],
+    borderColor: brandScale[600],
+    shadowColor: brandScale[600],
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.12,
     shadowRadius: 3,
     elevation: 1,
   },
   filterChipActiveBrand: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
-    shadowColor: '#DC2626',
+    backgroundColor: brandScale[600],
+    borderColor: brandScale[600],
+    shadowColor: brandScale[600],
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.12,
     shadowRadius: 3,
@@ -6610,7 +6652,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '700',
-    color: '#DC2626',
+    color: brandScale[600],
   },
   avatarContainer: { width: 42, height: 42, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   avatarRing: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -6628,18 +6670,18 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   contactNameStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   contactNameText: { fontSize: typography.body, fontWeight: '700', color: '#1E293B', flexShrink: 1 },
   statusPillOnline: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
-  statusPillOnlineText: { fontSize: typography.micro, fontWeight: '600', color: '#16A34A' },
+  statusPillOnlineText: { fontSize: typography.micro, fontWeight: '600', color: '#15803D' },
   statusPillOffline: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
-  statusPillOfflineText: { fontSize: typography.micro, fontWeight: '600', color: '#94A3B8' },
-  contactTimeText: { fontSize: typography.micro, fontWeight: '500', color: '#94A3B8' },
+  statusPillOfflineText: { fontSize: typography.micro, fontWeight: '600', color: '#64748B' },
+  contactTimeText: { fontSize: typography.micro, fontWeight: '500', color: '#64748B' },
   contactMessageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   contactMessageText: { fontSize: typography.caption, color: '#64748B', flex: 1 },
   contactMessageTextUnread: { color: '#1E293B', fontWeight: '600' },
-  contactMessageTextMissed: { color: '#DC2626', fontWeight: '700' },
+  contactMessageTextMissed: { color: brandScale[600], fontWeight: '700' },
   rowCallbackBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: '#FECACA', backgroundColor: '#FEF2F2' },
   rowCallbackBtnPressed: { backgroundColor: '#FEE2E2' },
-  rowCallbackBtnText: { color: '#DC2626', fontSize: 10.5, fontWeight: '800' },
-  unreadCountBadge: { minWidth: 20, height: 18, paddingHorizontal: 6, borderRadius: 9, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' },
+  rowCallbackBtnText: { color: brandScale[600], fontSize: 10.5, fontWeight: '800' },
+  unreadCountBadge: { minWidth: 20, height: 18, paddingHorizontal: 6, borderRadius: 9, backgroundColor: brandScale[600], alignItems: 'center', justifyContent: 'center' },
   unreadCountText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '800' },
   chatHeaderAvatarWrap: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   chatHeaderAvatarImg: { width: 38, height: 38, borderRadius: 19 },
@@ -6652,7 +6694,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   time: { color: colors.muted, fontSize: typography.caption },
   role: { color: colors.brand, fontSize: typography.caption, fontWeight: '600' },
   onlineStatus: { fontSize: typography.micro, fontWeight: '700' },
-  online: { color: colors.green },
+  online: { color: colors.greenText },
   offline: { color: colors.muted },
   preview: { color: colors.muted, fontSize: typography.small, flex: 1 },
   unread: { minWidth: 20, height: 20, borderRadius: radius.pill, paddingHorizontal: 5, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
@@ -6671,8 +6713,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   thread: { paddingTop: spacing.sm, paddingHorizontal: spacing.sm, paddingBottom: spacing.xxl, flexGrow: 1, backgroundColor: 'transparent' },
   messageRowMine: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 14, position: 'relative', zIndex: 1 },
   messageRowGrouped: { marginBottom: 8 },
-  messageMineContainer: { maxWidth: '85%', alignItems: 'flex-end', position: 'relative' },
-  bubbleAndActionsRowMine: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', position: 'relative', zIndex: 100 },
+  messageMineContainer: { maxWidth: '96%', alignItems: 'flex-end', position: 'relative' },
+  bubbleAndActionsRowMine: { width: 'auto', maxWidth: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', position: 'relative', zIndex: 100 },
   msgActionsMine: { position: 'relative', marginRight: 6, zIndex: 200 },
   actionBtnsPill: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   reactionBtnContainer: { position: 'relative', alignItems: 'center', justifyContent: 'center', zIndex: 300 },
@@ -6681,8 +6723,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   msgActionBtnHover: { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1' },
   msgActionsHidden: { opacity: 0 },
   messageRowActive: { zIndex: 999999, elevation: 999999, position: 'relative' },
-  bubbleWrap: { position: 'relative', maxWidth: '100%', minWidth: 0, flexShrink: 1 },
-  bubbleWrapOther: { flexShrink: 1 },
+  bubbleWrap: { position: 'relative', width: 'auto', maxWidth: '96%', minWidth: 0, flexShrink: 1, alignSelf: 'flex-end' },
+  bubbleWrapOther: { width: 'auto', maxWidth: '100%', flexShrink: 1, alignSelf: 'flex-start' },
+  bubbleWrapAi: { width: '100%', maxWidth: '100%', flexGrow: 0 },
   bubbleBottomRight: { position: 'absolute', bottom: -11, right: 4, flexDirection: 'row', alignItems: 'center', gap: 4, zIndex: 200 },
   reactionBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 9999, paddingHorizontal: 6, paddingVertical: 1.5, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 3 },
   reactionBadgeEmoji: { fontSize: typography.micro },
@@ -6704,16 +6747,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   optionsMenuItemPressed: { backgroundColor: '#F8FAFC' },
   optionsMenuItemBorderTop: { borderTopWidth: 1, borderTopColor: '#F1F5F9' },
   optionsMenuItemText: { flexShrink: 1, fontSize: 12, fontWeight: '500', color: '#334155' },
-  optionsMenuItemAmber: { color: '#D97706' },
-  optionsMenuItemRed: { color: '#DC2626' },
+  optionsMenuItemAmber: { color: '#B45309' },
+  optionsMenuItemRed: { color: brandScale[600] },
   bubble: { borderRadius: 9, paddingHorizontal: 14, paddingVertical: 12, position: 'relative', maxWidth: '100%', minWidth: 0, flexShrink: 1 },
   bubbleMine: { backgroundColor: '#E4F0FF', borderWidth: 1, borderColor: '#D1E1F2' },
   bubbleOther: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
-  bubbleAiSupport: { maxWidth: '92%', alignSelf: 'stretch' },
+  bubbleAiSupport: { width: '100%', maxWidth: '100%', alignSelf: 'stretch' },
   imageMessageBubble: { paddingHorizontal: 0, paddingVertical: 0, backgroundColor: 'transparent', borderWidth: 0 },
   recalledMessageBubble: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#E4F0FF', borderWidth: 1, borderColor: '#D1E1F2', borderRadius: 9 },
   recalledMessageContent: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  recalledMessageText: { color: '#9CA3AF', fontSize: typography.micro, fontStyle: 'italic' },
+  recalledMessageText: { color: '#64748B', fontSize: typography.micro, fontStyle: 'italic' },
   imageCaption: { maxWidth: 220, marginTop: spacing.xs, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9 },
   imageCaptionMine: { backgroundColor: '#E4F0FF', borderWidth: 1, borderColor: '#D1E1F2' },
   imageCaptionOther: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
@@ -6749,19 +6792,22 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   replyPreviewOther: { borderLeftWidth: 2, borderLeftColor: '#94A3B8', paddingLeft: 6, marginBottom: 4 },
   replyPreviewTextOther: { color: '#64748B', fontSize: typography.micro, fontStyle: 'italic' },
   msgFooterMine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4, paddingRight: 4, zIndex: 1 },
-  messageRejectedNotice: { marginTop: 2, paddingRight: 4, color: '#DC2626', fontSize: typography.micro, fontWeight: '700', textAlign: 'right' },
+  messageRejectedNotice: { marginTop: 2, paddingRight: 4, color: brandScale[600], fontSize: typography.micro, fontWeight: '700', textAlign: 'right' },
   readStatusWrap: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#BFC1C5', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
   readStatusText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '600' },
   messageRowOther: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 14 },
+  messageRowAiAssistant: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
   otherAvatarWrap: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   otherAvatarImg: { width: 32, height: 32, borderRadius: 16 },
   aiMessageAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
-  messageOtherContainer: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  messageOtherContainer: { flex: 1, width: '100%', maxWidth: '100%', minWidth: 0, alignItems: 'flex-start' },
+  messageOtherContainerAi: { width: '100%', flex: 0, alignItems: 'stretch' },
   groupSenderHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginLeft: 2, maxWidth: '100%' },
   groupSenderName: { color: '#475569', fontSize: 11.5, fontWeight: '700', flexShrink: 1 },
   groupSenderRolePill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6, flexShrink: 0 },
   groupSenderRoleText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', lineHeight: 13 },
-  bubbleAndActionsRowOther: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', zIndex: 100 },
+  bubbleAndActionsRowOther: { width: 'auto', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', zIndex: 100 },
+  bubbleAndActionsRowAi: { width: '100%', alignItems: 'stretch' },
   msgActionsOther: { position: 'relative', marginLeft: 6, zIndex: 200, flexShrink: 0 },
   typingIndicator: { alignSelf: 'flex-start', marginTop: spacing.xs, marginLeft: 42, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', gap: 6 },
   typingIndicatorText: { color: '#334155', fontSize: 12.5, fontWeight: '700' },
@@ -6779,7 +6825,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiReExplainNotice: { alignSelf: 'stretch', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF', alignItems: 'center' },
   aiReExplainText: { fontSize: 12, fontWeight: '700', color: '#1D4ED8', textAlign: 'center' },
   aiFinalExplainBtn: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' },
-  aiFinalExplainText: { fontSize: 12, fontWeight: '800', color: '#0284C7' },
+  aiFinalExplainText: { fontSize: 12, fontWeight: '800', color: '#0369A1' },
   aiFinalStaffBtn: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
   aiFinalStaffText: { fontSize: 12, fontWeight: '800', color: '#92400E' },
   aiInviteNotice: { alignSelf: 'stretch', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#DDD6FE', backgroundColor: '#F5F3FF', alignItems: 'center' },
@@ -6794,25 +6840,25 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiCloseSessionBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
   aiEndSessionChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   aiEndSessionChipText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
-  aiRestartFooterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#DC2626' },
+  aiRestartFooterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: brandScale[600] },
   aiRestartFooterBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   sticker: { fontSize: 38, lineHeight: 46 },
-  composerBar: { alignSelf: 'stretch', marginHorizontal: -spacing.xl, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0' },
+  composerBar: { alignSelf: 'stretch', marginHorizontal: 10, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 18, overflow: 'hidden' },
   composerLocked: { gap: 8, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: '#F1F5F9' },
   composerLockedText: { flex: 1, color: '#64748B', fontSize: 13, fontWeight: '700' },
   composerTools: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0 },
   composerIcon: { width: 30, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  composerInputPill: { flex: 1, minWidth: 0, height: 42, minHeight: 42, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 21, paddingHorizontal: 10 },
-  composerTextInput: { flex: 1, minWidth: 0, height: 40, color: '#1E293B', fontSize: typography.small, lineHeight: 20, paddingTop: Platform.OS === 'web' ? 10 : 0, paddingBottom: 0, paddingHorizontal: 0, textAlignVertical: 'center', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as never) : {}) },
+  composerInputPill: { flex: 1, minWidth: 0, height: 44, maxHeight: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 22, paddingHorizontal: 10, paddingVertical: 0, overflow: 'hidden' },
+  composerTextInput: { flex: 1, minWidth: 0, height: 44, maxHeight: 44, color: '#1E293B', fontSize: 14, lineHeight: 20, paddingTop: (Platform.OS === 'android' ? 11 : 12), paddingBottom: (Platform.OS === 'android' ? 11 : 12), paddingHorizontal: 0, includeFontPadding: false, textAlign: 'left', textAlignVertical: 'center', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0, lineHeight: '20px', paddingTop: 12, paddingBottom: 12, height: '44px' } as never) : {}) },
   composerEmoji: { width: 26, height: 38, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   composerAiBtn: { height: 38, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 19, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   composerAiBtnActive: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   composerAiBtnCompact: { paddingHorizontal: 8 },
   composerAiBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
   composerAiBtnTextActive: { color: '#334155' },
-  composerAiOnBadge: { borderRadius: 999, backgroundColor: '#DC2626', paddingHorizontal: 6, paddingVertical: 2 },
+  composerAiOnBadge: { borderRadius: 999, backgroundColor: brandScale[600], paddingHorizontal: 6, paddingVertical: 2 },
   composerAiOnBadgeText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' },
-  composerSendBtn: { width: 38, height: 38, flexShrink: 0, borderRadius: 19, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', shadowColor: '#DC2626', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.16, shadowRadius: 3, elevation: 1 },
+  composerSendBtn: { width: 38, height: 38, flexShrink: 0, borderRadius: 19, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', shadowColor: brandScale[600], shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.16, shadowRadius: 3, elevation: 1 },
   bubbleAiAutoReply: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   aiAutoReplyIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   aiAutoReplySenderName: { color: '#334155', fontSize: 11.5, fontWeight: '800' },
@@ -6858,7 +6904,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiAutoReplyLockBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, borderRadius: 12, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   aiAutoReplyLockText: { flex: 1, fontSize: 11.5, fontWeight: '600', color: '#92400E' },
   aiAutoReplyDisabled: { opacity: 0.45 },
-  aiAutoReplyCloseBtn: { marginTop: 2, minHeight: 40, borderRadius: 12, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' },
+  aiAutoReplyCloseBtn: { marginTop: 2, minHeight: 40, borderRadius: 12, backgroundColor: brandScale[600], alignItems: 'center', justifyContent: 'center' },
   aiAutoReplyCloseBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   messageInput: { minHeight: 42, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.canvas, color: colors.ink, fontSize: typography.small },
   composerSendBtnDisabled: { backgroundColor: '#FCA5A5', opacity: 0.72, shadowOpacity: 0 },
@@ -6923,7 +6969,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewModalTopBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, zIndex: 2 },
   dewReportTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   dewReportIconBadge: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#FFF1F2', borderWidth: 1, borderColor: '#FECDD3', alignItems: 'center', justifyContent: 'center' },
-  dewReportCloseBtn: { width: 36, height: 36, borderRadius: 999, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', outlineStyle: 'none' as never },
+  dewReportCloseBtn: { width: 40, height: 40, borderRadius: 999, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', outlineStyle: 'none' as never },
   dewReportTextarea: { borderRadius: 18, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', padding: 12, minHeight: 82 },
   infoName: { color: colors.ink, fontSize: typography.heading, fontWeight: '800', textAlign: 'center' },
   infoRole: { color: colors.brand, fontSize: typography.small, fontWeight: '700', textTransform: 'capitalize' },
@@ -6948,7 +6994,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   groupActionButton: { minHeight: 46, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
   groupActionCancel: { backgroundColor: '#F1F5F9' },
   groupActionLeave: { backgroundColor: '#EA580C' },
-  groupActionDelete: { backgroundColor: '#DC2626' },
+  groupActionDelete: { backgroundColor: brandScale[600] },
   groupActionButtonDisabled: { opacity: 0.55 },
   groupActionCancelText: { color: colors.ink, fontSize: typography.caption, fontWeight: '700' },
   groupActionConfirmText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800' },
@@ -6958,7 +7004,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   groupManagementHeadingCopy: { flex: 1, gap: 3 },
   groupManagementTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '800' },
   groupManagementSubtitle: { color: colors.muted, fontSize: typography.micro },
-  groupManagementClose: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: '#F1F5F9' },
+  groupManagementClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: '#F1F5F9' },
   groupMemberSearch: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: '#F8FAFC' },
   groupMemberSearchInput: { flex: 1, minWidth: 0, color: colors.ink, fontSize: typography.caption, paddingVertical: spacing.sm },
   groupMemberCandidates: { flexGrow: 0, minHeight: 90, maxHeight: 360 },
@@ -6986,8 +7032,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   teacherDetailBlue: { backgroundColor: '#EFF6FF' },
   teacherDetailYellow: { backgroundColor: '#FEFCE8' },
   teacherDetailViolet: { backgroundColor: '#F5F3FF' },
-  teacherDetailLabel: { color: '#94A3B8', fontSize: typography.caption },
-  teacherDetailLabelAmber: { color: '#D97706', fontSize: typography.caption },
+  teacherDetailLabel: { color: '#64748B', fontSize: typography.caption },
+  teacherDetailLabelAmber: { color: '#B45309', fontSize: typography.caption },
   teacherDetailLabelBlue: { color: '#2563EB', fontSize: typography.caption },
   teacherDetailLabelYellow: { color: '#CA8A04', fontSize: typography.caption },
   teacherDetailLabelViolet: { color: '#7C3AED', fontSize: typography.caption },
@@ -7007,7 +7053,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   weekScheduleHeading: { flex: 1, gap: 2 },
   weekScheduleTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '800' },
   weekScheduleSubtitle: { color: colors.muted, fontSize: typography.caption },
-  weekScheduleClose: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.canvas },
+  weekScheduleClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.canvas },
   weekScheduleNavigator: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm, paddingVertical: spacing.xs, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#E2E8F0' },
   weekScheduleArrow: { width: 40, height: 38, alignItems: 'center', justifyContent: 'center' },
   weekScheduleArrowText: { color: colors.brand, fontSize: typography.display, lineHeight: 30, fontWeight: '700' },
@@ -7027,7 +7073,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   weekScheduleDayActionDisabled: { opacity: 0.45 },
   weekScheduleDayActionText: { color: '#6D28D9', fontSize: typography.micro, fontWeight: '800' },
   weekScheduleCancel: { minHeight: 34, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.sm, backgroundColor: '#FEF2F2' },
-  weekScheduleCancelText: { color: '#B91C1C', fontSize: typography.micro, fontWeight: '800' },
+  weekScheduleCancelText: { color: brandScale[700], fontSize: typography.micro, fontWeight: '800' },
   weekScheduleEditor: { gap: spacing.xs, marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: '#F8FAFC' },
   weekScheduleEditorTitle: { color: colors.ink, fontSize: typography.small, fontWeight: '800' },
   weekScheduleFieldLabel: { marginTop: spacing.xs, color: colors.muted, fontSize: typography.caption, fontWeight: '700' },
@@ -7042,7 +7088,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   weekScheduleTimeDisabled: { borderColor: '#E2E8F0', backgroundColor: '#F1F5F9' },
   weekScheduleTimeText: { color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   weekScheduleTimeTextSelected: { color: '#6D28D9', fontWeight: '900' },
-  weekScheduleTimeTextDisabled: { color: '#94A3B8' },
+  weekScheduleTimeTextDisabled: { color: '#64748B' },
   weekScheduleEditorClose: { minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   weekScheduleEditorCloseText: { color: colors.muted, fontSize: typography.caption, fontWeight: '700' },
   infoClose: { minHeight: 42, minWidth: 100, marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.brandSoft },
@@ -7056,7 +7102,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   inboxBenefitRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   inboxBenefitDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   inboxBenefitText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#1E293B' },
-  inboxLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  inboxLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: brandScale[600], borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   inboxLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   dewPinnedAiRow: {
     backgroundColor: '#FFFFFF',

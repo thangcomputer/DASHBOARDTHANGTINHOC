@@ -20,7 +20,7 @@ export default function KineticDotsLoader({
 
   const ballGradient = isCyan
     ? 'bg-gradient-to-b from-cyan-300 to-blue-600 shadow-[0_0_15px_rgba(6,182,212,0.6)]'
-    : 'bg-red-600 shadow-[0_4px_14px_rgba(220,38,38,0.38)]';
+    : 'bg-red-600 shadow-[0_4px_14px_rgba(198,40,40,0.38)]';
 
   const rippleColor = isCyan ? 'border-cyan-500/30' : 'border-red-500/35';
   const shadowColor = isCyan ? 'bg-cyan-500/40' : 'bg-red-500/35';

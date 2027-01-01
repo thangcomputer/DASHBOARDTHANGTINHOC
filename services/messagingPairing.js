@@ -32,7 +32,7 @@ function resolveProductRole(user = {}) {
 
   if (id === 'admin' || adminRole === 'SUPER_ADMIN') return PRODUCT_ROLES.SUPER_ADMIN;
   if (adminRole === 'HIGH_ADMIN') return PRODUCT_ROLES.HIGH_ADMIN;
-  if (adminRole === 'SUPPORT') return PRODUCT_ROLES.SUPPORT;
+  if (adminRole === 'SUPPORT' || adminRole === 'SUPPORT_AGENT') return PRODUCT_ROLES.SUPPORT;
   if (adminRole === 'STAFF' || role === 'staff') return PRODUCT_ROLES.STAFF;
   if (role === 'student') return PRODUCT_ROLES.STUDENT;
   if (role === 'teacher') return PRODUCT_ROLES.TEACHER;
@@ -231,7 +231,7 @@ async function resolveCanonicalPeer(receiverId, clientReceiverRoleHint = '') {
   return { ok: false, message: 'Không tìm thấy liên hệ' };
 }
 
-function isDewskillStudentDoc(doc) {
+function isGiaSuTinHoc24hStudentDoc(doc) {
   if (!doc) return false;
   return String(doc.accountType || '').toLowerCase() === 'dewskill' || doc.freePortal === true;
 }
@@ -245,7 +245,7 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct, options
 
   if (senderProduct === PRODUCT_ROLES.STAFF) {
     if (peerProduct === PRODUCT_ROLES.STUDENT || peerProduct === PRODUCT_ROLES.TEACHER) {
-      if (peerProduct === PRODUCT_ROLES.STUDENT && isDewskillStudentDoc(peer)) {
+      if (peerProduct === PRODUCT_ROLES.STUDENT && isGiaSuTinHoc24hStudentDoc(peer)) {
         return { ok: false, message: 'Hoc vien GiaSuTinHoc24h khong thuoc giao vu chi nhanh' };
       }
       const me = (sender.id === 'admin' || preloadedActor)
@@ -311,7 +311,7 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct, options
       const st = preloadedActor
         ? sender
         : await Student.findById(sender.id).select('branchId branchCode accountType freePortal').lean();
-      if (isDewskillStudentDoc(st)) {
+      if (isGiaSuTinHoc24hStudentDoc(st)) {
         return { ok: false, message: 'Tai khoan GiaSuTinHoc24h khong co giao vu phu trach - vui long lien he Ho tro Tin hoc' };
       }
       if (!branchKey(st) || !branchKey(peer) || sameBranch(st, peer)) return { ok: true };

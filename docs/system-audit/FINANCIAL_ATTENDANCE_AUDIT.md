@@ -10,9 +10,9 @@
 | Giao dịch | `Transaction` với `idempotencyKey` |
 | Sổ | `LedgerEntry` |
 | Học phí học viên | field học viên + enrollment + `Invoice` |
-| Doanh thu báo cáo | analytics loại học viên DewSkill |
+| Doanh thu báo cáo | analytics loại học viên GiaSuTinHoc24h |
 | Bảng lương tháng | `TeacherPayrollStatement`, route `/api/payroll` |
-| DewSkill | mua lớp `DewskillClassPurchaseLog`, không cộng vào doanh thu trung tâm theo filter đã đọc |
+| GiaSuTinHoc24h | mua lớp `DewskillClassPurchaseLog`, không cộng vào doanh thu trung tâm theo filter đã đọc |
 
 ## Đối soát đã đọc, chưa chạy số
 
@@ -20,7 +20,7 @@
 
 `GET full-detail` đọc hóa đơn và ledger refund, comment ghi không tự tạo hóa đơn khi GET (tránh chứng từ mồ côi).
 
-Test tĩnh `tests/unit/lms_ecosystem_financial_reconciliation_audit.test.js` khẳng định analytics/BI/đối soát 4 nhánh loại DewSkill. **Chưa chạy test trong đợt này.**
+Test tĩnh `tests/unit/lms_ecosystem_financial_reconciliation_audit.test.js` khẳng định analytics/BI/đối soát 4 nhánh loại GiaSuTinHoc24h. **Chưa chạy test trong đợt này.**
 
 ## Chưa đối chiếu bằng dữ liệu
 

@@ -13,7 +13,7 @@ test('Tổng quan học viên (web): mỗi thông tin một chỗ, việc cần 
     assert.ok(!overview.includes(removed), `bỏ khối trùng: ${removed}`);
   }
   assert.ok(overview.includes('Khóa học của tôi') && overview.includes('Lịch học hôm nay') && overview.includes('<WelcomeHero'));
-  assert.ok(overview.includes('Học tiếp ngay') && overview.includes('Học tiếp 1 chạm'), 'nút học tiếp phần đang dở');
+  assert.ok(overview.includes("effectiveLastStudy ? 'Học tiếp' : 'Vào học'") && overview.split('{continueCard}').length === 2, 'một thẻ Học tiếp duy nhất');
   assert.ok(overview.includes('Việc cần làm hôm nay') && overview.includes('LearningLeaderboardCard'), 'bảng xếp hạng tuần ở cột phải');
   assert.ok(!overview.includes('LmsGoalMergedCard'), 'ẩn thẻ Học bài gộp trên Tổng quan');
   assert.ok(overview.includes("label: `Buổi tới: Ca ${sessionRange}"), 'buổi học tới ở thẻ chào mừng');
@@ -52,7 +52,7 @@ test('Trang chủ mobile: cùng bố cục, bỏ khối trùng (thẻ lớp, KPI
   assert.ok(home.includes("navigation?.navigate('Assignments', { assignmentId: nextHomework.id })"));
   assert.ok(home.includes("navigation?.navigate('Attendance', { scheduleId: first.id })"));
   assert.ok(home.includes('showProgress={false}'), 'chọn khóa không lặp thanh tiến độ');
-  assert.ok(home.includes('effectiveLastStudy') && home.includes('HỌC TIẾP 1 CHẠM') && !home.includes('<MobileHomeWidgetCard'), 'áp dụng thẻ Học tiếp 1 chạm và bỏ widget mobile trùng');
+  assert.ok(home.includes('effectiveLastStudy') && home.includes('<ContinueCard') && !home.includes('<MobileHomeWidgetCard'), 'một thẻ Học tiếp và bỏ widget mobile trùng');
 
   const leaderboard = read('thang-tin-hoc-mobile/src/components/LearningLeaderboardCard.tsx');
   assert.ok(leaderboard.includes('LEAGUE_TIERS') && leaderboard.includes('Hạng ${myLeague.name}'), 'bảng xếp hạng tuần mobile có cấp hạng như web');

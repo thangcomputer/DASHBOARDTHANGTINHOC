@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Mic, MicOff, Phone, PhoneIncoming, PhoneOff, X } from 'lucide-react';
+import { GripHorizontal, Mic, MicOff, Phone, PhoneOff, X } from 'lucide-react';
 import { useSocket } from '../context/SocketContext';
 import { useData } from '../context/DataContext';
 import { getMessagingRole } from '../lib/messagingRoles';
@@ -8,7 +8,41 @@ import { resolveMessagingActor } from '../lib/messagingIdentity';
 import { isRealAvatar, resolveAvatarUrl } from '../utils/defaultAvatars';
 import { isSoundMuted } from '../utils/sound';
 import { useToast } from '../utils/useToast';
-import { WEB_CALL_START_EVENT } from '../utils/webCall';
+import {
+  ACTIVE_CALL_LEAVE_WARNING,
+  WEB_CALL_START_EVENT,
+  clampCallPopupPosition,
+  shouldWarnBeforeUnloadCall,
+} from '../utils/webCall';
+
+const CALL_POPUP_POS_STORAGE_KEY = 'cms_web_call_popup_pos';
+
+function readStoredCallPopupPos() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(CALL_POPUP_POS_STORAGE_KEY) || 'null');
+    if (
+      raw
+      && typeof raw === 'object'
+      && Number.isFinite(raw.x)
+      && Number.isFinite(raw.y)
+    ) {
+      return { x: raw.x, y: raw.y };
+    }
+  } catch { /* ignore storage errors */ }
+  return null;
+}
+
+function saveStoredCallPopupPos(pos) {
+  if (typeof window === 'undefined' || !pos) return;
+  try {
+    sessionStorage.setItem(CALL_POPUP_POS_STORAGE_KEY, JSON.stringify(pos));
+  } catch { /* ignore storage errors */ }
+}
+
+// Quá thời gian này mà âm thanh chưa thông hoặc chưa nối lại được thì tự kết thúc
+const CALL_CONNECT_TIMEOUT_MS = 20_000;
+const CALL_ANSWER_TIMEOUT_MS = 60_000;
 
 const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 
@@ -21,6 +55,12 @@ function getWebCallErrorMessage(code) {
   if (code === 'CALL_REJECTED_BY_RECIPIENT') return 'Người nhận hiện đang từ chối cuộc gọi.';
   if (code === 'CALL_DELIVERY_FAILED') return 'Không thể gửi thông báo cuộc gọi đến người nhận.';
   return 'Không thể kết nối cuộc gọi. Vui lòng kiểm tra micro và kết nối mạng.';
+}
+
+function getWebCallEndedMessage(reason) {
+  if (reason === 'disconnected') return 'Cuộc gọi bị ngắt kết nối';
+  if (reason === 'answered_elsewhere') return 'Bạn đã nghe máy trên thiết bị khác';
+  return 'Cuộc gọi đã kết thúc';
 }
 
 function formatCallElapsed(seconds) {
@@ -64,17 +104,24 @@ export default function WebCallManager({ session, role }) {
 
   const meId = String(session?.id || session?._id || '').trim();
   const meRole = useMemo(() => getMessagingRole(session) || role || '', [session, role]);
-  const callCapable = Boolean(meId && (meRole === 'student' || meRole === 'teacher'));
+  const callCapable = Boolean(meId && (meRole === 'student' || meRole === 'teacher' || meRole === 'staff'));
 
   const [incomingCall, setIncomingCall] = useState(null);
   const [activeCall, setActiveCall] = useState(null);
+  const [callLive, setCallLive] = useState(false);
   const [callStatus, setCallStatus] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [mediaInterrupted, setMediaInterrupted] = useState(false);
   const [muted, setMuted] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [popupPos, setPopupPos] = useState(() => readStoredCallPopupPos());
+  const [dragging, setDragging] = useState(false);
 
   const incomingRef = useRef(null);
   const activeCallRef = useRef(null);
+  const callCardRef = useRef(null);
+  const dragStateRef = useRef(null);
+  const popupPosRef = useRef(popupPos);
   const peerRef = useRef(null);
   const localStreamRef = useRef(null);
   const remoteAudioRef = useRef(null);
@@ -83,13 +130,26 @@ export default function WebCallManager({ session, role }) {
   const offerStartedRef = useRef(false);
   const finishedRef = useRef(false);
   const closeTimerRef = useRef(null);
+  const connectTimerRef = useRef(null);
+  const signalingStartedRef = useRef(false);
+  const callSocketRef = useRef(null);
   const ringAudioCtxRef = useRef(null);
   const ringTimerRef = useRef(null);
+  const ringAudioRef = useRef(null);
+  const ringUnlockRef = useRef(null);
 
   incomingRef.current = incomingCall;
   activeCallRef.current = activeCall;
 
   const stopRingtone = useCallback(() => {
+    if (ringUnlockRef.current) {
+      ringUnlockRef.current();
+      ringUnlockRef.current = null;
+    }
+    if (ringAudioRef.current) {
+      ringAudioRef.current.pause();
+      ringAudioRef.current = null;
+    }
     if (ringTimerRef.current) {
       window.clearInterval(ringTimerRef.current);
       ringTimerRef.current = null;
@@ -105,6 +165,23 @@ export default function WebCallManager({ session, role }) {
   const startRingtone = useCallback((mode) => {
     stopRingtone();
     if (isSoundMuted() || typeof window === 'undefined') return;
+    if (mode === 'incoming') {
+      const audio = new Audio('/audio/incoming-call-ringtone.wav');
+      audio.loop = true;
+      audio.volume = 1;
+      ringAudioRef.current = audio;
+      audio.play().catch(() => {
+        if (ringAudioRef.current !== audio) return;
+        // Trình duyệt chặn âm thanh khi trang chưa được chạm: đổ chuông ngay ở lần chạm đầu tiên.
+        const events = ['pointerdown', 'keydown'];
+        const unlock = () => {
+          if (ringAudioRef.current === audio) audio.play().catch(() => {});
+        };
+        events.forEach((name) => window.addEventListener(name, unlock, { once: true }));
+        ringUnlockRef.current = () => events.forEach((name) => window.removeEventListener(name, unlock));
+      });
+      return;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     try {
@@ -116,9 +193,9 @@ export default function WebCallManager({ session, role }) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(mode === 'incoming' ? 520 : 425, now);
+        osc.frequency.setValueAtTime(425, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(mode === 'incoming' ? 0.08 : 0.04, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -126,12 +203,20 @@ export default function WebCallManager({ session, role }) {
         osc.stop(now + 0.58);
       };
       playPulse();
-      ringTimerRef.current = window.setInterval(playPulse, mode === 'incoming' ? 1600 : 2400);
+      ringTimerRef.current = window.setInterval(playPulse, 2400);
     } catch { /* ignore Web Audio block */ }
   }, [stopRingtone]);
 
+  const clearConnectTimer = useCallback(() => {
+    window.clearTimeout(connectTimerRef.current);
+    connectTimerRef.current = null;
+  }, []);
+
   const closeMedia = useCallback(() => {
     stopRingtone();
+    clearConnectTimer();
+    setMediaInterrupted(false);
+    signalingStartedRef.current = false;
     if (peerRef.current) {
       try { peerRef.current.close(); } catch { /* ignore */ }
       peerRef.current = null;
@@ -148,12 +233,13 @@ export default function WebCallManager({ session, role }) {
     remoteDescriptionReadyRef.current = false;
     pendingCandidatesRef.current = [];
     offerStartedRef.current = false;
-  }, [stopRingtone]);
+  }, [clearConnectTimer, stopRingtone]);
 
   const scheduleModalClose = useCallback((delay = 1100) => {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null;
+      setCallLive(false);
       setActiveCall(null);
       setCallStatus('');
       setErrorMessage('');
@@ -161,6 +247,25 @@ export default function WebCallManager({ session, role }) {
       setElapsedSeconds(0);
     }, delay);
   }, []);
+
+  const failActiveCall = useCallback((message) => {
+    const current = activeCallRef.current;
+    if (!current || finishedRef.current) return;
+    finishedRef.current = true;
+    setCallLive(false);
+    if (socket?.connected) {
+      socket.emit('call:end', { callId: current.callId, conversationId: current.conversationId });
+    }
+    closeMedia();
+    setErrorMessage(message);
+    setCallStatus('Cuộc gọi kết thúc');
+    scheduleModalClose(2500);
+  }, [closeMedia, scheduleModalClose, socket]);
+
+  const armConnectTimer = useCallback((delay, message) => {
+    clearConnectTimer();
+    connectTimerRef.current = window.setTimeout(() => failActiveCall(message), delay);
+  }, [clearConnectTimer, failActiveCall]);
 
   const setupPeerConnection = useCallback((callId, conversationId) => {
     const RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
@@ -173,8 +278,9 @@ export default function WebCallManager({ session, role }) {
     pendingCandidatesRef.current = [];
 
     peer.addEventListener('icecandidate', (event) => {
-      if (!event.candidate || !socket?.connected) return;
-      socket.emit('call:ice', {
+      // Đang rớt mạng thì socket tự giữ lại và gửi khi nối lại
+      if (!event.candidate || finishedRef.current) return;
+      socket?.emit('call:ice', {
         callId,
         conversationId,
         candidate: {
@@ -197,19 +303,18 @@ export default function WebCallManager({ session, role }) {
       if (finishedRef.current) return;
       if (peer.connectionState === 'connected') {
         stopRingtone();
+        clearConnectTimer();
+        setMediaInterrupted(false);
         setCallStatus('connected');
+      } else if (peer.connectionState === 'disconnected') {
+        setMediaInterrupted(true);
       } else if (peer.connectionState === 'failed') {
-        finishedRef.current = true;
-        socket?.emit('call:end', { callId, conversationId });
-        closeMedia();
-        setErrorMessage('Kết nối âm thanh bị gián đoạn.');
-        setCallStatus('ended');
-        scheduleModalClose(1400);
+        failActiveCall('Kết nối âm thanh bị gián đoạn.');
       }
     });
 
     return peer;
-  }, [closeMedia, scheduleModalClose, socket, stopRingtone]);
+  }, [clearConnectTimer, failActiveCall, socket, stopRingtone]);
 
   const acquireMicStream = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -226,6 +331,7 @@ export default function WebCallManager({ session, role }) {
     const current = activeCallRef.current;
     if (!current || finishedRef.current) return;
     finishedRef.current = true;
+    setCallLive(false);
     if (notifyPeer && socket?.connected) {
       socket.emit('call:end', {
         callId: current.callId,
@@ -242,7 +348,7 @@ export default function WebCallManager({ session, role }) {
       toast.error('Chưa sẵn sàng kết nối máy chủ cuộc gọi. Vui lòng thử lại sau.');
       return;
     }
-    if (activeCallRef.current) {
+    if (activeCallRef.current && !finishedRef.current) {
       toast.info('Bạn đang trong một cuộc gọi khác.');
       return;
     }
@@ -264,6 +370,7 @@ export default function WebCallManager({ session, role }) {
     );
 
     finishedRef.current = false;
+    setCallLive(true);
     setMuted(false);
     setElapsedSeconds(0);
     setErrorMessage('');
@@ -293,6 +400,8 @@ export default function WebCallManager({ session, role }) {
 
       if (direction === 'outgoing') {
         startRingtone('outgoing');
+        signalingStartedRef.current = true;
+        armConnectTimer(CALL_ANSWER_TIMEOUT_MS, 'Không có người trả lời.');
         socket.emit('call:invite', {
           callId,
           conversationId,
@@ -300,11 +409,14 @@ export default function WebCallManager({ session, role }) {
           participantName: participant.displayName || params.participantName || '',
         });
       } else {
+        signalingStartedRef.current = true;
+        armConnectTimer(CALL_CONNECT_TIMEOUT_MS, 'Không kết nối được âm thanh. Vui lòng gọi lại.');
         socket.emit('call:accept', { callId, conversationId });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không thể bắt đầu cuộc gọi.';
       finishedRef.current = true;
+      setCallLive(false);
       closeMedia();
       if (direction === 'incoming' && socket?.connected) {
         socket.emit('call:reject', { callId, conversationId });
@@ -316,6 +428,7 @@ export default function WebCallManager({ session, role }) {
     }
   }, [
     acquireMicStream,
+    armConnectTimer,
     callCapable,
     closeMedia,
     markCallsSeen,
@@ -343,12 +456,36 @@ export default function WebCallManager({ session, role }) {
 
   // Live timer when connected
   useEffect(() => {
-    if (!activeCall || callStatus !== 'connected') return undefined;
+    if (!activeCall || !callLive || callStatus !== 'connected') return undefined;
     const timer = window.setInterval(() => {
       setElapsedSeconds((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [activeCall, callStatus]);
+  }, [activeCall, callLive, callStatus]);
+
+  // Rớt mạng: giữ cuộc gọi, nối lại thì báo máy chủ, quá lâu thì kết thúc
+  useEffect(() => {
+    if (!callLive) {
+      callSocketRef.current = null;
+      return undefined;
+    }
+    if (isConnected) {
+      const current = activeCallRef.current;
+      const knownSocket = callSocketRef.current;
+      callSocketRef.current = { socket };
+      // Kết nối vừa có lại, hoặc là kết nối mới sau khi đổi phiên đăng nhập
+      if (knownSocket && knownSocket.socket !== socket && current && signalingStartedRef.current) {
+        socket?.emit('call:resume', { callId: current.callId, conversationId: current.conversationId });
+      }
+      return undefined;
+    }
+    callSocketRef.current = { socket: null };
+    const timer = window.setTimeout(
+      () => failActiveCall('Mất kết nối với máy chủ. Hãy gọi lại khi có mạng.'),
+      CALL_CONNECT_TIMEOUT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [callLive, failActiveCall, isConnected, socket]);
 
   // Socket signaling lifecycle
   useEffect(() => {
@@ -364,8 +501,9 @@ export default function WebCallManager({ session, role }) {
       const { callId, conversationId, caller } = event;
       if (!callId || !conversationId || !caller?.id || !caller?.role) return;
       const rolesMatch = (meRole === 'student' && caller.role === 'teacher')
-        || (meRole === 'teacher' && caller.role === 'student');
-      if (!rolesMatch || activeCallRef.current) {
+        || (meRole === 'teacher' && caller.role === 'student')
+        || (meRole === 'student' && caller.role === 'staff');
+      if (!rolesMatch || (activeCallRef.current && !finishedRef.current)) {
         socket.emit('call:reject', { callId, conversationId });
         return;
       }
@@ -410,6 +548,8 @@ export default function WebCallManager({ session, role }) {
       const peer = peerRef.current;
       if (!peer || offerStartedRef.current || finishedRef.current) return;
       offerStartedRef.current = true;
+      armConnectTimer(CALL_CONNECT_TIMEOUT_MS, 'Không kết nối được âm thanh. Vui lòng gọi lại.');
+      setCallStatus('Đang kết nối…');
       try {
         const offer = await peer.createOffer();
         await peer.setLocalDescription(offer);
@@ -418,12 +558,8 @@ export default function WebCallManager({ session, role }) {
           conversationId: payload.conversationId,
           description: { type: offer.type, sdp: offer.sdp },
         });
-        setCallStatus('Đang kết nối…');
       } catch {
-        finishedRef.current = true;
-        closeMedia();
-        setErrorMessage('Không thể khởi tạo âm thanh.');
-        scheduleModalClose(1400);
+        failActiveCall('Không thể khởi tạo âm thanh.');
       }
     };
 
@@ -444,12 +580,8 @@ export default function WebCallManager({ session, role }) {
           conversationId: payload.conversationId,
           description: { type: answer.type, sdp: answer.sdp },
         });
-        setCallStatus('Đang kết nối…');
       } catch {
-        finishedRef.current = true;
-        closeMedia();
-        setErrorMessage('Không thể nhận âm thanh cuộc gọi.');
-        scheduleModalClose(1400);
+        failActiveCall('Không thể nhận âm thanh cuộc gọi.');
       }
     };
 
@@ -463,12 +595,8 @@ export default function WebCallManager({ session, role }) {
         for (const candidate of pendingCandidatesRef.current.splice(0)) {
           await peer.addIceCandidate(candidate);
         }
-        setCallStatus('connected');
       } catch {
-        finishedRef.current = true;
-        closeMedia();
-        setErrorMessage('Không thể đồng bộ kết nối âm thanh.');
-        scheduleModalClose(1400);
+        failActiveCall('Không thể đồng bộ kết nối âm thanh.');
       }
     };
 
@@ -489,27 +617,30 @@ export default function WebCallManager({ session, role }) {
       dismissIncomingIfMatch(payload);
       if (!matchesActive(payload) || finishedRef.current) return;
       finishedRef.current = true;
+      setCallLive(false);
       closeMedia();
       setCallStatus('Cuộc gọi bị từ chối');
-      scheduleModalClose(1100);
+      scheduleModalClose(2000);
     };
 
     const onTimeout = (payload) => {
       dismissIncomingIfMatch(payload);
       if (!matchesActive(payload) || finishedRef.current) return;
       finishedRef.current = true;
+      setCallLive(false);
       closeMedia();
       setCallStatus('Không có người trả lời');
-      scheduleModalClose(1100);
+      scheduleModalClose(2000);
     };
 
     const onEnded = (payload) => {
       dismissIncomingIfMatch(payload);
       if (!matchesActive(payload) || finishedRef.current) return;
       finishedRef.current = true;
+      setCallLive(false);
       closeMedia();
-      setCallStatus(payload?.reason === 'disconnected' ? 'Cuộc gọi bị ngắt kết nối' : 'Cuộc gọi đã kết thúc');
-      scheduleModalClose(900);
+      setCallStatus(getWebCallEndedMessage(payload?.reason));
+      scheduleModalClose(payload?.reason === 'ended' ? 900 : 2000);
     };
 
     const onMissed = (payload) => {
@@ -517,14 +648,15 @@ export default function WebCallManager({ session, role }) {
     };
 
     const onCallError = (payload) => {
-      if (!matchesActive(payload)) return;
+      if (!matchesActive(payload) || finishedRef.current) return;
       finishedRef.current = true;
+      setCallLive(false);
       closeMedia();
       const msg = getWebCallErrorMessage(payload?.code);
       setErrorMessage(msg);
       setCallStatus('Cuộc gọi kết thúc');
       toast.error(msg);
-      scheduleModalClose(1600);
+      scheduleModalClose(2500);
     };
 
     socket.on('call:incoming', onIncoming);
@@ -554,12 +686,54 @@ export default function WebCallManager({ session, role }) {
       socket.off('call:answer', onAnswer);
       socket.off('call:ice', onIce);
     };
-  }, [callCapable, closeMedia, meRole, scheduleModalClose, socket, staffs, startRingtone, stopRingtone, students, teachers, toast]);
+  }, [armConnectTimer, callCapable, closeMedia, failActiveCall, meRole, scheduleModalClose, socket, staffs, startRingtone, stopRingtone, students, teachers, toast]);
 
   useEffect(() => () => {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     closeMedia();
   }, [closeMedia]);
+
+  // Warn before reloading/closing tab while in a call or ringing, and hang up cleanly on confirmed exit.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const warnActive = shouldWarnBeforeUnloadCall({
+      callLive,
+      hasIncomingCall: Boolean(incomingCall),
+    });
+    window.__CMS_ACTIVE_CALL__ = warnActive;
+    if (!warnActive) return undefined;
+
+    const onBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = ACTIVE_CALL_LEAVE_WARNING;
+      return ACTIVE_CALL_LEAVE_WARNING;
+    };
+
+    const onPageHide = () => {
+      const current = activeCallRef.current;
+      if (current && !finishedRef.current) {
+        finishedRef.current = true;
+        socket?.emit('call:end', {
+          callId: current.callId,
+          conversationId: current.conversationId,
+        });
+      } else if (incomingRef.current) {
+        socket?.emit('call:reject', {
+          callId: incomingRef.current.callId,
+          conversationId: incomingRef.current.conversationId,
+        });
+      }
+      closeMedia();
+    };
+
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('pagehide', onPageHide);
+      window.__CMS_ACTIVE_CALL__ = false;
+    };
+  }, [callLive, closeMedia, incomingCall, socket]);
 
   const handleRespondIncoming = (accept) => {
     const call = incomingCall;
@@ -581,6 +755,86 @@ export default function WebCallManager({ session, role }) {
     });
   };
 
+  useEffect(() => {
+    popupPosRef.current = popupPos;
+  }, [popupPos]);
+
+  useEffect(() => {
+    if (!activeCall) return undefined;
+    const clampCurrent = () => {
+      const current = popupPosRef.current;
+      const el = callCardRef.current;
+      if (!current || !el) return;
+      const rect = el.getBoundingClientRect();
+      const next = clampCallPopupPosition({
+        x: current.x,
+        y: current.y,
+        width: rect.width,
+        height: rect.height,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      });
+      if (next.x !== current.x || next.y !== current.y) {
+        popupPosRef.current = next;
+        setPopupPos(next);
+        saveStoredCallPopupPos(next);
+      }
+    };
+    const frameId = window.requestAnimationFrame(clampCurrent);
+    window.addEventListener('resize', clampCurrent);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', clampCurrent);
+    };
+  }, [activeCall]);
+
+  const handleCallPopupPointerDown = useCallback((e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target?.closest?.('button, a, input, [role="button"]')) return;
+    const el = callCardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragging(true);
+  }, []);
+
+  const handleCallPopupPointerMove = useCallback((e) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    const next = clampCallPopupPosition({
+      x: state.originX + (e.clientX - state.startX),
+      y: state.originY + (e.clientY - state.startY),
+      width: state.width,
+      height: state.height,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    });
+    popupPosRef.current = next;
+    setPopupPos(next);
+  }, []);
+
+  const handleCallPopupPointerEnd = useCallback((e) => {
+    const state = dragStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    try {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch { /* ignore */ }
+    dragStateRef.current = null;
+    setDragging(false);
+    if (popupPosRef.current) {
+      saveStoredCallPopupPos(popupPosRef.current);
+    }
+  }, []);
+
   const toggleMute = () => {
     const next = !muted;
     localStreamRef.current?.getAudioTracks?.().forEach((track) => {
@@ -590,6 +844,11 @@ export default function WebCallManager({ session, role }) {
   };
 
   if (!callCapable || typeof document === 'undefined') return null;
+
+  let statusText = callStatus;
+  if (errorMessage) statusText = errorMessage;
+  else if (callLive && (!isConnected || mediaInterrupted)) statusText = 'Mạng yếu, đang kết nối lại…';
+  else if (callStatus === 'connected') statusText = `Đang nói chuyện · ${formatCallElapsed(elapsedSeconds)}`;
 
   return createPortal(
     <>
@@ -601,14 +860,25 @@ export default function WebCallManager({ session, role }) {
           aria-label="Cuộc gọi thoại đến"
           className="fixed inset-0 z-[100080] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-[2px]"
         >
-          <div className="w-full max-w-[360px] rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-red-600 text-white shadow-md">
-              <PhoneIncoming size={24} className="animate-pulse" aria-hidden="true" />
+          <div className="w-full max-w-[380px] rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto mb-3 flex h-[116px] w-[116px] items-center justify-center rounded-[28px] border border-slate-200 bg-white shadow-[0_10px_28px_rgba(15,23,42,0.12)]">
+              <img
+                src="/brand/logo-badge.webp"
+                alt="GiaSuTinHoc24h"
+                className="h-[104px] w-[104px] rounded-[22px] object-contain"
+              />
+            </div>
+            <div className="mx-auto mb-3 inline-flex rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-black tracking-[0.12em] text-red-700">
+              TRUNG TÂM THẮNG TIN HỌC
             </div>
             <h3 className="text-base font-extrabold text-slate-900">Cuộc gọi thoại đến</h3>
             <p className="mt-1.5 text-lg font-extrabold text-slate-900 truncate">{incomingCall.callerName}</p>
             <p className="mt-0.5 text-xs font-medium text-slate-500">
-              {incomingCall.callerRole === 'teacher' ? 'Giảng viên' : 'Học viên'} đang gọi cho bạn…
+              {incomingCall.callerRole === 'staff'
+                ? 'Chuyên viên hỗ trợ đang gọi cho bạn'
+                : incomingCall.callerRole === 'teacher'
+                  ? 'Giảng viên đang gọi cho bạn'
+                  : 'Học viên đang gọi cho bạn'}…
             </p>
             <div className="mt-6 flex items-center justify-center gap-3">
               <button
@@ -621,6 +891,7 @@ export default function WebCallManager({ session, role }) {
               </button>
               <button
                 type="button"
+                data-tone="success"
                 onClick={() => handleRespondIncoming(true)}
                 className="flex min-w-[124px] items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white hover:bg-emerald-700 transition cursor-pointer"
               >
@@ -634,21 +905,30 @@ export default function WebCallManager({ session, role }) {
 
       {activeCall ? (
         <div
+          ref={callCardRef}
           role="dialog"
           aria-label="Cuộc gọi thoại"
-          className="fixed bottom-5 right-5 z-[100075] w-[min(340px,calc(100vw-2rem))] rounded-3xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl"
+          title="Kéo để di chuyển khung cuộc gọi"
+          onPointerDown={handleCallPopupPointerDown}
+          onPointerMove={handleCallPopupPointerMove}
+          onPointerUp={handleCallPopupPointerEnd}
+          onPointerCancel={handleCallPopupPointerEnd}
+          style={popupPos ? { left: `${popupPos.x}px`, top: `${popupPos.y}px` } : undefined}
+          className={`fixed ${popupPos ? '' : 'bottom-5 right-5'} z-[100075] w-[min(340px,calc(100vw-2rem))] touch-none select-none rounded-3xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         >
+          <div className="mx-auto -mt-2 mb-2 flex items-center justify-center text-slate-500/80" aria-hidden="true">
+            <GripHorizontal size={16} />
+          </div>
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <CallAvatar user={activeCall.participant} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-white">{activeCall.participant?.name}</p>
                 <p className="text-xs font-medium text-slate-300">
-                  {activeCall.participant?.role === 'teacher' ? 'Giảng viên' : 'Học viên'}
-                  {!isConnected ? ' · Mất kết nối' : ''}
+                  {{ teacher: 'Giảng viên', staff: 'Chuyên viên hỗ trợ' }[activeCall.participant?.role] || 'Học viên'}
                 </p>
                 <p className={`mt-1 text-xs font-bold ${errorMessage ? 'text-red-300' : 'text-emerald-300'}`}>
-                  {errorMessage || (callStatus === 'connected' ? `Đang nói chuyện · ${formatCallElapsed(elapsedSeconds)}` : callStatus)}
+                  {statusText}
                 </p>
               </div>
             </div>

@@ -1,7 +1,9 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   DeviceEventEmitter,
+  Image,
   Linking,
   Modal,
   Platform,
@@ -13,6 +15,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, {
@@ -27,6 +30,7 @@ import Svg, {
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -37,11 +41,13 @@ import {
   FilePenLine,
   Gamepad2,
   HelpCircle,
+  Image as ImageIcon,
   Lock,
   Pause,
   Play,
   RotateCcw,
   Sparkles,
+  Upload,
   UserRound,
 } from 'lucide-react-native';
 import {
@@ -66,11 +72,12 @@ import { noteStudyMediaProgress } from '../../services/studyActivity';
 import { VideoPlayerFrame, type VideoPlayerApi, type VideoPlayerProgress } from '../../screens/VideoPlayerFrame';
 import type { VideoCheckpointPin } from './MobileLmsPlayerChrome';
 import { DropletExercisesPanel } from './DropletExercisesPanel';
-import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
-import { DewButton } from '../dewskill/DewButton';
-import { DewCard } from '../dewskill/DewCard';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { QuizCorrectBurstOverlay } from './QuizCorrectBurstOverlay';
+import { GiaSuTinHoc24hMascotAvatar } from './GiaSuTinHoc24hMascotAvatar';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewCard } from '../giasutinhoc24h/DewCard';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
 import type { GameSound } from './useGameSounds';
 import {
   findTriggeredVideoCheck,
@@ -80,6 +87,8 @@ import {
 
 const VIDEO_CHECK_ANSWER_XP = 5;
 const FALLBACK_DEMO_DURATION = 23;
+/** Thời gian đọc tối thiểu để tính xong bài chỉ có chữ/tệp. */
+const READING_LESSON_MIN_MS = 5000;
 const DEFAULT_SECTION_ORDER: DpSectionKey[] = ['content', 'file', 'video', 'practice'];
 const DIFFICULTY_LABELS: Array<{ key: DpDifficulty; label: string }> = [
   { key: 'easy', label: 'Dễ' },
@@ -290,8 +299,8 @@ export function CrystalPadlockSvg() {
           <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
         </RadialGradient>
         <LinearGradient id={holeId} x1="48" y1="54" x2="48" y2="79" gradientUnits="userSpaceOnUse">
-          <Stop offset="0%" stopColor="#DC2626" />
-          <Stop offset="100%" stopColor="#B91C1C" />
+          <Stop offset="0%" stopColor={brandScale[600]} />
+          <Stop offset="100%" stopColor={brandScale[700]} />
         </LinearGradient>
       </Defs>
       <SvgPath
@@ -343,6 +352,7 @@ export type VideoLessonWorkspaceProps = {
   prevNode?: DpPathNode | null;
   nextNode?: DpPathNode | null;
   initialDifficulty?: DpDifficulty | null;
+  initialAtSec?: number;
   xpTotal?: number | null;
   play?: (s: GameSound) => void;
   onClose: () => void;
@@ -367,6 +377,7 @@ export function VideoLessonWorkspace({
   prevNode = null,
   nextNode = null,
   initialDifficulty = null,
+  initialAtSec = 0,
   xpTotal = null,
   play,
   onClose,
@@ -450,11 +461,32 @@ export function VideoLessonWorkspace({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [retryWaitSec, setRetryWaitSec] = useState(0);
   const [wrongCheckId, setWrongCheckId] = useState('');
+  const [uploadedImageById, setUploadedImageById] = useState<Record<string, string>>({});
+  const [correctBurst, setCorrectBurst] = useState<{ key: number; subtitle: string } | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
   const lastFullscreenExitAtRef = useRef(0);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [readingDone, setReadingDone] = useState(false);
+  // Bài kiểu cũ (nhiều "Bài 1, Bài 2..." chưa chuyển sang 3 mức): máy chủ chỉ mở vòng sau khi mọi bài đều được đánh dấu.
+  const legacyLessons = useMemo<DpPathVideo[]>(() => (
+    node?.kind === 'study' && node.hasStudyContent === false
+      ? (node.levels || []).flatMap((level) => level.videos || []).filter((lesson) => Boolean(lesson?.id))
+      : []
+  ), [node]);
+  const extraReadingLessons = legacyLessons.slice(1).filter((lesson) => String(lesson.content || '').trim());
+  const isReadingOnlyLesson = hasOwnContentOrFiles && !hasOwnVideo && exercisesList.length === 0;
+
+  // Bài chỉ có chữ/tệp (không video, không bài tập): mở sẵn nội dung và tính hoàn thành sau vài giây đọc,
+  // nếu không học viên sẽ kẹt vĩnh viễn ở bài này vì không có câu hỏi nào để hoàn thành.
+  useEffect(() => {
+    setReadingDone(false);
+    if (!visible || !isReadingOnlyLesson) return undefined;
+    setSummaryExpanded(true);
+    const timer = setTimeout(() => setReadingDone(true), READING_LESSON_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [visible, isReadingOnlyLesson, unit?.id, node?.key]);
   const [currentTime, setCurrentTime] = useState(0);
   const currentTimeRef = useRef(0);
   currentTimeRef.current = currentTime;
@@ -629,6 +661,7 @@ export function VideoLessonWorkspace({
     maxReachedTimeRef.current = 0;
     setRetryWaitSec(0);
     setWrongCheckId('');
+    setUploadedImageById({});
     realDurationRef.current = 0;
     setDuration(rawVideoUrl ? 0 : FALLBACK_DEMO_DURATION);
   }, [activeDiff, unit?.id, node?.key, rawVideoUrl]);
@@ -653,7 +686,7 @@ export function VideoLessonWorkspace({
       nodeKey: node.key,
       lessonId: String(matchedServerVideo?.id || node.key),
       lessonTitle: node.label || unit.title || 'Bài 1: Học bài',
-      sectionLabel: `Chặng ${unit.index || 1} · Học bài`,
+      sectionLabel: `Chủ đề ${unit.index || 1} · Học bài`,
       atSec: Math.floor(currentTimeRef.current),
     });
   }, [visible, userId, topicId, unit?.id, unit?.index, unit?.title, node?.key, node?.label, matchedServerVideo?.id, resumeTimeBucket]);
@@ -671,7 +704,7 @@ export function VideoLessonWorkspace({
   const allExercisesDone = exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length;
   const allQuestionsDone = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 && answeredCount >= totalQuestions)
-    : allExercisesDone;
+    : (isReadingOnlyLesson ? readingDone : allExercisesDone);
   const lessonPct = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0)
     : (exercisesList.length > 0 ? Math.round((exercisesDoneCount / exercisesList.length) * 100) : 0);
@@ -736,6 +769,16 @@ export function VideoLessonWorkspace({
           videoMarkedRef.current = false;
         }
       }
+      for (const lesson of legacyLessons) {
+        if (lesson.state === 'completed' || lesson.id === matchedServerVideo?.id || syncedSectionsRef.current.has(lesson.id)) continue;
+        syncedSectionsRef.current.add(lesson.id);
+        try {
+          await dailyPracticeApi.videoWatched(unit.id, lesson.id);
+          didSyncAny = true;
+        } catch {
+          syncedSectionsRef.current.delete(lesson.id);
+        }
+      }
       const diffsToSync = Array.from(new Set<DpDifficulty>([activeDiff, ...availableDiffsRef.current.map((d) => d.key)]));
       const sections: DpSectionKey[] = ['content', 'file', 'video', 'practice'];
       for (const diffKey of diffsToSync) {
@@ -767,7 +810,7 @@ export function VideoLessonWorkspace({
 
     void syncCompletion();
     return () => { cancelled = true; };
-  }, [visible, allQuestionsDone, unit?.id, node?.key, activeDiff, matchedServerVideo?.id, matchedServerVideo?.state, completedSet, hasRealMediaOrNoCustomOnly, hasOwnContentOrFiles]);
+  }, [visible, allQuestionsDone, unit?.id, node?.key, activeDiff, matchedServerVideo?.id, matchedServerVideo?.state, completedSet, hasRealMediaOrNoCustomOnly, hasOwnContentOrFiles, legacyLessons]);
 
   const passedIdsRef = useRef(passedIds);
   passedIdsRef.current = passedIds;
@@ -775,6 +818,7 @@ export function VideoLessonWorkspace({
   durationRef.current = duration;
   const autoResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextQuestionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const correctBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearAutoResumeTimers = useCallback(() => {
     if (autoResumeTimerRef.current !== null) {
@@ -785,6 +829,11 @@ export function VideoLessonWorkspace({
       clearTimeout(nextQuestionTimerRef.current);
       nextQuestionTimerRef.current = null;
     }
+    if (correctBurstTimerRef.current !== null) {
+      clearTimeout(correctBurstTimerRef.current);
+      correctBurstTimerRef.current = null;
+    }
+    setCorrectBurst(null);
   }, []);
 
   useEffect(() => {
@@ -910,11 +959,21 @@ export function VideoLessonWorkspace({
     });
 
     clearAutoResumeTimers();
+    setCorrectBurst({
+      key: Date.now(),
+      subtitle: hasRemainingFootage
+        ? `+${VIDEO_CHECK_ANSWER_XP} XP · Đang tiếp tục video...`
+        : `+${VIDEO_CHECK_ANSWER_XP} XP · Hoàn thành câu hỏi!`,
+    });
+    correctBurstTimerRef.current = setTimeout(() => {
+      correctBurstTimerRef.current = null;
+      setCorrectBurst(null);
+    }, 1350);
     if (hasRemainingFootage) {
       autoResumeTimerRef.current = setTimeout(() => {
         autoResumeTimerRef.current = null;
         handlePlayVideo();
-      }, 450);
+      }, 1050);
     }
 
     const nextPendingIdx = checkpoints.findIndex((c) => !nextPassed.has(c.id));
@@ -926,13 +985,16 @@ export function VideoLessonWorkspace({
     }
   }, [checkpoints, clearAutoResumeTimers, handlePlayVideo]);
 
-  const handleSubmitQuestion = async (choiceOverride: number | null = null) => {
+  const handleSubmitQuestion = async (choiceOverride: number | null = null, imageDataUrlOverride = '') => {
     if (!activeQuestion || grading || isActivePassed || !unit) return;
     if (wrongCheckId === activeQuestion.id && retryWaitSec > 0) return;
-    const isChoice = activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0);
+    const isScreen = activeQuestion.kind === 'screen';
+    const isText = activeQuestion.kind === 'text';
+    const isChoice = !isScreen && !isText && (activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0));
     const chosenIndex = choiceOverride !== null ? choiceOverride : pickedChoice;
+    if (isScreen && !imageDataUrlOverride) return;
     if (isChoice && chosenIndex == null) return;
-    if (!isChoice && !answerText.trim()) return;
+    if (isText && !answerText.trim()) return;
 
     if (isChoice && choiceOverride !== null) {
       setPickedChoice(choiceOverride);
@@ -948,10 +1010,15 @@ export function VideoLessonWorkspace({
           matchedServerVideo.id,
           selectedQuestionIdx,
           chosenIndex ?? 0,
-          { checkId: activeQuestion.id, text: answerText },
+          {
+            checkId: activeQuestion.id,
+            text: answerText,
+            ...(imageDataUrlOverride ? { imageDataUrl: imageDataUrlOverride } : {}),
+          },
         );
         const resData = res as {
           correct?: boolean;
+          needsReview?: boolean;
           hint?: string;
           profileXp?: number;
           studyXpTotal?: number;
@@ -971,19 +1038,30 @@ export function VideoLessonWorkspace({
         if (res?.correct) {
           play?.('win');
           handleCorrectAnswerResume(activeQuestion.id);
+        } else if (resData?.needsReview) {
+          play?.('win');
+          setFeedback({ type: 'success', text: res?.hint || 'Đã gửi ảnh cho giáo viên xem xét!' });
+          handleCorrectAnswerResume(activeQuestion.id);
         } else {
           play?.('wrong');
           setPickedChoice(null);
           setWrongCheckId(activeQuestion.id);
           setRetryWaitSec(5);
-          setFeedback({ type: 'error', text: res?.hint || 'Đáp án chưa chính xác, em thử chọn lại nhé!' });
+          setFeedback({
+            type: 'error',
+            text: res?.hint || (isScreen
+              ? 'AI chưa chấp nhận ảnh này. Em chọn hoặc chụp ảnh khác rõ hơn nhé!'
+              : 'Đáp án chưa chính xác, em thử chọn lại nhé!'),
+          });
         }
         return;
       }
 
-      const isCorrect = isChoice
-        ? chosenIndex === (Number(activeQuestion.correctIndex) || 0)
-        : answerText.trim().length > 0;
+      const isCorrect = isScreen
+        ? Boolean(imageDataUrlOverride)
+        : isChoice
+          ? chosenIndex === (Number(activeQuestion.correctIndex) || 0)
+          : answerText.trim().length > 0;
       if (isCorrect) {
         play?.('win');
         setUserXP((prev) => prev + VIDEO_CHECK_ANSWER_XP);
@@ -1003,6 +1081,55 @@ export function VideoLessonWorkspace({
       setFeedback({ type: 'error', text: apiErr?.message || 'Chưa chấm được câu trả lời, thử lại nhé.' });
     } finally {
       setGrading(false);
+    }
+  };
+
+  const handlePickScreenImage = async (source: 'library' | 'camera') => {
+    if (!activeQuestion || grading || isActivePassed) return;
+    if (wrongCheckId === activeQuestion.id && retryWaitSec > 0) return;
+    setFeedback(null);
+    try {
+      let result: ImagePicker.ImagePickerResult;
+      if (source === 'camera' && Platform.OS !== 'web') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          setFeedback({ type: 'error', text: 'Cần cấp quyền Camera để chụp ảnh bài làm.' });
+          return;
+        }
+        result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          quality: 0.55,
+          base64: true,
+        });
+      } else {
+        if (Platform.OS !== 'web') {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            setFeedback({ type: 'error', text: 'Cần cấp quyền thư viện ảnh để tải ảnh lên.' });
+            return;
+          }
+        }
+        result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          quality: 0.55,
+          base64: true,
+        });
+      }
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const rawMime = asset.mimeType || 'image/jpeg';
+      const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+      const dataUrl = asset.base64
+        ? `data:${mime};base64,${asset.base64}`
+        : (asset.uri?.startsWith('data:') ? asset.uri : '');
+      if (!dataUrl) {
+        setFeedback({ type: 'error', text: 'Không đọc được dữ liệu ảnh, em thử chọn lại ảnh khác nhé.' });
+        return;
+      }
+      setUploadedImageById((prev) => ({ ...prev, [activeQuestion.id]: asset.uri || dataUrl }));
+      await handleSubmitQuestion(null, dataUrl);
+    } catch {
+      setFeedback({ type: 'error', text: 'Không mở được ảnh, em thử lại nhé.' });
     }
   };
 
@@ -1115,12 +1242,35 @@ export function VideoLessonWorkspace({
     [checkpoints, passedIds],
   );
 
+  const resumedAtSec = Math.max(0, Math.floor(Number(initialAtSec) || 0));
+  const targetInitialSec = useMemo(() => {
+    const base = allQuestionsDone ? resumedAtSec : Math.max(confirmedFloorSec, resumedAtSec);
+    return typeof maxCheckpointSec === 'number' && maxCheckpointSec > 0
+      ? Math.min(base, maxCheckpointSec)
+      : base;
+  }, [allQuestionsDone, confirmedFloorSec, maxCheckpointSec, resumedAtSec]);
+
   useEffect(() => {
     if (confirmedFloorSec > maxReachedTimeRef.current) {
       maxReachedTimeRef.current = confirmedFloorSec;
       setMaxReachedTime(confirmedFloorSec);
     }
   }, [confirmedFloorSec]);
+
+  useEffect(() => {
+    if (!visible || resumedAtSec <= 0) return;
+    const capped = typeof maxCheckpointSec === 'number' && maxCheckpointSec > 0
+      ? Math.min(resumedAtSec, maxCheckpointSec)
+      : resumedAtSec;
+    if (capped > maxReachedTimeRef.current) {
+      maxReachedTimeRef.current = capped;
+      setMaxReachedTime(capped);
+    }
+    if (currentTimeRef.current <= 0.1 && capped > 0) {
+      currentTimeRef.current = capped;
+      setCurrentTime(capped);
+    }
+  }, [visible, resumedAtSec, maxCheckpointSec]);
 
   const quickSteps = useMemo(() => parseQuickSteps(cfg.content?.body), [cfg.content?.body]);
   const headerTotal = hasRealMediaOrNoCustomOnly ? totalQuestions : Math.max(exercisesList.length, 1);
@@ -1138,8 +1288,8 @@ export function VideoLessonWorkspace({
   if (!visible || !unit || !node) return null;
 
   const lessonHeading = node.label && !/^học bài$/i.test(node.label)
-    ? `${node.label}: Chặng ${unit.index || 1}`
-    : `Bài ${unit.index || 1}: Chặng ${unit.index || 1}`;
+    ? `${node.label}: Chủ đề ${unit.index || 1}`
+    : `Bài ${unit.index || 1}: Chủ đề ${unit.index || 1}`;
 
   const videoCardNode = hasRealMediaOrNoCustomOnly ? (
     <DewCard accent="none" contentStyle={styles.cardPad}>
@@ -1183,7 +1333,7 @@ export function VideoLessonWorkspace({
             done={allQuestionsDone}
             brandedChrome
             playerApiRef={playerApiRef}
-            initialAtSec={!allQuestionsDone && confirmedFloorSec > 0 ? confirmedFloorSec : 0}
+            initialAtSec={targetInitialSec}
             checkpoints={checkpointPins}
             maxCheckpointSec={maxCheckpointSec}
             pausedCheckpointSec={pausedCheckpoint && !isVideoFullscreen ? pausedCheckpoint.atSec : null}
@@ -1191,21 +1341,36 @@ export function VideoLessonWorkspace({
               if (!next) lastFullscreenExitAtRef.current = Date.now();
               setIsVideoFullscreen(next);
             }}
-            checkpointGateModal={({ isFullscreen }) => (
-              isFullscreen && pausedCheckpoint ? (
-                <View style={styles.fullscreenQuizOverlay}>
-                  <ScrollView
-                    contentContainerStyle={styles.fullscreenQuizScroll}
-                    keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={false}
-                  >
-                    <View style={styles.fullscreenQuizInner}>
-                      {quizCardNode}
+            checkpointGateModal={({ isFullscreen }) => {
+              const burstNode = correctBurst ? (
+                <QuizCorrectBurstOverlay
+                  visible
+                  burstKey={correctBurst.key}
+                  title="Chính xác!"
+                  subtitle={correctBurst.subtitle}
+                  compact={!isFullscreen}
+                />
+              ) : null;
+              if (isFullscreen && pausedCheckpoint) {
+                return (
+                  <>
+                    <View style={styles.fullscreenQuizOverlay}>
+                      <ScrollView
+                        contentContainerStyle={styles.fullscreenQuizScroll}
+                        keyboardShouldPersistTaps="handled"
+                        showsVerticalScrollIndicator={false}
+                      >
+                        <View style={styles.fullscreenQuizInner}>
+                          {quizCardNode}
+                        </View>
+                      </ScrollView>
                     </View>
-                  </ScrollView>
-                </View>
-              ) : null
-            )}
+                    {burstNode}
+                  </>
+                );
+              }
+              return burstNode;
+            }}
             onSelectCheckpoint={(cp) => {
               const idx = checkpoints.findIndex((c) => c.id === cp.id);
               if (idx >= 0) {
@@ -1240,7 +1405,7 @@ export function VideoLessonWorkspace({
             <DewGradientFill colors={['#1E293B', '#0F172A', '#020617']} direction="diagonal" borderRadius={14} />
             <View style={styles.demoCenter}>
               <View style={styles.demoPlayCircle}>
-                <DewGradientFill colors={['#DC2626', '#B91C1C']} direction="vertical" borderRadius={28} />
+                <DewGradientFill colors={[brandScale[600], brandScale[700]]} direction="vertical" borderRadius={28} />
                 <View style={{ position: 'relative', zIndex: 2 }}>
                   <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
                 </View>
@@ -1277,18 +1442,20 @@ export function VideoLessonWorkspace({
           >
             <Text style={styles.summaryToggleText}>{summaryExpanded ? 'Thu gọn' : 'Xem nội dung'}</Text>
             {summaryExpanded ? (
-              <ChevronUp size={14} color="#0F172A" strokeWidth={2.2} />
+              <ChevronUp size={14} color="#0F172A" strokeWidth={2} />
             ) : (
-              <ChevronDown size={14} color="#0F172A" strokeWidth={2.2} />
+              <ChevronDown size={14} color="#0F172A" strokeWidth={2} />
             )}
           </Pressable>
-          <DewButton
-            variant="white"
-            size="xs"
-            label="Tải file bài tập"
-            icon={<Download size={13} color="#0F172A" strokeWidth={2} />}
-            onPress={() => { void handleDownloadPracticeFile(); }}
-          />
+          {Platform.OS === 'web' || cfg.files?.[0]?.url ? (
+            <DewButton
+              variant="white"
+              size="xs"
+              label="Tải file bài tập"
+              icon={<Download size={14} color="#0F172A" strokeWidth={2} />}
+              onPress={() => { void handleDownloadPracticeFile(); }}
+            />
+          ) : null}
         </View>
       </View>
 
@@ -1308,6 +1475,19 @@ export function VideoLessonWorkspace({
               </View>
             ))}
           </View>
+          {extraReadingLessons.map((lesson) => (
+            <View key={lesson.id} style={styles.stepsList}>
+              <Text style={styles.summaryHeading}>{lesson.title}</Text>
+              {parseQuickSteps(lesson.content).map((step, index) => (
+                <View key={index} style={styles.stepRow}>
+                  <View style={styles.stepIndexCircle}>
+                    <Text style={styles.stepIndexText}>{index + 1}</Text>
+                  </View>
+                  <Text style={styles.stepBodyText}>{step}</Text>
+                </View>
+              ))}
+            </View>
+          ))}
 
           {cfg.files && cfg.files.length > 1 ? (
             <View style={styles.extraFilesRow}>
@@ -1321,9 +1501,9 @@ export function VideoLessonWorkspace({
                     accessibilityRole="button"
                   >
                     {isExternal ? (
-                      <ExternalLink size={11} color="#334155" strokeWidth={2} />
+                      <ExternalLink size={12} color="#334155" strokeWidth={2} />
                     ) : (
-                      <Download size={11} color="#334155" strokeWidth={2} />
+                      <Download size={12} color="#334155" strokeWidth={2} />
                     )}
                     <Text numberOfLines={1} style={styles.extraFileChipText}>{f.title || f.name}</Text>
                   </Pressable>
@@ -1366,9 +1546,9 @@ export function VideoLessonWorkspace({
               ]}
             >
               {done ? (
-                <Check size={11} color={selected ? '#FFFFFF' : '#15803D'} strokeWidth={2.4} />
+                <Check size={12} color={selected ? '#FFFFFF' : '#15803D'} strokeWidth={2} />
               ) : !unlocked ? (
-                <Lock size={11} color={selected ? '#FFFFFF' : '#94A3B8'} strokeWidth={2.2} />
+                <Lock size={12} color={selected ? '#FFFFFF' : '#94A3B8'} strokeWidth={2} />
               ) : null}
               <Text
                 style={[
@@ -1379,7 +1559,7 @@ export function VideoLessonWorkspace({
                       ? { color: '#15803D' }
                       : unlocked
                         ? { color: '#334155' }
-                        : { color: '#94A3B8' },
+                        : { color: '#64748B' },
                 ]}
               >
                 {`Câu ${idx + 1}`}
@@ -1425,12 +1605,12 @@ export function VideoLessonWorkspace({
             </View>
             {isActivePassed ? (
               <View style={styles.quizPassedBadge}>
-                <CheckCircle2 size={12} color="#FFFFFF" strokeWidth={2.2} />
+                <CheckCircle2 size={12} color="#FFFFFF" strokeWidth={2} />
                 <Text style={styles.quizPassedBadgeText}>Đã trả lời đúng</Text>
               </View>
             ) : (
               <View style={styles.quizXpBadge}>
-                <Sparkles size={11} color="#B45309" strokeWidth={2} />
+                <Sparkles size={12} color="#B45309" strokeWidth={2} />
                 <Text style={styles.quizXpBadgeText}>{`+${VIDEO_CHECK_ANSWER_XP} XP`}</Text>
               </View>
             )}
@@ -1447,7 +1627,76 @@ export function VideoLessonWorkspace({
               placeholderTextColor="#94A3B8"
               style={styles.textInput}
             />
-          ) : (
+          ) : activeQuestion.kind === 'screen' ? (() => {
+            const previewUri = uploadedImageById[activeQuestion.id] || '';
+            const isWaitingRetry = wrongCheckId === activeQuestion.id && retryWaitSec > 0;
+            return (
+              <View style={styles.screenUploadBox}>
+                {previewUri ? (
+                  <Image
+                    source={{ uri: previewUri }}
+                    style={styles.screenPreviewImg}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <View style={styles.screenUploadIconCircle}>
+                    <ImageIcon size={24} color={brandScale[600]} strokeWidth={2} />
+                  </View>
+                )}
+                {!isActivePassed ? (
+                  <>
+                    <Text style={styles.screenUploadHint}>
+                      {grading
+                        ? 'AI đang chấm ảnh của em...'
+                        : previewUri
+                          ? 'Chưa đạt? Chọn hoặc chụp lại ảnh rõ hơn nhé.'
+                          : 'Chọn ảnh kết quả hoặc chụp màn hình để AI chấm điểm'}
+                    </Text>
+                    <View style={styles.screenUploadActions}>
+                      <Pressable
+                        disabled={grading || isWaitingRetry}
+                        onPress={() => { void handlePickScreenImage('library'); }}
+                        style={[
+                          styles.screenUploadPrimaryBtn,
+                          (grading || isWaitingRetry) && { opacity: 0.6 },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Tải ảnh lên"
+                      >
+                        {grading ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <Upload size={16} color="#FFFFFF" strokeWidth={2} />
+                        )}
+                        <Text style={styles.screenUploadPrimaryText}>
+                          {grading
+                            ? 'AI đang chấm...'
+                            : isWaitingRetry
+                              ? `Đợi ${retryWaitSec}s...`
+                              : (previewUri ? 'Chọn ảnh khác' : 'Tải ảnh lên')}
+                        </Text>
+                      </Pressable>
+                      {Platform.OS !== 'web' ? (
+                        <Pressable
+                          disabled={grading || isWaitingRetry}
+                          onPress={() => { void handlePickScreenImage('camera'); }}
+                          style={[
+                            styles.screenUploadSecondaryBtn,
+                            (grading || isWaitingRetry) && { opacity: 0.6 },
+                          ]}
+                          accessibilityRole="button"
+                          accessibilityLabel="Chụp ảnh"
+                        >
+                          <Camera size={16} color={brandScale[600]} strokeWidth={2} />
+                          <Text style={styles.screenUploadSecondaryText}>Chụp ảnh</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </>
+                ) : null}
+              </View>
+            );
+          })() : (
             <View style={[styles.choicesList, wrongCheckId === activeQuestion.id && retryWaitSec > 0 && { opacity: 0.55 }]}>
               {(activeQuestion.choices || []).map((choice, cIdx) => {
                 const expectedIdx = activeQuestion.reviewChoiceIndex ?? activeQuestion.correctIndex;
@@ -1474,7 +1723,7 @@ export function VideoLessonWorkspace({
                     <Text style={[styles.choiceLabel, isPicked && styles.choiceLabelPicked]}>{choice}</Text>
                     {(isCorrectOption || (isActivePassed && pickedChoice === cIdx)) ? (
                       <View style={styles.choiceCheckCircle}>
-                        <Check size={13} color="#FFFFFF" strokeWidth={2.4} />
+                        <Check size={14} color="#FFFFFF" strokeWidth={2} />
                       </View>
                     ) : null}
                   </Pressable>
@@ -1500,7 +1749,7 @@ export function VideoLessonWorkspace({
                 size="md"
                 fullWidth
                 disabled={grading || !answerText.trim() || (wrongCheckId === activeQuestion.id && retryWaitSec > 0)}
-                icon={grading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <CheckCircle2 size={15} color="#FFFFFF" />}
+                icon={grading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <CheckCircle2 size={16} color="#FFFFFF" />}
                 label={grading
                   ? 'Đang chấm điểm...'
                   : (wrongCheckId === activeQuestion.id && retryWaitSec > 0)
@@ -1508,6 +1757,14 @@ export function VideoLessonWorkspace({
                     : 'Kiểm tra đáp án'}
                 onPress={() => { void handleSubmitQuestion(); }}
               />
+            ) : activeQuestion.kind === 'screen' ? (
+              <Text style={styles.quizTapHint}>
+                {grading
+                  ? 'AI đang kiểm tra ảnh của em...'
+                  : (wrongCheckId === activeQuestion.id && retryWaitSec > 0)
+                    ? `Chưa chính xác · Vui lòng đợi ${retryWaitSec}s để gửi lại ảnh`
+                    : `Tải ảnh lên để AI tự động chấm điểm và nhận +${VIDEO_CHECK_ANSWER_XP} XP`}
+              </Text>
             ) : (
               <Text style={styles.quizTapHint}>
                 {grading
@@ -1522,7 +1779,7 @@ export function VideoLessonWorkspace({
               <DewButton
                 variant="white"
                 size="sm"
-                icon={<RotateCcw size={13} color="#0F172A" />}
+                icon={<RotateCcw size={14} color="#0F172A" />}
                 label="Xem lại video"
                 onPress={handleRestartVideo}
               />
@@ -1562,7 +1819,7 @@ export function VideoLessonWorkspace({
 
       {/* Chân card phải */}
       <View style={styles.quizFooter}>
-        <DewSkillMascotAvatar size={32} />
+        <GiaSuTinHoc24hMascotAvatar size={32} />
         <Text style={styles.quizFooterText}>
           {allQuestionsDone
             ? 'Tuyệt vời! Bạn đã đạt 100% Vòng 1 · Giọt nước 1 đã xanh hoàn chỉnh.'
@@ -1631,7 +1888,7 @@ export function VideoLessonWorkspace({
                 accessibilityRole="button"
                 accessibilityLabel="Quay về lộ trình 5 giọt nước"
               >
-                <ArrowLeft size={17} color="#475569" strokeWidth={2.2} />
+                <ArrowLeft size={18} color="#475569" strokeWidth={2} />
               </Pressable>
               <View style={styles.headerCopy}>
                 <Text numberOfLines={1} style={styles.headerTopic}>
@@ -1718,7 +1975,7 @@ export function VideoLessonWorkspace({
                     playerApiRef.current?.pause?.();
                     onClose();
                   }}
-                  advanceStageLabel="Qua chặng"
+                  advanceStageLabel="Qua chủ đề"
                   play={play}
                 />
               ) : null}
@@ -1748,7 +2005,7 @@ export function VideoLessonWorkspace({
               accessibilityRole="button"
               accessibilityLabel={prevFooterLabel}
             >
-              <ArrowLeft size={15} color={canGoPrev ? '#334155' : '#94A3B8'} />
+              <ArrowLeft size={16} color={canGoPrev ? '#334155' : '#94A3B8'} />
               <Text
                 numberOfLines={1}
                 style={[styles.footerPrevText, !canGoPrev && styles.footerPrevTextDisabled]}
@@ -1772,13 +2029,13 @@ export function VideoLessonWorkspace({
               style={[styles.footerNextBtn, !canGoNext && styles.footerBtnDisabled]}
               accessibilityRole="button"
               accessibilityState={{ disabled: !canGoNext }}
-              accessibilityLabel={canGoNext ? nextFooterLabel : `${nextFooterLabel} (Chưa hoàn thành video)`}
+              accessibilityLabel={canGoNext ? nextFooterLabel : `${nextFooterLabel} (Chưa hoàn thành bài học)`}
             >
               <Text numberOfLines={1} style={styles.footerNextText}>{nextFooterLabel}</Text>
               {canGoNext ? (
-                <ArrowRight size={15} color="#FFFFFF" />
+                <ArrowRight size={16} color="#FFFFFF" />
               ) : (
-                <Lock size={14} color="#FFFFFF" strokeWidth={2.2} />
+                <Lock size={14} color="#FFFFFF" strokeWidth={2} />
               )}
             </Pressable>
           </View>
@@ -1889,7 +2146,7 @@ const styles = StyleSheet.create({
   headerFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   headerProgressText: {
     fontSize: 12,
@@ -1911,7 +2168,7 @@ const styles = StyleSheet.create({
   },
   totalXpPill: {
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
@@ -1993,7 +2250,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   diffPillBtnActive: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   diffPillText: {
     fontSize: 11,
@@ -2029,7 +2286,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     overflow: 'hidden',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.7)',
     alignItems: 'center',
@@ -2173,8 +2430,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   qTabPillSelected: {
-    borderColor: '#DC2626',
-    backgroundColor: '#DC2626',
+    borderColor: brandScale[600],
+    backgroundColor: brandScale[600],
   },
   qTabPillDone: {
     borderColor: '#BBF7D0',
@@ -2227,7 +2484,7 @@ const styles = StyleSheet.create({
   lockedQuizFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   unlockedQuizBox: {
     borderRadius: 12,
@@ -2315,7 +2572,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   choiceBtnPicked: {
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     backgroundColor: '#FEF2F2',
   },
   choiceLetter: {
@@ -2328,7 +2585,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   choiceLetterPicked: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   choiceLetterText: {
     fontSize: 11,
@@ -2343,7 +2600,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   choiceLabelPicked: {
-    color: '#991B1B',
+    color: brandScale[800],
     fontWeight: '700',
   },
   choiceCheckCircle: {
@@ -2378,6 +2635,83 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#334155',
     textAlign: 'center',
+  },
+  screenUploadBox: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#FCA5A5',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 16,
+    padding: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  screenUploadIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  screenUploadHint: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  screenPreviewImg: {
+    width: '100%',
+    height: 170,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  screenUploadActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    width: '100%',
+  },
+  screenUploadPrimaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: brandScale[600],
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    minWidth: 132,
+  },
+  screenUploadPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  screenUploadSecondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+  },
+  screenUploadSecondaryText: {
+    color: brandScale[600],
+    fontSize: 13,
+    fontWeight: '800',
   },
   doneActionRow: {
     flexDirection: 'row',
@@ -2487,7 +2821,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   footerPrevTextDisabled: {
-    color: '#94A3B8',
+    color: '#64748B',
   },
   footerNextBtn: {
     flexDirection: 'row',
@@ -2496,7 +2830,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     flexShrink: 0,
   },
   footerNextText: {

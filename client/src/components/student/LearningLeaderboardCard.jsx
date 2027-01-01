@@ -6,7 +6,7 @@ import { DAILY_PRACTICE_STATS_EVENT } from '../../services/dailyPracticeApi';
 import { resolveMediaUrl } from '../../services/api';
 import { LEARNING_GOAL_CHANGED_EVENT, formatStudyMinutes } from '../../utils/learningGoal';
 import { formatWeeklyLeagueCountdown, getLeagueZoneDividers } from '../../../../shared/dailyPractice/weeklyLeague.mjs';
-import RankBadgeIcon from '../dewskill/RankBadgeIcon';
+import RankBadgeIcon from '../giasutinhoc24h/RankBadgeIcon';
 
 const LEAGUE_TIERS = [
   { key: 'bronze', name: 'Đồng', minMinutes: 0 },
@@ -141,9 +141,9 @@ function LeagueTierTrack({ myLeague, myTierIdx, progressLabel, progressPct, mobi
           return (
             <div key={tier.key} className="contents">
               <div
-                className={`flex shrink-0 flex-col items-center ${isLocked ? 'opacity-75 hover:opacity-100 transition' : 'transition'}`}
+                className="flex shrink-0 flex-col items-center transition"
               >
-                <div className={mobile ? 'flex h-11 items-center justify-center' : 'flex h-11 xl:h-12 items-center justify-center'}>
+                <div className={`flex h-11 items-center justify-center ${mobile ? '' : 'xl:h-12'} ${isLocked ? 'opacity-75 hover:opacity-100 transition' : ''}`}>
                   <div
                     className={`flex items-center justify-center rounded-full transition-all ${isCurrent
                       ? 'w-10 h-10 xl:w-11 xl:h-11 ring-2 ring-amber-400/80 shadow-[0_0_14px_rgba(245,158,11,0.28)] p-1 bg-amber-50/70'
@@ -200,7 +200,7 @@ function LeagueTierTrack({ myLeague, myTierIdx, progressLabel, progressPct, mobi
   );
 }
 
-/** Bảng xếp hạng tuần - bố cục nhỏ gọn, đồng bộ huy hiệu cúp Đồng/Bạc/Vàng/Bạch kim/Kim cương cho cả DewSkill và Học viên Trung tâm. */
+/** Bảng xếp hạng tuần - bố cục nhỏ gọn, đồng bộ huy hiệu cúp Đồng/Bạc/Vàng/Bạch kim/Kim cương cho cả GiaSuTinHoc24h và Học viên Trung tâm. */
 export default function LearningLeaderboardCard({ compact = false } = {}) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -348,7 +348,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-b from-amber-50 to-amber-100/70 border border-amber-200/80 text-amber-800 text-[11.5px] font-extrabold whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-b from-amber-50 to-amber-100/70 dark:from-amber-500/20 dark:to-amber-500/20 border border-amber-200/80 text-amber-800 text-[11.5px] font-extrabold whitespace-nowrap shrink-0">
             <RankBadgeIcon tier={myLeague.key} size={16} active />
             <span>Hạng {myLeague.name}</span>
           </span>
@@ -412,7 +412,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
               </div>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-b from-amber-50 to-amber-100/70 border border-amber-200/80 text-amber-800 text-[11px] font-bold whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-b from-amber-50 to-amber-100/70 dark:from-amber-500/20 dark:to-amber-500/20 border border-amber-200/80 text-amber-800 text-[11px] font-bold whitespace-nowrap shrink-0">
             <RankBadgeIcon tier={myLeague.key} size={15} active />
             <span>Hạng {myLeague.name}</span>
           </span>

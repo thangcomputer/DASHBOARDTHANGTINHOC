@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useRef } from 'react';
 import {
   Animated,
@@ -233,7 +234,7 @@ export function DuoScheduleCard({
               </View>
 
               <View style={styles.itemMetaRow}>
-                <Clock size={13} color="#64748B" />
+                <Clock size={14} color="#64748B" />
                 <Text style={styles.itemMetaText}>{item.time}</Text>
                 <Text style={styles.metaDot}>·</Text>
                 <Text style={styles.itemMetaText}>{item.dateLabel}</Text>
@@ -298,7 +299,7 @@ function UpcomingLessons({ items }: { items: Array<{ name: string; meta: string 
       {items.map((item) => (
         <View key={`${item.name}-${item.meta}`} style={styles.nextLessonRow}>
           <View style={styles.nextLessonPlus}>
-            <Plus size={11} color="#334155" strokeWidth={3} />
+            <Plus size={12} color="#334155" strokeWidth={3} />
           </View>
           <Text style={styles.nextLessonLine}>
             <Text style={styles.nextLessonName}>{item.name}</Text>
@@ -376,12 +377,12 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   headerLiveText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#B91C1C',
+    color: brandScale[700],
   },
   emptyCardWrap: {
     gap: 12,
@@ -507,7 +508,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   livePulseBadge: {
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -538,7 +539,7 @@ const styles = StyleSheet.create({
   },
   metaDot: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#64748B',
   },
   itemTeacherText: {
     fontSize: 12,
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
   noLinkText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: '#64748B',
   },
   waitPill: {
     flexDirection: 'row',

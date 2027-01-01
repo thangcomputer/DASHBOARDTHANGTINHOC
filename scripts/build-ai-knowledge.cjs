@@ -233,7 +233,7 @@ function classifyDocumentPolicy(filePath) {
     return { action: 'quarantine', reason: 'unverified_third_party_exam_paper' };
   }
 
-  // Tier 1: Giáo trình nội bộ Thắng Tin Học / DewSkill (Ưu tiên cao nhất)
+  // Tier 1: Giáo trình nội bộ Thắng Tin Học / GiaSuTinHoc24h (Ưu tiên cao nhất)
   const isInternal = (
     lower.includes('/ai-knowledge/sources/')
     || lower.includes('d:/sách tin học/')

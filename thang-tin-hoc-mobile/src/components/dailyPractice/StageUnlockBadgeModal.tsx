@@ -11,10 +11,10 @@ import {
 } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Flame, Sparkles, X, Zap } from 'lucide-react-native';
-import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
-import { DewButton } from '../dewskill/DewButton';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { GiaSuTinHoc24hMascotAvatar } from './GiaSuTinHoc24hMascotAvatar';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
 import { buildPracticeShareData } from '../../../../shared/dailyPractice/shareAchievement.mjs';
 import { getVnTodayKey, markStreakCelebrationShownToday } from '../../utils/dewCelebrationQueue';
 import type { ShareAchievementData } from '../ShareAchievementModal';
@@ -81,11 +81,11 @@ function GoldenShieldTrophySvg() {
 }
 
 /**
- * Popup "Mở khóa Chặng & Huy hiệu!" khi vượt Giọt 5 thành công (DewSkill).
+ * Popup "Mở khóa Chặng & Huy hiệu!" khi vượt Giọt 5 thành công (GiaSuTinHoc24h).
  */
 export function StageUnlockBadgeModal({
-  currentStageTitle = 'Chặng 1',
-  nextStageTitle = 'Chặng 2',
+  currentStageTitle = 'Chủ đề 1',
+  nextStageTitle = 'Chủ đề 2',
   badgeTitle = 'Chiến binh GiaSuTinHoc24h',
   xpReward = 0,
   topicCompleted = false,
@@ -181,7 +181,7 @@ export function StageUnlockBadgeModal({
         </View>
         <View style={styles.mascotWrap}>
           <Sparkles size={14} color="#F59E0B" fill="#FDE68A" style={styles.mascotSparkle} />
-          <DewSkillMascotAvatar size={84} />
+          <GiaSuTinHoc24hMascotAvatar size={84} />
         </View>
       </View>
 
@@ -190,13 +190,13 @@ export function StageUnlockBadgeModal({
 
       <View style={styles.unlockPill}>
         <DewGradientFill colors={['#16A34A', '#22C55E', '#D97706']} direction="horizontal" borderRadius={999} />
-        <Zap size={13} color="#FEF3C7" fill="#FDE68A" style={{ zIndex: 1 }} />
+        <Zap size={14} color="#FEF3C7" fill="#FDE68A" style={{ zIndex: 1 }} />
         <Text style={styles.unlockPillText}>{unlockPillText}</Text>
       </View>
 
       {showInlineStreak ? (
         <View style={styles.inlineStreakPill}>
-          <Flame size={13} color="#EA580C" fill="#FB923C" />
+          <Flame size={14} color="#EA580C" fill="#FB923C" />
           <Text style={styles.inlineStreakText}>
             {`Giữ vững chuỗi ${Math.max(1, Number(streakDays) || 1)} ngày liên tiếp!`}
           </Text>
@@ -277,9 +277,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     right: 14,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: 'rgba(255, 255, 255, 0.9)',

@@ -59,8 +59,8 @@ Sinh từ source ngày 2026-11-28. Route thật nằm trong `routes/*.js` và đ
 | `/api/cert-prep` | `certPrepRoutes` |
 | `/api/lesson-practice` | `lessonPracticeRoutes` |
 | `/api/daily-practice` | `dailyPracticeRoutes` |
-| `/api/dewskill-classes` | `require('./routes/dewskillClassRoutes')` |
-| `/api/dewskill-students` | `require('./routes/dewskillStudentRoutes')` |
+| `/api/dewskill-classes` | `require('./routes/giaSuTinHoc24hClassRoutes')` |
+| `/api/dewskill-students` | `require('./routes/giaSuTinHoc24hStudentRoutes')` |
 | `/api/lms-progress` | `lmsProgressRoutes` |
 | `/api/subscription` | `require('./routes/subscriptionRoutes')` |
 | `/api/meet-classes` | `require('./routes/meetClassRoutes')` |
@@ -78,7 +78,7 @@ Sinh từ source ngày 2026-11-28. Route thật nằm trong `routes/*.js` và đ
 | `routes/studentRoutes.js` | 31 |
 | `routes/aiSupportRoutes.js` | 25 |
 | `routes/teacherRoutes.js` | 25 |
-| `routes/dewskillClassRoutes.js` | 22 |
+| `routes/giaSuTinHoc24hClassRoutes.js` | 22 |
 | `routes/subscriptionRoutes.js` | 20 |
 | `routes/builderRoutes.js` | 16 |
 | `routes/trainingRoutes.js` | 16 |
@@ -103,7 +103,7 @@ Sinh từ source ngày 2026-11-28. Route thật nằm trong `routes/*.js` và đ
 | `routes/aiRoutes.js` | 5 |
 | `routes/backupRoutes.js` | 5 |
 | `routes/branchRoutes.js` | 5 |
-| `routes/dewskillStudentRoutes.js` | 5 |
+| `routes/giaSuTinHoc24hStudentRoutes.js` | 5 |
 | `routes/evaluationRoutes.js` | 5 |
 | `routes/mobileBillingRoutes.js` | 5 |
 | `routes/examResultRoutes.js` | 4 |
@@ -416,7 +416,7 @@ Sinh từ source ngày 2026-11-28. Route thật nằm trong `routes/*.js` và đ
 - POST `/my/ai-assistant`
 - POST `/my/placement-advice`
 
-### routes/dewskillClassRoutes.js
+### routes/giaSuTinHoc24hClassRoutes.js
 
 - GET `/catalog-ui`
 - PUT `/catalog-ui`
@@ -441,7 +441,7 @@ Sinh từ source ngày 2026-11-28. Route thật nằm trong `routes/*.js` và đ
 - PATCH `/:id/visibility`
 - DELETE `/:id`
 
-### routes/dewskillStudentRoutes.js
+### routes/giaSuTinHoc24hStudentRoutes.js
 
 - GET `/`
 - POST `/`
@@ -910,13 +910,13 @@ Sinh từ source ngày 2026-11-28. Route thật nằm trong `routes/*.js` và đ
 | `client/src/services/dailyPracticeApi.js` | 45 |
 | `client/src/services/certPrepApi.js` | 42 |
 | `client/src/services/lessonPracticeApi.js` | 32 |
-| `client/src/services/dewskillClassApi.js` | 21 |
+| `client/src/services/giaSuTinHoc24hClassApi.js` | 21 |
 | `client/src/services/subscriptionApi.js` | 20 |
 | `client/src/components/CoursePricingTab.jsx` | 7 |
 | `client/src/components/lms/LmsPlayerTabs.jsx` | 7 |
 | `client/src/services/aiAutoReplyApi.js` | 6 |
 | `client/src/services/meetClassApi.js` | 6 |
-| `client/src/services/dewskillStudentApi.js` | 5 |
+| `client/src/services/giaSuTinHoc24hStudentApi.js` | 5 |
 | `client/src/components/admin/shared/AddStudentModal.jsx` | 4 |
 | `client/src/components/TeacherTrainingLMS.jsx` | 4 |
 | `client/src/context/SocketContext.jsx` | 3 |

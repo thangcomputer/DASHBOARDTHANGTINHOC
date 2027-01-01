@@ -19,4 +19,14 @@ describe('mobile student profile password change', () => {
     assert.ok(profile.includes('await authService.changePassword(oldPassword, newPassword)'));
     assert.ok(passwordService.includes("mobileApiRequest('/auth/change-password'"));
   });
+
+  it('groups secondary profile settings and removes the notification test action', () => {
+    const profile = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
+
+    assert.match(profile, /studentGroupHeader\('security'/);
+    assert.match(profile, /studentGroupHeader\('support'/);
+    assert.match(profile, /openStudentSections\.security \?/);
+    assert.match(profile, /openStudentSections\.support \?/);
+    assert.doesNotMatch(profile, /Thử thông báo phân loại & nút nhanh/);
+  });
 });

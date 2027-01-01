@@ -47,10 +47,10 @@ test('Stage banner on Web and Mobile omits speech bubble and autoSpeak while ret
 
   assert.doesNotMatch(webStage, /DewMascotCoach/);
   assert.doesNotMatch(webStage, /autoSpeak/);
-  assert.match(webStage, /DewSkillMascotAvatar/);
+  assert.match(webStage, /GiaSuTinHoc24hMascotAvatar/);
 
   assert.doesNotMatch(mobileDp, /DewMascotCoach/);
   assert.doesNotMatch(mobileDp, /autoSpeak/);
   assert.doesNotMatch(mobileDp, /showStageCoach/);
-  assert.match(mobileDp, /DewSkillMascotAvatar/);
+  assert.match(mobileDp, /GiaSuTinHoc24hMascotAvatar/);
 });

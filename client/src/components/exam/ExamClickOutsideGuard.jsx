@@ -147,7 +147,7 @@ export default function ExamClickOutsideGuard({
         aria-modal="true"
         aria-labelledby="exam-click-outside-title"
       >
-        <div className="bg-white rounded-[40px] shadow-[0_32px_120px_-15px_rgba(220,38,38,0.5)] w-full max-w-sm overflow-hidden border-t-[12px] border-orange-500">
+        <div className="bg-white rounded-[40px] shadow-[0_32px_120px_-15px_rgba(198,40,40,0.5)] w-full max-w-sm overflow-hidden border-t-[12px] border-orange-500">
           <div className="p-10 text-center space-y-6">
             <div className="w-24 h-24 rounded-[35%] flex items-center justify-center mx-auto shadow-2xl bg-orange-100 text-orange-600 animate-bounce">
               <AlertTriangle size={48} />

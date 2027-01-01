@@ -15,7 +15,7 @@ export type StudentMeetClassItem = {
 };
 
 /**
- * Tải danh sách lớp học trực tuyến Google Meet dành cho học viên DewSkill (/meet-classes/mine).
+ * Tải danh sách lớp học trực tuyến Google Meet dành cho học viên GiaSuTinHoc24h (/meet-classes/mine).
  */
 export async function fetchMyMeetClasses(): Promise<{
   items: StudentMeetClassItem[];

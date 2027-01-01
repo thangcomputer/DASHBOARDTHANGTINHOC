@@ -43,7 +43,7 @@ test('server.js exposes /api/public/email-assets statically before helmet/csrf',
   assert.ok(emailAssetsPos < helmetPos && emailAssetsPos < csrfPos, 'must mount before helmet and csrf');
 });
 
-test('resolveEmailBrand maps DewSkill vs Center accounts accurately', () => {
+test('resolveEmailBrand maps GiaSuTinHoc24h vs Center accounts accurately', () => {
   assert.equal(resolveEmailBrand({ user: { accountType: 'dewskill' }, role: 'student' }), 'dewskill');
   assert.equal(resolveEmailBrand({ user: { freePortal: true }, role: 'student' }), 'dewskill');
   assert.equal(resolveEmailBrand({ user: { accountType: 'center', freePortal: false }, role: 'student' }), 'center');
@@ -59,7 +59,7 @@ test('buildOtpEmailPayload uses HTTPS asset URLs with ZERO attachments, continuo
     brand: 'dewskill',
     recipientName: '<script>alert(1)</script>',
     otp: '482736',
-    subject: '[DewSkill] OTP: 482736',
+    subject: '[GiaSuTinHoc24h] OTP: 482736',
     text: '482736',
   });
   assert.equal(dew.fromName, 'GiaSuTinHoc24h');
@@ -92,8 +92,8 @@ test('buildOtpEmailPayload uses HTTPS asset URLs with ZERO attachments, continuo
 
 test('resolveFromHeader rewrites display name while keeping verified SMTP address', () => {
   assert.equal(
-    resolveFromHeader('"Thắng Tin Học" <hotrodewskill@gmail.com>', 'DewSkill'),
-    '"DewSkill" <hotrodewskill@gmail.com>',
+    resolveFromHeader('"Thắng Tin Học" <hotrodewskill@gmail.com>', 'GiaSuTinHoc24h'),
+    '"GiaSuTinHoc24h" <hotrodewskill@gmail.com>',
   );
   assert.equal(
     resolveFromHeader('hotrodewskill@gmail.com', 'Thắng Tin Học'),

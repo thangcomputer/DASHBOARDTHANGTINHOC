@@ -113,8 +113,8 @@ export function parseScheduleSystemContent(content) {
   try {
     const [dd, mm, yyyy] = dateLabel.split('/').map((x) => parseInt(x, 10));
     if (dd && mm && yyyy) {
-      const d = new Date(yyyy, mm - 1, dd);
-      weekday = d.toLocaleDateString('vi-VN', { weekday: 'long' });
+      const d = new Date(Date.UTC(yyyy, mm - 1, dd, 12));
+      weekday = d.toLocaleDateString('vi-VN', { weekday: 'long', timeZone: 'Asia/Ho_Chi_Minh' });
     }
   } catch { /* ignore */ }
   return {

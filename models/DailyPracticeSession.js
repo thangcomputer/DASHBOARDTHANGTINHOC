@@ -16,6 +16,8 @@ const dailyPracticeSessionSchema = new mongoose.Schema({
   practiceVideoRequiredAfterIndex: { type: Number, default: -1 },
   questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'DailyPracticeQuestion' }],
   hintsUsed: [{ type: mongoose.Schema.Types.ObjectId }],
+  /** XP thật sự đã trừ khi mở gợi ý (ví thiếu thì trừ ít hơn giá). */
+  hintCharges: [{ _id: false, questionId: mongoose.Schema.Types.ObjectId, xp: Number }],
   answers: [{
     _id: false,
     questionId: mongoose.Schema.Types.ObjectId,

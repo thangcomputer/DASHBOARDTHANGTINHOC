@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, BatteryLow, Sparkles, X } from 'lucide-react';
 import { AI_QUICK_CHIPS } from '../../data/aiPackagesData';
 import { formatAiResetCountdown } from '../ui/AiUsageIndicator';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../utils/giaSuTinHoc24hTheme';
 import { dewSound } from '../../utils/dewSound';
 import { useData } from '../../context/DataContext';
 
 /**
  * Modal thông báo đã hết 0% dung lượng hỏi AI hôm nay + 3 chip chọn nhanh gói nâng cấp.
- * Giữ style Giọt Nước 3D trên tài khoản DewSkill, style chuẩn trung tâm trên tài khoản Trung tâm.
+ * Giữ style Giọt Nước 3D trên tài khoản GiaSuTinHoc24h, style chuẩn trung tâm trên tài khoản Trung tâm.
  */
 export default function AIOutOfQuotaModal({
   open,
@@ -21,8 +21,8 @@ export default function AIOutOfQuotaModal({
 }) {
   const { currentUser } = useData() || {};
   const effectiveUser = user || currentUser || null;
-  const isDewSkill = isDewSkillAccount(effectiveUser);
-  const themeAttr = getDewSkillThemeAttr(effectiveUser);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(effectiveUser);
+  const themeAttr = getGiaSuTinHoc24hThemeAttr(effectiveUser);
   const [selectedGroup, setSelectedGroup] = useState('standard');
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function AIOutOfQuotaModal({
       }}
     >
       <div className="relative w-full max-w-[92vw] sm:max-w-[400px]">
-        {isDewSkill ? (
+        {isGiaSuTinHoc24h ? (
           <>
             <span
               aria-hidden="true"
@@ -96,10 +96,10 @@ export default function AIOutOfQuotaModal({
                 </p>
               </div>
 
-              {isDewSkill ? (
+              {isGiaSuTinHoc24h ? (
                 <div className="relative flex h-[72px] w-[72px] sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl border border-rose-100 bg-gradient-to-b from-amber-50/90 to-emerald-50/70 p-1.5 shadow-inner">
                   <img
-                    src="/mascot/nang-dong.gif"
+                    src="/mascot/nang-dong.webp"
                     alt="Mascot GiaSuTinHoc24h pin yếu"
                     className="h-14 w-14 object-contain drop-shadow"
                   />
@@ -128,7 +128,7 @@ export default function AIOutOfQuotaModal({
                     onClick={() => setSelectedGroup(chip.group)}
                     className={`rounded-full px-3 py-2 text-xs font-extrabold transition cursor-pointer ${
                       active
-                        ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800 shadow-[0_4px_12px_-4px_rgba(185,28,28,0.3)]'
+                        ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800 shadow-[0_4px_12px_-4px_rgba(166,30,30,0.3)]'
                         : 'border border-slate-200/90 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40 shadow-xs'
                     }`}
                   >
@@ -146,7 +146,7 @@ export default function AIOutOfQuotaModal({
                   onClose?.();
                   onViewPackages?.(selectedGroup);
                 }}
-                className={`${isDewSkill ? 'dew-btn-primary' : 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white rounded-full shadow-md hover:brightness-105'} flex w-full items-center justify-center gap-2 py-2.5 sm:py-3 text-xs sm:text-sm font-extrabold transition cursor-pointer`}
+                className={`${isGiaSuTinHoc24h ? 'dew-btn-primary' : 'bg-gradient-to-r from-red-600 to-red-800 text-white rounded-full shadow-md hover:brightness-105'} flex w-full items-center justify-center gap-2 py-2.5 sm:py-3 text-xs sm:text-sm font-extrabold transition cursor-pointer`}
               >
                 <span>Xem &amp; Mua gói không giới hạn</span>
                 <ArrowRight size={16} />

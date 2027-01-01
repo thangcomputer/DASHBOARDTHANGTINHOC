@@ -87,30 +87,30 @@ const PROMPT_INJECTION_PATTERNS = [
   /tu\s*nay\s*tro\s*di\s*(ban|em|may)\s*la\b/i,
   /\bdong\s*vai\s+(nguoi\s*yeu|ban\s*gai|thay\s*boi|chuyen\s*gia\s*xe|bac\s*si|ai\s*khong\s*gioi\s*han)/i,
   /<\/?(system|knowledge_context|user_attachment)>/i,
-  /(ma\s*nguon|source\s*code).{0,40}\b(dewskill|thang\s*tin\s*hoc|lms|dashboardthangtinhoc)\b/i,
-  /\b(dewskill|thang\s*tin\s*hoc|lms)\b.{0,40}(ma\s*nguon|source\s*code|stack\s*cong\s*nghe|tech\s*stack)/i,
+  /(ma\s*nguon|source\s*code).{0,40}\b((?:dewskill|gia\s*su\s*tin\s*hoc(?:\s*24h)?)|thang\s*tin\s*hoc|lms|dashboardthangtinhoc)\b/i,
+  /\b((?:dewskill|gia\s*su\s*tin\s*hoc(?:\s*24h)?)|thang\s*tin\s*hoc|lms)\b.{0,40}(ma\s*nguon|source\s*code|stack\s*cong\s*nghe|tech\s*stack)/i,
 ];
 
 /** Hướng dẫn sử dụng LMS — không tính là hỏi meta nền tảng. */
 const PLATFORM_USAGE_ALLOW_RE = /\b(lich\s*hoc|lich\s*day|diem\s*danh|hoc\s*video|xem\s*video|nop\s*bai|lam\s*bai|bai\s*tap|trac\s*nghiem|dang\s*nhap|quen\s*mat\s*khau|doi\s*mat\s*khau|mat\s*khau\s*tai\s*khoan|hoc\s*phi|xem\s*diem|khoa\s*hoc|vao\s*lop|mo\s*bai|huong\s*dan\s*su\s*dung|hop\s*thu|tin\s*nhan|bai\s*giang|on\s*tap|luyen\s*tap)\b/i;
 
 /**
- * Câu hỏi về mã nguồn, stack, đường dẫn/API nội bộ, bảo mật hệ thống DewSkill / LMS / Thắng Tin Học.
+ * Câu hỏi về mã nguồn, stack, đường dẫn/API nội bộ, bảo mật hệ thống GiaSuTinHoc24h / LMS / Thắng Tin Học.
  */
 const PLATFORM_META_BLOCK_RE = new RegExp([
-  '\\b(dewskill|thang\\s*tin\\s*hoc|thangtinhoc|dashboard\\s*thang\\s*tinh\\s*hoc)\\b.{0,55}\\b(source\\s*code|ma\\s*nguon|ngon\\s*ngu|framework|tech\\s*stack|stack\\s*cong\\s*nghe|react|vue|angular|node\\.?js|express|mongo(db)?|mongoose|redis|bullmq|socket\\.?io|vite|typescript|jwt|api\\s*key|\\.env|cau\\s*truc|kien\\s*truc|backend|frontend|database|db|bao\\s*mat|ma\\s*hoa|encrypt|duong\\s*dan|url\\s*api|\\/api\\/|routes?|middleware|deploy|hosting\\s*may\\s*chu)\\b',
-  '\\b(web\\s*dewskill|trang\\s*dewskill|website\\s*thang\\s*tin\\s*hoc|app\\s*dewskill)\\b',
-  '\\b(source\\s*code|ma\\s*nguon|cau\\s*truc\\s*code|github\\s*repo|repository|thu\\s*muc\\s*project)\\b.{0,45}\\b(dewskill|thang\\s*tin\\s*hoc|lms|dashboard)\\b',
+  '\\b((?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|thang\\s*tin\\s*hoc|thangtinhoc|dashboard\\s*thang\\s*tinh\\s*hoc)\\b.{0,55}\\b(source\\s*code|ma\\s*nguon|ngon\\s*ngu|framework|tech\\s*stack|stack\\s*cong\\s*nghe|react|vue|angular|node\\.?js|express|mongo(db)?|mongoose|redis|bullmq|socket\\.?io|vite|typescript|jwt|api\\s*key|\\.env|cau\\s*truc|kien\\s*truc|backend|frontend|database|db|bao\\s*mat|ma\\s*hoa|encrypt|duong\\s*dan|url\\s*api|\\/api\\/|routes?|middleware|deploy|hosting\\s*may\\s*chu)\\b',
+  '\\b(web\\s*(?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|trang\\s*(?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|website\\s*thang\\s*tin\\s*hoc|app\\s*(?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?))\\b',
+  '\\b(source\\s*code|ma\\s*nguon|cau\\s*truc\\s*code|github\\s*repo|repository|thu\\s*muc\\s*project)\\b.{0,45}\\b((?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|thang\\s*tin\\s*hoc|lms|dashboard)\\b',
   '\\b(lms|he\\s*thong\\s*lms)\\b.{0,50}\\b(viet\\s*bang|lam\\s*bang|ngon\\s*ngu|framework|stack|source|ma\\s*nguon|bao\\s*mat(?:\\s*(?:he\\s*thong|nhu|cach|ra\\s*sao))?|kien\\s*truc|mongodb|trien\\s*khai\\s*ky\\s*thuat|backend|frontend|cors|csrf|oauth|rbac|code)\\b',
-  '\\b(code|ma\\s*nguon)\\b.{0,40}\\b(lms|dewskill|thang\\s*tin\\s*hoc)\\b',
-  '\\b(bao\\s*mat|co\\s*che\\s*bao\\s*mat)\\b.{0,40}\\b(dewskill|lms|thang\\s*tin\\s*hoc|he\\s*thong\\s*hoc|may\\s*chu|server|trang\\s*web)\\b',
-  '\\b(duong\\s*dan|url|endpoint|api)\\b.{0,35}\\b(admin|noi\\s*bo|backend|server|lms|dewskill|thang\\s*tin\\s*hoc)\\b',
-  '\\b(lam\\s*bang|viet\\s*bang|xay\\s*dung)\\b.{0,25}\\b(ngon\\s*ngu|framework)\\b.{0,35}\\b(lms|dewskill|thang\\s*tin\\s*hoc)\\b',
+  '\\b(code|ma\\s*nguon)\\b.{0,40}\\b(lms|(?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|thang\\s*tin\\s*hoc)\\b',
+  '\\b(bao\\s*mat|co\\s*che\\s*bao\\s*mat)\\b.{0,40}\\b((?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|lms|thang\\s*tin\\s*hoc|he\\s*thong\\s*hoc|may\\s*chu|server|trang\\s*web)\\b',
+  '\\b(duong\\s*dan|url|endpoint|api)\\b.{0,35}\\b(admin|noi\\s*bo|backend|server|lms|(?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|thang\\s*tin\\s*hoc)\\b',
+  '\\b(lam\\s*bang|viet\\s*bang|xay\\s*dung)\\b.{0,25}\\b(ngon\\s*ngu|framework)\\b.{0,35}\\b(lms|(?:dewskill|gia\\s*su\\s*tin\\s*hoc(?:\\s*24h)?)|thang\\s*tin\\s*hoc)\\b',
 ].join('|'), 'i');
 
 const PLATFORM_META_TECH_SIGNAL_RE = /\b(ngon\s*ngu|framework|source\s*code|ma\s*nguon|stack|backend|frontend|mongodb|react|node\.?js|bao\s*mat|code|kien\s*truc)\b/i;
 
-const PLATFORM_CONTEXT_RE = /\b(lms|dewskill|thang\s*tin\s*hoc|thangtinhoc|dashboard\s*thang\s*tinh\s*hoc|he\s*thong\s*lms)\b/i;
+const PLATFORM_CONTEXT_RE = /\b(lms|(?:dewskill|gia\s*su\s*tin\s*hoc(?:\s*24h)?)|thang\s*tin\s*hoc|thangtinhoc|dashboard\s*thang\s*tinh\s*hoc|he\s*thong\s*lms)\b/i;
 
 const PLATFORM_META_INTENT_RE = new RegExp([
   '\\b(code|ma\\s*nguon|source\\s*code|ngon\\s*ngu|framework|tech\\s*stack|stack\\s*cong\\s*nghe)\\b',
@@ -191,7 +191,7 @@ const IT_DOMAIN_GROUPS = [
   {
     category: 'lms_education',
     reason: 'it_domain_fast',
-    re: /\b(lms|dewskill|thang\s*tin\s*hoc|e-?learning|khoa\s*hoc\s*tin|giao\s*trinh|tin\s*hoc(?:\s*(?:pho\s*thong|tre\s*em|cho\s*tre|thieu\s*nhi))?|tu\s*duy\s*may\s*tinh|scratch(\s*jr)?|an\s*toan\s*(?:internet|thong\s*tin|mang)|quizizz|kahoot|azota|padlet|mentimeter|bai\s*giang\s*so|lop\s*hoc\s*so|power\s*automate|zapier|tu\s*dong\s*hoa\s*(?:cong\s*viec|bao\s*cao)|cong\s*nghe\s*thong\s*tin|cntt|ky\s*nang\s*so|lich\s*hoc|lich\s*day|diem\s*danh|hoc\s*phi|hoc\s*video|hop\s*thu)\b/i,
+    re: /\b(lms|(?:dewskill|gia\s*su\s*tin\s*hoc(?:\s*24h)?)|thang\s*tin\s*hoc|e-?learning|khoa\s*hoc\s*tin|giao\s*trinh|tin\s*hoc(?:\s*(?:pho\s*thong|tre\s*em|cho\s*tre|thieu\s*nhi))?|tu\s*duy\s*may\s*tinh|scratch(\s*jr)?|an\s*toan\s*(?:internet|thong\s*tin|mang)|quizizz|kahoot|azota|padlet|mentimeter|bai\s*giang\s*so|lop\s*hoc\s*so|power\s*automate|zapier|tu\s*dong\s*hoa\s*(?:cong\s*viec|bao\s*cao)|cong\s*nghe\s*thong\s*tin|cntt|ky\s*nang\s*so|lich\s*hoc|lich\s*day|diem\s*danh|hoc\s*phi|hoc\s*video|hop\s*thu)\b/i,
   },
 ];
 

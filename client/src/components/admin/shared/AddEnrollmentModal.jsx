@@ -59,6 +59,9 @@ export default function AddEnrollmentModal({
     [dbCourses, form.courseId],
   );
 
+  const [paymentMethod, setPaymentMethod] = useState('qr');
+  const [coursesLoaded, setCoursesLoaded] = useState(false);
+
   const [bankInfo, setBankInfo] = useState(null);
   const [bankLoading, setBankLoading] = useState(false);
   const [paymentSetupError, setPaymentSetupError] = useState('');
@@ -80,7 +83,8 @@ export default function AddEnrollmentModal({
           setForm((f) => ({ ...f, ...applyCourseToForm(first) }));
         }
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => setCoursesLoaded(true));
   }, [API]);
 
   const handleCourseChange = (courseId) => {
@@ -260,6 +264,11 @@ export default function AddEnrollmentModal({
     }
     if (form.paid) {
       const ok = await saveEnrollment(true);
+      if (ok !== false) onClose();
+      return;
+    }
+    if (paymentMethod === 'later') {
+      const ok = await saveEnrollment(false);
       if (ok !== false) onClose();
       return;
     }
@@ -486,7 +495,7 @@ export default function AddEnrollmentModal({
                   className="cms-input"
                   required
                 >
-                  {dbCourses.length === 0 && <option value="">{tr('Đang tải...')}</option>}
+                  {dbCourses.length === 0 && <option value="">{tr(coursesLoaded ? 'Chưa có khóa học nào' : 'Đang tải...')}</option>}
                   {dbCourses.map((c) => {
                     const ep = courseEffectivePrice(c);
                     const sessions = courseDefaultSessions(c);
@@ -544,10 +553,10 @@ export default function AddEnrollmentModal({
                 <textarea
                   value={form.teacherAlert}
                   onChange={(e) => setForm((f) => ({ ...f, teacherAlert: e.target.value }))}
-                  rows={3}
+                  rows={2}
                   maxLength={500}
                   placeholder={tr('VD: Học chậm, cần ôn Word, học buổi tối...')}
-                  className="cms-input min-h-[4.5rem] resize-y"
+                  className="cms-input min-h-[3rem] resize-y"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">{tr('GV thấy ngay khi mở hồ sơ khóa này. Không bắt buộc.')}</p>
               </div>
@@ -575,18 +584,39 @@ export default function AddEnrollmentModal({
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 cursor-pointer select-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={form.paid}
-                  onChange={(e) => setForm((f) => ({ ...f, paid: e.target.checked }))}
-                  className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
-                />
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-slate-800 leading-tight">{tr('Thanh toán tiền mặt')}</span>
-                  <span className="block text-[11px] text-slate-500 leading-tight">{tr('HV đã nộp tiền mặt trực tiếp')}</span>
-                </span>
-              </label>
+              <fieldset>
+                <legend className="cms-label">{tr('Thu học phí bằng cách nào?')}</legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {[
+                    { id: 'qr', label: 'Chuyển khoản QR', hint: 'Hiện mã QR, tự ghi nhận khi tiền về' },
+                    { id: 'cash', label: 'Thanh toán tiền mặt', hint: 'HV đã nộp tiền mặt trực tiếp' },
+                    { id: 'later', label: 'Thu sau', hint: 'Thêm khóa ngay, ghi là chưa thu tiền' },
+                  ].map((option) => (
+                    <label
+                      key={option.id}
+                      className={`flex items-start gap-2 cursor-pointer select-none rounded-xl border px-2.5 py-2 ${
+                        paymentMethod === option.id ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="enrollment-payment-method"
+                        value={option.id}
+                        checked={paymentMethod === option.id}
+                        onChange={() => {
+                          setPaymentMethod(option.id);
+                          setForm((f) => ({ ...f, paid: option.id === 'cash' }));
+                        }}
+                        className="w-4 h-4 border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-[13px] font-semibold text-slate-800 leading-tight">{tr(option.label)}</span>
+                        <span className="block text-[11px] text-slate-500 leading-tight">{tr(option.hint)}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             </div>
           </div>
 
@@ -601,6 +631,8 @@ export default function AddEnrollmentModal({
                 <><Loader2 size={16} className="animate-spin" /> {tr('Đang lưu...')}</>
               ) : form.paid ? (
                 <><CheckCircle2 size={16} /> {tr('Thêm khóa - đã thu tiền')}</>
+              ) : paymentMethod === 'later' ? (
+                <><Clock3 size={16} /> {tr('Thêm khóa - thu tiền sau')}</>
               ) : (
                 <><CreditCard size={16} /> {tr('Quét QR & thêm khóa')}</>
               )}

@@ -44,6 +44,16 @@ const isDenyAllBranchFilter = (branchFilter) => {
   return false;
 };
 
+/**
+ * Mã chi nhánh đơn dạng chuỗi. branchId từ Mongoose là ObjectId (typeof 'object'),
+ * không được nhầm với toán tử lọc như { $in: [...] } - toán tử trả null.
+ */
+const toSingleBranchId = (value) => {
+  if (!value) return null;
+  if (typeof value === 'object' && value._bsontype !== 'ObjectId') return null;
+  return String(value);
+};
+
 const resolveStrictBranchFilter = (req) => {
   const bf = req?.branchFilter;
   if (isDenyAllBranchFilter(bf)) {
@@ -113,6 +123,7 @@ module.exports = {
   isPlatformSuperAdmin,
   isPlatformSuperOrHighAdmin,
   isDenyAllBranchFilter,
+  toSingleBranchId,
   resolveStrictBranchFilter,
   canAccessBranch,
 };

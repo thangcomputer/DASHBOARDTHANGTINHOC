@@ -692,7 +692,7 @@ export default function TeacherQuestionBankPanel() {
                   {tr(qForm.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm')}
                 </span>
               </h3>
-              <button type="button" onClick={() => setQForm(null)} className="p-2 hover:bg-white/10 rounded-full">
+              <button aria-label="Đóng" type="button" onClick={() => setQForm(null)} className="p-2 hover:bg-white/10 rounded-full">
                 <X size={18} />
               </button>
             </div>
@@ -785,7 +785,7 @@ export default function TeacherQuestionBankPanel() {
                           <button
                             type="button"
                             onClick={() => setQForm({ ...qForm, correct: i })}
-                            className={`w-7 h-7 rounded-lg shrink-0 text-xs font-black ${qForm.correct === i ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-400'}`}
+                            className={`w-7 h-7 rounded-lg shrink-0 text-xs font-black ${qForm.correct === i ? 'bg-emerald-50 border border-emerald-300 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-slate-100 text-slate-400'}`}
                           >
                             {['A', 'B', 'C', 'D'][i]}
                           </button>

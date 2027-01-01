@@ -5,7 +5,8 @@ import {
   Clock, TrendingUp, CreditCard,
   CheckCircle2, FileText, Video,
   BookOpen, AlertCircle, BarChart, FileSpreadsheet, FileBox,
-  ChevronDown, ChevronUp, Users
+  ChevronDown, ChevronUp, Users,
+  Star,
 } from 'lucide-react';
 import NavArrow from './ui/NavArrow';
 import { useLocation } from 'react-router-dom';
@@ -595,7 +596,7 @@ const TeacherFinanceAndTraining = () => {
                                   <div className="mt-3 border-t border-slate-200 pt-2 text-[11px] text-slate-500">
                                     <span>Người chuyển: {p.confirmedBy || 'Admin'}</span>
                                     {Number(p.starBonusAmount) > 0 && (
-                                      <span className="ml-3 text-amber-700">⭐ Thưởng sao: {Number(p.starBonusAmount).toLocaleString('vi-VN')}đ</span>
+                                      <span className="ml-3 text-amber-700"><Star size={12} className="mr-1 inline-block align-[-1px] fill-current" aria-hidden="true" />Thưởng sao: {Number(p.starBonusAmount).toLocaleString('vi-VN')}đ</span>
                                     )}
                                   </div>
                                 </div>

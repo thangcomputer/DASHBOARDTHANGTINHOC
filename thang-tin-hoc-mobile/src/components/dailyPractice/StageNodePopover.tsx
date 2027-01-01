@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useId, useMemo, useRef } from 'react';
 import {
   Animated,
@@ -23,9 +24,9 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react-native';
-import { dewShadows } from '../../theme/dewskillTokens';
-import { DewButton } from '../dewskill/DewButton';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { dewShadows } from '../../theme/giaSuTinHoc24hTokens';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 
 export type DewPathStageTier = {
   key: 'easy' | 'medium' | 'hard';
@@ -72,7 +73,7 @@ function FlameDropletIcon() {
         <Defs>
           <LinearGradient id={outerGradId} x1="50%" y1="5%" x2="50%" y2="95%">
             <Stop offset="0%" stopColor="#EF4444" />
-            <Stop offset="100%" stopColor="#DC2626" />
+            <Stop offset="100%" stopColor={brandScale[600]} />
           </LinearGradient>
           <LinearGradient id={coreGradId} x1="50%" y1="10%" x2="50%" y2="95%">
             <Stop offset="0%" stopColor="#FECACA" />
@@ -102,14 +103,14 @@ function resolveSheetBorderColor(stage: DewPathStage | null): string {
 
 function resolveAccentColors(stage: DewPathStage | null): readonly string[] {
   if (!stage || stage.status === 'locked') return ['#CBD5E1', '#94A3B8'];
-  if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) return ['#F87171', '#EF4444', '#DC2626'];
+  if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) return ['#F87171', '#EF4444', brandScale[600]];
   if (stage.type === 'milestone') return ['#FBBF24', '#F59E0B', '#D97706'];
   if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return ['#22C55E', '#16A34A', '#15803D'];
-  return ['#EF4444', '#DC2626', '#B91C1C'];
+  return ['#EF4444', brandScale[600], brandScale[700]];
 }
 
 /**
- * Modal / Bottom Sheet xem nhanh & kích hoạt từng Giọt nước trên lộ trình DewSkill Mobile.
+ * Modal / Bottom Sheet xem nhanh & kích hoạt từng Giọt nước trên lộ trình GiaSuTinHoc24h Mobile.
  * Khớp đủ 4 trạng thái (lesson, practice, locked, milestone) của Web StageNodePopover.jsx.
  */
 export function StageNodePopover({
@@ -225,7 +226,7 @@ export function StageNodePopover({
             <>
               <View style={styles.pillAmber}>
                 <Crown size={12} color="#D97706" />
-                <Text style={styles.pillAmberText}>Mốc hoàn thành chặng</Text>
+                <Text style={styles.pillAmberText}>Mốc hoàn thành chủ đề</Text>
               </View>
               <View style={styles.pillAmber}>
                 <Award size={12} color="#D97706" />
@@ -239,8 +240,8 @@ export function StageNodePopover({
           <Text style={styles.heading}>{`Vòng ${stage.id}: ${stage.title}`}</Text>
           <Text style={styles.desc}>
             {isLocked
-              ? 'Hoàn thành đủ tất cả các phần trước trong chặng để mở khóa vòng cuối.'
-              : 'Hoàn thành bài tổng hợp cuối chặng để nhận huy hiệu.'}
+              ? 'Hoàn thành đủ tất cả các phần trước trong chủ đề để mở khóa vòng cuối.'
+              : 'Hoàn thành bài tổng hợp cuối chủ đề để nhận huy hiệu.'}
           </Text>
         </View>
 
@@ -250,8 +251,8 @@ export function StageNodePopover({
             size="md"
             fullWidth
             loading={starting}
-            icon={stage.status === 'completed' || pct >= 100 ? <RotateCcw size={14} color="#451A03" /> : undefined}
-            rightIcon={stage.status === 'completed' || pct >= 100 ? undefined : <ArrowRight size={14} color="#451A03" />}
+            icon={stage.status === 'completed' || pct >= 100 ? <RotateCcw size={14} color="#FFFFFF" /> : undefined}
+            rightIcon={stage.status === 'completed' || pct >= 100 ? undefined : <ArrowRight size={14} color="#FFFFFF" />}
             label={stage.status === 'completed' || pct >= 100
               ? 'Ôn lại vòng cuối'
               : (pct > 0 ? 'Tiếp tục hoàn thành' : 'Bắt đầu hoàn thành')}
@@ -347,7 +348,7 @@ export function StageNodePopover({
             <Text
               style={[
                 styles.pillStatusText,
-                { color: isSkippedIncomplete ? '#DC2626' : pct >= 100 ? '#15803D' : pct > 0 ? '#1D4ED8' : '#475569' },
+                { color: isSkippedIncomplete ? '#C62828' : pct >= 100 ? '#15803D' : pct > 0 ? '#1D4ED8' : '#475569' },
               ]}
             >
               {isSkippedIncomplete
@@ -375,7 +376,7 @@ export function StageNodePopover({
             <View key={item.label || idx} style={styles.checkRow}>
               {item.done ? (
                 <View style={styles.checkDoneCircle}>
-                  <Check size={11} color="#FFFFFF" strokeWidth={2} />
+                  <Check size={12} color="#FFFFFF" strokeWidth={2} />
                 </View>
               ) : (
                 <View style={styles.checkIdleCircle} />
@@ -390,7 +391,7 @@ export function StageNodePopover({
             variant={isSkippedIncomplete ? 'danger' : 'primary'}
             size="md"
             fullWidth
-            icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+            icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
             label={isSkippedIncomplete ? 'Làm lại bài chưa hoàn thành' : 'Bắt đầu học bài'}
             onPress={() => onOpenLesson?.(stage, { restart: false })}
           />
@@ -418,7 +419,7 @@ export function StageNodePopover({
             <DewButton
               variant="white"
               size="sm"
-              icon={<RotateCcw size={13} color="#0F172A" />}
+              icon={<RotateCcw size={14} color="#0F172A" />}
               label="Xem lại bài giảng"
               onPress={() => onOpenLesson?.(stage, { restart: false })}
             />
@@ -428,7 +429,7 @@ export function StageNodePopover({
                   variant="primary"
                   size="sm"
                   fullWidth
-                  rightIcon={<ArrowRight size={13} color="#FFFFFF" />}
+                  rightIcon={<ArrowRight size={14} color="#FFFFFF" />}
                   label={`Sang Vòng ${nextStage.id}`}
                   onPress={() => onSelectStage?.(nextStage)}
                 />
@@ -476,9 +477,10 @@ export function StageNodePopover({
               onPress={onClose}
               style={styles.practiceCloseBtn}
               accessibilityRole="button"
+              hitSlop={8}
               accessibilityLabel="Đóng"
             >
-              <X size={17} color="#64748B" strokeWidth={2.2} />
+              <X size={18} color="#64748B" strokeWidth={2} />
             </Pressable>
           </View>
         </View>
@@ -497,7 +499,7 @@ export function StageNodePopover({
                   : 'Xem Video, Nội dung & File'}
               </Text>
             </View>
-            <ArrowRight size={13} color="#0284C7" />
+            <ArrowRight size={14} color="#0284C7" />
           </Pressable>
         ) : null}
 
@@ -564,7 +566,7 @@ export function StageNodePopover({
                     ]}
                   >
                     <Text style={styles.tierStartBtnText}>Làm ngay</Text>
-                    <ArrowRight size={13} color="#FFFFFF" strokeWidth={2.5} />
+                    <ArrowRight size={14} color="#FFFFFF" strokeWidth={2} />
                   </Pressable>
                 </View>
               );
@@ -574,7 +576,7 @@ export function StageNodePopover({
               <View key={tier.key || tierNum} style={[styles.tierRowCard, styles.tierRowLocked]}>
                 <View style={styles.tierRowLeft}>
                   <View style={styles.tierLockIcon}>
-                    <Lock size={13} color="#64748B" strokeWidth={2.3} />
+                    <Lock size={14} color="#64748B" strokeWidth={2} />
                   </View>
                   <View style={styles.tierRowTextWrap}>
                     <Text style={styles.tierRowTitleLocked}>{`Nấc ${tierNum} · ${tier.label}`}</Text>
@@ -582,7 +584,7 @@ export function StageNodePopover({
                   </View>
                 </View>
                 <View style={styles.tierLockBadge}>
-                  <Lock size={11} color="#94A3B8" strokeWidth={2.2} />
+                  <Lock size={12} color="#94A3B8" strokeWidth={2} />
                   <Text style={styles.tierLockBadgeText}>Khóa</Text>
                 </View>
               </View>
@@ -622,6 +624,7 @@ export function StageNodePopover({
               onPress={onClose}
               style={styles.closeBtn}
               accessibilityRole="button"
+              hitSlop={8}
               accessibilityLabel="Đóng"
             >
               <X size={16} color="#475569" />
@@ -690,9 +693,9 @@ const styles = StyleSheet.create({
     top: 14,
     right: 14,
     zIndex: 4,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
@@ -930,9 +933,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   practiceCloseBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -961,7 +964,6 @@ const styles = StyleSheet.create({
   tierRowLocked: {
     borderColor: '#E2E8F0',
     backgroundColor: '#F8FAFC',
-    opacity: 0.82,
   },
   tierRowLeft: {
     flex: 1,
@@ -1016,7 +1018,7 @@ const styles = StyleSheet.create({
   tierRowSubLocked: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#94A3B8',
+    color: '#64748B',
   },
   tierFlameBadge: {
     width: 32,
@@ -1049,9 +1051,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     borderRadius: 12,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     paddingHorizontal: 14,
     paddingVertical: 8,
     shadowColor: '#0F172A',
@@ -1081,6 +1083,6 @@ const styles = StyleSheet.create({
   tierLockBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: '#64748B',
   },
 });

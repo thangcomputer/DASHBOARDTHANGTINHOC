@@ -67,9 +67,13 @@ import {
   emitDailyPracticeStats,
 } from '../services/dailyPracticeApi';
 import { Mascot } from '../components/dailyPractice/Mascot';
+import { QuizCorrectBurstOverlay } from '../components/dailyPractice/QuizCorrectBurstOverlay';
 import { CrystalPadlockSvg } from '../components/dailyPractice/VideoLessonWorkspace';
 import { BrandPlayOrb } from '../components/BrandPlayOrb';
 import { useGameSounds } from '../components/dailyPractice/useGameSounds';
+import { PracticeFinishOverlay } from '../components/dailyPractice/PracticeFinishOverlay';
+import { buildCenterLessonSummary, enteredExplanation, resumeDelayMs } from '../../../shared/dailyPractice/centerLessonFinish.mjs';
+import type { DpSummary } from '../services/dailyPracticeApi';
 import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../utils/videoSource';
 import { openExerciseAttachment } from '../utils/exerciseAttachment';
 import { saveLastStudySession } from '../utils/resumeLearning';
@@ -103,7 +107,7 @@ import {
   releaseOfflinePlaybackUri,
   type OfflineVideoRecord,
 } from '../services/offlineVideos';
-import { colors, spacing, typography, createThemedStyles } from '../theme/tokens';
+import { brandScale, colors, spacing, typography, createThemedStyles } from '../theme/tokens';
 
 const VideoPlayerFrame = (VideoPlayerMod as unknown as {
   VideoPlayerFrame: React.ComponentType<VideoPlayerFrameProps>;
@@ -136,7 +140,7 @@ function topicColorFor(key?: string, subjectName?: string) {
     return { from: '#38BDF8', to: '#0284C7', soft: '#F0F9FF', text: '#0369A1' };
   }
   if (/\bexcel\b|bảng tính/.test(name)) {
-    return { from: '#EF4444', to: '#DC2626', soft: '#FEF2F2', text: '#B91C1C' };
+    return { from: '#EF4444', to: brandScale[600], soft: '#FEF2F2', text: brandScale[700] };
   }
   if (/powerpoint|\bppt\b|trình chiếu/.test(name)) {
     return { from: '#FB923C', to: '#EA580C', soft: '#FFF7ED', text: '#C2410C' };
@@ -291,6 +295,9 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
   wrongAttemptSeq = 0,
   retryDraftChoiceId = '',
   onPickRetryDraftChoice,
+  completionBonusXp = 0,
+  submittingChoiceId = '',
+  onPick,
 }: {
   question: TimedPracticeItem;
   busy: boolean;
@@ -301,6 +308,9 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
   wrongAttemptSeq?: number;
   retryDraftChoiceId?: string;
   onPickRetryDraftChoice?: (choiceId: string) => void;
+  completionBonusXp?: number;
+  submittingChoiceId?: string;
+  onPick?: () => void;
 }) {
   const [choiceIds, setChoiceIds] = useState<string[]>([]);
   const [written, setWritten] = useState('');
@@ -405,6 +415,7 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
             const isCorrectOpt = confirmed && String(question.correctOptionId) === String(opt.id);
             const isWrongOpt = hasWrongFeedback && String(wrongState?.wrongChoiceId) === String(opt.id) && String(retryDraftChoiceId) !== String(opt.id);
             const isDraftPicked = hasWrongFeedback && !isWaiting && String(retryDraftChoiceId) === String(opt.id);
+            const isPicked = isDraftPicked || (busy && String(submittingChoiceId) === String(opt.id));
             const optDisabled = confirmed || busy || isWaiting || (hasWrongFeedback && String(wrongState?.wrongChoiceId) === String(opt.id));
             return (
               <Pressable
@@ -413,27 +424,31 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                 onPress={() => {
                   if (hasWrongFeedback) {
                     if (!isWaiting && String(wrongState?.wrongChoiceId) !== String(opt.id)) {
+                      onPick?.();
                       onPickRetryDraftChoice?.(opt.id);
                     }
                     return;
                   }
                   onSubmitAnswer(question.id, { choiceId: opt.id }, opt.id);
                 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isCorrectOpt || isPicked || (isWrongOpt && !retryDraftChoiceId), disabled: optDisabled }}
                 style={[
                   styles.optionRow,
-                  (isCorrectOpt || isDraftPicked) && styles.optionRowCorrect,
+                  isPicked && styles.optionRowSelected,
+                  isCorrectOpt && styles.optionRowCorrect,
                   isWrongOpt && styles.optionRowWrong,
                 ]}
               >
-                <Text style={[styles.optionLetter, (isCorrectOpt || isDraftPicked) && { color: '#15803D' }]}>
+                <Text style={[styles.optionLetter, isPicked && styles.optionTextSelected, isCorrectOpt && { color: '#15803D' }]}>
                   {`${String.fromCharCode(65 + idx)}.`}
                 </Text>
-                <Text style={[styles.optionText, (isCorrectOpt || isDraftPicked) && styles.optionTextCorrect]}>
+                <Text style={[styles.optionText, isPicked && styles.optionTextSelected, isCorrectOpt && styles.optionTextCorrect]}>
                   {opt.text}
                 </Text>
                 {isCorrectOpt ? (
                   <View style={styles.optionCheckCircle}>
-                    <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                    <Check size={14} color="#FFFFFF" strokeWidth={3} />
                   </View>
                 ) : null}
               </Pressable>
@@ -452,18 +467,21 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                 key={opt.id}
                 disabled={confirmed || busy || isWaiting}
                 onPress={() => {
+                  onPick?.();
                   setDirtySinceWrong(true);
                   setChoiceIds((cur) => (cur.includes(opt.id) ? cur.filter((x) => x !== opt.id) : [...cur, opt.id]));
                 }}
-                style={[styles.optionRow, chosen && styles.optionRowSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: chosen }}
+                style={[styles.optionRow, chosen && (confirmed ? styles.optionRowCorrect : styles.optionRowSelected)]}
               >
-                <Text style={[styles.optionLetter, chosen && { color: '#334155' }]}>
+                <Text style={[styles.optionLetter, chosen && (confirmed ? styles.optionTextCorrect : styles.optionTextSelected)]}>
                   {`${String.fromCharCode(65 + idx)}.`}
                 </Text>
-                <Text style={[styles.optionText, chosen && styles.optionTextSelected]}>{opt.text}</Text>
+                <Text style={[styles.optionText, chosen && (confirmed ? styles.optionTextCorrect : styles.optionTextSelected)]}>{opt.text}</Text>
                 {chosen ? (
-                  <View style={styles.optionCheckCircle}>
-                    <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                  <View style={[styles.optionCheckCircle, !confirmed && { backgroundColor: '#0284C7' }]}>
+                    <Check size={14} color="#FFFFFF" strokeWidth={3} />
                   </View>
                 ) : null}
               </Pressable>
@@ -526,7 +544,9 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                       <Pressable
                         key={right.id}
                         disabled={confirmed || busy || isWaiting}
+                        accessibilityState={{ selected: chosen }}
                         onPress={() => {
+                          onPick?.();
                           setDirtySinceWrong(true);
                           setMatches((cur) => ({ ...cur, [left.id]: right.id }));
                         }}
@@ -763,6 +783,7 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
           <Mascot mood="happy" size={40} />
           <Text style={styles.mascotFeedbackGoodText}>
             {question.explanation || (compact ? 'Chính xác! Đang tiếp tục phát video...' : 'Chính xác! Bạn đã trả lời đúng câu hỏi ở mốc này.')}
+            {completionBonusXp > 0 ? `\nThưởng hoàn thành +${completionBonusXp} XP` : ''}
           </Text>
         </View>
       ) : null}
@@ -789,7 +810,7 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
           }}
           style={[styles.continueCtaBtn, (!canRetryMcq || busy) && styles.actionDisabled]}
         >
-          <RotateCcw size={15} color="#FFFFFF" />
+          <RotateCcw size={16} color="#FFFFFF" />
           <Text style={styles.continueCtaText}>
             {busy ? 'Đang kiểm tra...' : isWaiting ? `Thử lại (${retryWaitSec}s)` : 'Thử lại'}
           </Text>
@@ -798,7 +819,7 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
 
       {!confirmed && !hasWrongFeedback && question.hint ? (
         <View style={styles.hintWrap}>
-          <Lightbulb size={13} color="#B45309" />
+          <Lightbulb size={14} color="#B45309" />
           <Text style={styles.hintInlineText}>{`Gợi ý: ${question.hint}`}</Text>
         </View>
       ) : null}
@@ -891,6 +912,13 @@ export function CenterFreePracticePanel({
   const [studyXp, setStudyXp] = useState<number | null>(null);
   const displayXp = studyXp ?? walletXp;
   const [lastXpDelta, setLastXpDelta] = useState(0);
+  const [completionBonusXp, setCompletionBonusXp] = useState(0);
+  const [submittingChoiceId, setSubmittingChoiceId] = useState('');
+  const [resumePendingId, setResumePendingId] = useState('');
+  const [lessonFinished, setLessonFinished] = useState(false);
+  const [lessonSummary, setLessonSummary] = useState<DpSummary | null>(null);
+  const lessonRunRef = useRef({ startedAt: Date.now(), xp: 0, wrongIds: new Set<string>(), durationSeconds: 0 });
+  const playPick = useCallback(() => playSound('pick'), [playSound]);
   const [outOfXpModalOpen, setOutOfXpModalOpen] = useState(false);
 
   const subjectStripRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
@@ -930,6 +958,8 @@ export function CenterFreePracticePanel({
   const autoMarkedVideosRef = useRef(new Set<string>());
   const appliedResumeFloorKeyRef = useRef('');
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [correctBurst, setCorrectBurst] = useState<{ key: number; subtitle: string } | null>(null);
+  const correctBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [offlineVideos, setOfflineVideos] = useState<OfflineVideoRecord[]>([]);
   const [offlineRecord, setOfflineRecord] = useState<OfflineVideoRecord | null>(null);
@@ -979,6 +1009,7 @@ export function CenterFreePracticePanel({
 
   useEffect(() => () => {
     if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    if (correctBurstTimerRef.current) clearTimeout(correctBurstTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -1088,12 +1119,22 @@ export function CenterFreePracticePanel({
     maxWatchedSecRef.current = 0;
     setMaxWatchedSec(0);
     setCurrentTime(0);
+    setCorrectBurst(null);
+    if (correctBurstTimerRef.current) {
+      clearTimeout(correctBurstTimerRef.current);
+      correctBurstTimerRef.current = null;
+    }
     setGatedQuestionId('');
     setJustAnsweredId('');
     setWrongState(null);
     setRetryWaitSec(0);
     setRetryDraftChoiceId('');
     setLastXpDelta(0);
+    setCompletionBonusXp(0);
+    setResumePendingId('');
+    setLessonFinished(false);
+    setLessonSummary(null);
+    lessonRunRef.current = { startedAt: Date.now(), xp: 0, wrongIds: new Set<string>(), durationSeconds: 0 };
     setActiveQuestionId('');
     try {
       const detail = await openCourseVideoUnit(unit.id);
@@ -1185,6 +1226,11 @@ export function CenterFreePracticePanel({
     maxWatchedSecRef.current = 0;
     setMaxWatchedSec(0);
     setCurrentTime(0);
+    setCorrectBurst(null);
+    if (correctBurstTimerRef.current) {
+      clearTimeout(correctBurstTimerRef.current);
+      correctBurstTimerRef.current = null;
+    }
     setVideoDuration(Number(activeUnit?.videoDurationSeconds) || 0);
     setGatedQuestionId('');
     setJustAnsweredId('');
@@ -1424,6 +1470,19 @@ export function CenterFreePracticePanel({
     }
   }, []);
 
+  const resumeVideoAfterAnswer = useCallback((itemId: string) => {
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = null;
+    setResumePendingId('');
+    setGatedQuestionId('');
+    setJustAnsweredId('');
+    const curIdx = questionsRefLive.current.findIndex((q) => q.id === itemId);
+    const nextQ = curIdx >= 0 ? questionsRefLive.current[curIdx + 1] : null;
+    if (nextQ) setActiveQuestionId(nextQ.id);
+    setVideoStarted(true);
+    playerApiRef.current?.play?.();
+  }, []);
+
   const submitAnswer = useCallback(async (itemId: string, body: Record<string, unknown>, clickedChoiceId = '') => {
     if (!activeUnit || !itemId || submittingId) return;
     if (wrongState?.itemId === itemId && retryWaitSec > 0) return;
@@ -1433,6 +1492,7 @@ export function CenterFreePracticePanel({
       return;
     }
     setSubmittingId(itemId);
+    setSubmittingChoiceId(clickedChoiceId);
     try {
       const res = await confirmCoursePracticeItem(itemId, body);
       const data = res?.data || {};
@@ -1462,6 +1522,7 @@ export function CenterFreePracticePanel({
       }
       if (data.retry) {
         playSound('wrong');
+        lessonRunRef.current.wrongIds.add(itemId);
         setWrongState({
           itemId,
           wrongChoiceId: clickedChoiceId,
@@ -1476,6 +1537,18 @@ export function CenterFreePracticePanel({
       setRetryDraftChoiceId('');
       setRetryWaitSec(0);
       playSound('correct');
+      lessonRunRef.current.xp += Math.max(0, Number(data.questionXpDelta) || 0);
+      const willResumeVideo = selectedVideoHasUrl && !data.xpExhausted;
+      const tailText = willResumeVideo ? 'Đang tiếp tục video...' : 'Hoàn thành câu hỏi!';
+      const burstSubtitle = (!isReviewUnit && typeof data.xpDelta === 'number' && data.xpDelta > 0)
+        ? `+${data.xpDelta} XP · ${tailText}`
+        : tailText;
+      setCorrectBurst({ key: Date.now(), subtitle: burstSubtitle });
+      if (correctBurstTimerRef.current) clearTimeout(correctBurstTimerRef.current);
+      correctBurstTimerRef.current = setTimeout(() => {
+        correctBurstTimerRef.current = null;
+        setCorrectBurst(null);
+      }, 1350);
       if (data.item) {
         setActiveUnit((cur) => {
           if (!cur || cur.id !== activeUnit.id) return cur;
@@ -1489,22 +1562,37 @@ export function CenterFreePracticePanel({
       if (data.unitStatus === 'completed' && activeSubjectId) {
         void loadUnitsList(activeSubjectId).catch(() => { });
       }
+      // Xong câu cuối, máy chủ cộng thêm thưởng sau điểm câu hỏi, nên đọc lại tổng XP để báo đủ.
+      const isLastAnswer = unitItems.every((row) => row.id === itemId || row.confirmed === true);
+      if (isLastAnswer) {
+        lessonRunRef.current.durationSeconds = (Date.now() - lessonRunRef.current.startedAt) / 1000;
+        setLessonFinished(true);
+      }
+      if (isLastAnswer && !isReviewUnit && typeof data.studyXpTotal === 'number') {
+        const answeredStudyXp = data.studyXpTotal;
+        void dailyPracticeApi.overview({ force: true })
+          .then((next) => {
+            const total = next?.stats?.studyXpTotal;
+            if (typeof total !== 'number') return;
+            setCompletionBonusXp(Math.max(0, total - answeredStudyXp));
+            emitDailyPracticeStats({ studyXpTotal: total });
+          })
+          .catch(() => { });
+      }
       if (selectedVideoHasUrl && !data.xpExhausted) {
-        if (gatedQuestionId === itemId || firstUnansweredRef.current?.id === itemId) {
-          setJustAnsweredId(itemId);
-        }
+        const explanation = String(data.item?.explanation || '');
+        setGatedQuestionId('');
+        // Có lời giải thích thì giữ câu vừa đúng trên màn hình đủ lâu để đọc rồi mới phát tiếp.
+        setJustAnsweredId(enteredExplanation(explanation) ? itemId : '');
+        setResumePendingId(itemId);
         if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-        resumeTimerRef.current = setTimeout(() => {
-          setGatedQuestionId('');
-          setJustAnsweredId('');
-          const curIdx = questionsRefLive.current.findIndex((q) => q.id === itemId);
-          const nextQ = curIdx >= 0 ? questionsRefLive.current[curIdx + 1] : null;
-          if (nextQ) setActiveQuestionId(nextQ.id);
-          setVideoStarted(true);
-          playerApiRef.current?.play?.();
-        }, 550);
+        resumeTimerRef.current = setTimeout(
+          () => resumeVideoAfterAnswer(itemId),
+          resumeDelayMs(explanation, 1050),
+        );
       } else {
         setGatedQuestionId('');
+        setJustAnsweredId('');
       }
     } catch (err) {
       setWrongState({
@@ -1514,8 +1602,9 @@ export function CenterFreePracticePanel({
       });
     } finally {
       setSubmittingId('');
+      setSubmittingChoiceId('');
     }
-  }, [activeUnit, submittingId, wrongState, retryWaitSec, isReviewUnit, walletXp, activeSubjectId, loadUnitsList, gatedQuestionId, selectedVideoHasUrl]);
+  }, [resumeVideoAfterAnswer, activeUnit, unitItems, submittingId, wrongState, retryWaitSec, isReviewUnit, walletXp, activeSubjectId, loadUnitsList, gatedQuestionId, selectedVideoHasUrl]);
 
   const handleDownloadOffline = async () => {
     if (!directVideo || !resolvedVideoUrl || offlineDownloadPct !== null || !activeUnit || !selectedVideo) return;
@@ -1612,6 +1701,10 @@ export function CenterFreePracticePanel({
     : null;
 
   const handleContinueAction = () => {
+    if (activeQuestion && resumePendingId === activeQuestion.id) {
+      resumeVideoAfterAnswer(activeQuestion.id);
+      return;
+    }
     if (nextUnlockedUnconfirmed) {
       setActiveQuestionId(nextUnlockedUnconfirmed.id);
       setWrongState(null);
@@ -1629,6 +1722,23 @@ export function CenterFreePracticePanel({
       setSelectedVideoId(nextVideoWithWork.id);
       return;
     }
+    if (lessonFinished) {
+      const run = lessonRunRef.current;
+      setLessonSummary(buildCenterLessonSummary({
+        id: activeUnit?.id,
+        items: unitItems,
+        wrongItemIds: [...run.wrongIds],
+        xp: run.xp,
+        bonusXp: completionBonusXp,
+        durationSeconds: run.durationSeconds,
+        review: isReviewUnit && run.xp + completionBonusXp <= 0,
+      }) as unknown as DpSummary);
+      return;
+    }
+    goToNextUnit();
+  };
+
+  const goToNextUnit = () => {
     if (nextUnit) {
       if (!nextUnit.locked) void openUnitDetail(nextUnit);
     } else {
@@ -1638,14 +1748,20 @@ export function CenterFreePracticePanel({
 
   let continueLabel = nextUnit ? 'Tiếp tục bài học' : 'Về danh sách bài';
   let continueBlocked = Boolean(nextUnit?.locked);
-  if (nextUnlockedUnconfirmed) {
+  if (activeQuestion && resumePendingId === activeQuestion.id) {
+    continueLabel = 'Xem tiếp video';
+    continueBlocked = false;
+  } else if (nextUnlockedUnconfirmed) {
     continueLabel = 'Câu hỏi tiếp theo';
     continueBlocked = false;
   } else if (selectedVideoHasUrl && !allConfirmedCurrent && (!activeUnlocked || activeQuestion?.confirmed)) {
-    continueLabel = 'Tiếp tục xem video';
+    continueLabel = 'Xem tiếp video';
     continueBlocked = false;
   } else if (allConfirmedCurrent && nextVideoWithWork) {
     continueLabel = `Chuyển sang ${nextVideoWithWork.title || 'video tiếp theo'}`;
+    continueBlocked = false;
+  } else if (lessonFinished) {
+    continueLabel = 'Xem tổng kết';
     continueBlocked = false;
   }
 
@@ -1670,7 +1786,7 @@ export function CenterFreePracticePanel({
           }}
           style={styles.outOfXpPrimaryBtn}
         >
-          <RotateCcw size={15} color="#FFFFFF" />
+          <RotateCcw size={16} color="#FFFFFF" />
           <Text style={styles.outOfXpPrimaryText}>Ôn bài cũ</Text>
         </Pressable>
         <Pressable
@@ -1684,53 +1800,76 @@ export function CenterFreePracticePanel({
   );
 
   const renderFullscreenQuizPopup = ({ isFullscreen }: { isFullscreen: boolean }) => {
-    if (!isFullscreen) return null;
+    const burstNode = correctBurst ? (
+      <QuizCorrectBurstOverlay
+        visible
+        burstKey={correctBurst.key}
+        title="Chính xác!"
+        subtitle={correctBurst.subtitle}
+        compact={!isFullscreen}
+      />
+    ) : null;
+    if (!isFullscreen) return burstNode;
     if (outOfXpModalOpen) {
       return (
-        <View style={styles.fullscreenOverlay}>
-          {renderOutOfXpBody()}
-        </View>
+        <>
+          <View style={styles.fullscreenOverlay}>
+            {renderOutOfXpBody()}
+          </View>
+          {burstNode}
+        </>
       );
     }
-    if (!popupQuestion) return null;
+    if (!popupQuestion) return burstNode;
     return (
-      <View style={styles.fullscreenOverlay}>
-        <View style={styles.fullscreenQuizModalCard}>
-          <View style={styles.fullscreenQuizModalHeader}>
-            <View style={styles.inline}>
-              <Gamepad2 size={17} color="#334155" />
-              <Text style={styles.fullscreenQuizModalTitle}>
-                {`Câu ${Math.max(0, questionsWithCheckpoints.findIndex((q) => q.id === popupQuestion.id)) + 1}/${questionsWithCheckpoints.length} · Kiểm tra nhanh`}
-              </Text>
+      <>
+        <View style={styles.fullscreenOverlay}>
+          <View style={styles.fullscreenQuizModalCard}>
+            <View style={styles.fullscreenQuizModalHeader}>
+              <View style={styles.inline}>
+                <Gamepad2 size={18} color="#334155" />
+                <Text style={styles.fullscreenQuizModalTitle}>
+                  {`Câu ${Math.max(0, questionsWithCheckpoints.findIndex((q) => q.id === popupQuestion.id)) + 1}/${questionsWithCheckpoints.length} · Kiểm tra nhanh`}
+                </Text>
+              </View>
+              <View style={styles.inline}>
+                {typeof displayXp === 'number' ? (
+                  <View style={[styles.xpMiniBadge, (typeof walletXp === 'number' && walletXp <= 0) ? styles.xpMiniBadgeRose : styles.xpMiniBadgeAmber]}>
+                    <Zap size={11} color={(typeof walletXp === 'number' && walletXp <= 0) ? '#A61E1E' : '#92400E'} />
+                    <Text style={[styles.xpMiniBadgeText, { color: (typeof walletXp === 'number' && walletXp <= 0) ? '#A61E1E' : '#92400E' }]}>
+                      {`${displayXp} XP`}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
-            <View style={styles.inline}>
-              {typeof displayXp === 'number' ? (
-                <View style={[styles.xpMiniBadge, (typeof walletXp === 'number' && walletXp <= 0) ? styles.xpMiniBadgeRose : styles.xpMiniBadgeAmber]}>
-                  <Zap size={11} color={(typeof walletXp === 'number' && walletXp <= 0) ? '#B91C1C' : '#92400E'} />
-                  <Text style={[styles.xpMiniBadgeText, { color: (typeof walletXp === 'number' && walletXp <= 0) ? '#B91C1C' : '#92400E' }]}>
-                    {`${displayXp} XP`}
-                  </Text>
-                </View>
+            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+              <InlineQuizQuestionBody
+                compact
+                question={popupQuestion}
+                submittingChoiceId={submittingChoiceId}
+                onPick={playPick}
+                busy={submittingId === popupQuestion.id}
+                wrongState={wrongState}
+                retryWaitSec={retryWaitSec}
+                wrongAttemptSeq={wrongAttemptSeq}
+                retryDraftChoiceId={retryDraftChoiceId}
+                onPickRetryDraftChoice={setRetryDraftChoiceId}
+                onSubmitAnswer={(itemId, body, clickedChoiceId) => {
+                  void submitAnswer(itemId, body, clickedChoiceId);
+                }}
+              />
+              {resumePendingId === popupQuestion.id ? (
+                <Pressable onPress={() => resumeVideoAfterAnswer(popupQuestion.id)} style={styles.continueCtaBtn} accessibilityRole="button">
+                  <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+                  <Text style={styles.continueCtaText}>Tiếp tục xem video</Text>
+                </Pressable>
               ) : null}
-            </View>
+            </ScrollView>
           </View>
-          <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
-            <InlineQuizQuestionBody
-              compact
-              question={popupQuestion}
-              busy={submittingId === popupQuestion.id}
-              wrongState={wrongState}
-              retryWaitSec={retryWaitSec}
-              wrongAttemptSeq={wrongAttemptSeq}
-              retryDraftChoiceId={retryDraftChoiceId}
-              onPickRetryDraftChoice={setRetryDraftChoiceId}
-              onSubmitAnswer={(itemId, body, clickedChoiceId) => {
-                void submitAnswer(itemId, body, clickedChoiceId);
-              }}
-            />
-          </ScrollView>
         </View>
-      </View>
+        {burstNode}
+      </>
     );
   };
 
@@ -1776,11 +1915,11 @@ export function CenterFreePracticePanel({
             <Card style={styles.offlineCatalogCard}>
               <View style={styles.offlineCatalogHead}>
                 <View style={styles.offlineCatalogTitleRow}>
-                  <ShieldCheck size={17} color="#334155" />
+                  <ShieldCheck size={18} color="#334155" />
                   <Text style={styles.cardTitle}>Kho video offline ({offlineVideos.length})</Text>
                 </View>
                 <View style={styles.offlineSandboxPill}>
-                  <WifiOff size={11} color="#B91C1C" />
+                  <WifiOff size={12} color={brandScale[700]} />
                   <Text style={styles.offlineSandboxPillText}>Phát ngoại tuyến</Text>
                 </View>
               </View>
@@ -1806,7 +1945,7 @@ export function CenterFreePracticePanel({
                     }}
                     hitSlop={8} style={styles.offlineTrashButton}
                   >
-                    <Trash2 size={14} color="#DC2626" />
+                    <Trash2 size={14} color={brandScale[600]} />
                   </Pressable>
                 </View>
               ))}
@@ -1878,7 +2017,7 @@ export function CenterFreePracticePanel({
                             style={[
                               styles.subjectChip,
                               {
-                                borderColor: active ? '#DC2626' : '#E2E8F0',
+                                borderColor: active ? '#C62828' : '#E2E8F0',
                                 backgroundColor: active ? '#FEF2F2' : '#FFFFFF',
                               },
                             ]}
@@ -1889,13 +2028,13 @@ export function CenterFreePracticePanel({
                               <Icon size={17} color="#FFFFFF" />
                             </View>
                             <View style={styles.subjectChipBody}>
-                              <Text numberOfLines={1} style={[styles.subjectChipName, active && { color: '#991B1B' }]}>{formatFriendlySubjectName(subj.name)}</Text>
+                              <Text numberOfLines={1} style={[styles.subjectChipName, active && { color: brandScale[800] }]}>{formatFriendlySubjectName(subj.name)}</Text>
                               <Text
                                 numberOfLines={1}
                                 style={[
                                   styles.subjectChipMeta,
                                   active
-                                    ? { color: '#B91C1C' }
+                                    ? { color: brandScale[700] }
                                     : completedU > 0
                                       ? { color: '#334155' }
                                       : hasAny
@@ -1922,7 +2061,7 @@ export function CenterFreePracticePanel({
                         accessibilityRole="button"
                         accessibilityLabel="Xem các môn bên trái"
                       >
-                        <ChevronLeft size={16} color={stripHovered ? '#DC2626' : '#334155'} strokeWidth={2.4} />
+                        <ChevronLeft size={16} color={stripHovered ? '#C62828' : '#334155'} strokeWidth={2} />
                       </Pressable>
                     ) : null}
 
@@ -1937,7 +2076,7 @@ export function CenterFreePracticePanel({
                         accessibilityRole="button"
                         accessibilityLabel="Xem các môn bên phải"
                       >
-                        <ChevronRight size={16} color={stripHovered ? '#DC2626' : '#334155'} strokeWidth={2.4} />
+                        <ChevronRight size={16} color={stripHovered ? '#C62828' : '#334155'} strokeWidth={2} />
                       </Pressable>
                     ) : null}
                   </View>
@@ -1996,12 +2135,12 @@ export function CenterFreePracticePanel({
                             >
                               {locked ? (
                                 <>
-                                  <Lock size={13} color="#64748B" />
+                                  <Lock size={14} color="#64748B" />
                                   <Text style={styles.unitActionBtnLockedText}>Đã khóa</Text>
                                 </>
                               ) : done ? (
                                 <>
-                                  <RotateCcw size={13} color="#334155" />
+                                  <RotateCcw size={14} color="#334155" />
                                   <Text style={styles.unitActionBtnOutlineText}>Xem lại</Text>
                                 </>
                               ) : (
@@ -2044,7 +2183,7 @@ export function CenterFreePracticePanel({
                   accessibilityRole="button"
                   accessibilityLabel="Quay lại danh sách bài"
                 >
-                  <ArrowLeft size={17} color="#475569" strokeWidth={2.2} />
+                  <ArrowLeft size={18} color="#475569" strokeWidth={2} />
                 </Pressable>
                 <View style={styles.lessonHeaderCopy}>
                   <Text numberOfLines={1} style={styles.lessonSubjectEyebrow}>
@@ -2068,7 +2207,7 @@ export function CenterFreePracticePanel({
                 {lastXpDelta !== 0 && !isReviewUnit ? (
                   <View style={[styles.xpDeltaPill, lastXpDelta > 0 ? styles.xpDeltaPos : styles.xpDeltaNeg]}>
                     <Text style={[styles.xpDeltaText, lastXpDelta > 0 ? { color: '#15803D' } : { color: '#9F1239' }]}>
-                      {lastXpDelta > 0 ? `+${lastXpDelta}` : `${lastXpDelta}`}
+                      {lastXpDelta > 0 ? `+${lastXpDelta}` : `${lastXpDelta} ví`}
                     </Text>
                   </View>
                 ) : null}
@@ -2208,7 +2347,7 @@ export function CenterFreePracticePanel({
                     </Pressable>
                   ) : (
                     <Pressable onPress={() => { void handleDownloadOffline(); }} style={styles.offlineActionBtn}>
-                      <Download size={13} color="#DC2626" />
+                      <Download size={14} color={brandScale[600]} />
                       <Text style={styles.offlineActionBtnText}>Tải Offline</Text>
                     </Pressable>
                   )}
@@ -2261,14 +2400,14 @@ export function CenterFreePracticePanel({
                       {q.confirmed ? (
                         <CheckCircle2 size={12} color={selected ? '#FFFFFF' : '#15803D'} />
                       ) : !unlocked ? (
-                        <Lock size={11} color={selected ? '#FFFFFF' : '#94A3B8'} />
+                        <Lock size={12} color={selected ? '#FFFFFF' : '#94A3B8'} />
                       ) : null}
                       <Text
                         style={[
                           styles.questionPillText,
                           selected && { color: '#FFFFFF' },
                           !selected && q.confirmed && { color: '#15803D' },
-                          !selected && !unlocked && { color: '#94A3B8' },
+                          !selected && !unlocked && { color: '#64748B' },
                         ]}
                       >
                         {`Câu ${idx + 1}`}
@@ -2308,9 +2447,9 @@ export function CenterFreePracticePanel({
                     accessibilityLabel={isVideoPlaying ? 'Tạm dừng video' : 'Phát video'}
                   >
                     {isVideoPlaying ? (
-                      <Pause size={15} color="#FFFFFF" fill="#FFFFFF" />
+                      <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
                     ) : (
-                      <Play size={15} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1 }} />
+                      <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1 }} />
                     )}
                     <Text style={styles.continueCtaText}>
                       {isVideoPlaying ? 'Đang phát video' : (videoStarted || watchedForGate > 0.5 ? 'Tạm dừng' : 'Bắt đầu xem video')}
@@ -2322,6 +2461,9 @@ export function CenterFreePracticePanel({
               <View style={styles.quizBodyWrap}>
                 <InlineQuizQuestionBody
                   question={activeQuestion}
+                  submittingChoiceId={submittingChoiceId}
+                  onPick={playPick}
+                  completionBonusXp={completionBonusXp}
                   busy={submittingId === activeQuestion.id}
                   wrongState={wrongState}
                   retryWaitSec={retryWaitSec}
@@ -2340,7 +2482,7 @@ export function CenterFreePracticePanel({
                     accessibilityState={{ disabled: continueBlocked }}
                   >
                     <Text style={styles.continueCtaText}>{continueLabel}</Text>
-                    {continueBlocked ? <Lock size={15} color="#FFFFFF" /> : <ArrowRight size={16} color="#FFFFFF" />}
+                    {continueBlocked ? <Lock size={16} color="#FFFFFF" /> : <ArrowRight size={16} color="#FFFFFF" />}
                   </Pressable>
                 ) : null}
               </View>
@@ -2357,7 +2499,7 @@ export function CenterFreePracticePanel({
                   accessibilityRole="button"
                   accessibilityState={{ expanded: contentExpanded }}
                 >
-                  <NotebookPen size={17} color="#334155" />
+                  <NotebookPen size={18} color="#334155" />
                   <Text style={styles.quizCardTitle}>
                     {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
                   </Text>
@@ -2370,9 +2512,9 @@ export function CenterFreePracticePanel({
                 >
                   <Text style={styles.noteToggleText}>{contentExpanded ? 'Thu gọn' : 'Xem nội dung'}</Text>
                   {contentExpanded ? (
-                    <ChevronUp size={14} color="#334155" strokeWidth={2.2} />
+                    <ChevronUp size={14} color="#334155" strokeWidth={2} />
                   ) : (
-                    <ChevronDown size={14} color="#334155" strokeWidth={2.2} />
+                    <ChevronDown size={14} color="#334155" strokeWidth={2} />
                   )}
                 </Pressable>
               </View>
@@ -2414,7 +2556,7 @@ export function CenterFreePracticePanel({
           {unitExercises.length > 0 ? (
             <Card style={styles.noteSectionCard}>
               <View style={styles.inline}>
-                <ClipboardList size={17} color="#334155" />
+                <ClipboardList size={18} color="#334155" />
                 <Text style={styles.quizCardTitle}>Bài tập thực hành ({unitExercises.length})</Text>
               </View>
               {unitExercises.map((exercise, exIdx) => (
@@ -2448,7 +2590,7 @@ export function CenterFreePracticePanel({
                             files.map((file, fIdx) => {
                               const fileName = file.name || `${col.label} ${fIdx + 1}`;
                               const isExternal = isExternalExerciseLink(file.url);
-                              const actionColor = isSample ? '#0369A1' : '#DC2626';
+                              const actionColor = isSample ? '#0369A1' : brandScale[600];
                               return (
                                 <View key={file.id || fIdx} style={styles.exerciseFileRow}>
                                   <View style={styles.exerciseFileInfo}>
@@ -2475,9 +2617,9 @@ export function CenterFreePracticePanel({
                                     style={[styles.exerciseDlBtn, isSample ? styles.exerciseDlBtnSample : styles.exerciseDlBtnWork]}
                                   >
                                     {isExternal ? (
-                                      <ExternalLink size={13} color={actionColor} />
+                                      <ExternalLink size={14} color={actionColor} />
                                     ) : (
-                                      <Download size={13} color={actionColor} />
+                                      <Download size={14} color={actionColor} />
                                     )}
                                     <Text style={[styles.exerciseDlText, isSample ? styles.exerciseDlTextSample : styles.exerciseDlTextWork]}>
                                       {isExternal ? 'Mở link' : 'Tải xuống'}
@@ -2516,7 +2658,7 @@ export function CenterFreePracticePanel({
                 accessibilityState={{ disabled: !canGoPrevUnit }}
                 accessibilityLabel={prevFooterLabel}
               >
-                <ArrowLeft size={15} color={canGoPrevUnit ? '#334155' : '#94A3B8'} />
+                <ArrowLeft size={16} color={canGoPrevUnit ? '#334155' : '#94A3B8'} />
                 <Text
                   numberOfLines={1}
                   style={[styles.footerPrevText, !canGoPrevUnit && styles.footerPrevTextDisabled]}
@@ -2538,15 +2680,28 @@ export function CenterFreePracticePanel({
               >
                 <Text numberOfLines={1} style={styles.footerNextText}>{nextFooterLabel}</Text>
                 {canGoNextUnit ? (
-                  <ArrowRight size={15} color="#FFFFFF" />
+                  <ArrowRight size={16} color="#FFFFFF" />
                 ) : (
-                  <Lock size={14} color="#FFFFFF" strokeWidth={2.2} />
+                  <Lock size={14} color="#FFFFFF" strokeWidth={2} />
                 )}
               </Pressable>
             </View>
           </View>
 
           {/* Out-of-XP overlay inside lesson modal (avoids nested Modal glitches on iOS) */}
+          {lessonSummary ? (
+            <PracticeFinishOverlay
+              visible
+              inlineOverlay
+              summary={lessonSummary}
+              play={playSound}
+              onDismiss={() => setLessonSummary(null)}
+              onContinue={() => {
+                setLessonSummary(null);
+                goToNextUnit();
+              }}
+            />
+          ) : null}
           {outOfXpModalOpen && !isVideoFullscreen ? (
             <View style={[styles.modalBackdrop, StyleSheet.absoluteFill, { zIndex: 90 }]}>
               {renderOutOfXpBody()}
@@ -2626,7 +2781,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
     zIndex: 10,
   },
   subjectArrowBtnHover: {
-    borderColor: '#DC2626',
+    borderColor: brandScale[600],
     backgroundColor: '#FEF2F2',
   },
   subjectArrowLeft: { left: 4 },
@@ -2678,7 +2833,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   statusPillProgress: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   statusPillIdle: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
   statusPillText: { fontSize: 11, fontWeight: '800' },
-  unitActionBtnPrimary: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: '#DC2626' },
+  unitActionBtnPrimary: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: brandScale[600] },
   unitActionBtnPrimaryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   unitActionBtnOutline: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   unitActionBtnOutlineText: { color: '#334155', fontSize: 12, fontWeight: '800' },
@@ -2765,20 +2920,20 @@ const styles = createThemedStyles(() => StyleSheet.create({
   xpDeltaNeg: { backgroundColor: '#FFE4E6' },
   xpDeltaText: { fontSize: 11, fontWeight: '900' },
   xpWalletPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
-  xpWalletActive: { backgroundColor: '#DC2626' },
+  xpWalletActive: { backgroundColor: brandScale[600] },
   xpWalletReview: { backgroundColor: '#475569' },
   xpWalletEmpty: { backgroundColor: '#E11D48' },
   xpWalletText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
   lessonProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lessonProgressTrack: { flex: 1, height: 8, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  lessonProgressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
+  lessonProgressFill: { height: '100%', borderRadius: 999, backgroundColor: brandScale[600] },
   lessonProgressLabel: { color: '#475569', fontSize: 12, fontWeight: '800' },
 
   subPillRow: { flexDirection: 'row', gap: 8 },
   subPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  subPillActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
+  subPillActive: { borderColor: brandScale[600], backgroundColor: '#FEF2F2' },
   subPillText: { color: '#334155', fontSize: 12, fontWeight: '800' },
-  subPillTextActive: { color: '#B91C1C' },
+  subPillTextActive: { color: brandScale[700] },
   videoCountChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#F1F5F9' },
   videoCountChipActive: { backgroundColor: 'rgba(255,255,255,0.22)' },
   videoCountChipText: { color: '#334155', fontSize: 10.5, fontWeight: '900' },
@@ -2792,7 +2947,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   checkpointBarTitle: { color: '#334155', fontSize: 12, fontWeight: '800' },
   checkpointPinRow: { flexDirection: 'row', gap: 8 },
   checkpointPin: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  checkpointPinActive: { borderColor: '#DC2626', backgroundColor: '#DC2626' },
+  checkpointPinActive: { borderColor: brandScale[600], backgroundColor: brandScale[600] },
   checkpointPinDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   checkpointPinOpen: { borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   checkpointPinLocked: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
@@ -2815,7 +2970,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
     paddingBottom: 12,
   },
   questionPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  questionPillActive: { borderColor: '#DC2626', backgroundColor: '#DC2626' },
+  questionPillActive: { borderColor: brandScale[600], backgroundColor: brandScale[600] },
   questionPillDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   questionPillOpen: { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   questionPillLocked: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
@@ -2828,7 +2983,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   lockedQuizTitle: { color: '#0F172A', fontSize: 15, fontWeight: '800', textAlign: 'center' },
   lockedQuizSub: { color: '#64748B', fontSize: 12.5, fontWeight: '500', textAlign: 'center', lineHeight: 18 },
   lockedQuizTrack: { width: '100%', height: 8, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', overflow: 'hidden', padding: 1 },
-  lockedQuizFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
+  lockedQuizFill: { height: '100%', borderRadius: 999, backgroundColor: brandScale[600] },
   quizBodyWrap: { gap: 14 },
   quizInnerWrap: { gap: 12 },
   questionPrompt: { color: '#0F172A', fontSize: 15, fontWeight: '800', lineHeight: 22 },
@@ -2837,16 +2992,16 @@ const styles = createThemedStyles(() => StyleSheet.create({
   questionImageWrap: { position: 'relative', width: '100%', height: 200, borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
   questionImage: { width: '100%', height: '100%' },
   hotspotRegionBox: { position: 'absolute', borderWidth: 2, borderColor: '#E2E8F0', backgroundColor: 'rgba(34, 197, 94,0.2)' },
-  hotspotDot: { position: 'absolute', width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#DC2626' },
+  hotspotDot: { position: 'absolute', width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: brandScale[600] },
 
   optionList: { gap: 8 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 11, borderRadius: 14, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  optionRowSelected: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
+  optionRowSelected: { borderColor: '#0EA5E9', backgroundColor: '#F0F9FF' },
   optionRowWrong: { borderColor: '#FB7185', backgroundColor: '#FFF1F2' },
   optionRowCorrect: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   optionLetter: { color: '#334155', fontSize: 13.5, fontWeight: '900' },
   optionText: { flex: 1, color: '#1E293B', fontSize: 13.5, fontWeight: '700', lineHeight: 19 },
-  optionTextSelected: { color: '#991B1B' },
+  optionTextSelected: { color: '#0C4A6E' },
   optionTextCorrect: { color: '#166534' },
   optionCheckCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
 
@@ -2856,7 +3011,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   matchLeftLabel: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
   matchArrowText: { color: '#334155', fontSize: 13, fontWeight: '800' },
   dragRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-  dragNumCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' },
+  dragNumCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: brandScale[600], alignItems: 'center', justifyContent: 'center' },
   dragNumCircleText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
   dragText: { flex: 1, color: '#1E293B', fontSize: 13, fontWeight: '700' },
   dragControls: { flexDirection: 'row', gap: 8 },
@@ -2867,10 +3022,10 @@ const styles = createThemedStyles(() => StyleSheet.create({
   sortGroupTitle: { color: '#334155', fontSize: 13, fontWeight: '900' },
   sortChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   sortGroupPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
-  sortGroupPillActive: { borderColor: '#DC2626', backgroundColor: '#DC2626' },
+  sortGroupPillActive: { borderColor: brandScale[600], backgroundColor: brandScale[600] },
   sortGroupPillText: { color: '#334155', fontSize: 12, fontWeight: '700' },
   sortGroupPillTextActive: { color: '#FFFFFF' },
-  checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: '#DC2626' },
+  checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: brandScale[600] },
   checkBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
 
   mascotFeedbackGood: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
@@ -2880,7 +3035,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   hintWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   hintInlineText: { flex: 1, color: '#92400E', fontSize: 11.5, fontWeight: '700', marginTop: 2 },
 
-  continueCtaBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#DC2626' },
+  continueCtaBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 999, backgroundColor: brandScale[600] },
   continueCtaText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 
   noteSectionCard: { gap: 10, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
@@ -2905,7 +3060,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   exerciseBadgeTextSample: { color: '#0369A1' },
   exerciseBadgeTextWork: { color: '#334155' },
   exerciseColHint: { color: '#475569', fontSize: 11, fontWeight: '600' },
-  exerciseEmptyText: { color: '#94A3B8', fontSize: 11.5, fontStyle: 'italic', paddingVertical: 4 },
+  exerciseEmptyText: { color: '#64748B', fontSize: 11.5, fontStyle: 'italic', paddingVertical: 4 },
   exerciseFileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   exerciseFileInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   exerciseFileName: { flex: 1, color: '#1E293B', fontSize: 12, fontWeight: '700' },
@@ -2942,8 +3097,8 @@ const styles = createThemedStyles(() => StyleSheet.create({
   lessonFooterNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   footerPrevBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', flexShrink: 1 },
   footerPrevText: { color: '#334155', fontSize: 13, fontWeight: '800' },
-  footerPrevTextDisabled: { color: '#94A3B8' },
-  footerNextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: '#DC2626', flexShrink: 0 },
+  footerPrevTextDisabled: { color: '#64748B' },
+  footerNextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: brandScale[600], flexShrink: 0 },
   footerNextText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 
   fullscreenOverlay: {
@@ -2971,7 +3126,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   outOfXpTitle: { color: '#0F172A', fontSize: 17, fontWeight: '900', textAlign: 'center' },
   outOfXpDesc: { color: '#475569', fontSize: 13.5, fontWeight: '600', textAlign: 'center', lineHeight: 20 },
   outOfXpActions: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 4 },
-  outOfXpPrimaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 12, backgroundColor: '#DC2626' },
+  outOfXpPrimaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 12, backgroundColor: brandScale[600] },
   outOfXpPrimaryText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '900' },
   outOfXpSecondaryBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   outOfXpSecondaryText: { color: '#334155', fontSize: 13.5, fontWeight: '800' },
@@ -2992,7 +3147,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   offlineLessonCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   offlineLessonText: { flex: 1, color: '#334155', fontSize: 12, fontWeight: '700' },
   offlineActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
-  offlineActionBtnActive: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
+  offlineActionBtnActive: { backgroundColor: brandScale[600], borderColor: brandScale[600] },
   offlineActionBtnText: { color: '#334155', fontSize: 11.5, fontWeight: '700' },
   modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(15,23,42,0.6)', padding: spacing.md },
   offlineModalCard: { width: '100%', maxWidth: 640, borderRadius: 18, backgroundColor: '#FFFFFF', padding: spacing.md, gap: spacing.sm },

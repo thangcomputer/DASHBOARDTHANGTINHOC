@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { fixedColor } from '../../theme/darkAdapt';
 import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import {
   Animated,
@@ -15,10 +16,10 @@ import {
 } from 'lucide-react-native';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Mascot, type MascotMood } from './Mascot';
-import { DewButton } from '../dewskill/DewButton';
-import { DewFinishMascotSvg } from '../dewskill/DewFinishMascotSvg';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewFinishMascotSvg } from '../giasutinhoc24h/DewFinishMascotSvg';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
 import { DuoButton } from '../duo/DuoButton';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../ShareAchievementModal';
 import type { GameSound } from './useGameSounds';
@@ -211,7 +212,7 @@ function StatTile({
 
 export function AchievementPopup({
   summary,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   suppressSound = false,
   play,
   onContinue,
@@ -222,7 +223,7 @@ export function AchievementPopup({
   onRelatedVideo: _onRelatedVideo,
 }: {
   summary: DpSummary;
-  isDewSkill?: boolean;
+  isGiaSuTinHoc24h?: boolean;
   suppressSound?: boolean;
   play?: (s: GameSound) => void;
   onContinue: () => void;
@@ -234,7 +235,7 @@ export function AchievementPopup({
 }) {
   const { width } = useWindowDimensions();
   const [localShareOpen, setLocalShareOpen] = useState(false);
-  const cardWidth = Math.min(Math.max(width - 24, 280), isDewSkill ? 390 : 440);
+  const cardWidth = Math.min(Math.max(width - 24, 280), isGiaSuTinHoc24h ? 390 : 440);
 
   const finishState = resolvePracticeFinishState(summary);
   const {
@@ -305,8 +306,8 @@ export function AchievementPopup({
 
   const xpValueText = xpDisplay.prefix ? `${xpDisplay.prefix}${animatedXp}` : `${animatedXp}`;
 
-  // ── Thiết kế riêng cho tài khoản DewSkill (thuần SVG + Animated 60fps, KHÔNG GIF, KHÔNG ảnh hưởng Trung tâm) ──
-  if (isDewSkill) {
+  // ── Thiết kế riêng cho tài khoản GiaSuTinHoc24h (thuần SVG + Animated 60fps, KHÔNG GIF, KHÔNG ảnh hưởng Trung tâm) ──
+  if (isGiaSuTinHoc24h) {
     const accuracyPct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
     const hasXpPenalty = xpDisplay.amount < 0;
     const isTrulyNoXp = isReview && xpDisplay.amount === 0;
@@ -359,7 +360,7 @@ export function AchievementPopup({
             accessibilityRole="button"
             accessibilityLabel="Đóng"
           >
-            <X size={16} color="#64748B" strokeWidth={2.2} />
+            <X size={16} color="#64748B" strokeWidth={2} />
           </Pressable>
         ) : null}
 
@@ -420,11 +421,11 @@ export function AchievementPopup({
             ]}
           >
             {isPerfect ? (
-              <Trophy size={12} color="#B45309" strokeWidth={2.4} />
+              <Trophy size={12} color="#B45309" strokeWidth={2} />
             ) : passed ? (
-              <Sparkles size={12} color="#15803D" strokeWidth={2.4} />
+              <Sparkles size={12} color="#15803D" strokeWidth={2} />
             ) : (
-              <RotateCcw size={12} color="#0369A1" strokeWidth={2.4} />
+              <RotateCcw size={12} color="#0369A1" strokeWidth={2} />
             )}
             <Text
               style={[
@@ -501,9 +502,9 @@ export function AchievementPopup({
             ]}
           >
             {passed ? (
-              <CheckCircle2 size={13} color="#15803D" strokeWidth={2.5} />
+              <CheckCircle2 size={14} color="#15803D" strokeWidth={2} />
             ) : (
-              <Target size={13} color="#BE123C" strokeWidth={2.5} />
+              <Target size={14} color="#BE123C" strokeWidth={2} />
             )}
             <Text
               style={[
@@ -569,7 +570,7 @@ export function AchievementPopup({
               ]}
             >
               <View style={[styles.dewStatIconBadge, { backgroundColor: '#E2E8F0' }]}>
-                <Timer size={14} color="#475569" strokeWidth={2.4} />
+                <Timer size={14} color="#475569" strokeWidth={2} />
               </View>
               <Text style={[styles.dewStatVal, { color: '#0F172A' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {durationLabel}
@@ -591,7 +592,7 @@ export function AchievementPopup({
               ]}
             >
               <View style={[styles.dewStatIconBadge, { backgroundColor: passed ? '#DCFCE7' : '#FEF3C7' }]}>
-                <Award size={14} color={passed ? '#15803D' : '#B45309'} strokeWidth={2.4} />
+                <Award size={14} color={passed ? '#15803D' : '#B45309'} strokeWidth={2} />
               </View>
               <Text style={[styles.dewStatVal, { color: passed ? '#15803D' : '#B45309' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {`${correctCount}/${total}`}
@@ -622,7 +623,7 @@ export function AchievementPopup({
                   size={14}
                   color={hasXpPenalty ? '#E11D48' : isXpZero ? '#475569' : '#D97706'}
                   fill={!hasXpPenalty && !isXpZero ? '#FDE047' : 'none'}
-                  strokeWidth={2.4}
+                  strokeWidth={2}
                 />
               </View>
               <Text
@@ -647,6 +648,11 @@ export function AchievementPopup({
               </Text>
             </Animated.View>
           </View>
+          {'breakdown' in xpDisplay && xpDisplay.breakdown ? (
+            <Text style={{ marginTop: 8, textAlign: 'center', fontSize: 12, fontWeight: '600', color: '#475569' }}>
+              {xpDisplay.breakdown}
+            </Text>
+          ) : null}
 
           {/* Nút hành động chính + 2 pill phụ cân đối */}
           <View style={styles.dewActions}>
@@ -684,53 +690,39 @@ export function AchievementPopup({
 
             <View style={styles.dewFooterLinks}>
               {onReviewResults ? (
-                <Pressable
+                <DewButton
+                  variant="white"
                   onPress={() => {
                     play?.('tap');
                     onReviewResults();
                   }}
-                  style={({ pressed }) => [
-                    styles.dewFooterLinkBtn,
-                    pressed && { backgroundColor: '#F1F5F9' },
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <Eye size={14} color="#475569" />
-                  <Text style={styles.dewFooterLinkText} numberOfLines={1}>Xem lại kết quả</Text>
-                </Pressable>
+                  icon={<Eye size={18} color="#334155" />}
+                  label="Xem lại kết quả"
+                  style={{ flex: 1 }}
+                />
               ) : null}
 
               {!passed ? (
-                <Pressable
+                <DewButton
+                  variant="white"
                   onPress={() => {
                     play?.('tap');
                     (onDismiss || onContinue)();
                   }}
-                  style={({ pressed }) => [
-                    styles.dewFooterLinkBtn,
-                    pressed && { backgroundColor: '#F1F5F9' },
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.dewFooterLinkText} numberOfLines={1}>Để sau</Text>
-                </Pressable>
+                  label="Để sau"
+                  style={{ flex: 1 }}
+                />
               ) : (
-                <Pressable
+                <ShareTriggerButton
                   onPress={() => {
                     play?.('tap');
                     const data = buildPracticeShareData(summary) as ShareAchievementData;
                     if (onShare) onShare(data);
                     else setLocalShareOpen(true);
                   }}
-                  style={({ pressed }) => [
-                    styles.dewFooterLinkBtn,
-                    pressed && { backgroundColor: '#F1F5F9' },
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <Share2 size={14} color="#475569" />
-                  <Text style={styles.dewFooterLinkText} numberOfLines={1}>Chia sẻ</Text>
-                </Pressable>
+                  label="Chia sẻ"
+                  style={{ flex: 1 }}
+                />
               )}
             </View>
           </View>
@@ -761,7 +753,7 @@ export function AchievementPopup({
     >
       {onDismiss ? (
         <Pressable onPress={() => { play?.('tap'); onDismiss(); }} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Đóng">
-          <X size={17} color="#64748B" />
+          <X size={18} color="#64748B" />
         </Pressable>
       ) : null}
 
@@ -880,7 +872,7 @@ export function AchievementPopup({
                 size="md"
                 fullWidth
                 text={continueLabel}
-                icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
+                icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
                 onPress={onContinue}
                 style={styles.actionPrimaryBtn}
               />
@@ -918,9 +910,9 @@ const styles = StyleSheet.create({
     top: 10,
     right: 10,
     zIndex: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -946,7 +938,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 2,
   },
-  perfectBadgeText: { marginTop: 2, fontSize: 9, fontWeight: '900', color: '#78350F', letterSpacing: 0.6 },
+  perfectBadgeText: { marginTop: 2, fontSize: 9, fontWeight: '900', color: fixedColor('#78350F'), letterSpacing: 0.6 },
   body: { paddingHorizontal: 12, paddingBottom: 14, paddingTop: 10, width: '100%' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2 },
   laurel: { fontSize: 12, opacity: 0.85, width: 18, textAlign: 'center' },
@@ -999,7 +991,7 @@ const styles = StyleSheet.create({
   shareBtnInline: { minHeight: 44, borderRadius: 16, paddingHorizontal: 14 },
   actionPrimaryFlex: { flex: 1, minWidth: 0 },
   actionPrimaryBtn: { width: '100%' },
-  // ── Styles riêng cho tài khoản DewSkill ──
+  // ── Styles riêng cho tài khoản GiaSuTinHoc24h ──
   dewCard: {
     alignSelf: 'center',
     borderRadius: 18,
@@ -1018,9 +1010,9 @@ const styles = StyleSheet.create({
     top: 14,
     right: 14,
     zIndex: 20,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -1171,23 +1163,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  dewFooterLinkBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-  },
-  dewFooterLinkText: {
-    color: '#475569',
-    fontSize: 13,
-    fontWeight: '700',
   },
 });

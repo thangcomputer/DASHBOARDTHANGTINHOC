@@ -26,7 +26,7 @@ export function dispatchOpenAiPackagesModal(group = null) {
 
 /**
  * Hook quản lý Dung lượng Hỏi AI theo % (0–100%, reset 00:00 mỗi ngày)
- * và trạng thái Gói Hỏi AI Không Giới Hạn (dùng chung DewSkill & Trung tâm).
+ * và trạng thái Gói Hỏi AI Không Giới Hạn (dùng chung GiaSuTinHoc24h & Trung tâm).
  */
 const QUOTA_TTL_MS = 5000;
 let sharedQuotaCache = null;
@@ -137,6 +137,24 @@ export default function useAIQuota({ autoFetch = true } = {}) {
   }, [applyQuotaUpdate, refresh]);
 
   useEffect(() => {
+    if (!autoFetch || typeof window === 'undefined') return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh(true);
+    };
+    const onFocus = () => refresh(true);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refresh(true);
+    }, 15000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [autoFetch, refresh]);
+
+  useEffect(() => {
     if (!socket) return undefined;
     const onAiPackagePaid = (payload) => {
       if (payload?.aiPlan) {
@@ -154,7 +172,7 @@ export default function useAIQuota({ autoFetch = true } = {}) {
           },
         });
       }
-      refresh();
+      refresh(true);
     };
     socket.on('aiPackage:paid', onAiPackagePaid);
     return () => socket.off('aiPackage:paid', onAiPackagePaid);

@@ -22,6 +22,6 @@ SYS-SEC-001 (P1, chưa khai thác): CAPTCHA trả lời trong JSON khi không ph
 
 SYS-SEC-002 (P2): `modules/` không được mount nhưng chứa bản sao route. Sửa nhầm file đó không có hiệu lực, hoặc sau này mount nhầm sẽ lệch quyền.
 
-Không kết luận “không IDOR” cho mọi resource. Mới đọc học viên, nhóm chat DewSkill, và lọc danh sách. Chưa đọc file download theo id, invoice theo id, payroll theo id.
+Không kết luận “không IDOR” cho mọi resource. Mới đọc học viên, nhóm chat GiaSuTinHoc24h, và lọc danh sách. Chưa đọc file download theo id, invoice theo id, payroll theo id.
 
 Trạng thái bảo mật tổng: **PASS WITH WARNING** trên các route đã đọc; phần còn lại **NOT TESTED**.

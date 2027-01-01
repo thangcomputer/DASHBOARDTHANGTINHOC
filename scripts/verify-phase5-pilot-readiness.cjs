@@ -434,7 +434,7 @@ async function main() {
     fs.writeFileSync(OUT_JSON, JSON.stringify(report, null, 2), 'utf8');
 
     const md = [
-      '# Báo Cáo Kiểm Thử Giai Đoạn 5 – Sẵn Sàng Thử Nghiệm Người Dùng Thật (DewSkill AI)',
+      '# Báo Cáo Kiểm Thử Giai Đoạn 5 – Sẵn Sàng Thử Nghiệm Người Dùng Thật (GiaSuTinHoc24h AI)',
       '',
       `- **Thời điểm thực thi:** ${report.completedAt}`,
       `- **CSDL hiện tại:** \`${activeDbName}\` (Staging DB riêng hiện có trên host: \`${hasDedicatedStagingDb}\`)`,

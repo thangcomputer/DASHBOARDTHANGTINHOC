@@ -10,7 +10,7 @@ import {
 import useAIQuota from '../../hooks/useAIQuota';
 import { aiSupportAPI } from '../../services/api';
 import CourseEnrollmentModal from '../student/courses/CourseEnrollmentModal';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../utils/giaSuTinHoc24hTheme';
 import { useData } from '../../context/DataContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -25,35 +25,35 @@ const PLAN_RANK = {
 const ACCENT_STYLES = {
   blue: {
     topBar: 'bg-gradient-to-r from-[#60A5FA] via-[#3B82F6] to-[#0EA5E9]',
-    badge: 'bg-gradient-to-r from-[#3B82F6] to-[#0EA5E9] text-white shadow-[0_6px_16px_-4px_rgba(14,165,233,0.5)]',
+    badge: 'bg-gradient-to-r from-[#2563EB] to-[#0369A1] text-white shadow-[0_6px_16px_-4px_rgba(14,165,233,0.5)]',
     card: 'border-sky-200/80 bg-gradient-to-b from-[#F0F9FF]/95 via-white to-[#E0F2FE]/65 shadow-[0_18px_42px_-16px_rgba(14,165,233,0.22),inset_0_2px_0_#fff]',
     checkBg: 'bg-sky-500/15 text-sky-600 border border-sky-200',
     ctaDew: 'dew-btn-white text-slate-900 border border-slate-200/90 hover:border-sky-300',
     ctaCenter: 'rounded-full border border-sky-200 bg-white text-sky-800 shadow-sm hover:bg-sky-50',
   },
   emerald: {
-    topBar: 'bg-gradient-to-r from-[#F87171] via-[#DC2626] to-[#991B1B]',
-    badge: 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-[0_6px_16px_-4px_rgba(185,28,28,0.32)]',
+    topBar: 'bg-gradient-to-r from-[#F87171] via-red-600 to-red-800',
+    badge: 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-[0_6px_16px_-4px_rgba(166,30,30,0.32)]',
     card: 'border-red-500 ring-2 ring-red-500/15 bg-white shadow-lg',
-    checkBg: 'bg-gradient-to-b from-[#F87171] to-[#B91C1C] text-white shadow-xs',
-    pillActive: 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-sm',
+    checkBg: 'bg-gradient-to-b from-[#F87171] to-red-700 text-white shadow-xs',
+    pillActive: 'bg-gradient-to-r from-red-600 to-red-800 text-white shadow-sm',
     ctaDew: 'dew-btn-primary text-white',
-    ctaCenter: 'rounded-full bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-md hover:brightness-105',
+    ctaCenter: 'rounded-full bg-gradient-to-r from-red-600 to-red-800 text-white shadow-md hover:brightness-105',
   },
   amber: {
     topBar: 'bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#EA580C]',
-    badge: 'bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_-4px_rgba(245,158,11,0.5)]',
+    badge: 'bg-gradient-to-r from-[#B45309] to-[#C2410C] text-white shadow-[0_6px_16px_-4px_rgba(245,158,11,0.5)]',
     card: 'border-amber-200/90 bg-gradient-to-b from-[#FFFBEB]/95 via-white to-[#FEF3C7]/65 shadow-[0_18px_42px_-16px_rgba(245,158,11,0.22),inset_0_2px_0_#fff]',
     checkBg: 'bg-gradient-to-b from-[#FBBF24] to-[#EA580C] text-white shadow-xs',
-    pillActive: 'bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white shadow-sm',
+    pillActive: 'bg-gradient-to-r from-[#B45309] to-[#C2410C] text-white shadow-sm',
     ctaDew: 'dew-btn-orange text-white',
-    ctaCenter: 'rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white shadow-md hover:brightness-105',
+    ctaCenter: 'rounded-full bg-gradient-to-r from-[#B45309] to-[#C2410C] text-white shadow-md hover:brightness-105',
   },
 };
 
 /**
  * Màn hình / Modal Mua 3 Gói Hỏi AI Không Giới Hạn (5 mốc: 1 ngày, 1/3 tháng, 6/12 tháng).
- * Áp dụng chung cho cả Học viên DewSkill (style Giọt Nước 3D) & Học viên Trung tâm (style Trung tâm).
+ * Áp dụng chung cho cả Học viên GiaSuTinHoc24h (style Giọt Nước 3D) & Học viên Trung tâm (style Trung tâm).
  */
 export default function AIPackagesView({
   inModal = false,
@@ -64,8 +64,8 @@ export default function AIPackagesView({
   const { language, tr } = useLanguage();
   const { currentUser } = useData() || {};
   const effectiveUser = user || currentUser || null;
-  const isDewSkill = isDewSkillAccount(effectiveUser);
-  const themeAttr = getDewSkillThemeAttr(effectiveUser);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(effectiveUser);
+  const themeAttr = getGiaSuTinHoc24hThemeAttr(effectiveUser);
 
   const {
     aiQuotaPercent,
@@ -82,6 +82,10 @@ export default function AIPackagesView({
   const [selectedLongTermPlan, setSelectedLongTermPlan] = useState('12m');
   const [checkoutPackage, setCheckoutPackage] = useState(null);
   const [livePolicyByPlan, setLivePolicyByPlan] = useState(null);
+
+  useEffect(() => {
+    if (inModal) refresh(true);
+  }, [inModal, refresh]);
 
   useEffect(() => {
     let active = true;
@@ -125,8 +129,8 @@ export default function AIPackagesView({
   const statusBadgeClass = aiQuotaPercent <= 0
     ? 'bg-gradient-to-r from-[#EF4444] to-[#F97316] text-white shadow-sm'
     : aiQuotaPercent <= 20
-      ? 'bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white shadow-sm'
-      : 'bg-emerald-600 text-white shadow-sm';
+      ? 'bg-gradient-to-r from-[#B45309] to-[#C2410C] text-white shadow-sm'
+      : 'bg-emerald-700 text-white shadow-sm';
 
   const getActivePlanForCard = (card) => {
     if (card.key === 'standard') return AI_PACKAGES[selectedStandardPlan] || AI_PACKAGES['3m'];
@@ -143,8 +147,8 @@ export default function AIPackagesView({
           : 'overflow-hidden min-h-[calc(100dvh-5rem)] rounded-[28px] bg-[#F8FAFC] px-4 py-8 sm:px-8 sm:py-10'
       }`}
     >
-      {/* Giọt nước 3D trang trí cho DewSkill */}
-      {isDewSkill ? (
+      {/* Giọt nước 3D trang trí cho GiaSuTinHoc24h */}
+      {isGiaSuTinHoc24h ? (
         <>
           <span
             aria-hidden="true"
@@ -173,8 +177,8 @@ export default function AIPackagesView({
       ) : null}
 
       {/* Header */}
-      <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-2' : 'space-y-3.5'}`}>
-        <div className={`inline-flex items-center gap-1.5 rounded-full border border-white bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'}`}>
+      <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-2 pt-9 sm:pt-0' : 'space-y-3.5'}`}>
+        <div className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'}`}>
           <Sparkles size={inModal ? 12 : 13} className="text-slate-700" />
           <span>{tr('Áp dụng cho tất cả tài khoản GiaSuTinHoc24h')}</span>
         </div>
@@ -200,13 +204,13 @@ export default function AIPackagesView({
         </h1>
 
         {/* Thanh trạng thái dung lượng hiện tại */}
-        <div className={`inline-flex flex-wrap items-center justify-center rounded-full border border-white bg-white/90 shadow-[0_10px_24px_-10px_rgba(15,23,42,0.15),inset_0_2px_0_#fff] backdrop-blur-xl ${inModal ? 'gap-2 px-3 py-1.5' : 'gap-2.5 px-4 py-2'}`}>
+        <div className={`inline-flex flex-wrap items-center justify-center rounded-full border border-slate-200/70 bg-white/90 shadow-[0_10px_24px_-10px_rgba(15,23,42,0.15),inset_0_2px_0_#fff] backdrop-blur-xl ${inModal ? 'gap-2 px-3 py-1.5' : 'gap-2.5 px-4 py-2'}`}>
           {isPaidUnlimited ? (
             <>
               <span className={`font-bold text-slate-700 ${inModal ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
                 {tr('Trạng thái Hỏi AI:')}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#B45309] to-[#C2410C] px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
                 <InfinityIcon size={13} />
                 {tr('Không giới hạn')}{expiryText ? ` · ${language === 'en' ? 'Expires' : tr('Hạn đến')} ${expiryText}` : ''}
               </span>
@@ -235,7 +239,7 @@ export default function AIPackagesView({
       </div>
 
       {/* Lưới 3 thẻ gói cân đối */}
-      <div className={`relative z-10 mx-auto grid max-w-6xl grid-cols-1 lg:grid-cols-3 lg:items-stretch ${inModal ? 'mt-4 sm:mt-5 gap-3.5 sm:gap-4' : 'mt-7 gap-6'}`}>
+      <div className={`relative z-10 mx-auto grid grid-cols-1 ${inModal ? 'max-w-6xl lg:grid-cols-3 lg:items-stretch mt-4 sm:mt-5 gap-3.5 sm:gap-4' : 'max-w-xl xl:max-w-6xl xl:grid-cols-3 xl:items-stretch mt-7 gap-6'}`}>
         {AI_PACKAGE_CARDS.map((card) => {
           const style = ACCENT_STYLES[card.accent];
           const activePlan = getActivePlanForCard(card);
@@ -374,7 +378,7 @@ export default function AIPackagesView({
                       ? `flex w-full items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 font-extrabold text-emerald-700 cursor-not-allowed opacity-90 shadow-none ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
                       : isLowerThanCurrent
                         ? `flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-100 font-bold text-slate-400 cursor-not-allowed shadow-none ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
-                        : `${isDewSkill ? style.ctaDew : style.ctaCenter} flex w-full items-center justify-center gap-2 font-extrabold transition cursor-pointer ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
+                        : `${isGiaSuTinHoc24h ? style.ctaDew : style.ctaCenter} flex w-full items-center justify-center gap-2 px-3 font-extrabold transition cursor-pointer ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
                   }
                 >
                   {isCurrentPlan ? (
@@ -421,7 +425,7 @@ export default function AIPackagesView({
         user={effectiveUser}
         onClose={() => setCheckoutPackage(null)}
         onActivated={() => {
-          refresh();
+          refresh(true);
         }}
         onStartAskAi={() => {
           setCheckoutPackage(null);

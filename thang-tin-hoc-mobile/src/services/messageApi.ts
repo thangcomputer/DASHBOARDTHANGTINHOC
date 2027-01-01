@@ -1,6 +1,8 @@
+import { brandScale } from '../theme/tokens';
 import type { ChatMessage, Conversation, DemoUser } from '../types';
 import { getChatStickerById, getChatStickerIdFromToken } from '../utils/chatStickers';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import { appendMobileFormDataFile } from '../utils/mobileFormData';
 import {
   formatCallPreviewText,
   getCallHistory,
@@ -96,7 +98,7 @@ type RawGroup = {
   unreadCount?: number;
 };
 
-export type DewskillClassGroupOptions = {
+export type GiaSuTinHoc24hClassGroupOptions = {
   classes: Array<{
     id: string;
     name: string;
@@ -181,7 +183,7 @@ function timestamp(value?: string) {
 function contactCategory(role: string, adminRole?: string | null): Conversation['category'] {
   const ar = String(adminRole || '').toUpperCase();
   const r = role.toLowerCase();
-  if (ar === 'SUPPORT' || r === 'support') return 'support';
+  if (ar === 'SUPPORT' || ar === 'SUPPORT_AGENT' || r === 'support') return 'support';
   if (ar === 'STAFF' || r === 'staff' || r === 'recruitment') return 'recruitment';
   if (r === 'teacher') return 'teacher';
   if (r === 'student') return 'student';
@@ -193,7 +195,7 @@ function contactCategory(role: string, adminRole?: string | null): Conversation[
 function roleLabel(role: string, adminRole?: string | null) {
   const ar = String(adminRole || '').toUpperCase();
   const r = role.toLowerCase();
-  if (ar === 'SUPPORT' || r === 'support') return 'Hỗ trợ';
+  if (ar === 'SUPPORT' || ar === 'SUPPORT_AGENT' || r === 'support') return 'Hỗ trợ';
   if (ar === 'STAFF' || r === 'staff' || r === 'recruitment') return 'Tuyển sinh';
   if (r === 'teacher') return 'Giảng viên';
   if (r === 'student') return 'Học viên';
@@ -205,7 +207,7 @@ function roleLabel(role: string, adminRole?: string | null) {
 function roleBadge(role: string, adminRole?: string | null) {
   const ar = String(adminRole || '').toUpperCase();
   const r = role.toLowerCase();
-  if (ar === 'SUPPORT' || r === 'support') return 'HT';
+  if (ar === 'SUPPORT' || ar === 'SUPPORT_AGENT' || r === 'support') return 'HT';
   if (ar === 'STAFF' || r === 'staff' || r === 'recruitment') return 'NV';
   if (r === 'teacher') return 'GV';
   if (r === 'student') return 'HV';
@@ -356,6 +358,57 @@ function mapMessage(raw: RawMessage, user: DemoUser, index: number): ChatMessage
       }
       : {}),
   };
+}
+
+export async function getSupportMessageContacts(user: DemoUser): Promise<Conversation[]> {
+  if (!user.id || user.previewMode) {
+    throw new Error('Danh bạ hỗ trợ cần phiên đăng nhập thật.');
+  }
+  const payload = await mobileApiRequest<{ data?: RawContact[] }>('/messages/contacts?mode=compact');
+  if (!Array.isArray(payload.data)) {
+    throw new Error('Máy chủ trả về danh bạ hỗ trợ không hợp lệ.');
+  }
+  return payload.data
+    .filter((contact) => {
+      const rawRole = text(contact.role).toLowerCase();
+      const adminRole = String(contact.adminRole || '').toUpperCase();
+      return Boolean(contact.id)
+        && (rawRole === 'support'
+          || rawRole === 'staff'
+          && adminRole === 'SUPPORT'
+          || adminRole === 'SUPPORT'
+          || adminRole === 'SUPPORT_AGENT');
+    })
+    .filter((contact) => {
+      const adminRole = String(contact.adminRole || '').toUpperCase();
+      return String(contact.role || '').toLowerCase() === 'support'
+        || adminRole === 'SUPPORT'
+        || adminRole === 'SUPPORT_AGENT';
+    })
+    .map((contact) => {
+      const rawRole = text(contact.role);
+      const adminRole = String(contact.adminRole || '').toUpperCase();
+      return {
+        id: buildDirectConversationId(user, String(contact.id), 'staff'),
+        name: text(contact.name, 'Chuyên viên hỗ trợ'),
+        role: 'Hỗ trợ',
+        adminRole,
+        category: 'support',
+        roleBadge: 'HT',
+        isPinned: false,
+        isHidden: false,
+        lastMessage: 'Bắt đầu cuộc trò chuyện',
+        time: '',
+        unread: 0,
+        color: brandScale[600],
+        avatarUri: avatarUri(contact.avatar),
+        phone: text(contact.phone || contact.personalPhone),
+        zalo: text(contact.zalo),
+        participantId: String(contact.id),
+        participantRole: 'staff',
+        online: false,
+      };
+    });
 }
 
 export async function getMessageContacts(user: DemoUser): Promise<Conversation[]> {
@@ -594,16 +647,12 @@ export async function markConversationRead(conversationId: string) {
 
 export async function uploadChatAttachment(attachment: ChatAttachmentUpload) {
   const formData = new FormData();
-  if (attachment.file) {
-    formData.append('file', attachment.file, attachment.name);
-  } else {
-    const filePart = {
-      uri: attachment.uri,
-      name: attachment.name,
-      type: attachment.mimeType || 'application/octet-stream',
-    } as unknown as Blob;
-    formData.append('file', filePart);
-  }
+  await appendMobileFormDataFile(formData, 'file', {
+    uri: attachment.uri,
+    name: attachment.name,
+    mimeType: attachment.mimeType || 'application/octet-stream',
+    file: attachment.file,
+  });
   const payload = await mobileApiRequest<{ url?: string; name?: string }>('/messages/upload', {
     method: 'POST',
     body: formData,
@@ -616,8 +665,8 @@ export async function uploadChatAttachment(attachment: ChatAttachmentUpload) {
   };
 }
 
-export async function getDewskillClassGroupOptions(): Promise<DewskillClassGroupOptions> {
-  const payload = await mobileApiRequest<{ data?: Partial<DewskillClassGroupOptions> }>(
+export async function getGiaSuTinHoc24hClassGroupOptions(): Promise<GiaSuTinHoc24hClassGroupOptions> {
+  const payload = await mobileApiRequest<{ data?: Partial<GiaSuTinHoc24hClassGroupOptions> }>(
     '/messages/dewskill-class-group-options',
   );
   return {
@@ -724,7 +773,7 @@ export async function sendChatMessage(
         receiverId: groupId || conversation.participantId,
         receiverName: conversation.name,
         receiverRole: isAiSupport ? 'system' : groupId ? 'group' : conversation.participantRole,
-        content,
+        content: String(content || '').replace(/\r\n?/g, '\n').trim(),
         messageType: attachment?.messageType || 'text',
         ...(attachment ? { fileUrl: attachment.url, fileName: attachment.name } : {}),
         ...(groupId ? { isGroup: true, groupId, conversationId: conversation.id } : {}),
@@ -872,4 +921,39 @@ export async function updateConversationAiAutoReplyConfig(
     },
   );
   return payload?.data || null;
+}
+
+export async function sendQuickReplyMessage(params: {
+  conversationId: string;
+  receiverId?: string;
+  receiverRole?: string;
+  receiverName?: string;
+  isGroup?: boolean;
+  groupId?: string;
+  content: string;
+}): Promise<boolean> {
+  const text = String(params.content || '').trim();
+  if (!text || !params.conversationId) return false;
+  const groupId = params.groupId
+    || (params.conversationId.startsWith('group_') ? params.conversationId.slice('group_'.length) : '');
+  const isAiSupport = String(params.receiverId || '') === 'ai_support';
+  if (!groupId && !params.receiverId) return false;
+
+  await mobileApiRequest(
+    isAiSupport ? '/ai-support/message' : '/messages',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        receiverId: groupId || params.receiverId,
+        receiverName: params.receiverName || '',
+        receiverRole: isAiSupport ? 'system' : groupId ? 'group' : (params.receiverRole || 'student'),
+        content: text,
+        messageType: 'text',
+        ...(groupId ? { isGroup: true, groupId, conversationId: params.conversationId } : {}),
+        ...(isAiSupport ? { conversationId: params.conversationId } : {}),
+      }),
+    },
+  );
+  return true;
 }

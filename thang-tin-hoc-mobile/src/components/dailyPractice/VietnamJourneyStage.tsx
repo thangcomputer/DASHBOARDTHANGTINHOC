@@ -1,10 +1,10 @@
 import React, { useId } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
-import { dewSkillDropletPoints } from '../../../../shared/dailyPractice/dewSkillJourneyAnchors.mjs';
+import { giaSuTinHoc24hDropletPoints } from '../../../../shared/dailyPractice/giaSuTinHoc24hJourneyAnchors.mjs';
 import { PATH_DROPLET, pathDropletDone } from '../../../../shared/dailyPractice/pathDropletDecor.mjs';
 import {
-  dewSkillPlainAnchorsForCount,
+  giaSuTinHoc24hPlainAnchorsForCount,
   pathPlainHubHalfPx,
   pathPlainStageMinHeightPx,
 } from '../../../../shared/dailyPractice/pathPlainJourney.mjs';
@@ -43,10 +43,10 @@ export function VietnamJourneyStage({
 }: VietnamJourneyStageProps) {
   const { width: winW } = useWindowDimensions();
   const uid = useId().replace(/:/g, '');
-  const positions = dewSkillPlainAnchorsForCount(pathItems.length);
+  const positions = giaSuTinHoc24hPlainAnchorsForCount(pathItems.length);
   const stageW = Math.min(winW - 16, 420);
   const stageH = pathPlainStageMinHeightPx(pathItems.length, stageW);
-  const droplets = dewSkillDropletPoints(positions);
+  const droplets = giaSuTinHoc24hDropletPoints(positions);
   if (!positions.length) return null;
 
   const hubBox = PATH_HUB_DUO.buttonSize.mobile + PATH_HUB_DUO.ringPad;

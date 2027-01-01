@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
+import giaSuTinHoc24hClassApi, { giaSuTinHoc24hClassErrorMessage } from '../../../services/giaSuTinHoc24hClassApi';
 import { generateVietQRUrl } from '../../bankSelectUtils';
 import { useSocket } from '../../../context/SocketContext';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
@@ -42,15 +42,15 @@ export default function StudentCourseCheckoutPage() {
     if (!sessionId) return;
     if (!silent) setCheckingNow(true);
     try {
-      const res = await dewskillClassApi.getPaymentSession(sessionId);
+      const res = await giaSuTinHoc24hClassApi.getPaymentSession(sessionId);
       const data = res?.data || res;
       setSession(data);
       setError('');
     } catch (err) {
       if (!silent) {
-        toast.error(dewskillClassErrorMessage(err, 'Không kiểm tra được trạng thái thanh toán'));
+        toast.error(giaSuTinHoc24hClassErrorMessage(err, 'Không kiểm tra được trạng thái thanh toán'));
       } else {
-        setError(dewskillClassErrorMessage(err, 'Không tìm thấy phiên chuyển khoản'));
+        setError(giaSuTinHoc24hClassErrorMessage(err, 'Không tìm thấy phiên chuyển khoản'));
       }
     } finally {
       setLoading(false);
@@ -110,11 +110,11 @@ export default function StudentCourseCheckoutPage() {
     if (!sessionId || simulating) return;
     setSimulating(true);
     try {
-      await dewskillClassApi.simulateClassPaid(sessionId);
+      await giaSuTinHoc24hClassApi.simulateClassPaid(sessionId);
       toast.success('Đã giả lập thanh toán thành công!');
       await fetchStatus(true);
     } catch (err) {
-      toast.error(dewskillClassErrorMessage(err, 'Không thể giả lập thanh toán'));
+      toast.error(giaSuTinHoc24hClassErrorMessage(err, 'Không thể giả lập thanh toán'));
     } finally {
       setSimulating(false);
     }

@@ -105,6 +105,8 @@ export type ScheduleItem = {
   confirmedByStudent?: boolean;
   attendanceConfirmPending?: boolean;
   attendanceConfirmStatus?: string;
+  makeupRequestPending?: boolean;
+  makeupRequestStatus?: string;
   attendanceConfirmRequestedAt?: string | null;
   attendanceDisputed?: boolean;
   attendanceRejected?: boolean;

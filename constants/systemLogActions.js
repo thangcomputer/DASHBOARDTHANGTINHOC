@@ -27,6 +27,7 @@ const SYSTEM_LOG_VISIBLE_ACTIONS = [
   'CẬP NHẬT LINK PHẦN MỀM',
   'XÓA LINK PHẦN MỀM',
   'XÓA KHÓA HỌC VIDEO',
+  'XÓA CHỦ ĐỀ LUYỆN TẬP',
   'ĐIỂM DANH BUỔI HỌC',
   'HỦY LỊCH HỌC',
   'CẬP NHẬT LỊCH HỌC',

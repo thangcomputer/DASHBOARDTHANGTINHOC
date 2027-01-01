@@ -315,8 +315,8 @@ const dailyPracticeUnitSchema = new mongoose.Schema({
       default: [],
     },
   },
-  /** Chế độ mở khóa chặng (áp dụng khi HV đã đăng ký gói/mua khóa): 'unlocked' = Mở sẵn, 'sequential' = Theo lộ trình, 'locked' = Admin khóa. */
-  lockMode: { type: String, enum: ['unlocked', 'sequential', 'locked'], default: 'unlocked' },
+  /** Chế độ mở khóa bài (áp dụng khi HV có quyền học chủ đề): 'sequential' = Theo lộ trình [mặc định], 'unlocked' = Mở sẵn, 'locked' = Admin khóa. */
+  lockMode: { type: String, enum: ['sequential', 'unlocked', 'locked'], default: 'sequential' },
   /** Chặng hệ thống tự tạo để gom câu hỏi cũ chưa xếp chặng. */
   autoKey: { type: String, default: undefined },
 }, { timestamps: true });

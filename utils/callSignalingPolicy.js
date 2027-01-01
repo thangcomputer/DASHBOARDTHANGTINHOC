@@ -10,11 +10,22 @@ function resolveCallPeer(user, conversationId, targetId) {
 
   const userId = String(user.id || user._id || '');
   const role = getMessagingRole(user);
-  if (!userId || !['student', 'teacher'].includes(role)) return null;
+  const adminRole = String(user.adminRole || '').trim().toUpperCase();
+  const isSupportAgent = role === 'support'
+    || adminRole === 'SUPPORT'
+    || adminRole === 'SUPPORT_AGENT';
+  if (!userId) return null;
+  if (!['student', 'teacher', 'staff'].includes(role) && !isSupportAgent) return null;
 
   const self = tokens.find((token) => token.id === userId && token.role === role);
   const peer = tokens.find((token) => token !== self);
-  if (!self || !peer || !['student', 'teacher'].includes(peer.role) || peer.role === role) return null;
+  if (!self || !peer) return null;
+  const allowedPair = (
+    (role === 'student' && peer.role === 'teacher')
+    || (role === 'teacher' && peer.role === 'student')
+    || (isSupportAgent && role === 'staff' && peer.role === 'student')
+  );
+  if (!allowedPair) return null;
   if (targetId != null && String(targetId) !== peer.id) return null;
 
   return peer;

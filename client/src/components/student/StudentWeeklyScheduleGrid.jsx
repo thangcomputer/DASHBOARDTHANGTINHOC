@@ -215,17 +215,17 @@ export default function StudentWeeklyScheduleGrid({
                     }`}
                   >
                     <div className={`text-[11px] font-black ${
-                      isToday ? 'text-[#DC2626]' : 'text-slate-800'
+                      isToday ? 'text-red-600' : 'text-slate-800'
                     }`}>
                       {SHORT_WEEKDAY_NAMES[i] || `T${i + 2}`}
                     </div>
                     <div className={`text-[10px] ${
-                      isToday ? 'text-[#DC2626] font-extrabold' : 'text-slate-500 font-bold'
+                      isToday ? 'text-red-600 font-extrabold' : 'text-slate-500 font-bold'
                     }`}>
                       {key.slice(8, 10)}/{key.slice(5, 7)}
                     </div>
                     <div className={`text-[9px] font-bold tracking-wider ${
-                      isToday ? 'text-[#DC2626]/80' : 'text-slate-400'
+                      isToday ? 'text-red-600/80' : 'text-slate-400'
                     }`}>
                       Giờ
                     </div>

@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   Upload, Loader2, Save, Image, Monitor, Smartphone, Globe,
   Check, X, Eye, Shield, Building2, Droplets,
+  Circle, Heart, Keyboard, Box,
 } from 'lucide-react';
 import api, { resolveMediaUrl } from '../services/api';
 import { useToast } from '../utils/useToast';
@@ -152,11 +153,11 @@ export default function WebSettingsTab() {
   const [uploadingFavicon, setUploadingFavicon] = useState(null);
   const centerWebLogoRef = useRef(null);
   const centerMobileLogoRef = useRef(null);
-  const dewskillWebLogoRef = useRef(null);
-  const dewskillMobileLogoRef = useRef(null);
+  const giaSuTinHoc24hWebLogoRef = useRef(null);
+  const giaSuTinHoc24hMobileLogoRef = useRef(null);
   const faviconPublicRef = useRef(null);
   const faviconAdminRef = useRef(null);
-  const faviconDewskillRef = useRef(null);
+  const faviconGiaSuTinHoc24hRef = useRef(null);
 
   const [config, setConfig] = useState({
     logoUrl: '',
@@ -368,10 +369,10 @@ export default function WebSettingsTab() {
   }
 
   const LOADING_STYLES = [
-    { id: 1, name: 'Tối giản', emoji: '⭕' },
-    { id: 2, name: 'Thương hiệu', emoji: '💓' },
-    { id: 3, name: 'Giáo dục', emoji: '⌨️' },
-    { id: 4, name: 'Công nghệ', emoji: '🧊' },
+    { id: 1, name: 'Tối giản', Icon: Circle },
+    { id: 2, name: 'Thương hiệu', Icon: Heart },
+    { id: 3, name: 'Giáo dục', Icon: Keyboard },
+    { id: 4, name: 'Công nghệ', Icon: Box },
   ];
 
   return (
@@ -396,7 +397,7 @@ export default function WebSettingsTab() {
         @keyframes blink { 50% { border-color: transparent; } }
       `}</style>
 
-      {/* Nhận diện thương hiệu tách biệt: Trung tâm vs DewSkill */}
+      {/* Nhận diện thương hiệu tách biệt: Trung tâm vs GiaSuTinHoc24h */}
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 sm:p-5 space-y-5">
         <div className="flex items-start justify-between gap-3 flex-wrap border-b border-slate-100 pb-3.5">
           <div>
@@ -496,7 +497,7 @@ export default function WebSettingsTab() {
             />
           </section>
 
-          {/* Khối 2: Thương hiệu DewSkill */}
+          {/* Khối 2: Thương hiệu GiaSuTinHoc24h */}
           <section className="rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5 sm:p-4 space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-emerald-200/70">
               <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -520,7 +521,7 @@ export default function WebSettingsTab() {
               value={config.dewskillLogoUrl}
               onChange={(e) => setConfig((prev) => ({ ...prev, dewskillLogoUrl: e.target.value }))}
               onClear={() => setConfig((prev) => ({ ...prev, dewskillLogoUrl: '' }))}
-              inputRef={dewskillWebLogoRef}
+              inputRef={giaSuTinHoc24hWebLogoRef}
               uploading={uploadingLogoTarget === 'dewskill_web'}
               onUpload={(file) => handleLogoUpload(file, 'dewskill_web')}
               fallbackSrc="/brand/logo.webp"
@@ -534,7 +535,7 @@ export default function WebSettingsTab() {
               value={config.dewskillMobileLogoUrl}
               onChange={(e) => setConfig((prev) => ({ ...prev, dewskillMobileLogoUrl: e.target.value }))}
               onClear={() => setConfig((prev) => ({ ...prev, dewskillMobileLogoUrl: '' }))}
-              inputRef={dewskillMobileLogoRef}
+              inputRef={giaSuTinHoc24hMobileLogoRef}
               uploading={uploadingLogoTarget === 'dewskill_mobile'}
               onUpload={(file) => handleLogoUpload(file, 'dewskill_mobile')}
               fallbackSrc={resolveMediaUrl(config.dewskillLogoUrl) || config.dewskillLogoUrl || '/brand/logo.webp'}
@@ -550,7 +551,7 @@ export default function WebSettingsTab() {
               value={config.dewskillFaviconUrl}
               onChange={(e) => setConfig((prev) => ({ ...prev, dewskillFaviconUrl: e.target.value }))}
               onClear={() => setConfig((prev) => ({ ...prev, dewskillFaviconUrl: '' }))}
-              inputRef={faviconDewskillRef}
+              inputRef={faviconGiaSuTinHoc24hRef}
               uploading={uploadingFavicon === 'dewskill'}
               onUpload={(file) => handleFaviconUpload(file, 'dewskill')}
               fallbackSrc="/brand/favicon.png"
@@ -841,7 +842,7 @@ export default function WebSettingsTab() {
               <div className="w-full h-12 bg-gray-50 rounded-lg mb-1.5 overflow-hidden">
                 <LoadingPreview style={ls.id} />
               </div>
-              <p className="text-[11px] font-bold text-gray-700">{ls.emoji} {ls.name}</p>
+              <p className="text-[11px] font-bold text-gray-700"><ls.Icon size={14} className="mr-1 inline-block align-[-2px]" aria-hidden="true" />{ls.name}</p>
             </button>
           ))}
         </div>

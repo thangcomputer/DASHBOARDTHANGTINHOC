@@ -36,7 +36,7 @@ test('buildStageCoachLine adapts to <30%, 30%-69%, >=70%, and completed stages',
   assert.match(doneLine, /hoàn thành xuất sắc/);
 });
 
-test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summons on mascot click for DewSkill Web and Mobile', () => {
+test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summons on mascot click for GiaSuTinHoc24h Web and Mobile', () => {
   const webOverview = fs.readFileSync(path.join(rootDir, 'client/src/components/student/StudentOverviewTab.jsx'), 'utf8');
   assert.doesNotMatch(webOverview, /DewMascotCoachBubble/);
   assert.doesNotMatch(webOverview, /useDewMascotCoach/);
@@ -44,7 +44,7 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
 
   const webHero = fs.readFileSync(path.join(rootDir, 'client/src/components/WelcomeHero.jsx'), 'utf8');
   assert.match(webHero, /overflow-visible/);
-  assert.match(webHero, /isDewSkillAccount\(\) && coach\?\.typedText/);
+  assert.match(webHero, /isGiaSuTinHoc24hAccount\(\) && coach\?\.typedText/);
   assert.match(webHero, /isVisible=\{coach\.isBubbleVisible\}/);
   assert.match(webHero, /floating/);
 
@@ -64,7 +64,7 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
   assert.doesNotMatch(mobileDp, /getStageCoachLine/);
 
   // Auto-speak persists once + 10s auto-hide (9.7s fade, 10s hide) + floating z-30 glass bubble
-  const webCoach = fs.readFileSync(path.join(rootDir, 'client/src/components/dewskill/DewMascotCoach.jsx'), 'utf8');
+  const webCoach = fs.readFileSync(path.join(rootDir, 'client/src/components/giasutinhoc24h/DewMascotCoach.jsx'), 'utf8');
   assert.match(webCoach, /dew_coach_spoken_v1/);
   assert.match(webCoach, /localStorage\.setItem\(COACH_SPOKEN_STORAGE_KEY/);
   assert.match(webCoach, /hasCoachSpokenOnce\(persistKey\)/);
@@ -73,7 +73,7 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
   assert.match(webCoach, /right-\[calc\(100%\+10px\)\]/);
   assert.match(webCoach, /opacity-0 -translate-y-1 scale-95 pointer-events-none/);
 
-  const mobileCoach = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/components/dewskill/DewMascotCoach.tsx'), 'utf8');
+  const mobileCoach = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewMascotCoach.tsx'), 'utf8');
   const mobileSpokenStore = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/utils/coachSpokenStore.ts'), 'utf8');
   assert.match(mobileSpokenStore, /dew_coach_spoken_v1/);
   assert.match(mobileSpokenStore, /AsyncStorage\.getItem\(COACH_SPOKEN_STORAGE_KEY\)/);
@@ -84,9 +84,9 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
 });
 
 test('DewMascotCoachAvatar aligns talking mouth per mascot on Web and Mobile with skin mask', async () => {
-  const { DEWSKILL_MASCOTS } = await import('../../client/src/constants/dewskillMascots.js');
-  assert.equal(DEWSKILL_MASCOTS.length, 6);
-  for (const m of DEWSKILL_MASCOTS) {
+  const { GIASUTINHOC24H_MASCOTS } = await import('../../client/src/constants/giaSuTinHoc24hMascots.js');
+  assert.equal(GIASUTINHOC24H_MASCOTS.length, 6);
+  for (const m of GIASUTINHOC24H_MASCOTS) {
     assert.ok(m.mouth, `Missing mouth config for ${m.id}`);
     assert.ok(m.mouth.cx >= 35 && m.mouth.cx <= 55, `Invalid cx for ${m.id}`);
     assert.ok(m.mouth.cy >= 48 && m.mouth.cy <= 68, `Invalid cy for ${m.id}`);
@@ -95,21 +95,21 @@ test('DewMascotCoachAvatar aligns talking mouth per mascot on Web and Mobile wit
     assert.match(m.mouth.skin, /^#[0-9A-F]{6}$/i, `Invalid skin hex for ${m.id}`);
   }
 
-  const webCoach = fs.readFileSync(path.join(rootDir, 'client/src/components/dewskill/DewMascotCoach.jsx'), 'utf8');
+  const webCoach = fs.readFileSync(path.join(rootDir, 'client/src/components/giasutinhoc24h/DewMascotCoach.jsx'), 'utf8');
   assert.match(webCoach, /left:\s*`\$\{mouth\.cx\}%`/);
   assert.match(webCoach, /top:\s*`\$\{mouth\.cy\}%`/);
   assert.match(webCoach, /translate\(-50%, -50%\)/);
   assert.doesNotMatch(webCoach, /left-1\/2 top-\[60%\]/);
 
-  const webAnim = fs.readFileSync(path.join(rootDir, 'client/src/styles/dewskill-dewdrop.css'), 'utf8');
+  const webAnim = fs.readFileSync(path.join(rootDir, 'client/src/styles/giasutinhoc24h-dewdrop.css'), 'utf8');
   const mouthKeyframes = webAnim.match(/@keyframes\s+dewCoachMouth\s*\{[\s\S]*?\n\}/);
   assert.ok(mouthKeyframes, 'Expected @keyframes dewCoachMouth block');
   assert.doesNotMatch(mouthKeyframes[0], /translate\(-50%/);
 
-  const mobileMascots = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/constants/dewskillMascots.ts'), 'utf8');
+  const mobileMascots = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/constants/giaSuTinHoc24hMascots.ts'), 'utf8');
   assert.equal((mobileMascots.match(/mouth:\s*\{/g) || []).length, 6);
 
-  const mobileCoach = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/components/dewskill/DewMascotCoach.tsx'), 'utf8');
+  const mobileCoach = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewMascotCoach.tsx'), 'utf8');
   assert.match(mobileCoach, /mouth\.cx \/ 100/);
   assert.match(mobileCoach, /mouth\.cy \/ 100/);
   assert.match(mobileCoach, /RadialGradient/);

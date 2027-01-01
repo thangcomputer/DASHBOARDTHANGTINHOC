@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -9,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react-native';
-import { DewCard } from '../dewskill/DewCard';
+import { DewCard } from '../giasutinhoc24h/DewCard';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { dailyPracticeApi } from '../../services/dailyPracticeApi';
@@ -242,15 +243,15 @@ export function DuoDailyQuestsCard({
 
                 {/* Progress bar */}
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: '#DC2626' }, { width: `${pct}%` }]} />
+                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: brandScale[600] }, { width: `${pct}%` }]} />
                 </View>
               </View>
 
               {/* Reward / Chest pill */}
               <View style={[styles.rewardPill, canClaim && styles.rewardPillClaimable, isClaimed && { backgroundColor: '#DCFCE7' }]}>
-                <Gift size={13} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} />
+                <Gift size={14} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} />
                 {quest.rewardXp ? (
-                  <Text style={[styles.rewardText, canClaim && styles.rewardTextClaimable, isClaimed && { color: '#16A34A' }]}>
+                  <Text style={[styles.rewardText, canClaim && styles.rewardTextClaimable, isClaimed && { color: '#15803D' }]}>
                     {isClaiming ? 'Đang nhận...' : canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}
                   </Text>
                 ) : null}
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
   claimErrorText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#B91C1C',
+    color: brandScale[700],
   },
   allDoneBanner: {
     flexDirection: 'row',

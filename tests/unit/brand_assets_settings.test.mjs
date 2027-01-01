@@ -19,7 +19,7 @@ const cjsBrand = require('../../shared/branding/brandAssets.cjs');
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('Shared brandAssets (ESM & CJS) map all 4 logo targets, 3 favicon kinds, sanitize URLs, and isolate Center vs DewSkill', () => {
+test('Shared brandAssets (ESM & CJS) map all 4 logo targets, 3 favicon kinds, sanitize URLs, and isolate Center vs GiaSuTinHoc24h', () => {
   assert.deepEqual(Object.keys(LOGO_UPLOAD_TARGETS), ['center_web', 'center_mobile', 'dewskill_web', 'dewskill_mobile']);
   assert.deepEqual(Object.keys(cjsBrand.LOGO_UPLOAD_TARGETS), ['center_web', 'center_mobile', 'dewskill_web', 'dewskill_mobile']);
   assert.deepEqual(Object.keys(FAVICON_UPLOAD_KINDS), ['public', 'admin', 'dewskill']);
@@ -48,7 +48,7 @@ test('Shared brandAssets (ESM & CJS) map all 4 logo targets, 3 favicon kinds, sa
     dewskillFaviconUrl: '/uploads/favicon/dew.png',
   };
 
-  // Center vs DewSkill strict separation
+  // Center vs GiaSuTinHoc24h strict separation
   assert.equal(pickBrandBranding(settings, { brand: 'center', platform: 'web' }).logoUrl, '/uploads/logo/center-web.png');
   assert.equal(pickBrandBranding(settings, { brand: 'center', platform: 'mobile' }).logoUrl, '/uploads/logo/center-mobile.png');
   assert.equal(pickBrandBranding(settings, { brand: 'dewskill', platform: 'web' }).logoUrl, '/uploads/logo/dew-web.png');
@@ -64,11 +64,11 @@ test('Shared brandAssets (ESM & CJS) map all 4 logo targets, 3 favicon kinds, sa
 
   // Defaults when empty
   assert.equal(pickBrandBranding({}, { brand: 'center', platform: 'web' }).logoUrl, DEFAULT_WEB_BRAND_ASSETS.centerWebLogo);
-  assert.equal(pickBrandBranding({}, { brand: 'dewskill', platform: 'web' }).logoUrl, DEFAULT_WEB_BRAND_ASSETS.dewskillWebLogo);
-  assert.equal(pickBrandBranding({}, { brand: 'dewskill', zone: 'public' }).faviconUrl, DEFAULT_WEB_BRAND_ASSETS.dewskillFavicon);
+  assert.equal(pickBrandBranding({}, { brand: 'dewskill', platform: 'web' }).logoUrl, DEFAULT_WEB_BRAND_ASSETS.giaSuTinHoc24hWebLogo);
+  assert.equal(pickBrandBranding({}, { brand: 'dewskill', zone: 'public' }).faviconUrl, DEFAULT_WEB_BRAND_ASSETS.giaSuTinHoc24hFavicon);
 });
 
-test('Backend model, settings routes, Admin UI, Web App, and Mobile App wire separate Center & DewSkill logos and favicons', () => {
+test('Backend model, settings routes, Admin UI, Web App, and Mobile App wire separate Center & GiaSuTinHoc24h logos and favicons', () => {
   const model = read('models/SystemSettings.js');
   const routes = read('routes/settingsRoutes.js');
   const apiJs = read('client/src/services/api.js');
@@ -109,7 +109,7 @@ test('Backend model, settings routes, Admin UI, Web App, and Mobile App wire sep
   // Web App dynamic consumers
   assert.ok(faviconSwitcher.includes('dewskillFaviconUrl'), 'FaviconSwitcher must read dynamic dewskillFaviconUrl');
   assert.ok(faviconSwitcher.includes("socket.on('web-settings:updated'"), 'FaviconSwitcher must sync realtime via socket');
-  assert.ok(dashboardLayout.includes('dewskillBrandLogo'), 'DashboardLayout must render dynamic DewSkill logo separately from Center logo');
+  assert.ok(dashboardLayout.includes('giaSuTinHoc24hBrandLogo'), 'DashboardLayout must render dynamic DewSkill logo separately from Center logo');
   assert.ok(freePortalPage.includes('dewskillLogoUrl'), 'FreePortalPage must render dynamic DewSkill logo');
   assert.ok(!freePortalPage.includes('favLink.setAttribute'), 'FreePortalPage must not overwrite dynamic FaviconSwitcher with hardcoded favicon');
 

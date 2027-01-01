@@ -14,6 +14,7 @@ const { policyShadowSchedule } = require('../middleware/policyShadowSchedule');
 const { schedulesCutoverGate } = require('../middleware/schedulesCutoverGate');
 const { buildActivityEntry } = require('../utils/studentActivityLog');
 const { vnDateKey } = require('../utils/vnTimezone');
+const { isSafeMeetingLink, UNSAFE_MEETING_LINK_MESSAGE } = require('../utils/meetingLink');
 const { writeAudit } = require('../services/auditLogService');
 const {
   normalizeTimeInput,
@@ -35,6 +36,39 @@ function isSupportAdmin(user) {
   return String(user?.adminRole || '').toUpperCase() === 'SUPPORT';
 }
 
+/** Ngày phải có thật: "2027-02-31" không được tự trôi sang tháng 3. */
+function isRealDate(value) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+  if (!match) return true;
+  const [, year, month, day] = match.map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDate() === day;
+}
+
+function isOtherBranch(teacherBranchId, studentBranchId) {
+  return Boolean(teacherBranchId && studentBranchId && String(teacherBranchId) !== String(studentBranchId));
+}
+
+/** Báo giảng viên khi người khác (Admin/nhân viên) xếp, đổi hoặc hủy ca dạy của họ. */
+async function notifyTeacherOfSchedule(io, actor, { teacherId, scheduleId, title, content }) {
+  const tid = String(teacherId?._id || teacherId || '');
+  if (!io || !tid || tid === String(actor?.id || actor?._id || '')) return;
+  try {
+    const NotificationService = require('../services/NotificationService');
+    await NotificationService.send(io, {
+      type: 'SCHEDULE',
+      title,
+      content,
+      receivers: tid,
+      payload: { scheduleId: String(scheduleId || ''), type: 'schedule' },
+      link: '/teacher#schedule',
+    });
+  } catch (err) {
+    logger.warn('[SCHEDULE] teacher notif:', err.message);
+  }
+}
+
 async function resolveScheduleBranchId(schedule) {
   if (!schedule) return null;
   if (schedule.branchId) return schedule.branchId;
@@ -51,7 +85,7 @@ async function resolveScheduleBranchId(schedule) {
   return null;
 }
 
-function isFreeDewSkillStudent(student) {
+function isFreeGiaSuTinHoc24hStudent(student) {
   if (!student || student.accountType !== 'dewskill') return false;
   const enrollments = Array.isArray(student.enrollments) ? student.enrollments : [];
   const hasPaidCenterEnrollment = enrollments.some((e) => {
@@ -128,12 +162,12 @@ function timeRangesOverlap(start1, end1, start2, end2) {
 }
 
 function dayRange(dateInput) {
-  const d = new Date(dateInput);
-  const start = new Date(d);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(d);
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
+  const raw = String(dateInput || '').trim();
+  const key = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : vnDateKey(dateInput);
+  return {
+    start: new Date(`${key}T00:00:00+07:00`),
+    end: new Date(`${key}T23:59:59.999+07:00`),
+  };
 }
 
 async function findStudentScheduleClash({ studentId, date, startTime, endTime, excludeScheduleId }) {
@@ -532,14 +566,15 @@ router.get('/', [authMiddleware, branchFilter, ...schedulesGuard('list')], async
       });
     }
     await attachFallbackScheduleLinks(schedules);
+    const hydratedSchedules = await attachMakeupRequestState(schedules);
 
     res.json({
       success: true,
-      count: schedules.length,
+      count: hydratedSchedules.length,
       total,
       page: pageNum,
       limit: limitNum,
-      data: schedules,
+      data: hydratedSchedules,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -618,8 +653,9 @@ router.get('/teacher/:teacherId', [authMiddleware, branchFilter, ...schedulesGua
       });
     }
     await attachFallbackScheduleLinks(schedules);
+    const hydratedSchedules = await attachMakeupRequestState(schedules);
 
-    res.json({ success: true, count: schedules.length, data: schedules });
+    res.json({ success: true, count: hydratedSchedules.length, data: hydratedSchedules });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1015,6 +1051,13 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
       return res.status(400).json({ success: false, message: `teacherId không hợp lệ: "${teacherId}"` });
     }
 
+    if (!isRealDate(date)) {
+      return res.status(400).json({ success: false, message: 'Ngày học không hợp lệ' });
+    }
+    if (!isSafeMeetingLink(linkHoc)) {
+      return res.status(400).json({ success: false, message: UNSAFE_MEETING_LINK_MESSAGE });
+    }
+
     const reqIdempotencyKey = String(
       req.headers?.['idempotency-key'] || req.body?.idempotencyKey || '',
     ).trim() || undefined;
@@ -1046,7 +1089,7 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
     if (isAdminOrStaff(req.user) && !canAccessBranch(req, student.branchId)) {
       return res.status(403).json({ success: false, message: 'Không có quyền tạo lịch cho học viên chi nhánh khác' });
     }
-    if (isFreeDewSkillStudent(student)) {
+    if (isFreeGiaSuTinHoc24hStudent(student)) {
       return res.status(403).json({
         success: false,
         message: 'Học viên tài khoản GiaSuTinHoc24h miễn phí không được xếp lịch học 1-kèm-1',
@@ -1126,7 +1169,11 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
 
     const teacher = preloadedTeacher && String(preloadedTeacher._id) === String(teacherId)
       ? preloadedTeacher
-      : await Teacher.findById(teacherId).select('name phone assignedStudents').lean();
+      : await Teacher.findById(teacherId).select('name phone assignedStudents branchId').lean();
+
+    if (isAdminOrStaff(req.user) && isOtherBranch(teacher?.branchId, student.branchId)) {
+      return res.status(400).json({ success: false, message: 'Chỉ được xếp giảng viên cùng chi nhánh với học viên.' });
+    }
 
     // Teacher chỉ được tạo lịch cho chính mình + HV được gán và đúng khóa được phân công
     if (req.user.role === 'teacher') {
@@ -1379,6 +1426,12 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
               payload: { scheduleId: String(schedule._id || schedule.id), type: 'schedule' },
               link: '/student#schedule',
             }).catch(() => {});
+            notifyTeacherOfSchedule(io, actorSnapshot, {
+              teacherId,
+              scheduleId: schedule._id,
+              title: '📅 Lịch dạy mới',
+              content: `Bạn được xếp ca dạy ${studentName} ngày ${notifDate} lúc ${normalizedStartTime}.`,
+            });
           }
         } catch (notifErr) {
           logger.warn('[SCHEDULE] post-create notif error:', notifErr.message);
@@ -1424,6 +1477,12 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
     }
     const { status, note, linkHoc, startTime, endTime, date, topic, lateReason } = req.body;
     const isRejectMakeup = Boolean(req.body.rejectMakeup);
+    if (date && !isRealDate(date)) {
+      return res.status(400).json({ success: false, message: 'Ngày học không hợp lệ' });
+    }
+    if (!isSafeMeetingLink(linkHoc)) {
+      return res.status(400).json({ success: false, message: UNSAFE_MEETING_LINK_MESSAGE });
+    }
 
     const schedule = await Schedule.findById(req.params.scheduleId);
     if (!schedule) {
@@ -1641,6 +1700,19 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
           });
 
           if (isAdminMakeup) {
+            const AttendanceMakeupRequest = require('../models/AttendanceMakeupRequest');
+            await AttendanceMakeupRequest.updateMany(
+              { scheduleId: result.schedule._id, status: 'pending' },
+              {
+                $set: {
+                  status: 'approved',
+                  reviewedById: String(req.user?.id || req.user?._id || ''),
+                  reviewedByName: String(req.user?.name || 'Admin'),
+                  reviewedAt: new Date(),
+                  reviewNote: String(note || 'Admin đã điểm danh bù').slice(0, 500),
+                },
+              },
+            ).catch(() => {});
             await emitAttendanceConfirmEvents(ioAttend, result.schedule, 'attendance:admin-makeup-completed', {
               status: 'completed',
               studentConfirmStatus: 'admin_approved',
@@ -1757,9 +1829,12 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
     // Cập nhật các field được phép
     const updates = {};
     if (isAdminOrStaff(req.user) && req.body.teacherId && String(req.body.teacherId) !== String(schedule.teacherId)) {
-      const nextT = await Teacher.findById(req.body.teacherId).select('name').lean();
+      const nextT = await Teacher.findById(req.body.teacherId).select('name branchId').lean();
       if (!nextT) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
+      }
+      if (isOtherBranch(nextT.branchId, await resolveScheduleBranchId(schedule))) {
+        return res.status(400).json({ success: false, message: 'Chỉ được xếp giảng viên cùng chi nhánh với học viên.' });
       }
       updates.teacherId = req.body.teacherId;
       updates.teacherName = nextT.name || 'Giảng viên';
@@ -1918,7 +1993,7 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
 
       if (schedule.studentId && io && updated) {
         const NotificationService = require('../services/NotificationService');
-        const notifDate = new Date(updated.date || schedule.date).toLocaleDateString();
+        const notifDate = new Date(updated.date || schedule.date).toLocaleDateString('vi-VN');
 
         if (isCancelling) {
           ScheduleHistory.create({
@@ -1969,11 +2044,33 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
             link: '/student#schedule',
           }).catch((e) => logger.warn('[SCHEDULE] cancel notif:', e.message));
 
+          if (!isRejectMakeup) {
+            notifyTeacherOfSchedule(io, actorSnapshot, {
+              teacherId: scheduleScope.teacherId,
+              scheduleId: updated._id,
+              title: '❌ Ca dạy bị hủy',
+              content: `Ca dạy ${schedule.studentName || 'học viên'} ngày ${notifDate} lúc ${schedule.startTime} đã bị hủy.${cancelReason ? ` Lý do: ${cancelReason}` : ''}`,
+            });
+          }
+
           if (isRejectMakeup && scheduleScope.teacherId) {
             const { notifyTeacherMakeupRejected } = require('../services/teacherAdminNotifier');
             notifyTeacherMakeupRejected(io, schedule, actorSnapshot).catch(() => {});
           }
           if (isRejectMakeup) {
+            const AttendanceMakeupRequest = require('../models/AttendanceMakeupRequest');
+            await AttendanceMakeupRequest.updateMany(
+              { scheduleId: updated._id, status: 'pending' },
+              {
+                $set: {
+                  status: 'rejected',
+                  reviewedById: String(actorSnapshot?.id || actorSnapshot?._id || ''),
+                  reviewedByName: String(actorSnapshot?.name || 'Admin'),
+                  reviewedAt: new Date(),
+                  reviewNote: String(cancelReason || 'Admin không tính buổi điểm danh bù').slice(0, 500),
+                },
+              },
+            ).catch(() => {});
             await emitAttendanceConfirmEvents(io, updated, 'attendance:rejected', {
               rejected: true,
               kind: 'admin_makeup_rejected',
@@ -2003,6 +2100,29 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
             payload: { scheduleId: String(updated._id || schedule._id), type: 'schedule' },
             link: '/student#schedule',
           }).catch((e) => logger.warn('[SCHEDULE] reschedule notif:', e.message));
+          if (!updates.teacherId) {
+            notifyTeacherOfSchedule(io, actorSnapshot, {
+              teacherId: scheduleScope.teacherId,
+              scheduleId: updated._id,
+              title: '🔄 Lịch dạy đã thay đổi',
+              content: `Ca dạy ${schedule.studentName || 'học viên'} đã chuyển sang ${updated.startTime || schedule.startTime} ngày ${notifDate}.`,
+            });
+          }
+        }
+        if (updates.teacherId && !isCancelling) {
+          const slot = `${schedule.studentName || 'học viên'} lúc ${updated.startTime || schedule.startTime} ngày ${notifDate}`;
+          notifyTeacherOfSchedule(io, actorSnapshot, {
+            teacherId: updates.teacherId,
+            scheduleId: updated._id,
+            title: '📅 Lịch dạy mới',
+            content: `Bạn được xếp ca dạy ${slot}.`,
+          });
+          notifyTeacherOfSchedule(io, actorSnapshot, {
+            teacherId: schedule.teacherId,
+            scheduleId: updated._id,
+            title: '🔄 Lịch dạy đã thay đổi',
+            content: `Ca dạy ${slot} đã giao cho giảng viên khác.`,
+          });
         }
       }
 
@@ -2597,6 +2717,13 @@ router.patch('/:scheduleId/cancel', [authMiddleware, branchFilter, ...schedulesG
           logger.error('[SCHEDULE] Cancel notify student error:', e);
         }
       }
+      const cancelText = String(reason || '').trim();
+      notifyTeacherOfSchedule(io, actorSnapshot, {
+        teacherId: schedule.teacherId,
+        scheduleId: schedule._id,
+        title: '❌ Ca dạy bị hủy',
+        content: `Ca dạy ${schedule.studentName || 'học viên'} ngày ${new Date(schedule.date).toLocaleDateString('vi-VN')} lúc ${schedule.startTime} đã bị hủy.${cancelText ? ` Lý do: ${cancelText}` : ''}`,
+      });
     });
   } catch (err) {
     logger.error('[SCHEDULE] Cancel error:', err);
@@ -2724,7 +2851,52 @@ router.get('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('lis
   }
 });
 
+async function attachMakeupRequestState(schedules, { lookupFn } = {}) {
+  if (!Array.isArray(schedules) || schedules.length === 0) return [];
+  const plainList = schedules.map((s) => (s && typeof s.toObject === 'function' ? s.toObject() : { ...s }));
+  const ids = [...new Set(
+    plainList
+      .map((s) => String(s._id || s.id || '').trim())
+      .filter((id) => mongoose.Types.ObjectId.isValid(id)),
+  )];
+
+  const latestByScheduleId = new Map();
+  if (ids.length > 0) {
+    try {
+      const rows = typeof lookupFn === 'function'
+        ? await lookupFn(ids)
+        : await require('../models/AttendanceMakeupRequest')
+          .find({ scheduleId: { $in: ids } })
+          .sort({ createdAt: -1 })
+          .select('scheduleId status createdAt')
+          .lean();
+      for (const row of (rows || [])) {
+        const sid = String(row?.scheduleId || '').trim();
+        if (sid && !latestByScheduleId.has(sid)) {
+          latestByScheduleId.set(sid, row);
+        }
+      }
+    } catch (err) {
+      logger.warn('[SCHEDULE] attachMakeupRequestState error:', err.message);
+    }
+  }
+
+  return plainList.map((s) => {
+    const sid = String(s._id || s.id || '').trim();
+    const reqDoc = sid ? latestByScheduleId.get(sid) : null;
+    const schStatus = String(s.status || '').toLowerCase();
+    return {
+      ...s,
+      makeupRequestPending: Boolean(reqDoc && reqDoc.status === 'pending' && schStatus === 'scheduled'),
+      makeupRequestStatus: reqDoc ? String(reqDoc.status || '') : '',
+      makeupRequestId: reqDoc ? String(reqDoc._id || '') : '',
+      makeupRequestedAt: reqDoc?.createdAt || null,
+    };
+  });
+}
+
 router.attachFallbackScheduleLinks = attachFallbackScheduleLinks;
 router.resolveStudentScheduleLink = resolveStudentScheduleLink;
+router.attachMakeupRequestState = attachMakeupRequestState;
 
 module.exports = router;

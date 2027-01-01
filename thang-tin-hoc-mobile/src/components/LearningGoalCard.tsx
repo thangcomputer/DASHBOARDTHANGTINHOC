@@ -13,8 +13,8 @@ import {
   periodLabel,
   type LearningGoalData,
 } from '../services/learningGoalApi';
-import { colors, spacing, theme, createThemedStyles } from '../theme/tokens';
-import { DewButton } from './dewskill/DewButton';
+import { brandScale, colors, spacing, theme, createThemedStyles } from '../theme/tokens';
+import { DewButton } from './giasutinhoc24h/DewButton';
 
 function percent(value?: number, target?: number) {
   if (!target) return 0;
@@ -74,7 +74,7 @@ export function LearningGoalCard() {
     return (
       <View style={[styles.card, styles.emptyCard]}>
         <View style={styles.headRow}>
-          <View style={styles.icon}><Target size={18} color="#DC2626" /></View>
+          <View style={styles.icon}><Target size={18} color={brandScale[600]} /></View>
           <View style={styles.flex}>
             <Text style={styles.title}>Bạn chưa đặt mục tiêu học</Text>
             <Text style={styles.meta}>Đặt mục tiêu để theo dõi số giờ học mỗi ngày.</Text>
@@ -97,7 +97,7 @@ export function LearningGoalCard() {
       {/* 1. Header: Icon + Tiêu đề + Nút Đổi */}
       <View style={styles.headRow}>
         <View style={styles.icon}>
-          <Target size={18} color="#DC2626" />
+          <Target size={18} color={brandScale[600]} />
         </View>
         <View style={styles.flex}>
           <Text numberOfLines={1} style={styles.title}>
@@ -119,7 +119,7 @@ export function LearningGoalCard() {
           })}
           accessibilityRole="button"
         >
-          <Text style={{ fontSize: 12, fontWeight: '800', color: '#DC2626' }}>{goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: brandScale[600] }}>{goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}</Text>
         </Pressable>
       </View>
 
@@ -176,7 +176,7 @@ export function LearningGoalCard() {
             accessibilityRole="button"
           >
             <View style={[styles.miniIconBox, questionsDone ? styles.miniIconDone : styles.miniIconPractice]}>
-              <Gamepad2 size={15} color={questionsDone ? '#15803D' : '#0284C7'} />
+              <Gamepad2 size={16} color={questionsDone ? '#15803D' : '#0284C7'} />
             </View>
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.miniMissionTitle}>Luyện tập</Text>
@@ -197,7 +197,7 @@ export function LearningGoalCard() {
             accessibilityRole="button"
           >
             <View style={[styles.miniIconBox, videosDone ? styles.miniIconDone : styles.miniIconVideo]}>
-              <PlayCircle size={15} color={videosDone ? '#15803D' : '#7C3AED'} />
+              <PlayCircle size={16} color={videosDone ? '#15803D' : '#7C3AED'} />
             </View>
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.miniMissionTitle}>Xem video</Text>
@@ -267,12 +267,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   metricLabelText: { color: '#334155', fontSize: 13, fontWeight: '800' },
   metricValue: { color: colors.ink, fontSize: 13, fontWeight: '900' },
   metricPct: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  metricPctDone: { color: '#16A34A', fontSize: 12, fontWeight: '800' },
+  metricPctDone: { color: '#15803D', fontSize: 12, fontWeight: '800' },
   track: { height: 8, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 999 },
   subMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   subMetaText: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  doneText: { color: '#16A34A', fontSize: 11, fontWeight: '800' },
+  doneText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
   evidence: {
     gap: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -318,5 +318,5 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   miniMissionTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   miniMissionMeta: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   miniMissionMetaDone: { color: '#15803D' },
-  hint: { color: '#94A3B8', fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  hint: { color: '#64748B', fontSize: 11, lineHeight: 14, fontWeight: '500' },
 }), { remapGreen: true });

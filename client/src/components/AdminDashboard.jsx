@@ -14,8 +14,8 @@ import {
   AdminLazyCertPrepTab,
   AdminLazyLessonPracticeTab,
   AdminLazyDailyPracticeTab,
-  AdminLazyDewskillStudentsTab,
-  AdminLazyDewskillClassesTab,
+  AdminLazyGiaSuTinHoc24hStudentsTab,
+  AdminLazyGiaSuTinHoc24hClassesTab,
   AdminLazyLmsXpSettingsTab,
   AdminLazySubscriptionTab,
   AdminLazyMeetClassTab,
@@ -90,8 +90,8 @@ const AdminDashboard = () => {
               </AdminTrainingProvider>
             )}
             {activeTab === 'daily-practice' && <AdminLazyDailyPracticeTab />}
-            {activeTab === 'dewskill-students' && <AdminLazyDewskillStudentsTab />}
-            {activeTab === 'dewskill-classes' && <AdminLazyDewskillClassesTab />}
+            {activeTab === 'dewskill-students' && <AdminLazyGiaSuTinHoc24hStudentsTab />}
+            {activeTab === 'dewskill-classes' && <AdminLazyGiaSuTinHoc24hClassesTab />}
             {activeTab === 'lms-xp-settings' && <AdminLazyLmsXpSettingsTab />}
             {activeTab === 'subscription-codes' && <AdminLazySubscriptionTab />}
             {activeTab === 'meet-classes' && <AdminLazyMeetClassTab />}

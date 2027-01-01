@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CalendarDays, GraduationCap, Presentation, Video, type LucideIcon } from 'lucide-react-native';
-import { colors, spacing } from '../theme/tokens';
-import { DewGradientFill } from './dewskill/DewGradientFill';
+import { brandScale, colors, spacing } from '../theme/tokens';
+import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
 import { SeasonalBannerDecor } from './SeasonalBannerDecor';
 import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -72,7 +72,7 @@ function greetingFor(hour: number) {
 }
 
 /** Thẻ chào mừng Tổng quan (giống web): tên đầy đủ, hình hoạt hình theo vai trò, nút vào lớp trên đầu nhân vật.
- * accent: 'brand' (đỏ LMS Thắng Tin Học) | 'emerald' (xanh DewSkill cho HV cổng tự do / miễn phí).
+ * accent: 'brand' (đỏ GiaSuTinHoc24h) | 'emerald' (xanh cho HV cổng tự do / miễn phí).
  */
 export function WelcomeHero({
   role = 'student',
@@ -104,11 +104,11 @@ export function WelcomeHero({
   const isBrand = accent === 'brand';
   const isStudent = role === 'student';
   const seasonalTheme = useSeasonalBannerTheme({
-    isDewSkill: isStudent && accent === 'emerald',
+    isGiaSuTinHoc24h: isStudent && accent === 'emerald',
     role,
   });
   const eyebrowLabel = isStudent
-    ? (accent === 'emerald' ? 'GiaSuTinHoc24h' : 'Thắng Tin Học')
+    ? 'GiaSuTinHoc24h'
     : variant.eyebrow;
   const heroQuote = seasonalTheme.isHoliday || isStudent
     ? seasonalTheme.greetingQuote
@@ -297,9 +297,9 @@ const styles = StyleSheet.create({
   },
   chipText: { color: '#334155', fontSize: 11, fontWeight: '800' },
   chipCourse: { flexShrink: 1 },
-  chipLive: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderBottomColor: '#DC2626' },
-  chipLiveBrand: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderBottomColor: '#B91C1C' },
-  chipLiveText: { color: '#991B1B' },
+  chipLive: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderBottomColor: brandScale[600] },
+  chipLiveBrand: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderBottomColor: brandScale[700] },
+  chipLiveText: { color: brandScale[800] },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#22C55E' },
   liveDotBrand: { backgroundColor: '#22C55E' },
   figure: { position: 'absolute', right: FIGURE_RIGHT, bottom: 0, width: FIGURE_WIDTH, alignItems: 'center' },
@@ -316,10 +316,10 @@ const styles = StyleSheet.create({
   holidayPillText: { fontSize: 10.5, fontWeight: '800' },
   joinActive: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 9999,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#DC2626',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: brandScale[600],
   } as never,
   joinActiveBrand: {
-    backgroundColor: '#B91C1C',
+    backgroundColor: brandScale[700],
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)',
   } as never,
   joinPulse: { ...StyleSheet.absoluteFill, borderRadius: 14, backgroundColor: 'rgba(248, 113, 113, 0.35)' },

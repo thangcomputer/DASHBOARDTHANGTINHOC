@@ -54,7 +54,7 @@ export function useDataSync({
     inFlightSyncRef.current = (async () => {
       try {
         const isStudent = currentUser.role === 'student';
-        const isDewskillOnlyStudent = isStudent && (currentUser.freePortal === true || currentUser.accountType === 'dewskill');
+        const isGiaSuTinHoc24hOnlyStudent = isStudent && (currentUser.freePortal === true || currentUser.accountType === 'dewskill');
         const freePortalApiLocked = isStudent && isFreePortalLocked(currentUser);
         const isAdmin = currentUser.role === 'admin' || currentUser.role === 'staff';  // ⭐ Staff cũng cần fetch teachers/transactions
 
@@ -97,9 +97,9 @@ export function useDataSync({
           ? Promise.resolve({ success: false })
           : api.settings.getTrainingData().catch(() => ({ success: false })));
 
-        // Student training data is not needed by teachers or DewSkill-only students.
+        // Student training data is not needed by teachers or GiaSuTinHoc24h-only students.
         const isAdminStudentTrainingPerm = isAdmin ? (currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN' || (currentUser.permissions || []).includes('manage_student_training')) : false;
-        const needsStudentTraining = isAdmin || (isStudent && !isDewskillOnlyStudent);
+        const needsStudentTraining = isAdmin || (isStudent && !isGiaSuTinHoc24hOnlyStudent);
         promises.push((!needsStudentTraining || (isAdmin && !isAdminStudentTrainingPerm))
           ? Promise.resolve({ success: true, data: {} })
           : api.settings.getStudentTrainingData().catch(() => ({ success: false })));
@@ -144,7 +144,7 @@ export function useDataSync({
           setStudentTrainingData(studentTrainingRes.data);
         }
 
-        if ((isStudent && !isDewskillOnlyStudent) || (isAdmin && (currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN' || (currentUser.permissions || []).includes('system_settings')))) {
+        if ((isStudent && !isGiaSuTinHoc24hOnlyStudent) || (isAdmin && (currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN' || (currentUser.permissions || []).includes('system_settings')))) {
           const examCfg = await api.settings.getStudentExamConfig().catch(() => null);
           if (examCfg?.success && examCfg.data) {
             applyStudentExamConfigFromServer(examCfg.data);

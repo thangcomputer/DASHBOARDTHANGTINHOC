@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, Building2, UserRound } from 'lucide-react';
+import { Star, Building2, UserRound, X } from 'lucide-react';
 import NavArrow from '../ui/NavArrow';
 import { RATING_CRITERIA as DEFAULT_RATING_CRITERIA } from '../../context/useDataRatings';
 
@@ -32,6 +32,7 @@ export function MilestoneEvaluationModal({
   teacherName,
   courseName,
   onClose,
+  onLater,
   onSubmit,
   rateTeacher,
   RATING_CRITERIA = DEFAULT_RATING_CRITERIA,
@@ -163,8 +164,20 @@ export function MilestoneEvaluationModal({
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[92vh] overflow-y-auto animate-in fade-in zoom-in duration-300">
         <div className={`bg-red-600 text-center text-white relative ${isCompactHeader ? 'px-4 py-4' : 'px-6 py-8'
           }`}>
+          {onLater ? (
+            <button
+              type="button"
+              onClick={onLater}
+              disabled={submitting}
+              aria-label="Để sau"
+              title="Để sau"
+              className="absolute right-3 top-3 inline-flex h-9 items-center gap-1 rounded-full bg-white/20 px-3 text-xs font-bold text-white hover:bg-white/30 disabled:opacity-50 cursor-pointer"
+            >
+              <X size={14} aria-hidden="true" /> Để sau
+            </button>
+          ) : null}
           {!isCompactHeader ? (
-            <p className="text-sm mt-1">Khóa học: {courseName}</p>
+            <p className="text-sm mt-8">Khóa học: {courseName}</p>
           ) : null}
           <div className={`bg-white/20 rounded-2xl flex items-center justify-center mx-auto shadow-inner ${isCompactHeader ? 'w-10 h-10 mb-2' : 'w-16 h-16 mb-4'
             }`}>

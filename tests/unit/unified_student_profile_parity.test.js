@@ -9,34 +9,34 @@ function read(relPath) {
   return fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 }
 
-test('Backend allows all students to access mascot/XP shop while keeping DewSkill path isolated', () => {
+test('Backend allows all students to access mascot/XP shop while keeping GiaSuTinHoc24h path isolated', () => {
   const routesSrc = read('routes/dailyPracticeRoutes.js');
   assert.match(routesSrc, /router\.get\('\/my\/shop',\s*\.\.\.requireStudent,/);
   assert.match(routesSrc, /router\.post\('\/my\/shop\/redeem',\s*\.\.\.requireStudent,/);
   assert.match(routesSrc, /router\.post\('\/my\/shop\/equip',\s*\.\.\.requireStudent,/);
-  assert.match(routesSrc, /router\.put\('\/my\/path\/active-topic',\s*\.\.\.requireDewskillPath,/);
+  assert.match(routesSrc, /router\.put\('\/my\/path\/active-topic',\s*\.\.\.requireGiaSuTinHoc24hPath,/);
 
-  const classServiceSrc = read('services/dewskillClassService.js');
+  const classServiceSrc = read('services/giaSuTinHoc24hClassService.js');
   assert.match(classServiceSrc, /tuitionLedgerRows/);
   assert.match(classServiceSrc, /'metadata\.purchaseType':\s*\{\s*\$nin:\s*\['ai_package',\s*'dewskill_class'\]\s*\}/);
   assert.match(classServiceSrc, /purchaseType:\s*'tuition'/);
   assert.match(classServiceSrc, /if \(sessId && seenSessionIds\.has\(sessId\)\) continue;/);
 });
 
-test('Web student profile unifies all 7 Dewdrop sections across Center and DewSkill accounts', () => {
+test('Web student profile unifies all 7 Dewdrop sections across Center and GiaSuTinHoc24h accounts', () => {
   const dpApi = read('client/src/services/dailyPracticeApi.js');
-  assert.doesNotMatch(dpApi, /if \(isDewSkillAccount\(\)\)\s*\{\s*const ownedList/);
+  assert.doesNotMatch(dpApi, /if \(isGiaSuTinHoc24hAccount\(\)\)\s*\{\s*const ownedList/);
 
   const editableAvatar = read('client/src/components/EditableAvatar.jsx');
   assert.match(editableAvatar, /useMascotFallback\s*=\s*false/);
   assert.match(editableAvatar, /showMascotFallback/);
 
-  const xpShop = read('client/src/components/student/dailyPractice/DewSkillXPShop.jsx');
-  assert.match(xpShop, /data-theme="dewskill"/);
-  assert.doesNotMatch(xpShop, /if \(!isDewSkill\)\s*return\s*<Navigate/);
+  const xpShop = read('client/src/components/student/dailyPractice/GiaSuTinHoc24hXPShop.jsx');
+  assert.match(xpShop, /data-theme="giasutinhoc24h"/);
+  assert.doesNotMatch(xpShop, /if \(!isGiaSuTinHoc24h\)\s*return\s*<Navigate/);
 
   const webProfile = read('client/src/components/student/StudentProfileTab.jsx');
-  assert.match(webProfile, /data-theme="dewskill"/);
+  assert.match(webProfile, /data-theme="giasutinhoc24h"/);
   assert.match(webProfile, /blankPlaceholder/);
   assert.doesNotMatch(webProfile, /useMascotFallback/);
   assert.match(webProfile, /data-dewskill-profile-mascot="true"/);
@@ -57,7 +57,7 @@ test('Web student profile unifies all 7 Dewdrop sections across Center and DewSk
 });
 
 test('Mobile student profile unifies all 7 sections and 7-row menu while preserving Teacher profile', () => {
-  const classApi = read('thang-tin-hoc-mobile/src/services/dewskillClassApi.ts');
+  const classApi = read('thang-tin-hoc-mobile/src/services/giaSuTinHoc24hClassApi.ts');
   assert.match(classApi, /purchaseType\?:\s*'course'\s*\|\s*'ai_package'\s*\|\s*'tuition'/);
 
   const rootNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
@@ -82,16 +82,16 @@ test('Mobile student profile unifies all 7 sections and 7-row menu while preserv
   assert.doesNotMatch(mobProfile, /Môn học &amp; Chứng nhận/);
   assert.match(mobProfile, /Lịch sử thanh toán/);
   assert.match(mobProfile, /title="Thông tin cá nhân"/);
-  assert.match(mobProfile, /title="Cài đặt và hỗ trợ"/);
+  assert.match(mobProfile, />Cài đặt và hỗ trợ</);
   assert.match(mobProfile, /\{isTeacher && !user\?\.previewMode \?/);
 });
 
-test('Home, Daily Practice & XP Shop use studyXpTotal uniformly and sync realtime across Center & DewSkill', () => {
+test('Home, Daily Practice & XP Shop use studyXpTotal uniformly and sync realtime across Center & GiaSuTinHoc24h', () => {
   const mobHome = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
   assert.match(mobHome, /styles\.bXpBadgeText\}[^>]*>\{`\$\{dewStudyXp\.toLocaleString\('vi-VN'\)\} XP`\}/);
   assert.doesNotMatch(mobHome, /styles\.bXpBadgeText\}[^>]*>\{`\$\{\(practiceStats\?\.xpTotal/);
   assert.match(mobHome, /onPress=\{\(\) => setXpShopOpen\(true\)\}[\s\S]*?styles\.bXpBadgeText/);
-  assert.match(mobHome, /\{!isTeacher \?\s*\(\s*<DewSkillXPShopModal/);
+  assert.match(mobHome, /\{!isTeacher \?\s*\(\s*<GiaSuTinHoc24hXPShopModal/);
   assert.match(mobHome, /if \(typeof detail\.studyXpTotal === 'number'\) patch\.studyXpTotal = detail\.studyXpTotal;/);
 
   const mobHero = read('thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeHero.tsx');

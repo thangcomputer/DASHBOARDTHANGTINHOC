@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -293,7 +294,7 @@ export function PlacementTestModal({
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.headerIcon}>
-                <GraduationCap size={19} color="#FFFFFF" />
+                <GraduationCap size={20} color="#FFFFFF" />
               </View>
               <View style={styles.flex}>
                 <Text style={styles.headerTitle} numberOfLines={1}>
@@ -351,12 +352,12 @@ export function PlacementTestModal({
                         accessibilityState={{ selected: checked }}
                       >
                         <View style={[styles.subjectIconWrap, checked && styles.subjectIconWrapSelected]}>
-                          <BookOpen size={15} color={checked ? '#FFFFFF' : '#64748B'} />
+                          <BookOpen size={16} color={checked ? '#FFFFFF' : '#64748B'} />
                         </View>
                         <View style={styles.flex}>
                           <Text style={styles.subjectName} numberOfLines={1}>{subj.name}</Text>
                           <Text style={styles.subjectMeta}>
-                            {`Hoàn thành ${subj.completedUnits}/${subj.totalUnits} chặng`}
+                            {`Hoàn thành ${subj.completedUnits}/${subj.totalUnits} chủ đề`}
                           </Text>
                         </View>
                         <View style={[styles.checkboxCircle, checked && styles.checkboxCircleSelected]}>
@@ -369,15 +370,15 @@ export function PlacementTestModal({
 
                 <View style={styles.introPills}>
                   <View style={[styles.introPill, { backgroundColor: '#F8FAFC' }]}>
-                    <Clock size={13} color="#15803D" />
+                    <Clock size={14} color="#15803D" />
                     <Text style={[styles.introPillText, { color: '#334155' }]}>~3 phút</Text>
                   </View>
                   <View style={[styles.introPill, { backgroundColor: '#F0F9FF' }]}>
-                    <FileText size={13} color="#0284C7" />
-                    <Text style={[styles.introPillText, { color: '#0284C7' }]}>10 câu thực tế</Text>
+                    <FileText size={14} color="#0284C7" />
+                    <Text style={[styles.introPillText, { color: '#0369A1' }]}>10 câu thực tế</Text>
                   </View>
                   <View style={[styles.introPill, { backgroundColor: '#F5F3FF' }]}>
-                    <Sparkles size={13} color="#6D28D9" />
+                    <Sparkles size={14} color="#6D28D9" />
                     <Text style={[styles.introPillText, { color: '#6D28D9' }]}>AI đánh giá</Text>
                   </View>
                 </View>
@@ -465,7 +466,7 @@ export function PlacementTestModal({
                         <Text style={styles.aiSubTitleGreen}>ĐIỂM MẠNH</Text>
                         {ai.strengths.map((s) => (
                           <View key={s} style={styles.aiBulletRow}>
-                            <Check size={13} color="#16A34A" />
+                            <Check size={14} color="#16A34A" />
                             <Text style={styles.aiBulletText}>{s}</Text>
                           </View>
                         ))}
@@ -511,7 +512,7 @@ export function PlacementTestModal({
                       style={styles.aiRetryBtn}
                       accessibilityRole="button"
                     >
-                      <Sparkles size={13} color="#FFFFFF" />
+                      <Sparkles size={14} color="#FFFFFF" />
                       <Text style={styles.aiRetryBtnText}>{aiError ? 'Thử lại' : 'AI đánh giá'}</Text>
                     </Pressable>
                   </View>
@@ -561,7 +562,7 @@ export function PlacementTestModal({
                   </Pressable>
                   <ShareTriggerButton
                     onPress={() => setShareOpen(true)}
-                    label="SHARE"
+                    label="Chia sẻ"
                   />
                   <Pressable
                     disabled={aiLoading}
@@ -572,7 +573,7 @@ export function PlacementTestModal({
                     style={[styles.primaryBtn, aiLoading && styles.disabled]}
                     accessibilityRole="button"
                   >
-                    <CheckCircle2 size={15} color="#FFFFFF" />
+                    <CheckCircle2 size={16} color="#FFFFFF" />
                     <Text style={styles.primaryBtnText}>{aiLoading ? 'Đang phân tích...' : 'Hoàn tất'}</Text>
                   </Pressable>
                 </View>
@@ -581,7 +582,7 @@ export function PlacementTestModal({
               <View style={styles.quizWrap}>
                 <View style={styles.quizMetaRow}>
                   <View style={styles.skillChip}>
-                    <Sparkles size={13} color="#15803D" />
+                    <Sparkles size={14} color="#15803D" />
                     <Text style={styles.skillChipText} numberOfLines={1}>{current.skill}</Text>
                   </View>
                   <Text style={styles.stepCounter}>{`Câu ${step + 1} / ${questions.length}`}</Text>
@@ -810,7 +811,7 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 12, fontWeight: '700', color: '#BE123C', textAlign: 'center' },
   introActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   lastResultLink: { alignSelf: 'center', paddingVertical: 4 },
-  lastResultLinkText: { fontSize: 12, fontWeight: '800', color: '#0284C7', textDecorationLine: 'underline' },
+  lastResultLinkText: { fontSize: 12, fontWeight: '800', color: '#0369A1', textDecorationLine: 'underline' },
   secondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -837,7 +838,7 @@ const styles = StyleSheet.create({
   primaryBtnText: { fontSize: 12.5, fontWeight: '900', color: '#FFFFFF' },
   darkBtn: {
     borderRadius: 999,
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
@@ -857,7 +858,7 @@ const styles = StyleSheet.create({
   skillChipText: { fontSize: 11.5, fontWeight: '800', color: '#334155' },
   stepCounter: { fontSize: 12, fontWeight: '800', color: '#64748B' },
   progressTrack: { height: 6, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: brandScale[600] },
   questionText: { fontSize: 15.5, fontWeight: '900', color: '#0F172A', lineHeight: 22 },
   optionsList: { gap: 9 },
   optionBtn: {
@@ -895,7 +896,7 @@ const styles = StyleSheet.create({
   scoreTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   scoreEyebrow: { fontSize: 11, fontWeight: '900', color: '#334155', letterSpacing: 0.5 },
   scoreValue: { fontSize: 20, fontWeight: '900', color: '#0F172A', marginTop: 3 },
-  levelBadge: { borderRadius: 999, backgroundColor: '#DC2626', paddingHorizontal: 11, paddingVertical: 5 },
+  levelBadge: { borderRadius: 999, backgroundColor: brandScale[600], paddingHorizontal: 11, paddingVertical: 5 },
   levelBadgeText: { fontSize: 11.5, fontWeight: '900', color: '#FFFFFF' },
   recommendLine: { fontSize: 13, fontWeight: '600', color: '#334155', lineHeight: 19 },
   recommendTopic: { fontWeight: '900', color: '#334155' },

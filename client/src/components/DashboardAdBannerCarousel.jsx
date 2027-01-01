@@ -13,11 +13,11 @@ function sanitizeExternalOrRelativeUrl(raw) {
 
 /**
  * Carousel banner quảng cáo / thông báo do Admin cấu hình trong WebSettingsTab.
- * Tự lọc theo khoảng ngày (startDate → endDate) và đối tượng (Trung tâm / DewSkill / Giảng viên).
+ * Tự lọc theo khoảng ngày (startDate → endDate) và đối tượng (Trung tâm / GiaSuTinHoc24h / Giảng viên).
  */
 export default function DashboardAdBannerCarousel({
   role = 'student',
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   className = '',
 }) {
   const webState = useWebSeasonalState();
@@ -35,7 +35,7 @@ export default function DashboardAdBannerCarousel({
     1,
     Number(isTeacher ? webState.teacherBannerSpeed : webState.studentBannerSpeed) || 5,
   );
-  const audience = isTeacher ? 'all' : (isDewSkill ? 'dewskill' : 'center');
+  const audience = isTeacher ? 'all' : (isGiaSuTinHoc24h ? 'dewskill' : 'center');
 
   const activeBanners = useMemo(
     () => filterActiveBannersByDate(rawList, new Date(nowTick), audience),

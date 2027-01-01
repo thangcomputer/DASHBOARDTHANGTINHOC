@@ -72,6 +72,7 @@ export const LEGAL_DOCUMENTS = {
         bullets: [
           'Không đăng tải nội dung vi phạm pháp luật, phản cảm, quảng cáo rác (spam), mã độc hoặc cố ý gây gián đoạn hạ tầng máy chủ.',
           'Không gian lận kết quả luyện tập XP, bài kiểm tra hoặc dùng công cụ tự động (bot/script) can thiệp vào hệ thống chấm điểm.',
+          'Chính sách không khoan nhượng (zero-tolerance) đối với nội dung phản cảm: GiaSuTinHoc24h không chấp nhận nội dung thù ghét, quấy rối, xúc phạm, bạo lực, khiêu dâm hoặc lạm dụng trên Bảng tin và Tin nhắn. Người dùng có thể sử dụng nút Báo cáo hoặc Chặn người dùng ngay trong ứng dụng; đội ngũ kiểm duyệt cam kết xem xét, gỡ bỏ nội dung vi phạm và tạm khóa hoặc chấm dứt tài khoản vi phạm trong vòng 24 giờ kể từ khi tiếp nhận.',
           'Trợ lý AI & Gợi ý học tập: Các phản hồi từ Trợ lý AI trong mục Hỗ trợ và Luyện tập nhằm giúp bạn tra cứu nhanh hàm Excel, thao tác Word/PowerPoint, Python hoặc cách dùng nền tảng. Kết quả AI mang tính tham khảo học tập; đối với quy chế thi, điểm số chính thức hoặc tư vấn học phí, vui lòng xác nhận lại với Giảng viên hoặc Bộ phận Hỗ trợ.',
         ],
       },

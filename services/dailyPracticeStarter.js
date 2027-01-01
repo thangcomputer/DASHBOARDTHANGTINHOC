@@ -111,8 +111,8 @@ async function installStarterContent() {
     const topic = await DailyPracticeTopic.create({
       name: starter.name, description: starter.description, icon: starter.icon, color: starter.color, sortOrder,
     });
-    const docs = starter.questions.map((q) => ({
-      ...rules.validateQuestion(q), topicId: topic._id, status: 'published', source: 'starter',
+    const docs = starter.questions.map((q, index) => ({
+      ...rules.validateQuestion(rules.spreadCorrectOption(q, index)), topicId: topic._id, status: 'published', source: 'starter',
     }));
     await DailyPracticeQuestion.insertMany(docs);
     topics += 1;

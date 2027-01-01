@@ -32,7 +32,7 @@ type WebSettings = {
 export type MobileBrandAssets = {
   centerWebLogoUrl: string;
   centerMobileLogoUrl: string;
-  dewskillWebLogoUrl: string;
+  giaSuTinHoc24hWebLogoUrl: string;
   dewskillMobileLogoUrl: string;
   centerFaviconUrl: string;
   adminFaviconUrl: string;
@@ -69,7 +69,7 @@ export function mapBrandAssetsFromData(data: WebSettingsData | undefined): Mobil
   return {
     centerWebLogoUrl: centerWeb,
     centerMobileLogoUrl: centerMobile,
-    dewskillWebLogoUrl: dewWeb,
+    giaSuTinHoc24hWebLogoUrl: dewWeb,
     dewskillMobileLogoUrl: dewMobile,
     centerFaviconUrl: resolveWebAssetUrl(d.faviconUrl || ''),
     adminFaviconUrl: resolveWebAssetUrl(d.faviconAdminUrl || ''),
@@ -79,20 +79,20 @@ export function mapBrandAssetsFromData(data: WebSettingsData | undefined): Mobil
 
 export function resolveMobileWebFavicon(
   assets: MobileBrandAssets | null | undefined,
-  opts: { isAdmin?: boolean; isDewSkill?: boolean } = {},
+  opts: { isAdmin?: boolean; isGiaSuTinHoc24h?: boolean } = {},
 ): { href: string; isCustom: boolean } {
   const isAdmin = !!opts.isAdmin;
-  const isDewSkill = !isAdmin && !!opts.isDewSkill;
+  const isGiaSuTinHoc24h = !isAdmin && !!opts.isGiaSuTinHoc24h;
   const custom = isAdmin
     ? (assets?.adminFaviconUrl || assets?.centerFaviconUrl || '')
-    : isDewSkill
+    : isGiaSuTinHoc24h
       ? (assets?.dewskillFaviconUrl || '')
       : (assets?.centerFaviconUrl || '');
   if (custom) {
     return { href: custom, isCustom: true };
   }
   const webBaseUrl = getConfiguredWebBaseUrl();
-  if (isDewSkill) {
+  if (isGiaSuTinHoc24h) {
     return { href: '/favicon.ico', isCustom: false };
   }
   if (isAdmin) {

@@ -51,6 +51,10 @@ test('translateText & translateInterpolatedParts translate core Web/Mobile UI ph
     'Luyện tập',
     'Tiếp tục',
     'Bắt đầu',
+    'Mở khóa chủ đề',
+    'Mở sẵn, không chờ chủ đề trước',
+    'Theo lộ trình, hoàn thành chủ đề trước',
+    'Chủ đề theo lộ trình chỉ mở sau khi hoàn thành tất cả bài trong chủ đề liền trước.',
   ]) {
     const en = translateText(vi, 'en');
     assert.ok(en && en !== vi, `Expected English translation for "${vi}", got "${en}"`);
@@ -358,7 +362,7 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
   }
 });
 
-test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI plans, courses, XP shop, inbox, practice', async () => {
+test('Full GiaSuTinHoc24h & Mobile English audit: sidebar, profile, audio/voice, AI plans, courses, XP shop, inbox, practice', async () => {
   const { translateText } = await import('../../shared/i18n/translate.mjs');
   const VI_DIACRITIC = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
@@ -461,7 +465,7 @@ test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI pl
   // Component-level checks (LanguageSwitcher sublabel + Profile callName lang prop)
   assert.match(read('client/src/components/LanguageSwitcher.jsx'), /language === 'en' \? 'Default' : 'Mặc định'/);
   assert.match(read('client/src/components/student/StudentProfileTab.jsx'), /getLearnerCallName\(studentData,\s*language\)/);
-  assert.match(read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx'), /getLearnerCallName\(nameSource,\s*language\)/);
+  assert.match(read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewMobileSplashLoader.tsx'), /getLearnerCallName\(user,\s*language\)/);
 });
 
 test('Center Student English audit: AI modal, multi-line notifications, payment receipts, profile, daily practice, hero taglines', async () => {

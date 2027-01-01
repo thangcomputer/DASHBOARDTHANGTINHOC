@@ -3,7 +3,7 @@ import { Award, Check, Crown, Flame, Gift, Sparkles, Star, Trophy } from 'lucide
 import { resolvePracticeFinishState } from '../../../../../shared/dailyPractice/finishResultState.mjs';
 import { buildPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { gameSounds } from '../../../utils/sound';
-import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import { triggerDewHaptic } from '../../../utils/dewHaptics';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import Mascot from './Mascot';
@@ -60,7 +60,7 @@ function DoneStage({ summary, onNext, onReviewResults, onClose, onReplay }) {
   const { passed, isPerfect, headline } = resolvePracticeFinishState(summary || {});
 
   useEffect(() => {
-    if (isDewSkillAccount()) triggerDewHaptic(passed ? 'complete' : 'wrong');
+    if (isGiaSuTinHoc24hAccount()) triggerDewHaptic(passed ? 'complete' : 'wrong');
     if (isPerfect) gameSounds.mascotVictory();
     else if (passed) gameSounds.win();
     else gameSounds.sad();
@@ -139,7 +139,7 @@ function CourseTrophyStage({ summary, onNext }) {
 
         <div className="relative inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-100 px-3.5 py-1 text-[11px] font-black uppercase tracking-widest text-amber-900 shadow-sm">
           <Crown size={14} className="fill-amber-400 text-amber-600" aria-hidden="true" />
-          {isFullCourse ? 'Vinh danh hoàn thành khóa học' : `Hoàn thành chặng · ${pathResult.unitTitle || ''}`}
+          {isFullCourse ? 'Vinh danh hoàn thành khóa học' : `Hoàn thành chủ đề · ${pathResult.unitTitle || ''}`}
         </div>
 
         <div className="relative mt-5 flex items-center justify-center gap-3 sm:gap-6">
@@ -162,7 +162,7 @@ function CourseTrophyStage({ summary, onNext }) {
               <Sparkles size={20} className="absolute -right-2 -top-2 fill-yellow-200 text-amber-500" aria-hidden="true" />
             </div>
             <span className="mt-3 rounded-lg bg-amber-900 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-100 shadow-sm">
-              {isFullCourse ? 'Cúp Vàng Toàn Khóa' : 'Cúp Chinh Phục Chặng'}
+              {isFullCourse ? 'Cúp Vàng Toàn Khóa' : 'Cúp Chinh Phục Chủ Đề'}
             </span>
           </div>
           <div className="dp-fly-in hidden sm:block">
@@ -171,13 +171,13 @@ function CourseTrophyStage({ summary, onNext }) {
         </div>
 
         <h2 className="mt-6 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-          {isFullCourse ? 'Chúc mừng bạn đã hoàn thành khóa học!' : `Chinh phục thành công ${pathResult.unitTitle || 'chặng học'}!`}
+          {isFullCourse ? 'Chúc mừng bạn đã hoàn thành khóa học!' : `Chinh phục thành công ${pathResult.unitTitle || 'chủ đề học'}!`}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-relaxed text-slate-600">
           {isFullCourse
-            ? 'Tuyệt vời! Bạn đã vượt qua toàn bộ các chặng thử thách và rước Cúp Vàng Vinh Danh. Hãy tiếp tục ôn luyện để giữ vững phong độ đỉnh cao nhé!'
+            ? 'Tuyệt vời! Bạn đã vượt qua toàn bộ các chủ đề thử thách và rước Cúp Vàng Vinh Danh. Hãy tiếp tục ôn luyện để giữ vững phong độ đỉnh cao nhé!'
             : (pathResult.unlockedUnit
-              ? `Xuất sắc! Bạn đã mở khóa Chặng ${pathResult.unlockedUnit.index}: ${pathResult.unlockedUnit.title}.`
+              ? `Xuất sắc! Bạn đã mở khóa Chủ đề ${pathResult.unlockedUnit.index}: ${pathResult.unlockedUnit.title}.`
               : 'Phong độ rất ấn tượng! Hãy tiếp tục tiến bước trên lộ trình chinh phục khóa học.')}
         </p>
 
@@ -195,8 +195,6 @@ function CourseTrophyStage({ summary, onNext }) {
               setShareOpen(true);
             }}
             label="Chia sẻ"
-            variant="white"
-            className="!rounded-2xl !px-4 !py-3.5"
           />
           <button
             type="button"

@@ -54,8 +54,9 @@ export type AppStackParamList = {
   CertPrepResult: { sessionId: string; testTitle: string };
   DailyPractice: {
     topicId?: string;
+    courseId?: string;
     watch?: 'stage';
-    practice?: 'stage';
+    practice?: 'stage' | 'next';
     resumeKey?: number;
     resumeSubjectId?: string;
     resumeCourseId?: string;
@@ -92,8 +93,9 @@ export type MainTabsParamList = {
   Feed: { postId?: string; commentId?: string; parentCommentId?: string } | undefined;
   DailyPractice?: {
     topicId?: string;
+    courseId?: string;
     watch?: 'stage';
-    practice?: 'stage';
+    practice?: 'stage' | 'next';
     resumeKey?: number;
     resumeSubjectId?: string;
     resumeCourseId?: string;

@@ -13,7 +13,7 @@ test('P1-1: haptics decoupled from sound & tactile spring motion added across co
   assert.ok(gameSounds.includes('if (!isHapticsEnabled()) return;'));
   assert.equal(gameSounds.includes('if (!mobileSoundEnabledCache) return;'), false);
 
-  const dewBtn = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
+  const dewBtn = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewButton.tsx');
   assert.ok(dewBtn.includes('pressAnim'));
   assert.ok(dewBtn.includes('flat = true'));
   assert.ok(dewBtn.includes('hasGloss: true'));
@@ -52,13 +52,16 @@ test('P1-2: onboarding simplified (no Age input & discreet teacher link) and jar
   const login = read('thang-tin-hoc-mobile/src/screens/LoginScreen.tsx');
   assert.equal(login.includes('accessibilityLabel="Tuổi"'), false);
   assert.equal(login.includes('Tuổi hợp lệ từ 10 đến 80'), false);
-  assert.equal(login.includes('styles.roleTrack'), false);
+  // Mẫu "Đỏ thương hiệu" (12/2026): chọn Học viên / Giảng viên ngay đầu form, mỗi vai trò đọc được bằng trình đọc màn hình.
+  assert.match(login, /styles\.roleSwitch\}[^>]*accessibilityRole="tablist"/);
+  assert.match(login, /accessibilityRole="tab"\s+accessibilityState=\{\{ selected: active \}\}/);
   assert.ok(login.includes('Đăng nhập dành cho Giảng viên'));
+  assert.ok(login.includes("t('Đăng nhập dành cho Giảng viên', 'Sign in for Teachers')"));
 
   for (const rel of [
     'thang-tin-hoc-mobile/src/data/aiPackagesData.ts',
     'client/src/data/aiPackagesData.js',
-    'thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx',
+    'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPackagesModal.tsx',
     'client/src/components/ai/AIPackagesView.jsx',
   ]) {
     const src = read(rel);
@@ -75,7 +78,7 @@ test('P1-2: onboarding simplified (no Age input & discreet teacher link) and jar
   assert.equal(dpScreen.includes('XP ròng lượt này'), false);
   assert.equal(dpScreen.includes('SHARE THÀNH TÍCH'), false);
 
-  const dewPremiere = read('thang-tin-hoc-mobile/src/components/dewskill/DewPremiere.tsx');
+  const dewPremiere = read('thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewPremiere.tsx');
   assert.equal(dewPremiere.includes('Ví XP hôm nay'), false);
   assert.equal(dewPremiere.includes('ví XP'), false);
 });
@@ -99,7 +102,7 @@ test('P1-3: zero mixed SHARE/Unlimited labels and zero raw Unicode emojis in aud
   }
 
   for (const rel of [
-    'thang-tin-hoc-mobile/src/components/dewskill/DewAiPlanCard.tsx',
+    'thang-tin-hoc-mobile/src/components/giasutinhoc24h/DewAiPlanCard.tsx',
     'thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeHero.tsx',
     'client/src/components/ai/SidebarAIPlanCard.jsx',
   ]) {

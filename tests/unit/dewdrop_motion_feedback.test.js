@@ -6,8 +6,8 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const readClient = (rel) => fs.readFileSync(path.join(ROOT, 'client/src', rel), 'utf8');
 
-test('dewskill-dewdrop.css defines all Dewdrop Motion keyframes scoped to [data-theme="dewskill"] with reduced-motion fallback', () => {
-  const css = readClient('styles/dewskill-dewdrop.css');
+test('giasutinhoc24h-dewdrop.css defines all Dewdrop Motion keyframes scoped to [data-theme="giasutinhoc24h"] with reduced-motion fallback', () => {
+  const css = readClient('styles/giasutinhoc24h-dewdrop.css');
 
   for (const kf of [
     '@keyframes dew-pop',
@@ -27,19 +27,19 @@ test('dewskill-dewdrop.css defines all Dewdrop Motion keyframes scoped to [data-
   }
 
   for (const selector of [
-    '[data-theme="dewskill"] .dew-animate-pop',
-    '[data-theme="dewskill"] .dew-animate-shake',
-    '[data-theme="dewskill"] .dew-ripple-ring',
-    '[data-theme="dewskill"] .dew-splash-dot',
-    '[data-theme="dewskill"] .dew-float-xp',
-    '[data-theme="dewskill"] .dew-drop-xp',
-    '[data-theme="dewskill"] .dew-backdrop-in',
-    '[data-theme="dewskill"] .dew-modal-in',
-    '[data-theme="dewskill"] .dew-sheet-up',
-    '[data-theme="dewskill"] .dew-toast',
-    '[data-theme="dewskill"] .dew-star-bounce',
-    '[data-theme="dewskill"] .dew-mascot-happy',
-    '[data-theme="dewskill"] .dew-water-rise',
+    '[data-theme="giasutinhoc24h"] .dew-animate-pop',
+    '[data-theme="giasutinhoc24h"] .dew-animate-shake',
+    '[data-theme="giasutinhoc24h"] .dew-ripple-ring',
+    '[data-theme="giasutinhoc24h"] .dew-splash-dot',
+    '[data-theme="giasutinhoc24h"] .dew-float-xp',
+    '[data-theme="giasutinhoc24h"] .dew-drop-xp',
+    '[data-theme="giasutinhoc24h"] .dew-backdrop-in',
+    '[data-theme="giasutinhoc24h"] .dew-modal-in',
+    '[data-theme="giasutinhoc24h"] .dew-sheet-up',
+    '[data-theme="giasutinhoc24h"] .dew-toast',
+    '[data-theme="giasutinhoc24h"] .dew-star-bounce',
+    '[data-theme="giasutinhoc24h"] .dew-mascot-happy',
+    '[data-theme="giasutinhoc24h"] .dew-water-rise',
   ]) {
     assert.ok(css.includes(selector), `Missing scoped selector ${selector}`);
   }
@@ -47,34 +47,35 @@ test('dewskill-dewdrop.css defines all Dewdrop Motion keyframes scoped to [data-
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'Must disable heavy motion when prefers-reduced-motion is active');
 });
 
-test('sound.js configures haptic patterns and delegates DewSkill feedback strictly to dewSound.js', () => {
+test('sound.js configures haptic patterns and delegates GiaSuTinHoc24h feedback strictly to dewSound.js', () => {
   const soundSrc = readClient('utils/sound.js');
-  assert.match(soundSrc, /if \(saved === null\) return false;/);
-  assert.match(soundSrc, /isDewSkillAccount\(\)/);
+  assert.match(soundSrc, /isGiaSuTinHoc24hAccount\(\)/);
   assert.match(soundSrc, /dewSound\.(tap|correct|wrong|complete)/);
 
   const dewSoundSrc = readClient('utils/dewSound.js');
-  assert.match(dewSoundSrc, /navigator\.vibrate/);
-  assert.match(dewSoundSrc, /dewskill_sound_muted/);
-  assert.match(dewSoundSrc, /isDewSkillAccount\(\)/);
-  assert.match(dewSoundSrc, /dewAudioCtx\.state === 'suspended'/);
-  assert.match(dewSoundSrc, /dewAudioCtx\.resume\(/);
+  assert.match(dewSoundSrc, /triggerDewHaptic\(type\)/);
+  const muteSrc = readClient('utils/soundMute.js');
+  assert.match(muteSrc, /dewskill_sound_muted/);
+  assert.match(muteSrc, /thvp_muted/);
+  assert.match(dewSoundSrc, /isGiaSuTinHoc24hAccount\(\)/);
+  assert.match(dewSoundSrc, /resumeAudioContext\(\)/);
+  assert.match(readClient('utils/audioEngine.js'), /ctx\?\.state === 'suspended'\) void ctx\.resume\(\)/);
   assert.match(dewSoundSrc, /fromHz:\s*520.*toHz:\s*780.*0\.075/);
   assert.match(dewSoundSrc, /fromHz:\s*380.*toHz:\s*660.*0\.11/);
   assert.match(dewSoundSrc, /523.*659.*784.*1046/s);
   assert.match(dewSoundSrc, /310.*240.*185.*triangle/s);
   assert.match(dewSoundSrc, /\[523,\s*659,\s*784,\s*1046\]/);
   assert.match(dewSoundSrc, /0\.09/);
-  assert.match(dewSoundSrc, /vibrateDew\(35\)/);
-  assert.match(dewSoundSrc, /vibrateDew\(\[30,\s*40,\s*30\]\)/);
+  assert.match(dewSoundSrc, /vibrateDew\('correct'\)/);
+  assert.match(dewSoundSrc, /vibrateDew\('wrong'\)/);
 });
 
-test('DewFeedbackFx exports pure-CSS 6-particle splash, ripple ring, and floating XP gain/loss pills isolated to DewSkill', () => {
+test('DewFeedbackFx exports pure-CSS 6-particle splash, ripple ring, and floating XP gain/loss pills isolated to GiaSuTinHoc24h', () => {
   const fxSrc = readClient('components/student/dailyPractice/DewFeedbackFx.jsx');
   assert.match(fxSrc, /export function DewRippleRing/);
   assert.match(fxSrc, /export function DewSplashParticles/);
   assert.match(fxSrc, /export function DewXpDeltaBadge/);
-  assert.match(fxSrc, /!isDewSkillAccount\(\)/);
+  assert.match(fxSrc, /!isGiaSuTinHoc24hAccount\(\)/);
   assert.match(fxSrc, /dew-ripple-ring/);
   assert.match(fxSrc, /dew-splash-dot/);
   assert.match(fxSrc, /dew-float-xp/);
@@ -112,10 +113,10 @@ test('Answer cards, feedback banner, top bar, and DailyPracticePage wire correct
   assert.match(heroBar, /SoundToggleButton/);
 
   const sidebar = readClient('components/AppSidebar.jsx');
-  assert.match(sidebar, /setDewSoundMuted/);
-  assert.match(sidebar, /DEWSKILL_SOUND_MUTE_EVENT/);
+  assert.match(sidebar, /setSoundMuted\(newState\)/);
+  assert.match(sidebar, /SOUND_MUTE_CHANGED_EVENT/);
 
-  const css = readClient('styles/dewskill-dewdrop.css');
+  const css = readClient('styles/giasutinhoc24h-dewdrop.css');
   assert.match(css, /height 800ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 
   const dpPage = readClient('components/student/dailyPractice/DailyPracticePage.jsx');
@@ -123,7 +124,7 @@ test('Answer cards, feedback banner, top bar, and DailyPracticePage wire correct
   assert.match(dpPage, /Đã lưu tiến độ/);
 
   const pathView = readClient('components/student/dailyPractice/PathView.jsx');
-  assert.match(pathView, /Đã mở khóa Chặng/);
+  assert.match(pathView, /Đã mở khóa Chủ đề/);
 
   const streakModal = readClient('components/student/dailyPractice/StreakCelebrationModal.jsx');
   assert.match(streakModal, /Giữ vững chuỗi ngày!/);
@@ -132,7 +133,7 @@ test('Answer cards, feedback banner, top bar, and DailyPracticePage wire correct
   assert.match(stageModal, /Giữ vững chuỗi/);
 });
 
-test('Modals, swipeable mobile Bottom Sheet, DewSkill .dew-toast, and smooth droplet water rise are wired', () => {
+test('Modals, swipeable mobile Bottom Sheet, GiaSuTinHoc24h .dew-toast, and smooth droplet water rise are wired', () => {
   for (const rel of [
     'components/student/dailyPractice/PracticeReadyModal.jsx',
     'components/student/dailyPractice/ExitPracticeWarningModal.jsx',
@@ -173,7 +174,7 @@ test('Modals, swipeable mobile Bottom Sheet, DewSkill .dew-toast, and smooth dro
   assert.match(popover, /onTouchEnd/);
 
   const toastSrc = readClient('utils/toast.jsx');
-  assert.match(toastSrc, /isDewSkillAccount/);
+  assert.match(toastSrc, /isGiaSuTinHoc24hAccount/);
   assert.match(toastSrc, /dew-toast/);
   assert.match(toastSrc, /2500/);
 

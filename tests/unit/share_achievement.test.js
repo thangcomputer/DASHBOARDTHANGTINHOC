@@ -30,7 +30,7 @@ test('shareAchievement helpers format Duolingo-style 4-stat payloads for all com
     path: { passed: true, unitCompleted: true, unitTitle: 'Chặng 1: Windows', scorePercent: 100 },
   });
   assert.equal(practice.stats.length, 4);
-  assert.equal(practice.eyebrow, 'CHINH PHỤC CHẶNG');
+  assert.equal(practice.eyebrow, 'CHINH PHỤC CHỦ ĐỀ');
   assert.match(practice.headline, /Chặng 1: Windows/);
   assert.equal(practice.stats[0].value, '100%');
   assert.equal(practice.stats[1].value, '7 ngày');
@@ -130,7 +130,7 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
     const src = read(file);
     assert.ok(src.includes('ShareAchievementModal'), `${file} phải gắn ShareAchievementModal`);
     if (file.endsWith('PracticeCompletionModal.jsx')) {
-      assert.ok(src.includes('Share2') && /Chia sẻ|SHARE/.test(src), `${file} phải có nút chia sẻ thành tích`);
+      assert.ok(src.includes('ShareTriggerButton') && /Chia sẻ/.test(src), `${file} phải có nút chia sẻ thành tích`);
     } else {
       assert.ok(src.includes('ShareTriggerButton'), `${file} phải dùng ShareTriggerButton`);
       assert.ok(/SHARE|Chia sẻ/.test(src), `${file} phải hiển thị nút chia sẻ`);
@@ -171,7 +171,7 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
   assert.ok(!webCardBlock.includes('-mt-3'), 'Hero badge không dùng negative margin đẩy lệch chữ');
 
   const mobileModal = read('thang-tin-hoc-mobile/src/components/ShareAchievementModal.tsx');
-  assert.ok(mobileModal.includes('SHARE'), 'Mobile Share modal phải có nút SHARE');
+  assert.ok(mobileModal.includes('Chia sẻ ngay'), 'Mobile Share modal phải có nút chia sẻ chính');
   assert.ok(mobileModal.includes('NativeShare.share'), 'Mobile Share modal phải hỗ trợ native OS Share');
   const mobileCardStart = mobileModal.indexOf('<View style={styles.card}>');
   const mobileCardEnd = mobileModal.indexOf(

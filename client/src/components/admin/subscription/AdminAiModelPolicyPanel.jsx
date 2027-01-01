@@ -9,7 +9,7 @@ import { cmsConfirmAction } from '../../../utils/cmsDialog';
 import CmsSelect from '../../ui/CmsSelect';
 import { useLanguage } from '../../../context/LanguageContext';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none transition focus:border-[#DC2626] focus:ring-2 focus:ring-[#FEE2E2]';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none transition focus:border-red-600 focus:ring-2 focus:ring-[#FEE2E2]';
 
 const TIER_ORDER = ['free', '1d', '1m', '3m', '6m', '12m', 'course_student'];
 
@@ -26,8 +26,8 @@ const TIER_SHORT_NAMES = {
 const TIER_BADGES = {
   free: { label: 'Miễn phí', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
   '1d': { label: 'Gói Ngày', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
-  '1m': { label: 'Tiêu Chuẩn', cls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]' },
-  '3m': { label: 'Tiêu Chuẩn', cls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]' },
+  '1m': { label: 'Tiêu Chuẩn', cls: 'bg-[#FEF2F2] text-red-800 border-[#FECACA]' },
+  '3m': { label: 'Tiêu Chuẩn', cls: 'bg-[#FEF2F2] text-red-800 border-[#FECACA]' },
   '6m': { label: 'Dài Hạn', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
   '12m': { label: 'Dài Hạn', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
   course_student: { label: 'HV Khóa học', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
@@ -201,7 +201,7 @@ export default function AdminAiModelPolicyPanel() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="flex items-center gap-2 text-sm sm:text-base font-black text-slate-900">
-              <Cpu size={17} className="text-[#DC2626]" />
+              <Cpu size={17} className="text-red-600" />
               {tr('Phân tầng Model AI & Hạn mức theo gói học viên')}
             </h3>
             {dirtyCount > 0 ? (
@@ -214,7 +214,7 @@ export default function AdminAiModelPolicyPanel() {
           <p className="mt-0.5 text-xs text-slate-500">
             {tr('Chọn từng gói để cấu hình model Gemini, hạn mức ưu tiên mỗi ngày và chốt chặn Fair-Use.')}
             {meta.updatedAt ? (
-              <span className="ml-1.5 inline-flex items-center gap-1 font-semibold text-[#991B1B]">
+              <span className="ml-1.5 inline-flex items-center gap-1 font-semibold text-red-800">
                 · {tr('Cập nhật lúc')} {formatDateTime(meta.updatedAt, language)}
                 {meta.updatedByName ? ` ${tr('bởi')} ${meta.updatedByName}` : ''}
               </span>
@@ -246,9 +246,9 @@ export default function AdminAiModelPolicyPanel() {
 
       {/* Fair-Use compact note */}
       <div className="flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-slate-800">
-        <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#DC2626]" />
+        <ShieldCheck size={16} className="mt-0.5 shrink-0 text-red-600" />
         <p className="text-[11.5px] leading-relaxed text-slate-700">
-          <strong className="text-[#991B1B]">{tr('Chính sách Fair-Use:')}</strong>{' '}
+          <strong className="text-red-800">{tr('Chính sách Fair-Use:')}</strong>{' '}
           {tr('Học viên đã mua gói (1 ngày → 12 tháng)')} <strong>{tr('luôn được hỏi văn bản không giới hạn')}</strong>{' '}
           {tr('bằng Model Nhanh. Khi dùng hết lượt Model Mạnh (Câu khó/Ảnh hoặc Giải file Pro) trong ngày, hệ thống tự hạ về Model Nhanh đến')}
           {' '}<strong>{tr('00:00 giờ VN')}</strong>{' '}{tr('hôm sau thay vì khóa cứng.')}
@@ -264,7 +264,7 @@ export default function AdminAiModelPolicyPanel() {
 
       {loading || !tiers ? (
         <div className="flex items-center justify-center py-12 text-xs font-semibold text-slate-500">
-          <Loader2 size={18} className="mr-2 animate-spin text-[#DC2626]" />
+          <Loader2 size={18} className="mr-2 animate-spin text-red-600" />
           {tr('Đang tải cấu hình phân tầng Model AI...')}
         </div>
       ) : (
@@ -306,7 +306,7 @@ export default function AdminAiModelPolicyPanel() {
                 <button
                   type="button"
                   onClick={() => stepTier(-1)}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-red-800 transition cursor-pointer"
                 >
                   <ChevronLeft size={13} />
                   <span>{tr('Gói trước')}</span>
@@ -314,7 +314,7 @@ export default function AdminAiModelPolicyPanel() {
                 <button
                   type="button"
                   onClick={() => stepTier(1)}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-red-800 transition cursor-pointer"
                 >
                   <span>{tr('Gói sau')}</span>
                   <ChevronRight size={13} />
@@ -338,12 +338,12 @@ export default function AdminAiModelPolicyPanel() {
                       onClick={() => setActiveTier(tierKey)}
                       className={`group relative flex flex-col items-start rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
                         active
-                          ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] ring-2 ring-[#FECACA] shadow-sm'
+                          ? 'border-red-600 bg-[#FEF2F2] text-red-800 ring-2 ring-[#FECACA] shadow-sm'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-[#FCA5A5] hover:bg-slate-50/80'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-1.5">
-                        <span className={`truncate text-xs font-extrabold ${active ? 'text-[#991B1B]' : 'text-slate-900'}`}>
+                        <span className={`truncate text-xs font-extrabold ${active ? 'text-red-800' : 'text-slate-900'}`}>
                           {tr(TIER_SHORT_NAMES[tierKey] || row.label)}
                         </span>
                         {dirty ? (
@@ -353,7 +353,7 @@ export default function AdminAiModelPolicyPanel() {
                           />
                         ) : null}
                       </div>
-                      <span className={`mt-1 text-[10.5px] font-semibold tabular-nums ${active ? 'text-[#DC2626]' : 'text-slate-500'}`}>
+                      <span className={`mt-1 text-[10.5px] font-semibold tabular-nums ${active ? 'text-red-600' : 'text-slate-500'}`}>
                         Khó {row.standardDailyLimit} · Pro {row.fileProDailyLimit}
                       </span>
                       <span className="mt-0.5 text-[10px] font-mono text-slate-400">
@@ -388,7 +388,7 @@ export default function AdminAiModelPolicyPanel() {
                   {/* Nhóm 1: Phân tầng Model Google Gemini */}
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-                      <Cpu size={14} className="text-[#DC2626]" />
+                      <Cpu size={14} className="text-red-600" />
                       <span>{tr('Phân tầng Model Google Gemini')}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
@@ -448,7 +448,7 @@ export default function AdminAiModelPolicyPanel() {
                   {/* Nhóm 2: Hạn mức lượt ưu tiên mỗi ngày */}
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-                      <Gauge size={14} className="text-[#DC2626]" />
+                      <Gauge size={14} className="text-red-600" />
                       <span>{tr('Hạn mức lượt ưu tiên mỗi ngày')}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -517,7 +517,7 @@ export default function AdminAiModelPolicyPanel() {
                   {/* Nhóm 3: Chốt chặn Fair-Use & Thông số kỹ thuật */}
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-                      <SlidersHorizontal size={14} className="text-[#DC2626]" />
+                      <SlidersHorizontal size={14} className="text-red-600" />
                       <span>{tr('Chốt chặn Fair-Use & Thông số kỹ thuật')}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -605,7 +605,7 @@ export default function AdminAiModelPolicyPanel() {
                             type="checkbox"
                             checked={Boolean(currentRow.allow38Fallback)}
                             onChange={(e) => updateTierField(resolvedActiveTier, 'allow38Fallback', e.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300 text-[#DC2626] focus:ring-[#DC2626]"
+                            className="h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-600"
                           />
                           <Sparkles size={13} className="shrink-0 text-amber-500" />
                           <span>{tr('Cho phép fallback lên gemini-3.8-flash')}</span>
@@ -675,20 +675,20 @@ export default function AdminAiModelPolicyPanel() {
                           <div className="space-y-0.5 text-[11px] font-semibold text-slate-700">
                             <div className="truncate max-w-[200px]" title={row.liteModel}>{tr('Nhanh')}: {row.liteModel}</div>
                             <div className="truncate max-w-[200px]" title={row.standardModel}>{tr('Khó')}: {row.standardModel}</div>
-                            <div className="truncate max-w-[200px] text-[#991B1B]" title={row.fileProModel}>Pro: {row.fileProModel}</div>
+                            <div className="truncate max-w-[200px] text-red-800" title={row.fileProModel}>Pro: {row.fileProModel}</div>
                           </div>
                         </td>
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-800">{row.standardDailyLimit}</td>
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-800">{row.imageDailyLimit}</td>
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-800">{row.fileFlashDailyLimit}</td>
-                        <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-[#991B1B]">{row.fileProDailyLimit}</td>
+                        <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-red-800">{row.fileProDailyLimit}</td>
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-800">{row.fairUseDailySoftCap}</td>
                         <td className="px-2.5 py-2.5 text-right font-semibold tabular-nums text-slate-600">{row.rateLimitPerMinute}{tr('/phút')}</td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <div className="text-[11px] font-semibold text-slate-700 tabular-nums">
                             {row.fileProThinkingBudget === 0 ? tr('Tắt') : `${row.fileProThinkingBudget} tok`}
                           </div>
-                          <div className={`text-[10.5px] font-bold ${row.allow38Fallback ? 'text-[#DC2626]' : 'text-slate-400'}`}>
+                          <div className={`text-[10.5px] font-bold ${row.allow38Fallback ? 'text-red-600' : 'text-slate-400'}`}>
                             {tr(row.allow38Fallback ? 'Fallback 3.8: Bật' : 'Fallback 3.8: Tắt')}
                           </div>
                         </td>
@@ -700,7 +700,7 @@ export default function AdminAiModelPolicyPanel() {
                               setActiveTier(tierKey);
                               setViewMode('single');
                             }}
-                            className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] transition cursor-pointer"
+                            className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-red-800 hover:bg-[#FEE2E2] transition cursor-pointer"
                           >
                             {tr('Chỉnh sửa')}
                           </button>

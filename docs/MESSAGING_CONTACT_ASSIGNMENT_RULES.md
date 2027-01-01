@@ -12,14 +12,14 @@
 
 ### 1.1 Hiện trạng sinh Danh bạ (`GET /api/messages/contacts`)
 - **Backend (`services/messagingContactsService.js:285-496`):**
-  - **Học viên DewSkill** (`THANH NHÀN`, đã kiểm chứng live DB): `GET /contacts` chỉ trả về `[HỖ TRỢ TIN HỌC (SUPPORT)]` + các giảng viên có `student.teacherId` hoặc `enrollments[].teacherId`. Các bạn đã xác nhận: khi HV DewSkill chưa được phân công GV, không còn tự kéo GV cùng nhóm lớp hay `STAFF` chi nhánh vào danh bạ 1-1.
+  - **Học viên GiaSuTinHoc24h** (`THANH NHÀN`, đã kiểm chứng live DB): `GET /contacts` chỉ trả về `[HỖ TRỢ TIN HỌC (SUPPORT)]` + các giảng viên có `student.teacherId` hoặc `enrollments[].teacherId`. Các bạn đã xác nhận: khi HV GiaSuTinHoc24h chưa được phân công GV, không còn tự kéo GV cùng nhóm lớp hay `STAFF` chi nhánh vào danh bạ 1-1.
   - **Tuy nhiên danh bạ backend vẫn còn 4 lỗ hổng nghiệp vụ:**
-    1. `SUPPORT` (`L307-317`) gọi `Student.find({})` — thấy **100% học viên** cả DewSkill lẫn Thắng Tin Học, tất cả chi nhánh.
+    1. `SUPPORT` (`L307-317`) gọi `Student.find({})` — thấy **100% học viên** cả GiaSuTinHoc24h lẫn Thắng Tin Học, tất cả chi nhánh.
     2. `STAFF` có `branchId: null` (`L319-327`) gọi `Student.find({})` (Center) và `Teacher.find({ role: 'teacher' })` — thấy **100% học viên Center & 100% GV mọi chi nhánh/tenant**. Ngược lại, học viên/GV có `branchId: null` cũng thấy toàn bộ `STAFF` (`L354, 377`).
     3. Học viên hoặc Giảng viên có bản ghi `enrollments` đã `cancelled` hoặc `refunded` vẫn lọt vào danh bạ (`L345, L371`), vì query chỉ khớp `'enrollments.teacherId': userId` và không kiểm tra `status` của enrollment hay trạng thái `active` của Teacher (`L390`).
     4. `Teacher.assignedStudents` (`L342, L347`) bị **lệch đồng bộ** ở nhiều API (không xóa khi hủy/hoàn phí/sửa hồ sơ), tiếp tục ép `{ assigned: true }` (`L362`) cho HV không còn học với GV đó.
 - **Nhóm & API phụ trợ (`GET /api/messages/dewskill-class-group-options`, `routes/messageRoutes.js:137-245`):**
-  - Mọi tài khoản không phải `student` (kể cả 1 giảng viên chi nhánh hoặc 1 staff chi nhánh) gọi endpoint này đều nhận về **toàn bộ danh sách học viên DewSkill kèm SĐT & Email** và **toàn bộ giảng viên toàn hệ thống**.
+  - Mọi tài khoản không phải `student` (kể cả 1 giảng viên chi nhánh hoặc 1 staff chi nhánh) gọi endpoint này đều nhận về **toàn bộ danh sách học viên GiaSuTinHoc24h kèm SĐT & Email** và **toàn bộ giảng viên toàn hệ thống**.
 - **Frontend Web & Mobile:**
   - Web `Inbox.jsx:1357-1406` (`groupCandidatePool`) tự ý gộp mảng `students`, `teachers`, `staffs` của `DataContext` + toàn bộ `dewGroupOptions.students/teachers` vào danh sách chọn thành viên Tạo nhóm / Thêm thành viên — bất chấp học viên đó có thuộc quyền hay chi nhánh của người tạo nhóm không!
   - Web `Inbox.jsx:1158-1165` (`isAliveMessagingPeer`) dùng mảng local `DataContext` để **giữ sống hội thoại 1-1 cũ** trên danh sách bên trái ngay cả khi Backend `/contacts` đã gỡ người đó khỏi danh bạ.
@@ -48,15 +48,15 @@
 | 8 | `PUT /api/teachers/:id` (sửa `assignedStudents`, `branchId`, `status`) | `routes/teacherRoutes.js:819-1010` (`L859, 912, 955-1005`) | **KHÔNG** — ghi đè `assignedStudents` không đồng bộ `Student`; đổi `branchId` không rà lại HV | Chỉ ghi đè trực tiếp 1 chiều | **KHÔNG** | Khi khóa: bump `tokenVersion` + revoke Mobile + `auth:forceLogout`, nhưng **không `disconnectSockets` trên Web** |
 | 9 | `PUT /api/teachers/:id/suspend` & `/reject` | `routes/teacherRoutes.js:1374-1417, 1583-1634` | Giữ nguyên phân công | Giữ nguyên | **KHÔNG** | `/suspend`: chỉ bump `tokenVersion` (**không revoke Mobile, không `auth:forceLogout`, không ngắt Socket**); `/reject`: **không làm gì cả!** |
 | 10 | `DELETE /api/teachers/:id` & `DELETE /api/staff/:id` | `teacherRoutes.js:1638-1670`; `staffRoutes.js:307-347`; `userCascadeCleanup.js:63-113` | `purgeTeacherSideEffects` xóa `teacherId`/`Message`/`Schedule`, nhưng **không xóa khỏi `Group.participants`**! | Xóa GV | `staffRoutes` emit `io.emit` toàn cục; **`teacherRoutes` không emit** | `teacherRoutes` revoke Mobile; **`staffRoutes` không revoke Mobile & không ngắt Socket**! |
-| 11 | `DELETE /api/students/:id` vs `DELETE /api/dewskill-students/:id` | `studentRoutes.js:4021-4055` vs `dewskillStudentRoutes.js:506-527` | `studentRoutes` chạy `purgeStudentSideEffects` (**sót `Group.participants`**); **`dewskillStudentRoutes` không dọn gì cả!** | `dewskillStudentRoutes` không `$pull` `assignedStudents` | **KHÔNG** | `dewskillStudentRoutes` không revoke phiên / không ngắt Socket! |
-| 12 | `POST /students/:id/lock-account`, `PATCH /dewskill-students/:id`, `PUT /staff/:id` | `studentRoutes.js:4141-4182`; `dewskillStudentRoutes.js:335-343`; `staffRoutes.js:165-304` | N/A | N/A | Chỉ `staffRoutes` emit `io.emit` toàn cục | `studentRoutes:4161` phát `io.emit('auth:forceLogout')` lộ toàn cầu nhưng không `disconnectSockets(true)` và không revoke Mobile; **`PUT /staff/:id` không bump `tokenVersion` và không ngắt phiên (staff bị suspended vẫn dùng HTTP + Socket bình thường!)** |
+| 11 | `DELETE /api/students/:id` vs `DELETE /api/dewskill-students/:id` | `studentRoutes.js:4021-4055` vs `giaSuTinHoc24hStudentRoutes.js:506-527` | `studentRoutes` chạy `purgeStudentSideEffects` (**sót `Group.participants`**); **`giaSuTinHoc24hStudentRoutes` không dọn gì cả!** | `giaSuTinHoc24hStudentRoutes` không `$pull` `assignedStudents` | **KHÔNG** | `giaSuTinHoc24hStudentRoutes` không revoke phiên / không ngắt Socket! |
+| 12 | `POST /students/:id/lock-account`, `PATCH /dewskill-students/:id`, `PUT /staff/:id` | `studentRoutes.js:4141-4182`; `giaSuTinHoc24hStudentRoutes.js:335-343`; `staffRoutes.js:165-304` | N/A | N/A | Chỉ `staffRoutes` emit `io.emit` toàn cục | `studentRoutes:4161` phát `io.emit('auth:forceLogout')` lộ toàn cầu nhưng không `disconnectSockets(true)` và không revoke Mobile; **`PUT /staff/:id` không bump `tokenVersion` và không ngắt phiên (staff bị suspended vẫn dùng HTTP + Socket bình thường!)** |
 
 ---
 
 ## 3. PHÂN TÍCH 5 KỊCH BẢN VÒNG ĐỜI PHÂN CÔNG (MỤC 5.1–5.5)
 
 1. **Khi chưa phân công (5.1):**
-   - *Đạt:* `GET /contacts` & `canSendMessage` đã chặn 1-1 cho cả HV DewSkill lẫn HV Center.
+   - *Đạt:* `GET /contacts` & `canSendMessage` đã chặn 1-1 cho cả HV GiaSuTinHoc24h lẫn HV Center.
    - *Chưa đạt:* Lọt ở `GET /dewskill-class-group-options`, modal tạo/thêm nhóm (`POST /groups`), `call:invite`, `typing:start`, và `canViewConversation`.
 2. **Khi được phân công (5.2):**
    - *Đạt:* Khi dùng `PUT /assign-teacher` hoặc `POST /enrollments`, cả hai xuất hiện trong danh bạ của nhau, gửi nhận realtime 2 chiều và phát `CONTACT_LIST_UPDATED` tới đúng 2 người.

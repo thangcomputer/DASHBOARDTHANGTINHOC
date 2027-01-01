@@ -1,6 +1,6 @@
-/* Phong cách Giọt Nước 3D (Dewdrop Glossy) cho Danh mục Khóa học DewSkill — 100% scoped trong [data-theme="dewskill"] */
+/* Phong cách Giọt Nước 3D (Dewdrop Glossy) cho Danh mục Khóa học GiaSuTinHoc24h — 100% scoped trong [data-theme="giasutinhoc24h"] */
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-marketplace-canvas {
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-marketplace-canvas {
   position: relative;
   overflow: hidden;
   border-radius: 28px;
@@ -9,7 +9,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-marketplac
 }
 
 @media (min-width: 1024px) {
-  html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-marketplace-canvas {
+  html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-marketplace-canvas {
     overflow: visible;
     border-radius: 0;
     background: transparent;
@@ -17,7 +17,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-marketplac
   }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-hover:hover {
+html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .dew-card-hover:hover {
   transform: translateY(-3px);
   border-color: rgba(203, 213, 225, 0.95);
   box-shadow:
@@ -26,7 +26,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-hover
     inset 0 1.5px 0 rgba(255, 255, 255, 1);
 }
 
-[data-theme="dewskill"] .dew-glossy-banner {
+[data-theme="giasutinhoc24h"] .dew-glossy-banner {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.48);
@@ -37,7 +37,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-hover
   transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 }
 
-[data-theme="dewskill"] .dew-glossy-banner::before {
+[data-theme="giasutinhoc24h"] .dew-glossy-banner::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -45,12 +45,12 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-hover
   background: radial-gradient(ellipse 85% 42% at 50% 0%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 70%);
 }
 
-[data-theme="dewskill"] .dew-glossy-banner:hover {
+[data-theme="giasutinhoc24h"] .dew-glossy-banner:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.16);
 }
 
-[data-theme="dewskill"] .dew-icon-tile {
+[data-theme="giasutinhoc24h"] .dew-icon-tile {
   position: relative;
   overflow: hidden;
   border-radius: 18px;
@@ -59,12 +59,12 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-hover
   transition: transform 180ms ease-out, box-shadow 180ms ease-out;
 }
 
-[data-theme="dewskill"] .dew-icon-tile::after {
+[data-theme="giasutinhoc24h"] .dew-icon-tile::after {
   content: none;
   display: none;
 }
 
-[data-theme="dewskill"] .group:hover .dew-icon-tile {
+[data-theme="giasutinhoc24h"] .group:hover .dew-icon-tile {
   transform: translateY(-2px);
   box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
 }

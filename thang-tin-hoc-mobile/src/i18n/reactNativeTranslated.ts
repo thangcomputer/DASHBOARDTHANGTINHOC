@@ -1,24 +1,85 @@
 import React, { useContext } from 'react';
-import * as RN from 'react-native';
+import {
+  Alert as RNAlert,
+  Animated as RNAnimated,
+  Button as RNButton,
+  Modal as RNModal,
+  Platform as RNPlatform,
+  RefreshControl as RNRefreshControl,
+  Share as RNShare,
+  StyleSheet as RNStyleSheet,
+  Text as RNText,
+  TextInput as RNTextInput,
+} from 'react-native';
+import { motionAwareAnimated, useReducedMotion } from './reactNativeMotion';
 import type {
   AlertButton,
   AlertOptions,
   ButtonProps,
+  ModalProps,
   RefreshControlProps,
   ShareContent,
   ShareOptions,
   TextInputProps,
   TextProps,
+  TextStyle,
 } from 'react-native';
 import {
   translateInterpolatedParts,
   translateText,
 } from './lazyTranslate';
-import { dewFontFamily } from '../theme/dewskillTokens';
+import { dewFontFamily } from '../theme/giaSuTinHoc24hTokens';
 import { getCurrentLanguage, LanguageCodeContext, type AppLanguage } from './LanguageContext';
 import { dispatchAppAlert } from './appAlertBus';
 
-export * from 'react-native';
+export type * from 'react-native';
+
+// Explicit runtime re-exports so React Fast Refresh never touches removed/deprecated
+// React Native getters (e.g. PushNotificationIOS, InteractionManager) that crash on iOS / RN 0.88+.
+export {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Appearance,
+  AppRegistry,
+  AppState,
+  BackHandler,
+  DeviceEventEmitter,
+  Dimensions,
+  Easing,
+  FlatList,
+  I18nManager,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  LayoutAnimation,
+  Linking,
+  LogBox,
+  NativeEventEmitter,
+  NativeModules,
+  PanResponder,
+  PermissionsAndroid,
+  PixelRatio,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  SectionList,
+  StatusBar,
+  StyleSheet,
+  Switch,
+  TouchableHighlight,
+  TouchableNativeFeedback,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  UIManager,
+  Vibration,
+  View,
+  VirtualizedList,
+  findNodeHandle,
+  processColor,
+  useColorScheme,
+  useWindowDimensions,
+} from 'react-native';
 
 function useAppLanguage(): AppLanguage {
   const ctx = useContext(LanguageCodeContext);
@@ -63,9 +124,9 @@ function translateChildren(children: React.ReactNode, lang: AppLanguage): React.
   return children;
 }
 
-export const RawText = RN.Text;
-export const RawTextInput = RN.TextInput;
-export const RawAlert = RN.Alert;
+export const RawText = RNText;
+export const RawTextInput = RNTextInput;
+export const RawAlert = RNAlert;
 
 let dewNativeTypographyEnabled = true;
 
@@ -74,10 +135,10 @@ export function setDewNativeTypographyEnabled(enabled: boolean) {
 }
 
 const MONOSPACE_FONT_RE = /mono|menlo|courier|consolas/i;
-const IS_ANDROID = RN.Platform.OS === 'android';
-const IS_WEB = RN.Platform.OS === 'web';
+const IS_ANDROID = RNPlatform.OS === 'android';
+const IS_WEB = RNPlatform.OS === 'web';
 
-const META_FONT_STYLES: Record<'inherit' | 'regular' | 'medium' | 'semibold' | 'bold', RN.TextStyle> = {
+const META_FONT_STYLES: Record<'inherit' | 'regular' | 'medium' | 'semibold' | 'bold', TextStyle> = {
   inherit: IS_WEB
     ? { fontFamily: dewFontFamily.web }
     : {},
@@ -99,7 +160,7 @@ const META_FONT_STYLES: Record<'inherit' | 'regular' | 'medium' | 'semibold' | '
   },
 };
 
-const META_FONT_STYLES_ZERO_TRACK: Record<'inherit' | 'regular' | 'medium' | 'semibold' | 'bold', RN.TextStyle> = {
+const META_FONT_STYLES_ZERO_TRACK: Record<'inherit' | 'regular' | 'medium' | 'semibold' | 'bold', TextStyle> = {
   inherit: { ...META_FONT_STYLES.inherit, letterSpacing: 0 },
   regular: { ...META_FONT_STYLES.regular, letterSpacing: 0 },
   medium: { ...META_FONT_STYLES.medium, letterSpacing: 0 },
@@ -108,10 +169,10 @@ const META_FONT_STYLES_ZERO_TRACK: Record<'inherit' | 'regular' | 'medium' | 'se
 };
 
 function pickDewFontStyle(
-  weight: RN.TextStyle['fontWeight'],
+  weight: TextStyle['fontWeight'],
   fontSize?: number,
   resetTightTracking = false,
-): RN.TextStyle {
+): TextStyle {
   const table = resetTightTracking ? META_FONT_STYLES_ZERO_TRACK : META_FONT_STYLES;
   const key = weight == null ? '' : String(weight);
   if (!key) return table.inherit;
@@ -128,20 +189,31 @@ function pickDewFontStyle(
 const styleObjectMemo = new WeakMap<object, TextProps['style']>();
 const styleNumberMemo = new Map<number, TextProps['style']>();
 
+/** Chữ thường tối thiểu 12, chữ trên huy hiệu tối thiểu 11. */
+function readableSize(flat?: TextStyle): TextStyle | null {
+  const size = flat?.fontSize;
+  if (typeof size !== 'number' || size >= 12) return null;
+  const fontSize = size < 11 ? 11 : 12;
+  const tight = typeof flat?.lineHeight === 'number' && flat.lineHeight < fontSize * 1.2;
+  return tight ? { fontSize, lineHeight: Math.ceil(fontSize * 1.25) } : { fontSize };
+}
+
 function computeDewNativeFont(style: TextProps['style']): TextProps['style'] {
   const flat = (!Array.isArray(style) && typeof style === 'object')
-    ? (style as RN.TextStyle)
-    : (RN.StyleSheet.flatten(style) as RN.TextStyle | undefined);
+    ? (style as TextStyle)
+    : (RNStyleSheet.flatten(style) as TextStyle | undefined);
   if (flat?.fontFamily && MONOSPACE_FONT_RE.test(flat.fontFamily)) {
     return style;
   }
+  const readable = readableSize(flat);
   const resetTightTracking = typeof flat?.letterSpacing === 'number' && flat.letterSpacing < 0;
   const hasExplicitWeight = flat?.fontWeight != null && String(flat.fontWeight) !== '';
   const hasLegacyFont = Boolean(flat?.fontFamily && !IS_WEB && flat.fontFamily.startsWith('BeVietnamPro'));
   if (!IS_WEB && !hasExplicitWeight && !resetTightTracking && !hasLegacyFont) {
-    return style;
+    return readable ? [style, readable] : style;
   }
-  return [style, pickDewFontStyle(flat?.fontWeight, flat?.fontSize, resetTightTracking)];
+  const font = pickDewFontStyle(flat?.fontWeight, flat?.fontSize, resetTightTracking);
+  return readable ? [style, font, readable] : [style, font];
 }
 
 function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
@@ -165,18 +237,18 @@ function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
   return computeDewNativeFont(style);
 }
 
-type TextInstance = React.ComponentRef<typeof RN.Text>;
-type TextInputInstance = React.ComponentRef<typeof RN.TextInput>;
+type TextInstance = React.ComponentRef<typeof RNText>;
+type TextInputInstance = React.ComponentRef<typeof RNTextInput>;
 
 export const Text = React.forwardRef<TextInstance, TextProps>(function TranslatedText(props, ref) {
   const lang = useAppLanguage();
   const applyMetaFont = dewNativeTypographyEnabled;
   if (lang !== 'en') {
     if (!applyMetaFont) {
-      return React.createElement(RN.Text, ref == null ? props : { ...props, ref });
+      return React.createElement(RNText, ref == null ? props : { ...props, ref });
     }
     return React.createElement(
-      RN.Text,
+      RNText,
       { ...props, ...(ref != null ? { ref } : {}), style: withDewNativeFont(props.style) },
     );
   }
@@ -192,7 +264,7 @@ export const Text = React.forwardRef<TextInstance, TextProps>(function Translate
       : accessibilityHint;
 
   return React.createElement(
-    RN.Text,
+    RNText,
     {
       ...rest,
       ref,
@@ -210,10 +282,10 @@ export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
     const applyMetaFont = dewNativeTypographyEnabled;
     if (lang !== 'en') {
       if (!applyMetaFont) {
-        return React.createElement(RN.TextInput, ref == null ? props : { ...props, ref });
+        return React.createElement(RNTextInput, ref == null ? props : { ...props, ref });
       }
       return React.createElement(
-        RN.TextInput,
+        RNTextInput,
         { ...props, ...(ref != null ? { ref } : {}), style: withDewNativeFont(props.style) },
       );
     }
@@ -231,7 +303,7 @@ export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
         ? translateText(accessibilityHint, lang)
         : accessibilityHint;
 
-    return React.createElement(RN.TextInput, {
+    return React.createElement(RNTextInput, {
       ...rest,
       ref,
       style: applyMetaFont ? withDewNativeFont(style) : style,
@@ -242,15 +314,25 @@ export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
   }
 );
 
-const AnimatedTranslatedText = RN.Animated.createAnimatedComponent(Text);
+const AnimatedTranslatedText = RNAnimated.createAnimatedComponent(Text);
 
 export const Animated = {
-  ...RN.Animated,
+  ...RNAnimated,
+  ...motionAwareAnimated,
   Text: AnimatedTranslatedText,
 };
 
+/** Bảng trượt từ dưới lên hiện ngay khi giảm chuyển động. */
+export function Modal(props: ModalProps) {
+  const reducedMotion = useReducedMotion();
+  return React.createElement(
+    RNModal,
+    reducedMotion && props.animationType === 'slide' ? { ...props, animationType: 'none' } : props,
+  );
+}
+
 export const Alert = {
-  ...RN.Alert,
+  ...RNAlert,
   alert(
     title: string,
     message?: string,
@@ -270,16 +352,16 @@ export const Alert = {
     if (dispatchAppAlert({ title: nextTitle, message: nextMessage, buttons: nextButtons, options })) {
       return;
     }
-    return RN.Alert.alert(nextTitle, nextMessage, nextButtons, options);
+    return RNAlert.alert(nextTitle, nextMessage, nextButtons, options);
   },
 };
 
 export const Share = {
-  ...RN.Share,
+  ...RNShare,
   share(content: ShareContent, options?: ShareOptions) {
     const lang = getCurrentLanguage();
     if (lang !== 'en' || !content) {
-      return RN.Share.share(content, options);
+      return RNShare.share(content, options);
     }
     const nextContent: ShareContent = {
       ...content,
@@ -291,7 +373,7 @@ export const Share = {
     const nextOptions = options && typeof options.dialogTitle === 'string'
       ? { ...options, dialogTitle: translateText(options.dialogTitle, lang) }
       : options;
-    return RN.Share.share(nextContent, nextOptions);
+    return RNShare.share(nextContent, nextOptions);
   },
 };
 
@@ -301,7 +383,7 @@ export function Button({ title, accessibilityLabel, ...rest }: ButtonProps) {
   const nextA11y = lang === 'en' && typeof accessibilityLabel === 'string'
     ? translateText(accessibilityLabel, lang)
     : accessibilityLabel;
-  return React.createElement(RN.Button, {
+  return React.createElement(RNButton, {
     ...rest,
     title: nextTitle,
     accessibilityLabel: nextA11y,
@@ -311,7 +393,7 @@ export function Button({ title, accessibilityLabel, ...rest }: ButtonProps) {
 export function RefreshControl({ title, ...rest }: RefreshControlProps) {
   const lang = useAppLanguage();
   const nextTitle = lang === 'en' && typeof title === 'string' ? translateText(title, lang) : title;
-  return React.createElement(RN.RefreshControl, {
+  return React.createElement(RNRefreshControl, {
     ...rest,
     title: nextTitle,
   });

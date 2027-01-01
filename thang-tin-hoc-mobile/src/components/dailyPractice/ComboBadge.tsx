@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { Flame, Sparkles } from 'lucide-react-native';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 /**
- * Pill nổi hiển thị chuỗi trả lời đúng liên tiếp (Combo >= 3) phía trên card câu hỏi DewSkill.
+ * Pill nổi hiển thị chuỗi trả lời đúng liên tiếp (Combo >= 3) phía trên card câu hỏi GiaSuTinHoc24h.
  */
 export function ComboBadge({
   correctCombo = 0,

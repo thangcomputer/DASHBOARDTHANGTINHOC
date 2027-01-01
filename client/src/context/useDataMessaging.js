@@ -37,6 +37,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
 
   const {
     socket,
+    joinGroupChat,
     onGroupNew, onGroupDelete, onRecallReceive, onMessageDeleted, onReactionReceive, onMessageReceive, onMessageSent, onReadAck, onMessagePinned, onContactListUpdated,
     onCallMissed, onCallSeen,
     emitMessageRead,
@@ -153,6 +154,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
       unsubGroup = onGroupNew((newGroup) => {
         const newGroupId = String(newGroup?._id || newGroup?.id || '');
         if (!newGroupId) return;
+        joinGroupChat?.(newGroupId);
         setGroups((prev) => {
           const exists = prev.some((g) => String(g?._id || g?.id || '') === newGroupId);
           if (exists) {
@@ -201,10 +203,27 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
       unsubRead = onReadAck((data) => {
         const convId = data?.conversationId;
         if (!convId) return;
+        const isAdminLevel = currentUser?.id === 'admin'
+          || currentUser?.adminRole === 'SUPER_ADMIN'
+          || currentUser?.adminRole === 'HIGH_ADMIN';
+        const myIds = new Set([
+          String(currentUser?.id || ''),
+          String(currentUser?._id || ''),
+          ...(isAdminLevel ? ['admin'] : []),
+        ].filter(Boolean));
+        const readerId = String(data?.readerId || '');
+        const readerIsSelf = Boolean(data?.selfSync) || (readerId && myIds.has(readerId));
+
         setMessages((prev) => {
           let changed = false;
           const next = prev.map((m) => {
             if (String(m.convId) !== String(convId) || m.read === true) return m;
+            const senderIsSelf = myIds.has(String(m.senderId || ''));
+            if (readerIsSelf) {
+              if (senderIsSelf) return m;
+            } else {
+              if (!senderIsSelf || m.recipientRejected) return m;
+            }
             changed = true;
             return { ...m, read: true };
           });
@@ -264,7 +283,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
       if (unsubRead) unsubRead();
       if (unsubPinned) unsubPinned();
     };
-  }, [onGroupNew, onGroupDelete, onContactListUpdated, onRecallReceive, onMessageDeleted, onMessageReceive, onMessageSent, onReactionReceive, onReadAck, onMessagePinned, upsertServerMessage, currentUser]);
+  }, [joinGroupChat, onGroupNew, onGroupDelete, onContactListUpdated, onRecallReceive, onMessageDeleted, onMessageReceive, onMessageSent, onReactionReceive, onReadAck, onMessagePinned, upsertServerMessage, currentUser]);
 
   useEffect(() => {
     try {
@@ -425,7 +444,6 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
 
   const syncMessages = useCallback(async (userId) => {
     if (!userId) return;
-    if (currentUser?.role === 'student' && isFreePortalLocked(currentUser)) return;
     try {
       const json = await api.messages.syncByUser(userId);
       if (json.success) {
@@ -653,7 +671,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
       }));
     }) : undefined;
 
-    const refreshEvents = ['call:incoming', 'call:accepted', 'call:rejected', 'call:timeout', 'call:ended'];
+    const refreshEvents = ['call:incoming', 'call:accepted', 'call:rejected', 'call:timeout', 'call:ended', 'call:history-updated'];
     refreshEvents.forEach((ev) => socket?.on(ev, scheduleReload));
 
     return () => {

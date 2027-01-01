@@ -21,7 +21,7 @@ describe('Phase 8.23B messaging contact discovery', { concurrency: false }, () =
     assert.ok(idx > 0);
     const chunk = src.slice(idx, idx + 2500);
     assert.ok(chunk.includes("adminRole: 'STAFF'"));
-    assert.ok(chunk.includes("adminRole: 'SUPPORT'"));
+    assert.ok(chunk.includes("adminRole: { $in: ['SUPPORT', 'SUPPORT_AGENT'] }"));
     assert.ok(chunk.includes("role: 'teacher'"));
     assert.ok(chunk.includes('teacherIdList') || chunk.includes('myTeacherIds'));
     assert.equal(chunk.includes('loadHighAdminDocs'), false);
@@ -33,7 +33,7 @@ describe('Phase 8.23B messaging contact discovery', { concurrency: false }, () =
     assert.ok(idx > 0);
     const chunk = src.slice(idx, idx + 2000);
     assert.ok(chunk.includes('loadHighAdminDocs'));
-    assert.ok(chunk.includes("adminRole: { $in: ['STAFF', 'SUPPORT'] }"));
+    assert.ok(chunk.includes("adminRole: { $in: ['STAFF', 'SUPPORT', 'SUPPORT_AGENT'] }"));
     assert.ok(chunk.includes('Student.find'));
   });
 
@@ -41,11 +41,12 @@ describe('Phase 8.23B messaging contact discovery', { concurrency: false }, () =
     const src = read('services/messagingContactsService.js');
     const idx = src.indexOf("else if (adminRole === 'HIGH_ADMIN')");
     assert.ok(idx > 0);
-    const end = src.indexOf("else if (adminRole === 'SUPPORT')", idx);
+    const supportEnd = src.indexOf("else if (adminRole === 'SUPPORT'", idx);
+    const end = supportEnd > idx ? supportEnd : idx + 1800;
     const chunk = src.slice(idx, end > idx ? end : idx + 1800);
     assert.equal(chunk.includes('Student.find'), false);
     assert.ok(chunk.includes("role: 'teacher'"));
-    assert.ok(chunk.includes("adminRole: { $in: ['STAFF', 'SUPPORT'] }"));
+    assert.ok(chunk.includes("adminRole: { $in: ['STAFF', 'SUPPORT', 'SUPPORT_AGENT'] }"));
   });
 
   it('3 Inbox discovers contacts from API; message-activity DMs from dataContext', () => {

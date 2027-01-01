@@ -85,7 +85,7 @@ export function getSeasonalBannerTheme(
   date: Date = new Date(),
   options: {
     previewHoliday?: string | null;
-    isDewSkill?: boolean;
+    isGiaSuTinHoc24h?: boolean;
     role?: string;
     seasonalConfig?: Record<string, unknown> | null;
   } = {},
@@ -122,7 +122,7 @@ export function getSeasonalBannerTheme(
 }
 
 export function useSeasonalBannerTheme(
-  options: { previewHoliday?: string | null; isDewSkill?: boolean; role?: string } = {},
+  options: { previewHoliday?: string | null; isGiaSuTinHoc24h?: boolean; role?: string } = {},
 ): MobileSeasonalBannerTheme {
   const webSettings = useWebSettingsSnapshot();
   const [nowTick, setNowTick] = useState(() => Date.now());

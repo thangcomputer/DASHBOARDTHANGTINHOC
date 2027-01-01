@@ -10,7 +10,7 @@ import BuyXpModal from './BuyXpModal';
 import { extractYouTubeId } from '../../../utils/youtubeDuration';
 import { gameSounds } from '../../../utils/sound';
 import { VIDEO_CHECK_ANSWER_XP, VIDEO_CHECK_SKIP_XP } from '../../../utils/dailyPractice';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 import { AnswerCheer, CRY_MASCOT, readScreenshot, UploadProgress } from './VideoAnswerFx';
 import {
   canMediaSeekTo,
@@ -466,7 +466,7 @@ export default function PathLessonModal({
   const canFinish = !done && pending.length === 0 && (!url || watchedEnough || vimeo);
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()} className="fixed inset-0 z-[9600] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6" role="presentation">
+    <div data-theme={getGiaSuTinHoc24hThemeAttr()} className="fixed inset-0 z-[9600] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6" role="presentation">
       <div
         className="dew-modal flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[22px] bg-white shadow-2xl"
         role="dialog"
@@ -661,7 +661,7 @@ export default function PathLessonModal({
                   <Gamepad2 size={20} />
                 </span>
                 <div>
-                  <p className="text-xs font-black text-emerald-950">Luyện tập trắc nghiệm chặng này</p>
+                  <p className="text-xs font-black text-emerald-950">Luyện tập trắc nghiệm chủ đề này</p>
                   <p className="text-[11px] font-semibold text-emerald-700">
                     {unit.counts.easy} câu Dễ · {unit.counts.medium} câu Vừa · {unit.counts.hard} câu Khó ({unit.counts.total} câu)
                   </p>

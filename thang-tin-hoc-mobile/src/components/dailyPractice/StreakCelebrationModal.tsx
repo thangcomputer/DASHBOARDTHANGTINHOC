@@ -11,10 +11,10 @@ import {
 } from 'react-native';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Check, X } from 'lucide-react-native';
-import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
-import { DewButton } from '../dewskill/DewButton';
-import { DewGradientFill } from '../dewskill/DewGradientFill';
-import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { GiaSuTinHoc24hMascotAvatar } from './GiaSuTinHoc24hMascotAvatar';
+import { DewButton } from '../giasutinhoc24h/DewButton';
+import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
+import { DewWaterOrb } from '../giasutinhoc24h/DewWaterOrb';
 import {
   buildStreakWeekDays,
   getVnTodayKey,
@@ -196,7 +196,7 @@ export function StreakCelebrationModal({
         >
           <Flame3DSvg />
         </Animated.View>
-        <DewSkillMascotAvatar size={98} />
+        <GiaSuTinHoc24hMascotAvatar size={98} />
       </View>
 
       <Text style={styles.streakCount}>{`${displayStreak} ngày liên tiếp!`}</Text>
@@ -223,7 +223,7 @@ export function StreakCelebrationModal({
                 <>
                   <View style={styles.dayCircleOn}>
                     <DewGradientFill colors={['#FDBA74', '#F97316', '#EA580C']} direction="vertical" borderRadius={999} />
-                    <Check size={17} color="#FFFFFF" strokeWidth={3.2} style={{ zIndex: 1 }} />
+                    <Check size={18} color="#FFFFFF" strokeWidth={3.2} style={{ zIndex: 1 }} />
                   </View>
                   <Text style={styles.dayLabelOn}>{day.label}</Text>
                 </>
@@ -295,9 +295,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     right: 14,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 22,
     fontWeight: '900',
-    color: '#EA580C',
+    color: '#C2410C',
     textAlign: 'center',
   },
   subtitle: {

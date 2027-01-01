@@ -12,6 +12,7 @@ const LmsLearnerProgress = require('../models/LmsLearnerProgress');
 const presenceStore = require('../config/presenceStore');
 const { FREE_COURSE_NAME } = require('./freePortal');
 const { sumFinancialRevenue } = require('./ledgerService');
+const { toSingleBranchId } = require('../middleware/branchAccessHelper');
 const { vnDateKey, vnStartOfDay } = require('../utils/vnTimezone');
 
 const ONLINE_WINDOW_MS = 15 * 60_000;
@@ -348,7 +349,7 @@ function computeOnlineAndTodayUsers({
   studentsWithAccessToday = [],
   requesterUser = null,
 } = {}) {
-  const branchStr = branchId && typeof branchId !== 'object' ? String(branchId) : '';
+  const branchStr = toSingleBranchId(branchId) || '';
   const isAccountInScope = (uid, rowBranchId = null) => {
     if (!uid) return false;
     if (!hasBranchScope) return true;

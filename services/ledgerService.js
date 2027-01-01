@@ -6,7 +6,7 @@ const LedgerEntry = require('../models/LedgerEntry');
 const { writeAudit } = require('./auditLogService');
 const logger = require('../config/logger');
 
-const DEWSKILL_SOURCES = ['dewskill_class', 'video_course', 'daily_practice_xp', 'mobile_iap', 'ai_package'];
+const GIASUTINHOC24H_SOURCES = ['dewskill_class', 'video_course', 'daily_practice_xp', 'mobile_iap', 'ai_package'];
 
 function inferLedgerClassification(payload = {}) {
   const source = String(payload.source || '').trim();
@@ -43,7 +43,7 @@ function inferLedgerClassification(payload = {}) {
   let ecosystem = String(payload.ecosystem || '').trim();
   if (!ecosystem) {
     ecosystem = ['video_course', 'xp_pack', 'iap', 'ai_package', 'dewskill_class'].includes(businessLine)
-      || DEWSKILL_SOURCES.includes(source)
+      || GIASUTINHOC24H_SOURCES.includes(source)
       ? 'dewskill'
       : 'center';
   }
@@ -70,12 +70,12 @@ function applyLedgerScopeFilters(match = {}, { ecosystem = 'all', includeSimulat
         { ecosystem: null },
       ],
     });
-    clauses.push({ source: { $nin: DEWSKILL_SOURCES } });
+    clauses.push({ source: { $nin: GIASUTINHOC24H_SOURCES } });
   } else if (ecosystem === 'dewskill') {
     clauses.push({
       $or: [
         { ecosystem: 'dewskill' },
-        { source: { $in: DEWSKILL_SOURCES } },
+        { source: { $in: GIASUTINHOC24H_SOURCES } },
       ],
     });
   }
@@ -85,6 +85,12 @@ function applyLedgerScopeFilters(match = {}, { ecosystem = 'all', includeSimulat
   }
   return { ...match, $and: clauses };
 }
+
+/**
+ * Dòng được tính vào tổng thu/chi. Dòng đã hủy bị loại qua status, nên dòng đảo
+ * (source 'void') do bản cũ ghi kèm cũng phải bị loại - nếu không sẽ trừ hai lần.
+ */
+const COUNTED_ENTRY = Object.freeze({ status: 'posted', source: { $ne: 'void' } });
 
 function signedOf(doc) {
   if (!doc) return 0;
@@ -362,7 +368,6 @@ async function postRefund({
           entryId: entry._id,
           reason: `CreditNote fail: ${err.message}`,
           actor,
-          createReversal: true,
         });
       } catch (voidErr) {
         logger.error('[ledger] void after CN fail: %s', voidErr.message);
@@ -387,7 +392,7 @@ async function sumFinancialRevenue({
   includeSimulated = false,
 } = {}) {
   const mongoose = require('mongoose');
-  let match = { status: 'posted' };
+  let match = { ...COUNTED_ENTRY };
   if (branchId) {
     match.branchId = mongoose.Types.ObjectId.isValid(branchId)
       ? new mongoose.Types.ObjectId(branchId)
@@ -539,7 +544,8 @@ function buildLedgerMatch({
   includeSimulated = false,
 } = {}) {
   let match = {};
-  if (status) match.status = status;
+  if (status === 'posted') match = { ...COUNTED_ENTRY };
+  else if (status) match.status = status;
   if (branchId) match.branchId = toObjectId(branchId);
   if (studentId) match.studentId = toObjectId(studentId);
   if (teacherId) match.teacherId = toObjectId(teacherId);
@@ -894,14 +900,13 @@ async function postSalary({
 }
 
 /**
- * Void dòng ledger: status=void + dòng đảo (adjustment) nếu cần đối soát.
- * Không hard-delete.
+ * Void dòng ledger: status=void, giữ lý do/người hủy trong metadata, không hard-delete.
+ * Không ghi dòng đảo: mọi tổng đã loại dòng void, thêm dòng đảo sẽ trừ hai lần.
  */
 async function voidLedgerEntry({
   entryId,
   reason = '',
   actor = {},
-  createReversal = true,
 }) {
   const entry = await LedgerEntry.findById(entryId);
   if (!entry) {
@@ -910,7 +915,7 @@ async function voidLedgerEntry({
     throw err;
   }
   if (entry.status === 'void') {
-    return { entry, created: false, reversal: null };
+    return { entry, created: false };
   }
 
   entry.status = 'void';
@@ -922,39 +927,7 @@ async function voidLedgerEntry({
   };
   await entry.save();
 
-  let reversal = null;
-  if (createReversal && Number(entry.amount) > 0) {
-    const direction = entry.type === 'payment' || entry.type === 'adjustment'
-      ? 'debit'
-      : 'credit';
-    const { entry: rev, created } = await postEntry({
-      idempotencyKey: `void:reversal:${entry._id}`,
-      type: 'adjustment',
-      amount: entry.amount,
-      studentId: entry.studentId,
-      teacherId: entry.teacherId,
-      branchId: entry.branchId,
-      tenantId: entry.tenantId,
-      enrollmentId: entry.enrollmentId,
-      invoiceId: entry.invoiceId,
-      courseName: entry.courseName,
-      source: 'void',
-      sourceRef: `void:${entry._id}`,
-      note: `Void #${entry._id}: ${reason || 'void'}`.slice(0, 500),
-      metadata: {
-        direction: entry.type === 'refund' || entry.type === 'salary' || entry.type === 'bonus' || entry.type === 'expense'
-          ? 'credit'
-          : direction,
-        voidsEntryId: String(entry._id),
-      },
-      postedBy: actor.id || '',
-      postedByRole: actor.role || '',
-      reversesEntryId: entry._id,
-    });
-    reversal = { entry: rev, created };
-  }
-
-  return { entry, created: true, reversal };
+  return { entry, created: true };
 }
 
 /**
@@ -1053,7 +1026,7 @@ async function rebuildDailySnapshots({
 } = {}) {
   const FinanceDailySnapshot = require('../models/FinanceDailySnapshot');
   const { VN_TZ } = require('../utils/vnTimezone');
-  let match = { status: 'posted' };
+  let match = { ...COUNTED_ENTRY };
   if (branchId) match.branchId = toObjectId(branchId);
   if (from || to) {
     match.postedAt = {};
@@ -1182,7 +1155,7 @@ async function revenueByCourseFromLedger({
 } = {}) {
   const mongoose = require('mongoose');
   let match = {
-    status: 'posted',
+    ...COUNTED_ENTRY,
     type: { $in: ['payment', 'refund', 'discount', 'coupon', 'adjustment'] },
   };
   if (branchId) {
@@ -1256,7 +1229,7 @@ async function listNetRevenueByDay({
   const mongoose = require('mongoose');
   const { VN_TZ } = require('../utils/vnTimezone');
   let match = {
-    status: 'posted',
+    ...COUNTED_ENTRY,
     type: { $in: ['payment', 'refund', 'discount', 'coupon', 'adjustment'] },
   };
   if (branchId) {
@@ -1364,7 +1337,7 @@ async function sumFinancialRevenueByBranch({
 } = {}) {
   const mongoose = require('mongoose');
   let match = {
-    status: 'posted',
+    ...COUNTED_ENTRY,
     type: { $in: ['payment', 'refund', 'discount', 'coupon', 'adjustment'] },
   };
   if (branchId) {
@@ -1451,6 +1424,6 @@ module.exports = {
   signedOf,
   inferLedgerClassification,
   applyLedgerScopeFilters,
-  DEWSKILL_SOURCES,
+  GIASUTINHOC24H_SOURCES,
   financialRevenueUnaffectedByCourseDelete,
 };

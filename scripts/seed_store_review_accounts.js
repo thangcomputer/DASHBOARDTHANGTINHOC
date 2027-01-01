@@ -23,8 +23,8 @@ const mongoose = require('mongoose');
 const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
 const Schedule = require('../models/Schedule');
-const DewskillClass = require('../models/DewskillClass');
-const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
+const GiaSuTinHoc24hClass = require('../models/GiaSuTinHoc24hClass');
+const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
 
 function generateSafePassword(length = 12) {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
@@ -198,13 +198,13 @@ async function main() {
       { $addToSet: { assignedStudents: student._id } },
     );
 
-    // Gán thêm tối đa 2 khóa DewSkill đang mở (nếu có) để Reviewer xem được video/bài tập mẫu
+    // Gán thêm tối đa 2 khóa GiaSuTinHoc24h đang mở (nếu có) để Reviewer xem được video/bài tập mẫu
     let grantedDewClasses = 0;
     try {
-      const classes = await DewskillClass.find({ isActive: { $ne: false } }).limit(2).lean();
+      const classes = await GiaSuTinHoc24hClass.find({ isActive: { $ne: false } }).limit(2).lean();
       const expiresAt = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
       for (const cls of classes) {
-        await StudentDewskillClassAccess.findOneAndUpdate(
+        await StudentGiaSuTinHoc24hClassAccess.findOneAndUpdate(
           { studentId: student._id, classId: cls._id },
           {
             $set: {
@@ -223,7 +223,7 @@ async function main() {
         grantedDewClasses += 1;
       }
     } catch {
-      // Không chặn seed nếu chưa có DewskillClass nào
+      // Không chặn seed nếu chưa có GiaSuTinHoc24hClass nào
     }
 
     // Tạo 1 buổi học sắp tới (sau 2 ngày, 19:00-20:30) để Lịch học có dữ liệu hiển thị cho cả 2 role
@@ -260,7 +260,7 @@ async function main() {
     console.log(`1. HỌC VIÊN (form mặc định ngay trên màn hình Đăng nhập):`);
     console.log(`   - SĐT      : ${studentPhone}`);
     console.log(`   - Mật khẩu : ${studentPassword}`);
-    console.log(`   - Khóa DewSkill mẫu đã gán: ${grantedDewClasses}`);
+    console.log(`   - Khóa GiaSuTinHoc24h mẫu đã gán: ${grantedDewClasses}`);
     console.log(`2. GIẢNG VIÊN (chạm liên kết "Đăng nhập dành cho Giảng viên" ở cuối màn hình Đăng nhập):`);
     console.log(`   - SĐT      : ${teacherPhone}`);
     console.log(`   - Mật khẩu : ${teacherPassword}`);

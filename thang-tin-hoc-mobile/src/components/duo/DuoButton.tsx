@@ -1,4 +1,6 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useState } from 'react';
+import { touchSlop } from '../../utils/touchTarget';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,7 +12,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { triggerMobileHaptic } from '../dailyPractice/useGameSounds';
-import { DewButton, type DewButtonVariant } from '../dewskill/DewButton';
+import { DewButton, type DewButtonVariant } from '../giasutinhoc24h/DewButton';
 
 export type DuoButtonVariant =
   | 'primary'   // Emerald / Lime green (Học tiếp, Bắt đầu)
@@ -35,6 +37,8 @@ interface DuoButtonProps {
   fullWidth?: boolean;
   disabled?: boolean;
   loading?: boolean;
+  /** Tắt khi hành động này tự có rung kết quả ngay sau đó. */
+  haptic?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -58,10 +62,10 @@ const VARIANTS: Record<
   { face: string; bevel: string; text: string; border?: string }
 > = {
   primary: {
-    face: '#DC2626',
-    bevel: '#B91C1C',
+    face: brandScale[600],
+    bevel: brandScale[700],
     text: '#FFFFFF',
-    border: '#DC2626',
+    border: brandScale[600],
   },
   secondary: {
     face: '#FFFFFF',
@@ -70,16 +74,16 @@ const VARIANTS: Record<
     border: '#CBD5E1',
   },
   accent: {
-    face: '#D97706',
+    face: '#B45309',
     bevel: '#B45309',
     text: '#FFFFFF',
-    border: '#D97706',
+    border: '#B45309',
   },
   gold: {
-    face: '#D97706',
+    face: '#B45309',
     bevel: '#B45309',
     text: '#FFFFFF',
-    border: '#D97706',
+    border: '#B45309',
   },
   blue: {
     face: '#0284C7',
@@ -88,10 +92,10 @@ const VARIANTS: Record<
     border: '#0284C7',
   },
   danger: {
-    face: '#DC2626',
-    bevel: '#B91C1C',
+    face: brandScale[600],
+    bevel: brandScale[700],
     text: '#FFFFFF',
-    border: '#DC2626',
+    border: brandScale[600],
   },
   purple: {
     face: '#475569',
@@ -111,9 +115,9 @@ const SIZES: Record<
   DuoButtonSize,
   { minHeight: number; paddingHorizontal: number; fontSize: number; bevel: number; radius: number }
 > = {
-  sm: { minHeight: 35, paddingHorizontal: 11, fontSize: 12.5, bevel: 1, radius: 9 },
-  md: { minHeight: 38, paddingHorizontal: 14, fontSize: 13, bevel: 1, radius: 10 },
-  lg: { minHeight: 40, paddingHorizontal: 16, fontSize: 14, bevel: 1, radius: 10 },
+  sm: { minHeight: 40, paddingHorizontal: 12, fontSize: 13, bevel: 1, radius: 12 },
+  md: { minHeight: 44, paddingHorizontal: 14, fontSize: 14, bevel: 1, radius: 12 },
+  lg: { minHeight: 48, paddingHorizontal: 16, fontSize: 15, bevel: 1, radius: 12 },
 };
 
 export function DuoButton({
@@ -127,6 +131,7 @@ export function DuoButton({
   fullWidth = false,
   disabled = false,
   loading = false,
+  haptic = true,
   onPress,
   style,
   textStyle,
@@ -138,6 +143,7 @@ export function DuoButton({
   if (!disableDewStyle) {
     return (
       <DewButton
+        haptic={haptic}
         variant={DEW_VARIANT_MAP[variant]}
         size={size}
         fullWidth={fullWidth}
@@ -171,10 +177,11 @@ export function DuoButton({
 
   return (
     <Pressable
+      hitSlop={touchSlop(sizeSpec.minHeight)}
       onPress={isDisabled ? undefined : onPress}
       onPressIn={() => {
         setPressed(true);
-        if (!isDisabled) triggerMobileHaptic('light');
+        if (!isDisabled && haptic) triggerMobileHaptic('light');
       }}
       onPressOut={() => setPressed(false)}
       disabled={isDisabled}

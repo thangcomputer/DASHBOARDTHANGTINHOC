@@ -8,7 +8,7 @@
 
 ## Khóa và ghi danh
 
-Tạo khóa không bắt buộc bài học. Trạng thái mặc định có thể là published. Admin được cảnh báo chứ không bị chặn. Ghi danh học viên trung tâm nằm trên `Student.enrollments`. Lớp DewSkill là `DewskillClass` + `StudentDewskillClassAccess`, không dùng `Schedule` của trung tâm.
+Tạo khóa không bắt buộc bài học. Trạng thái mặc định có thể là published. Admin được cảnh báo chứ không bị chặn. Ghi danh học viên trung tâm nằm trên `Student.enrollments`. Lớp GiaSuTinHoc24h là `DewskillClass` + `StudentDewskillClassAccess`, không dùng `Schedule` của trung tâm.
 
 ## Điểm danh tới lương
 

@@ -3,8 +3,13 @@ import { AppState, DeviceEventEmitter, Platform } from 'react-native';
 import { authService } from '../services/mockService';
 import { clearMobileSession, getMobileApiTokens, mobileApiRequest, refreshMobileSessionTokens, saveMobileSession } from '../services/apiClient';
 import { connect as connectSocket, disconnect as disconnectSocket, SOCKET_EVENTS } from '../services/socketService';
-import { registerMobilePushNotifications, unregisterMobilePushNotifications } from '../services/mobilePushNotifications';
+import {
+  ensureMobilePushPermissionOnSignIn,
+  registerMobilePushNotifications,
+  unregisterMobilePushNotifications,
+} from '../services/mobilePushNotifications';
 import { subscribeToMobileSoundPreference } from '../services/soundPreferences';
+import { DEW_NOTIF_SOUND_CHANGED_EVENT } from '../utils/dewNotificationSounds';
 import { clearLastActive, pinUserKey } from '../services/pinLock';
 import { authenticateWithBiometrics, clearBiometricCredential, saveBiometricCredential } from '../services/biometricAuth';
 import { subscriptionApi, type StudentSubscription, type SubscriptionOverview } from '../services/subscriptionApi';
@@ -263,10 +268,10 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       void refreshUser();
       void refreshSubscription();
     });
-    const socketDewClassPaidListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, () => {
+    const socketDewClassPaidListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_PAID, () => {
       applyRealtimeSubscriptionState(true, { freeUnlocked: true });
     });
-    const socketDewClassExpiredListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, () => {
+    const socketDewClassExpiredListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.GIASUTINHOC24H_CLASS_EXPIRED, () => {
       void refreshUser();
       void refreshSubscription();
     });
@@ -317,22 +322,32 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     };
     connectAuthenticatedSocket();
     const tokenSubscription = DeviceEventEmitter.addListener('mobile:tokens-updated', connectAuthenticatedSocket);
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') connectAuthenticatedSocket();
+    });
     return () => {
       tokenSubscription.remove();
+      appStateSubscription.remove();
       disconnectSocket();
     };
   }, [user?.id, user?.role, user?.previewMode]);
 
   useEffect(() => {
     if (!user || user.previewMode) return undefined;
-    const registerPush = () => {
+    void ensureMobilePushPermissionOnSignIn(user.id).catch((error: unknown) => {
+      console.warn('Không thể đồng bộ đăng ký thông báo đẩy cho thiết bị.', error);
+    });
+    const resyncPush = () => {
       void registerMobilePushNotifications().catch((error: unknown) => {
         console.warn('Không thể đồng bộ đăng ký thông báo đẩy cho thiết bị.', error);
       });
     };
-    registerPush();
-    const unsubscribe = subscribeToMobileSoundPreference(registerPush);
-    return unsubscribe;
+    const unsubscribe = subscribeToMobileSoundPreference(resyncPush);
+    const notifSound = DeviceEventEmitter.addListener(DEW_NOTIF_SOUND_CHANGED_EVENT, resyncPush);
+    return () => {
+      unsubscribe();
+      notifSound.remove();
+    };
   }, [user?.id, user?.role, user?.previewMode]);
 
   useEffect(() => {

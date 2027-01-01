@@ -453,7 +453,7 @@ function CourseModal({
             </div>
             {isEdit ? 'Sửa khóa học' : 'Thêm khóa học mới'}
           </h3>
-          <button
+          <button aria-label="Đóng"
             type="button"
             onClick={onClose}
             className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-2xl flex items-center justify-center text-white transition-all"

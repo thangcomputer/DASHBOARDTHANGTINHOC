@@ -1,29 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CtaArrowBadge from './ui/CtaArrowBadge';
 import {
+  AlertCircle,
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
-  Lock,
-  User,
-  Mail,
-  Calendar,
-  Sparkles,
-  ShieldCheck,
-  CheckCircle2,
-  ArrowLeft,
-  Phone,
-  Zap,
-  BookOpen,
-  Star,
-  Trophy,
   Flame,
-  KeyRound,
-  RefreshCw,
-  UserPlus,
-  ArrowRight,
+  Lock,
+  Mail,
   MonitorX,
-  Clock,
+  Phone,
+  RefreshCw,
+  Sparkles,
+  User,
+  UserPlus,
+  Zap,
 } from 'lucide-react';
 import { ensureCsrfToken, getWebSettingsCached, API_BASE, setTokens, clearOtherRoleSessions, resolveMediaUrl } from '../services/api';
 import { getDeviceFingerprint, getDeviceAuthFields, rememberDeviceSecret } from '../utils/deviceFingerprint';
@@ -35,6 +30,9 @@ import { useLanguage } from '../context/LanguageContext';
 import { formatLoginErrorText, formatRetryButtonText, useLoginLockCountdown } from '../hooks/useLoginLockCountdown';
 import { LoginLockStatusBanner } from './ui/LoginLockNotice';
 import Try30sMiniQuizModal from './Try30sMiniQuizModal';
+import { keepPhrases } from '../utils/keepPhrases';
+import BlinkingMascot from './ui/BlinkingMascot';
+import '../styles/loginPage.css';
 import { TRY_DEMO_PENDING_XP_KEY } from '../../../shared/dailyPractice/tryDemoQuestions.mjs';
 
 function GoogleIcon() {
@@ -56,73 +54,24 @@ function FacebookIcon() {
   );
 }
 
-/* Floating badges & decorative elements on hero panel */
-function HeroDecorations() {
+const PORTAL_POINTS = [
+  { icon: <BookOpen size={20} />, label: 'Bài tập tình huống thực tế chuẩn văn phòng' },
+  { icon: <Flame size={20} />, label: 'Tích lũy XP, giữ chuỗi Streak & thi thử chứng nhận' },
+  { icon: <CheckCircle2 size={20} />, label: 'Miễn phí 100%, bắt đầu học ngay trong 60 giây' },
+];
+
+function CompactField({ label, icon: Icon, type = 'text', value, onChange, placeholder, inputMode, name, autoComplete, action, children }) {
+  const id = useId();
   return (
-    <>
-      <div
-        className="pointer-events-none absolute -top-12 -right-12 h-64 w-64 rounded-full opacity-60"
-        style={{ background: 'radial-gradient(circle, rgba(248,113,113,0.28) 0%, transparent 70%)', animation: 'float1 9s ease-in-out infinite' }}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute bottom-12 -left-16 h-72 w-72 rounded-full opacity-50"
-        style={{ background: 'radial-gradient(circle, rgba(220,38,38,0.22) 0%, transparent 70%)', animation: 'float2 11s ease-in-out infinite' }}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute top-1/2 left-1/3 h-40 w-40 rounded-full opacity-30"
-        style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.25) 0%, transparent 70%)', animation: 'float3 8s ease-in-out infinite' }}
-        aria-hidden="true"
-      />
-
-      {/* Floating XP badge */}
-      <div
-        className="pointer-events-none absolute right-8 top-28 z-20 hidden xl:block"
-        style={{ animation: 'float1 6s ease-in-out infinite', animationDelay: '0.4s' }}
-        aria-hidden="true"
-      >
-        <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md border border-white/25 shadow-lg">
-          <Zap size={13} className="text-amber-300 fill-amber-300" />
-          <span className="text-xs font-black tracking-wide">+60 XP</span>
-        </div>
+    <div>
+      <div className="ttl-login__label-row">
+        <label htmlFor={id} className="ttl-login__label">{label}</label>
+        {action}
       </div>
-
-      {/* Floating streak badge */}
-      <div
-        className="pointer-events-none absolute right-16 top-1/2 z-20 hidden xl:block"
-        style={{ animation: 'float2 7s ease-in-out infinite', animationDelay: '1.2s' }}
-        aria-hidden="true"
-      >
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md border border-white/25 shadow-lg">
-          <Flame size={16} strokeWidth={2} className="text-amber-300" aria-hidden="true" />
-          <span className="text-xs font-semibold tracking-wide">Streak</span>
-        </div>
-      </div>
-
-      {/* Floating trophy */}
-      <div
-        className="pointer-events-none absolute right-10 bottom-24 z-20 hidden xl:block"
-        style={{ animation: 'float3 8s ease-in-out infinite', animationDelay: '0.8s' }}
-        aria-hidden="true"
-      >
-        <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md border border-white/25 shadow-lg">
-          <Trophy size={13} className="text-yellow-300" />
-          <span className="text-xs font-black tracking-wide">Top 10 BXH</span>
-        </div>
-      </div>
-    </>
-  );
-}
-
-/* Compact reusable input field */
-function CompactField({ label, icon: Icon, type = 'text', value, onChange, placeholder, inputMode, name, autoComplete, children }) {
-  return (
-    <div className="space-y-1">
-      <label className="block text-[10.5px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">{label}</label>
-      <div className="group relative flex items-center">
-        <Icon size={15} className="pointer-events-none absolute left-3.5 text-slate-500 transition group-focus-within:text-red-400" />
+      <div className="ttl-login__field">
+        <Icon size={18} aria-hidden="true" />
         <input
+          id={id}
           type={type}
           name={name}
           autoComplete={autoComplete}
@@ -130,7 +79,7 @@ function CompactField({ label, icon: Icon, type = 'text', value, onChange, place
           onChange={onChange}
           placeholder={placeholder}
           inputMode={inputMode}
-          className="dewskill-input w-full rounded-xl border border-white/10 bg-[#0B1322]/90 py-2.5 pl-10 pr-10 text-xs sm:text-sm font-medium text-white placeholder:text-slate-500 outline-none ring-0 transition-all duration-150 focus:border-red-500 focus:bg-[#0E1729] focus:ring-4 focus:ring-red-500/15"
+          className="ttl-login__input"
         />
         {children}
       </div>
@@ -159,7 +108,6 @@ export default function FreePortalPage({ onLogin }) {
   const [showForgot, setShowForgot] = useState(false);
   const [socialReady, setSocialReady] = useState({ google: false, facebook: false });
   const [pending, setPending] = useState(null);
-  const [flyInReady, setFlyInReady] = useState(false);
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
@@ -168,7 +116,7 @@ export default function FreePortalPage({ onLogin }) {
   const [devOtpNotice, setDevOtpNotice] = useState('');
   const [otpSuccessMsg, setOtpSuccessMsg] = useState('');
   const [otpDeliveryInfo, setOtpDeliveryInfo] = useState(null);
-  const [dewskillLogoUrl, setDewskillLogoUrl] = useState('');
+  const [dewskillLogoUrl, setGiaSuTinHoc24hLogoUrl] = useState('');
   const [tryDemoOpen, setTryDemoOpen] = useState(false);
   const [demoPendingXp, setDemoPendingXp] = useState(() => {
     try {
@@ -178,7 +126,6 @@ export default function FreePortalPage({ onLogin }) {
       return 0;
     }
   });
-  const formRef = useRef(null);
   const otpInputsRef = useRef([]);
   const lastAutoSubmittedOtpRef = useRef('');
   const otpSuccessTimerRef = useRef(null);
@@ -213,13 +160,6 @@ export default function FreePortalPage({ onLogin }) {
   }, [location.search]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setFlyInReady(true);
-    }, 40);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     document.title = 'Vào luyện tập | GiaSuTinHoc24h';
   }, []);
 
@@ -230,7 +170,7 @@ export default function FreePortalPage({ onLogin }) {
         .then((res) => {
           if (cancelled || !res?.success || !res.data) return;
           const raw = String(res.data.dewskillLogoUrl || '').trim();
-          setDewskillLogoUrl(raw ? (resolveMediaUrl(raw) || raw) : '');
+          setGiaSuTinHoc24hLogoUrl(raw ? (resolveMediaUrl(raw) || raw) : '');
         })
         .catch(() => { });
     };
@@ -623,249 +563,96 @@ export default function FreePortalPage({ onLogin }) {
   const landingUrl = window.location.port === '5173' ? 'http://localhost:3100' : 'https://giasutinhoc24h.com';
   const isRegister = mode === 'register';
 
+  const isStep = otpStep || Boolean(pending); // bước nhập mã hoặc bổ sung hồ sơ
+  const heading = otpStep
+    ? 'Nhập mã xác thực'
+    : pending
+      ? 'Hoàn tất hồ sơ'
+      : isRegister
+        ? 'Tạo tài khoản ngay'
+        : 'Đăng nhập học tập';
+  const subheading = otpStep
+    ? (otpDeliveryInfo?.channel === 'sms'
+      ? 'Mã bảo mật 6 chữ số đã được gửi qua SMS tới SĐT của bạn'
+      : 'Mã bảo mật 6 chữ số đã được gửi về Gmail của bạn')
+    : pending
+      ? 'Liên kết mạng xã hội thành công! Vui lòng bổ sung thông tin.'
+      : isRegister
+        ? 'Đăng ký miễn phí nhanh trong 60 giây'
+        : 'Tiếp tục chuỗi học tập và luyện thi của bạn';
+
   return (
     <>
-      {/* Refined fly-in & floating keyframes */}
-      <style>{`
-        .panel-slide {
-          transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease-out;
-          will-change: transform, opacity;
-        }
-        @keyframes float1 { 0%,100%{transform:translateY(0px) rotate(0deg)} 50%{transform:translateY(-14px) rotate(2.5deg)} }
-        @keyframes float2 { 0%,100%{transform:translateY(0px) rotate(0deg)} 50%{transform:translateY(-10px) rotate(-2deg)} }
-        @keyframes float3 { 0%,100%{transform:translateY(0px) rotate(0deg)} 33%{transform:translateY(-8px) rotate(1.5deg)} 66%{transform:translateY(6px) rotate(-1deg)} }
-        @keyframes shimmer { 0%{background-position:-200% center} 100%{background-position:200% center} }
-        
-        .btn-shimmer:not(:disabled):hover {
-          box-shadow: 0 10px 28px -4px rgba(220,38,38,0.45);
-        }
-        .dewskill-input:-webkit-autofill,
-        .dewskill-input:-webkit-autofill:hover,
-        .dewskill-input:-webkit-autofill:focus {
-          -webkit-box-shadow: 0 0 0 1000px #0b1322 inset !important;
-          -webkit-text-fill-color: #ffffff !important;
-          transition: background-color 5000s ease-in-out 0s;
-        }
-        .dewskill-tab:focus,
-        .dewskill-tab:focus-visible {
-          outline: none !important;
-        }
-      `}</style>
+      <div className="ttl-login ttl-portal font-sans">
+        <div className="ttl-login__lang">
+          <LanguageSwitcher variant="pill" theme="light" showIcon={false} />
+        </div>
 
-      {/* Main container: Unified deep navy + red aurora canvas, fit 100dvh */}
-      <div
-        className="relative h-[100dvh] max-h-[100dvh] w-full overflow-hidden font-sans text-white selection:bg-red-400/20"
-        style={{
-          background:
-            'radial-gradient(circle at 18% 20%, rgba(220, 38, 38, 0.20) 0%, transparent 45%), radial-gradient(circle at 85% 82%, rgba(153, 27, 27, 0.16) 0%, transparent 45%), linear-gradient(155deg, #1d0b14 0%, #0F172A 55%, #1b0d1a 100%)',
-        }}
-      >
-        {/* Subtle unified tech dot grid */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-25"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(148, 163, 184, 0.26) 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-          }}
-          aria-hidden="true"
-        />
-        {/* Subtle orbital rings */}
-        <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full border border-white/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-32 -bottom-32 h-[28rem] w-[28rem] rounded-full border border-white/10" aria-hidden="true" />
-
-        {/* Global top-left Back to Home button */}
-        <a
-          href={landingUrl}
-          className="absolute left-4 top-4 sm:left-6 sm:top-6 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-red-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-400 cursor-pointer"
-        >
-          <ArrowLeft size={13} />
-          <span>Trang chủ</span>
-        </a>
-
-        {/* Two-panel split layout: 50% / 50% */}
-        <div className="relative z-10 flex h-full flex-col lg:flex-row">
-          <div className="absolute top-3.5 right-4 sm:top-5 sm:right-6 z-30">
-            <LanguageSwitcher variant="pill" theme="dark" />
+        <section className="ttl-login__hero">
+          <div className="ttl-login__circle" aria-hidden="true" />
+          <div className="ttl-portal__top">
+            <a href={landingUrl} className="ttl-portal__home">
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Trang chủ</span>
+            </a>
+            <a href={landingUrl} className="ttl-login__logo" title="Về trang chủ GiaSuTinHoc24h">
+              <img
+                src={dewskillLogoUrl || '/brand/logo.webp'}
+                alt="GiaSuTinHoc24h"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/brand/logo.png';
+                }}
+              />
+            </a>
           </div>
 
-          {/* ═══════════════════════════════════════════════════
-              LEFT HERO PANEL (Minimal, clean, desktop only)
-          ═══════════════════════════════════════════════════ */}
-          <div
-            className={`panel-slide relative hidden lg:flex flex-col justify-between overflow-hidden lg:h-full lg:w-[50%] lg:px-12 xl:px-16 lg:py-8 ${flyInReady ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0'
-              }`}
-          >
-            {/* Spacer for top-left Back to Home button */}
-            <div className="h-8" />
-
-            {/* 2. Clean Hero Content (Center) */}
-            <div className="relative z-10 my-auto max-w-lg py-4 free-portal-autoscale-left">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold text-slate-200">
-                <span className="h-2 w-2 rounded-full bg-red-500" />
-                GiaSuTinHoc24h • Học thử miễn phí
-              </div>
-
-              <h1 className="mb-4 text-[34px] xl:text-[40px] font-black leading-[1.24] tracking-tight text-white">
-                Luyện tin học mỗi ngày,{' '}
-                <span className="text-red-400">nâng trình vượt bậc.</span>
-              </h1>
-
-              <p className="mb-7 text-sm font-medium leading-relaxed text-slate-300">
-                Chỉ 5–10 phút mỗi ngày với bài tập tình huống Word, Excel, PowerPoint thực tế để tích lũy XP và làm chủ kỹ năng văn phòng.
-              </p>
-
-              <div className="space-y-3">
-                {[
-                  'Bài tập tình huống thực tế chuẩn văn phòng',
-                  'Tích lũy XP, giữ chuỗi Streak & thi thử chứng nhận',
-                  'Miễn phí 100%, bắt đầu học ngay trong 60 giây',
-                ].map((item) => (
-                  <div key={item} className="flex items-center gap-3 text-sm font-medium text-slate-200">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-emerald-400 ring-1 ring-white/15">
-                      <CheckCircle2 size={14} />
-                    </span>
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setTryDemoOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/20 px-4 py-2.5 text-sm font-extrabold text-red-200 shadow-lg shadow-red-950/30 backdrop-blur-md transition hover:border-red-300 hover:bg-red-500/30 hover:text-white active:translate-y-px cursor-pointer"
-                >
-                  <Sparkles size={16} className="text-amber-300" aria-hidden="true" />
-                  <span>Thử ngay 3 câu cực dễ (30s)</span>
-                  <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-black text-amber-200">
-                    +15 XP
-                  </span>
-                </button>
-                <span className="text-xs font-semibold text-slate-400">
-                  Không cần đăng nhập
-                </span>
-              </div>
-            </div>
-
-            {/* 3. Footer inside Left Panel */}
-            <div className="relative z-10 pt-2 text-[11px] text-slate-400/80">
-              © 2026 GiaSuTinHoc24h
+          {/* Điện thoại: lời chào ngắn. Máy tính: phần giới thiệu. */}
+          <div className="ttl-login__greeting">
+            <p className="ttl-login__greeting-title">{isRegister ? 'Học thử miễn phí' : keepPhrases(tr('Học tiếp cùng mình nhé'))}</p>
+            <p className="ttl-login__greeting-text">
+              {isRegister ? 'Đăng ký miễn phí nhanh trong 60 giây' : 'Tiếp tục chuỗi học tập và luyện thi của bạn'}
+            </p>
+          </div>
+          <div className="ttl-login__pitch">
+            <p className="ttl-login__pitch-title">
+              <span>Luyện tin học mỗi ngày,</span>{' '}
+              <span>nâng trình vượt bậc.</span>
+            </p>
+            <p className="ttl-login__pitch-text">
+              Chỉ 5–10 phút mỗi ngày với bài tập tình huống Word, Excel, PowerPoint thực tế để tích lũy XP và làm chủ kỹ năng văn phòng.
+            </p>
+            <ul className="ttl-login__points">
+              {PORTAL_POINTS.map((item) => (
+                <li key={item.label}>
+                  <i aria-hidden="true">{item.icon}</i>
+                  <span>{item.label}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="ttl-portal__try">
+              <button type="button" onClick={() => setTryDemoOpen(true)} className="ttl-portal__try-btn">
+                <Sparkles size={17} aria-hidden="true" />
+                <span>Thử ngay 3 câu cực dễ (30s)</span>
+                <b>+15 XP</b>
+              </button>
+              <span>Không cần đăng nhập</span>
             </div>
           </div>
+          <BlinkingMascot id="graduation" />
+        </section>
 
-          {/* ═══════════════════════════════════════════════════
-              RIGHT FORM PANEL (Sleek dark glass card)
-          ═══════════════════════════════════════════════════ */}
-          <div
-            className={`panel-slide relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-3 sm:px-6 sm:py-5 lg:h-full lg:w-[50%] lg:px-8 xl:px-12 ${flyInReady ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
-              }`}
-          >
-            {/* Anchored DewSkill Logo directly above the Form Card (Desktop & Mobile) */}
-            <div className="relative z-10 mb-3 flex w-full max-w-[420px] items-center justify-center">
-              <a
-                href={landingUrl}
-                className="inline-flex items-center rounded-2xl bg-white px-5 py-2 shadow-lg shadow-black/30 transition hover:scale-[1.02]"
-                title="Về trang chủ GiaSuTinHoc24h"
-              >
-                <img
-                  src={dewskillLogoUrl || '/brand/logo.webp'}
-                  alt="GiaSuTinHoc24h"
-                  className="h-8 sm:h-9 w-auto object-contain"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/brand/logo.png';
-                  }}
-                />
-              </a>
+        <main className="ttl-login__panel">
+          <div className="ttl-login__box">
+            <div className={`ttl-login__heading ${isStep ? 'ttl-login__heading--show' : ''}`}>
+              <h1>{heading}</h1>
+              <p>{subheading}</p>
             </div>
 
-            {/* Form Card Container */}
-            <div
-              ref={formRef}
-              className={`free-portal-autoscale-right relative z-10 w-full max-w-[420px] rounded-3xl border border-white/10 bg-[#131E33]/90 backdrop-blur-xl p-4 sm:p-6 shadow-[0_25px_65px_-15px_rgba(0,0,0,0.55)] transition-all duration-700 ease-out delay-100 ${flyInReady ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-4 scale-95 opacity-0'
-                }`}
-            >
-              {/* Header */}
-              <div className="mb-3 text-center">
-                <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-200 ring-1 ring-white/15">
-                  <Sparkles size={11} className="text-amber-300" />
-                  {otpStep ? 'Bảo mật tài khoản' : pending ? 'Bước cuối cùng' : 'Tài khoản học thử miễn phí'}
-                </div>
-                <h2 className="text-lg sm:text-xl font-black tracking-tight text-white">
-                  {otpStep
-                    ? 'Nhập mã xác thực'
-                    : pending
-                      ? 'Hoàn tất hồ sơ'
-                      : isRegister
-                        ? 'Tạo tài khoản ngay'
-                        : 'Đăng nhập học tập'}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  {otpStep
-                    ? (otpDeliveryInfo?.channel === 'sms'
-                      ? 'Mã bảo mật 6 chữ số đã được gửi qua SMS tới SĐT của bạn'
-                      : 'Mã bảo mật 6 chữ số đã được gửi về Gmail của bạn')
-                    : pending
-                      ? 'Liên kết mạng xã hội thành công! Vui lòng bổ sung thông tin.'
-                      : isRegister
-                        ? 'Đăng ký miễn phí nhanh trong 60 giây'
-                        : 'Tiếp tục chuỗi học tập và luyện thi của bạn'}
-                </p>
-              </div>
-
-              {/* Social Login Buttons (Google / Facebook) - Ẩn khi đang xác thực OTP */}
-              {!pending && !otpStep && (
-                <div className="mb-3 space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => startSocial('google')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-400 cursor-pointer"
-                    >
-                      <GoogleIcon />
-                      <span>Google</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => startSocial('facebook')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-400 cursor-pointer"
-                    >
-                      <FacebookIcon />
-                      <span>Facebook</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-[10.5px] text-slate-500">
-                    <div className="h-px flex-1 bg-white/10" />
-                    <span className="font-semibold">hoặc dùng số điện thoại / Gmail</span>
-                    <div className="h-px flex-1 bg-white/10" />
-                  </div>
-                </div>
-              )}
-
-              {/* Mode switch tabs: Đăng ký / Đăng nhập - Ẩn khi đang xác thực OTP */}
-              {!pending && !otpStep && (
-                <>
-                  {demoPendingXp > 0 && isRegister ? (
-                    <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-red-400/35 bg-red-500/15 px-3 py-1.5 text-[11.5px] font-bold text-red-200">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Zap size={13} className="fill-amber-300 text-amber-300 shrink-0" aria-hidden="true" />
-                        <span>{`Tuyệt vời! +${demoPendingXp} XP đang chờ lưu vào tài khoản mới`}</span>
-                      </span>
-                    </div>
-                  ) : null}
-                  <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B1322]/75 px-3 py-1.5 lg:hidden">
-                    <span className="text-[11px] font-semibold text-slate-300">Muốn xem thử trước?</span>
-                    <button
-                      type="button"
-                      onClick={() => setTryDemoOpen(true)}
-                      className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-red-300 hover:text-red-200 cursor-pointer"
-                    >
-                      <Sparkles size={12} aria-hidden="true" />
-                      <span>Thử ngay 3 câu (30s)</span>
-                    </button>
-                  </div>
-                  <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-[#0B1322] p-1 border border-white/10">
+            {/* Tab Đăng ký / Đăng nhập và mạng xã hội: ẩn khi đang xác thực OTP hoặc bổ sung hồ sơ */}
+            {!isStep && (
+              <>
+                <div className="ttl-login__roles" role="tablist" aria-label="Đăng ký hoặc đăng nhập">
                   {[
                     { id: 'register', label: 'Đăng ký mới' },
                     { id: 'login', label: 'Đăng nhập' },
@@ -873,390 +660,342 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       key={tab.id}
                       type="button"
+                      role="tab"
+                      aria-selected={mode === tab.id}
                       onClick={() => { setMode(tab.id); setError(''); setNotFoundAccount(false); resetLockHint(); }}
-                      className={`dewskill-tab rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer ${mode === tab.id
-                        ? 'bg-red-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-white'
-                        }`}
+                      className="ttl-login__role"
                     >
                       {tab.label}
                     </button>
                   ))}
-                  </div>
-                </>
-              )}
-
-              {/* ═══════════════════════════════════════════════════
-                  MÀN HÌNH NHẬP MÃ OTP GMAIL (Xác minh người dùng thật)
-              ═══════════════════════════════════════════════════ */}
-              {otpStep ? (
-                <form onSubmit={handleVerifyOtp} className="space-y-3">
-                  {/* Hộp thông báo email nhận mã */}
-                  <div className="rounded-2xl border border-white/15 bg-white/5 p-3 text-center">
-                    <div className="mx-auto mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-slate-200">
-                      {otpDeliveryInfo?.channel === 'sms' ? <Phone size={18} /> : <Mail size={18} />}
+                </div>
+                {demoPendingXp > 0 && isRegister ? (
+                  <div className="ttl-login__notice ttl-login__notice--warn ttl-portal__gap">
+                    <div className="ttl-login__notice-row">
+                      <Zap size={16} aria-hidden="true" />
+                      <span>{`Tuyệt vời! +${demoPendingXp} XP đang chờ lưu vào tài khoản mới`}</span>
                     </div>
-                    <p className="text-[11px] font-semibold text-slate-300">
-                      {otpDeliveryInfo?.channel === 'sms'
-                        ? 'Mã xác thực 6 chữ số qua tin nhắn SĐT tới:'
-                        : 'Mã xác thực 6 chữ số đã được gửi tới:'}
+                  </div>
+                ) : null}
+                <div className="ttl-portal__social">
+                  <button type="button" onClick={() => startSocial('google')} className="ttl-login__small ttl-login__small--ghost">
+                    <GoogleIcon />
+                    <span>Google</span>
+                  </button>
+                  <button type="button" onClick={() => startSocial('facebook')} className="ttl-login__small ttl-login__small--ghost">
+                    <FacebookIcon />
+                    <span>Facebook</span>
+                  </button>
+                </div>
+                <div className="ttl-portal__or"><span>hoặc dùng số điện thoại / Gmail</span></div>
+              </>
+            )}
+
+            {otpStep ? (
+              /* Màn nhập mã OTP 6 số */
+              <form onSubmit={handleVerifyOtp} className="ttl-login__form ttl-portal__form">
+                <div className="ttl-forgot__info">
+                  <p>
+                    {otpDeliveryInfo?.channel === 'sms'
+                      ? 'Mã xác thực 6 chữ số qua tin nhắn SĐT tới:'
+                      : 'Mã xác thực 6 chữ số đã được gửi tới:'}
+                  </p>
+                  <p className="ttl-forgot__strong">{email}</p>
+                  {otpDeliveryInfo && otpDeliveryInfo.channelConfigured === false ? (
+                    <p className="ttl-forgot__warn">
+                      {otpDeliveryInfo.channel === 'sms'
+                        ? 'Hệ thống tạm thời chưa gửi được tin nhắn SMS tự động. Bạn vui lòng thử lại bằng Gmail hoặc liên hệ hỗ trợ.'
+                        : 'Hệ thống tạm thời chưa gửi được email tự động. Bạn vui lòng thử lại sau hoặc liên hệ hỗ trợ.'}
                     </p>
-                    <p className="mt-0.5 text-xs sm:text-sm font-black text-white break-all">
-                      {email}
-                    </p>
-                    {otpDeliveryInfo && otpDeliveryInfo.channelConfigured === false ? (
-                      <p className="mt-1.5 text-[11px] font-semibold text-amber-300">
-                        {otpDeliveryInfo.channel === 'sms'
-                          ? 'Hệ thống tạm thời chưa gửi được tin nhắn SMS tự động. Bạn vui lòng thử lại bằng Gmail hoặc liên hệ hỗ trợ.'
-                          : 'Hệ thống tạm thời chưa gửi được email tự động. Bạn vui lòng thử lại sau hoặc liên hệ hỗ trợ.'}
-                      </p>
-                    ) : null}
+                  ) : null}
+                </div>
+
+                {/* Mã thử nghiệm chỉ hiện trong môi trường DEV, bấm để điền tự động */}
+                {import.meta.env.DEV && devOtpNotice && (
+                  <button
+                    type="button"
+                    onClick={() => setOtpCode(devOtpNotice)}
+                    className="ttl-login__small ttl-login__small--ghost"
+                    title="Nhấn để tự động điền mã thử nghiệm"
+                  >
+                    <span>Mã thử nghiệm (Dev): <strong>{devOtpNotice}</strong></span>
+                  </button>
+                )}
+
+                {/* 6 ô mã tách rời, hỗ trợ dán và tự động xác thực */}
+                <div role="group" aria-label="Nhập mã 6 chữ số">
+                  <div className="ttl-login__label-row"><span className="ttl-login__label">Nhập mã 6 chữ số</span></div>
+                  <div className="ttl-portal__otp" onPaste={handleOtpPaste}>
+                    {Array.from({ length: 6 }, (_, idx) => {
+                      const digit = otpCode[idx] || '';
+                      return (
+                        <input
+                          key={idx}
+                          ref={(el) => { otpInputsRef.current[idx] = el; }}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={1}
+                          autoFocus={idx === 0}
+                          autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                          aria-label={`Chữ số mã xác thực thứ ${idx + 1}`}
+                          disabled={loading || otpVerified}
+                          value={digit}
+                          onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                          onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                          onFocus={(e) => e.target.select()}
+                          className={`ttl-portal__digit ${otpVerified ? 'is-ok' : digit ? 'is-filled' : ''} ${otpPopIndex === idx ? 'dew-otp-pop' : ''}`}
+                        />
+                      );
+                    })}
                   </div>
+                </div>
 
-                  {/* Banner mã thử nghiệm trong môi trường DEV (Click để điền tự động) */}
-                  {import.meta.env.DEV && devOtpNotice && (
-                    <div
-                      onClick={() => setOtpCode(devOtpNotice)}
-                      className="group flex items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 cursor-pointer transition hover:bg-amber-500/15"
-                      title="Nhấn để tự động điền mã thử nghiệm"
-                    >
-                      <span>Mã thử nghiệm (Dev): <strong className="font-mono text-sm tracking-widest text-amber-300">{devOtpNotice}</strong></span>
-                      <span className="text-[10px] font-bold text-amber-300 underline group-hover:text-amber-200">Điền nhanh</span>
-                    </div>
-                  )}
-
-                  {/* Ô nhập mã OTP 6 số tách rời (hỗ trợ dán & tự động xác thực) */}
-                  <div className="space-y-1.5">
-                    <label className="block text-center text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                      Nhập mã 6 chữ số
-                    </label>
-                    <div className="flex items-center justify-center gap-1.5 sm:gap-2" onPaste={handleOtpPaste}>
-                      {Array.from({ length: 6 }, (_, idx) => {
-                        const digit = otpCode[idx] || '';
-                        const isFilled = Boolean(digit);
-                        const isPopped = otpPopIndex === idx;
-                        return (
-                          <input
-                            key={idx}
-                            ref={(el) => { otpInputsRef.current[idx] = el; }}
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            maxLength={1}
-                            autoFocus={idx === 0}
-                            autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                            aria-label={`Chữ số mã xác thực thứ ${idx + 1}`}
-                            disabled={loading || otpVerified}
-                            value={digit}
-                            onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
-                            onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                            onFocus={(e) => e.target.select()}
-                            className={`h-12 w-10 sm:h-13 sm:w-12 rounded-xl border-2 bg-[#0B1322] text-center font-mono text-xl font-black tabular-nums text-white outline-none transition-all duration-150 focus:border-red-400 focus:ring-4 focus:ring-red-500/20 disabled:opacity-75 ${otpVerified
-                              ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                              : isFilled
-                                ? 'border-slate-300 bg-[#0F1B30]'
-                                : 'border-white/15 hover:border-white/30'
-                              } ${isPopped ? 'dew-otp-pop' : ''}`}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {otpVerified ? (
-                    <div className="dew-otp-verified-pop flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-200">
-                      <CheckCircle2 size={16} className="text-emerald-300 shrink-0" />
+                {otpVerified ? (
+                  <div role="status" className="dew-otp-verified-pop ttl-login__notice ttl-login__notice--ok">
+                    <div className="ttl-login__notice-row">
+                      <CheckCircle2 size={16} aria-hidden="true" />
                       <span>Xác thực thành công! Đang vào không gian học...</span>
                     </div>
-                  ) : null}
+                  </div>
+                ) : null}
 
-                  {/* Thông báo thành công khi gửi lại mã */}
-                  {otpSuccessMsg && !error && !otpVerified && (
-                    <div className="flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
-                      <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                {otpSuccessMsg && !error && !otpVerified && (
+                  <div role="status" className="ttl-login__notice ttl-login__notice--ok">
+                    <div className="ttl-login__notice-row">
+                      <CheckCircle2 size={16} aria-hidden="true" />
                       <span>{otpSuccessMsg}</span>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {/* Thông báo lỗi */}
-                  {error && (
-                    <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-rose-300">
-                      <span className="shrink-0 text-rose-400 font-bold">!</span>
+                {error && (
+                  <div role="alert" className="ttl-login__notice ttl-login__notice--error">
+                    <div className="ttl-login__notice-row">
+                      <AlertCircle size={16} aria-hidden="true" />
                       <span>{error}</span>
                     </div>
-                  )}
-
-                  {/* Nút bấm xác nhận */}
-                  <button
-                    type="submit"
-                    disabled={loading || otpVerified || otpCode.length < 6}
-                    className="btn-shimmer relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-50 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-300"
-                    style={{
-                      background: otpVerified || loading ? '#ef4444' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
-                    }}
-                  >
-                    {otpVerified ? <CheckCircle2 size={15} /> : <Lock size={14} />}
-                    <span>
-                      {otpVerified
-                        ? 'Đã xác thực thành công'
-                        : loading
-                          ? 'Đang xác thực…'
-                          : 'Xác nhận & Vào học ngay'}
-                    </span>
-                  </button>
-
-                  {/* Thao tác phụ: Gửi lại mã / Đổi SĐT hoặc Gmail */}
-                  <div className="flex items-center justify-between pt-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOtpStep(false);
-                        setOtpVerified(false);
-                        lastAutoSubmittedOtpRef.current = '';
-                        setError('');
-                      }}
-                      className="inline-flex items-center gap-1.5 font-bold text-slate-300 hover:text-white hover:underline transition cursor-pointer"
-                    >
-                      <CtaArrowBadge size="xs" tone="slate-dark" direction="left" />
-                      <span>Sửa SĐT / Gmail</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={countdown > 0 || loading}
-                      onClick={handleResendOtp}
-                      className="inline-flex items-center gap-1 font-extrabold text-red-400 hover:text-red-300 hover:underline transition disabled:opacity-50 disabled:no-underline cursor-pointer"
-                    >
-                      {countdown > 0 ? (
-                        <span>Gửi lại sau ({countdown}s)</span>
-                      ) : (
-                        <>
-                          <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-                          <span>Gửi lại mã</span>
-                        </>
-                      )}
-                    </button>
                   </div>
-                </form>
-              ) : (
-                /* Form Body thông thường */
-                <form onSubmit={isRegister ? handleRequestOtp : handleLoginSubmit} className="space-y-2 sm:space-y-2.5">
-                  {(isRegister || pending) && (
-                    <CompactField
-                      label="Họ và tên"
-                      icon={User}
-                      name="fullName"
-                      autoComplete="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Nguyễn Văn A"
-                    />
-                  )}
+                )}
 
-                  {pending && (
-                    <CompactField
-                      label="Gmail / Email"
-                      icon={Mail}
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="vidu@gmail.com"
-                    />
-                  )}
+                <button type="submit" disabled={loading || otpVerified || otpCode.length < 6} className="ttl-login__submit">
+                  {otpVerified
+                    ? 'Đã xác thực thành công'
+                    : loading
+                      ? 'Đang xác thực…'
+                      : 'Xác nhận & Vào học ngay'}
+                </button>
 
-                  <CompactField
-                    label={pending ? 'Số điện thoại' : 'Số điện thoại hoặc Gmail'}
-                    icon={Phone}
-                    name={pending ? 'tel' : 'username'}
-                    autoComplete={pending ? 'tel' : 'username'}
-                    inputMode={pending ? 'numeric' : 'email'}
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(pending ? limitPhoneInput(e.target.value) : e.target.value);
-                      setNotFoundAccount(false);
-                      resetLockHint();
+                <div className="ttl-login__actions ttl-forgot__actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpStep(false);
+                      setOtpVerified(false);
+                      lastAutoSubmittedOtpRef.current = '';
+                      setError('');
                     }}
-                    placeholder={pending ? '0912 345 678' : '0912345678 hoặc vidu@gmail.com'}
-                  />
-
-                  {!pending && (
-                    <CompactField
-                      label="Mật khẩu"
-                      icon={Lock}
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Ít nhất 6 ký tự"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-3 text-slate-400 transition hover:text-white cursor-pointer"
-                        aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                      >
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
-                    </CompactField>
-                  )}
-
-                  {mode === 'login' && !pending ? (
-                    <div className="flex justify-end -mt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setShowForgot(true)}
-                        className="text-[11px] font-bold text-red-400 hover:text-red-300 transition inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <KeyRound size={12} aria-hidden="true" /> Quên mật khẩu?
-                      </button>
-                    </div>
-                  ) : null}
-
-                  {/* Session replaced notice */}
-                  {sessionReplacedMsg && (
-                    <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 leading-relaxed">
-                      <MonitorX size={15} aria-hidden="true" className="shrink-0 mt-0.5 text-amber-400" />
+                    className="ttl-login__small ttl-login__small--ghost"
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    <span>Sửa SĐT / Gmail</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={countdown > 0 || loading}
+                    onClick={handleResendOtp}
+                    className="ttl-login__small ttl-login__small--ghost"
+                  >
+                    <RefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
+                    {countdown > 0 ? <span>Gửi lại sau ({countdown}s)</span> : <span>Gửi lại mã</span>}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={isRegister ? handleRequestOtp : handleLoginSubmit} className="ttl-login__form ttl-portal__form" noValidate>
+                {sessionReplacedMsg && (
+                  <div role="alert" className="ttl-login__notice ttl-login__notice--warn">
+                    <div className="ttl-login__notice-row">
+                      <MonitorX size={16} aria-hidden="true" />
                       <span>Phiên đăng nhập đã kết thúc do tài khoản vừa được đăng nhập ở trình duyệt hoặc thiết bị khác.</span>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {/* Error message */}
-                  {error && (
-                    <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-rose-300">
-                      <div className="flex items-start gap-2">
-                        <span className="shrink-0 text-rose-400 font-bold">!</span>
-                        <span>{formatLoginErrorText(error, language, tr)}</span>
-                      </div>
-                      {mode === 'login' && (
-                        <LoginLockStatusBanner
-                          compact
-                          lockSecondsLeft={lockSecondsLeft}
-                          lockDurationSeconds={lockDurationSeconds}
-                          remainingAttempts={remainingAttempts}
-                          maxAttempts={maxAttempts}
-                        />
-                      )}
-                      {notFoundAccount && mode === 'login' ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMode('register');
-                            setOtpStep(false);
-                            setError('');
-                            setNotFoundAccount(false);
-                          }}
-                          className="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black tracking-wide transition flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <UserPlus size={14} />
-                          Đăng ký tài khoản ngay
-                          <ArrowRight size={14} />
-                        </button>
-                      ) : null}
-                    </div>
-                  )}
+                {(isRegister || pending) && (
+                  <CompactField
+                    label="Họ và tên"
+                    icon={User}
+                    name="fullName"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Nguyễn Văn A"
+                  />
+                )}
 
-                  {/* Device conflict alert */}
-                  {deviceConflict && (
+                {pending && (
+                  <CompactField
+                    label="Gmail / Email"
+                    icon={Mail}
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="vidu@gmail.com"
+                  />
+                )}
+
+                <CompactField
+                  label={pending ? 'Số điện thoại' : 'Số điện thoại hoặc Gmail'}
+                  icon={Phone}
+                  name={pending ? 'tel' : 'username'}
+                  autoComplete={pending ? 'tel' : 'username'}
+                  inputMode={pending ? 'numeric' : 'email'}
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(pending ? limitPhoneInput(e.target.value) : e.target.value);
+                    setNotFoundAccount(false);
+                    resetLockHint();
+                  }}
+                  placeholder={pending ? '0912 345 678' : 'Nhập số điện thoại hoặc Gmail'}
+                />
+
+                {!pending && (
+                  <CompactField
+                    label="Mật khẩu"
+                    icon={Lock}
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={isRegister ? 'Ít nhất 6 ký tự' : 'Nhập mật khẩu'}
+                    action={mode === 'login' ? (
+                      <button type="button" onClick={() => setShowForgot(true)} className="ttl-login__link cms-touch">
+                        Quên mật khẩu?
+                      </button>
+                    ) : null}
+                  >
                     <button
                       type="button"
-                      onClick={() => login(true)}
-                      className="w-full rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 cursor-pointer"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="ttl-login__eye"
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     >
-                      Tài khoản mở ở máy khác - đăng nhập tại đây
+                      {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
                     </button>
-                  )}
+                  </CompactField>
+                )}
 
-                  {/* Submit button */}
-                  <button
-                    type="submit"
-                    disabled={loading || (mode === 'login' && !pending && lockSecondsLeft > 0)}
-                    className="btn-shimmer relative mt-1 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-60 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-300"
-                    style={{
-                      background: loading ? '#f87171' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
-                    }}
-                  >
-                    <span
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%)',
-                        backgroundSize: '200% auto',
-                        animation: loading ? 'none' : 'shimmer 2.2s linear infinite',
-                      }}
-                      aria-hidden="true"
-                    />
+                {error && (
+                  <div role="alert" className="ttl-login__notice ttl-login__notice--error">
+                    <div className="ttl-login__notice-row">
+                      <AlertCircle size={16} aria-hidden="true" />
+                      <span>{formatLoginErrorText(error, language, tr)}</span>
+                    </div>
+                    {mode === 'login' && (
+                      <LoginLockStatusBanner
+                        className="ttl-lock-note"
+                        lockSecondsLeft={lockSecondsLeft}
+                        lockDurationSeconds={lockDurationSeconds}
+                        remainingAttempts={remainingAttempts}
+                        maxAttempts={maxAttempts}
+                      />
+                    )}
+                    {notFoundAccount && mode === 'login' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('register');
+                          setOtpStep(false);
+                          setError('');
+                          setNotFoundAccount(false);
+                        }}
+                        className="ttl-login__small"
+                      >
+                        <UserPlus size={16} aria-hidden="true" />
+                        Đăng ký tài khoản ngay
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+
+                {deviceConflict && (
+                  <button type="button" onClick={() => login(true)} className="ttl-login__small ttl-login__small--ghost">
+                    Tài khoản mở ở máy khác - đăng nhập tại đây
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading || (mode === 'login' && !pending && lockSecondsLeft > 0)}
+                  className="ttl-login__submit"
+                >
                     {mode === 'login' && !pending && lockSecondsLeft > 0
                       ? <Clock size={14} />
                       : isRegister && !pending
                         ? <Sparkles size={14} />
-                        : <Lock size={14} />}
-                    <span>
-                      {loading
-                        ? 'Đang gửi mã…'
-                        : pending
-                          ? 'Hoàn tất hồ sơ'
-                          : isRegister
-                            ? 'Tạo tài khoản miễn phí'
-                            : lockSecondsLeft > 0
-                              ? formatRetryButtonText(lockSecondsLeft, language)
-                              : 'Đăng nhập ngay'}
-                    </span>
-                  </button>
-                </form>
-              )}
+                        : null}
+                  <span>
+                    {loading
+                      ? (isRegister && !pending ? 'Đang gửi mã…' : 'Đang xử lý…')
+                      : pending
+                        ? 'Hoàn tất hồ sơ'
+                        : isRegister
+                          ? 'Tạo tài khoản miễn phí'
+                          : lockSecondsLeft > 0
+                            ? formatRetryButtonText(lockSecondsLeft, language)
+                            : 'Đăng nhập'}
+                  </span>
+                </button>
+              </form>
+            )}
 
-              {/* Bottom Assurance */}
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] sm:text-[11px] font-medium text-slate-400 sm:whitespace-nowrap">
-                <ShieldCheck size={13} className="text-red-400 shrink-0" />
-                <span>Bảo mật an toàn 100% • Không yêu cầu thẻ ngân hàng</span>
-              </div>
-              <div className="mt-1.5 text-center text-[11px] text-slate-400">
-                <span>Khi tiếp tục, bạn đồng ý với </span>
-                <Link to="/dieu-khoan" className="font-semibold text-red-400 hover:underline">
-                  Điều khoản sử dụng
-                </Link>
-                <span> &amp; </span>
-                <Link to="/bao-mat" className="font-semibold text-red-400 hover:underline">
-                  Chính sách bảo mật
-                </Link>
-              </div>
-            </div>
+            <p className="ttl-portal__terms">
+              <span>Khi tiếp tục, bạn đồng ý với </span>
+              <Link to="/dieu-khoan" className="ttl-login__link">Điều khoản sử dụng</Link>
+              <span> &amp; </span>
+              <Link to="/bao-mat" className="ttl-login__link">Chính sách bảo mật</Link>
+            </p>
 
-            {/* Lối tắt dành cho học viên đăng ký theo khóa chính thức */}
-            <div className="relative z-10 mt-2.5 text-center text-xs text-slate-300">
-              <span>Học viên học theo khóa? </span>
-              <a
-                href="/login"
-                className="font-extrabold text-red-400 hover:text-red-300 hover:underline transition inline-flex items-center gap-1.5"
-              >
-                <span>Đã có tài khoản? Đăng nhập ngay</span>
-                <CtaArrowBadge size="xs" tone="solid" />
-              </a>
-            </div>
-            <div className="relative z-10 mt-1 text-center text-[11px] text-slate-400/80 lg:hidden">
-              © 2026 GiaSuTinHoc24h
-            </div>
+            {!isStep && (
+              <button type="button" onClick={() => setTryDemoOpen(true)} className="ttl-login__small ttl-login__small--ghost ttl-portal__try-mobile">
+                <Sparkles size={16} aria-hidden="true" />
+                <span>Thử ngay 3 câu (30s)</span>
+              </button>
+            )}
           </div>
-        </div>
+
+          {/* Lối vào của học viên đăng ký theo khóa chính thức */}
+          <footer className="ttl-login__legal ttl-portal__foot">
+            <span>Học viên học theo khóa?</span>
+            <a href="/login" className="ttl-login__link ttl-portal__course cms-touch">
+              <span>Đã có tài khoản? Đăng nhập ngay</span>
+              <CtaArrowBadge size="xs" tone="red" />
+            </a>
+          </footer>
+        </main>
+
+        <ForgotPasswordModal
+          open={showForgot}
+          initialRole="student"
+          lockRole
+          onClose={() => setShowForgot(false)}
+          onRecovered={(payload) => {
+            setShowForgot(false);
+            acceptSession(payload);
+          }}
+          onSwitchToRegister={(val) => {
+            setShowForgot(false);
+            setMode('register');
+            setOtpStep(false);
+            setError('');
+            setNotFoundAccount(false);
+            if (val) setPhone(val);
+          }}
+        />
       </div>
-      <ForgotPasswordModal
-        open={showForgot}
-        initialRole="student"
-        lockRole
-        onClose={() => setShowForgot(false)}
-        onRecovered={(payload) => {
-          setShowForgot(false);
-          acceptSession(payload);
-        }}
-        onSwitchToRegister={(val) => {
-          setShowForgot(false);
-          setMode('register');
-          setOtpStep(false);
-          setError('');
-          setNotFoundAccount(false);
-          if (val) setPhone(val);
-        }}
-      />
       <Try30sMiniQuizModal
         open={tryDemoOpen}
         onClose={() => setTryDemoOpen(false)}

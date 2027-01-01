@@ -1,0 +1,403 @@
+/*
+ * Quy chuẩn nút, biểu tượng và popup dùng chung cho mọi màn (nạp sau cùng trong main.jsx).
+ *
+ * Nút     : S 36 · M 44 · L 48, bo 12 (nút S bo 10), chữ đậm 600, khoảng cách biểu tượng và chữ 8.
+ * Màu     : chính = đỏ thương hiệu · phụ = trắng viền xám · thành công = xanh lá · cảnh báo/thưởng = cam đất · nguy hiểm = đỏ.
+ * Biểu tượng (Lucide): 12 · 14 · 16 · 18 · 20 · 24, độ dày nét 1.85 (đặt ở index.css).
+ * Popup   : bo 20, cách mép 16, nội dung dài thì cuộn, nút chân popup cao 48 và chia đều.
+ *
+ * Màn mới nên dùng <Button>, <IconButton> (components/ui/Button.jsx) và <StandardModal>.
+ * Nút cần giữ màu riêng theo ý nghĩa (nghe máy, đáp án đúng...) thì thêm data-tone="success".
+ */
+/* Giao diện sáng luôn dùng ô nhập nền sáng, kể cả khi máy để chế độ tối (darkMode.css đổi lại khi web ở chế độ tối). */
+:root {
+  color-scheme: light;
+  --ui-btn-s: 36px;
+  --ui-btn-m: 44px;
+  --ui-btn-l: 48px;
+  --ui-btn-radius: 12px;
+  --ui-btn-radius-s: 10px;
+  --ui-btn-gap: 8px;
+  --ui-btn-weight: 600;
+  --ui-icon-s: 14px;
+  --ui-icon-m: 16px;
+  --ui-icon-l: 18px;
+  --ui-modal-radius: 20px;
+  --ui-primary: var(--brand-600);
+  --ui-primary-hover: var(--brand-700);
+  --ui-success: #047857;
+  --ui-success-hover: #065f46;
+  --ui-warning: #b45309;
+  --ui-warning-hover: #92400e;
+  --ui-focus: rgba(198, 40, 40, 0.6);
+}
+
+/* ── 1. Trạng thái chung ─────────────────────────────────────────────── */
+:where(button, a, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:is(button, a, [role="button"]):focus-visible:not([class*="focus-visible:ring"], [class*="dew-btn-"], [class*="focus-visible:outline"]) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+button:disabled:is([class*="disabled:opacity-"]) {
+  opacity: 0.55;
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* ── 2. Cỡ nút ───────────────────────────────────────────────────────── */
+.cms-btn {
+  min-height: var(--ui-btn-m);
+  gap: var(--ui-btn-gap);
+  border-radius: var(--ui-btn-radius);
+  font-size: 15px;
+  font-weight: var(--ui-btn-weight);
+}
+
+.cms-btn-sm {
+  min-height: var(--ui-btn-s);
+  border-radius: var(--ui-btn-radius-s);
+  font-size: 13px;
+}
+
+.cms-btn-lg {
+  min-height: var(--ui-btn-l);
+  padding-inline: 20px;
+}
+
+.cms-btn-icon {
+  width: var(--ui-btn-m);
+  min-width: var(--ui-btn-m);
+  height: var(--ui-btn-m);
+  min-height: var(--ui-btn-m);
+}
+
+.cms-btn-icon.cms-btn-sm {
+  width: var(--ui-btn-s);
+  min-width: var(--ui-btn-s);
+  height: var(--ui-btn-s);
+  min-height: var(--ui-btn-s);
+}
+
+:where(input, select).cms-input {
+  min-height: var(--ui-btn-m);
+  height: var(--ui-btn-m);
+  border-radius: var(--ui-btn-radius);
+}
+
+/* Nút viết bằng lớp tiện ích: độ đậm và bo góc về một chuẩn. Ô chọn dạng thẻ (chữ canh trái, xếp dọc) giữ nguyên. */
+button:is(.font-bold, .font-extrabold, .font-black, .font-semibold):not(.text-left, .select-none, .dp-node) {
+  font-weight: var(--ui-btn-weight);
+}
+
+button:is(.rounded, .rounded-md, .rounded-lg, .rounded-\[7px\], .rounded-\[9px\], .rounded-\[10px\]):not(.select-none) {
+  border-radius: var(--ui-btn-radius-s);
+}
+
+button:is(.rounded-2xl, .rounded-3xl, .rounded-\[14px\], .rounded-\[16px\], .rounded-\[18px\], .rounded-\[20px\], .rounded-\[22px\], .rounded-\[26px\]):not(.text-left, .flex-col, .block, .select-none, [class*="aspect-"]) {
+  border-radius: var(--ui-btn-radius);
+}
+
+/* Chiều cao theo lớp đệm sẵn có: vừa 44, lớn 48; chữ dài vẫn tự giãn. */
+:is(button, a[class*="dew-btn-"]):is(.py-2\.5, .py-3):not(.text-left, .flex-col, .block, .select-none, [role="tab"], [class*="h-["]) {
+  min-height: var(--ui-btn-m);
+  padding-block: 8px;
+}
+
+:is(button, a[class*="dew-btn-"]):is(.py-3\.5, .py-4, .py-5):not(.text-left, .flex-col, .block, .select-none, [role="tab"], [class*="h-["]) {
+  min-height: var(--ui-btn-l);
+  padding-block: 8px;
+}
+
+:is(button, a):is([class*="dew-btn-"]) {
+  min-height: var(--ui-btn-s);
+  gap: var(--ui-btn-gap);
+}
+
+/* Nút nhỏ có viền hoặc nền: 36. */
+:is(button, a):is(.border, .bg-red-600, [class*="dew-btn-"]):is(.py-1, .py-1\.5, .py-2):is(.rounded-lg, .rounded-xl, .rounded-2xl, [class*="dew-btn-"]):not(.text-left, .flex-col, .block, .select-none, [role="tab"], [class*="h-["]) {
+  min-height: var(--ui-btn-s);
+  padding-block: 5px;
+}
+
+button:is(.min-h-\[34px\], .min-h-\[38px\]) {
+  min-height: var(--ui-btn-s);
+  padding-block: 5px;
+}
+
+button:is(.min-h-\[40px\], .min-h-\[42px\]) {
+  min-height: var(--ui-btn-m);
+}
+
+button:is(.min-h-\[46px\], .min-h-\[50px\], .min-h-\[52px\]) {
+  min-height: var(--ui-btn-l);
+}
+
+button.h-\[52px\] {
+  height: var(--ui-btn-l);
+}
+
+/* Nút hành động dạng viên thuốc cỡ vừa trở lên dùng cùng góc bo; nhãn lọc và nút tròn không đổi. */
+button.rounded-full:is(.py-2\.5, .py-3, .py-3\.5, .h-11, .h-12, .h-\[52px\]):is([class*="bg-red-6"], [class*="bg-emerald-6"], [class*="dew-btn-"], .bg-white.border):not([class*="w-1"], [role="tab"], [aria-pressed]) {
+  border-radius: var(--ui-btn-radius);
+}
+
+/* ── 3. Màu nút theo chức năng ───────────────────────────────────────── */
+/* Nút chính viết bằng xanh lá, xanh dương, chàm, tím đều về đỏ thương hiệu, kể cả trong popup nằm ngoài khung trang. */
+button:is(.bg-emerald-600, .bg-green-600, .bg-blue-600, .bg-indigo-600, .bg-violet-600):not([data-tone], [role="switch"], [data-state="success"], .is-correct, .is-success, .select-none) {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: #fff;
+}
+
+button:is(.bg-emerald-600, .bg-green-600, .bg-blue-600, .bg-indigo-600, .bg-violet-600):not([data-tone], [role="switch"], [data-state="success"], .is-correct, .is-success, .select-none):hover:not(:disabled) {
+  background: var(--ui-primary-hover);
+  border-color: var(--ui-primary-hover);
+}
+
+button[data-tone="success"] {
+  background: var(--ui-success);
+  border-color: var(--ui-success);
+  color: #fff;
+}
+
+button[data-tone="success"]:hover:not(:disabled) {
+  background: var(--ui-success-hover);
+  border-color: var(--ui-success-hover);
+}
+
+/* Cảnh báo và nhận thưởng: một màu cam đất đủ tương phản với chữ trắng, không chuyển màu. */
+button.text-white:is(.bg-amber-500, .bg-amber-600, .bg-orange-500, .bg-orange-600, .bg-gradient-to-r.from-amber-500, .bg-gradient-to-r.from-orange-400):not([data-tone], .select-none) {
+  background: var(--ui-warning);
+  border-color: var(--ui-warning);
+}
+
+button.text-white:is(.bg-amber-500, .bg-amber-600, .bg-orange-500, .bg-orange-600, .bg-gradient-to-r.from-amber-500, .bg-gradient-to-r.from-orange-400):not([data-tone], .select-none):hover:not(:disabled) {
+  background: var(--ui-warning-hover);
+  border-color: var(--ui-warning-hover);
+}
+
+.cms-btn-success {
+  background: var(--ui-success);
+  border-color: var(--ui-success);
+}
+
+.cms-btn-warning {
+  background: var(--ui-warning);
+  border-color: var(--ui-warning);
+}
+
+/* Các nút dew-btn-* vốn chỉ có màu bên trong khung GiaSuTinHoc24h; hộp thoại nằm ngoài khung đó
+   (gắn thẳng vào body) nên nút xác nhận từng mất nền. */
+.dew-btn-red,
+.dew-btn-danger,
+.dew-btn-amber,
+.dew-btn-orange,
+.dew-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-btn-gap);
+  border: 1px solid transparent;
+  border-radius: var(--ui-btn-radius);
+  color: #fff;
+  font-weight: var(--ui-btn-weight);
+  white-space: nowrap;
+}
+
+.dew-btn-red,
+.dew-btn-danger {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+}
+
+.dew-btn-red:hover:not(:disabled),
+.dew-btn-danger:hover:not(:disabled) {
+  background: var(--brand-700);
+  border-color: var(--brand-700);
+}
+
+.dew-btn-amber,
+.dew-btn-orange,
+.dew-btn-gold {
+  background: var(--ui-warning);
+  border-color: var(--ui-warning);
+}
+
+.dew-btn-amber:hover:not(:disabled),
+.dew-btn-orange:hover:not(:disabled),
+.dew-btn-gold:hover:not(:disabled) {
+  background: var(--ui-warning-hover);
+  border-color: var(--ui-warning-hover);
+}
+
+/* Nút không đổ bóng màu, không phát sáng. */
+button:is([class*="bg-red-6"], [class*="bg-emerald-6"], [class*="bg-blue-6"], [class*="bg-amber-"], [class*="bg-orange-"], .from-amber-500):is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl):not(.fixed, .select-none) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Cụm nút ở thẻ kết quả bài luyện dùng cùng cỡ với các nút khác. */
+.quiz-result-card__button {
+  min-height: var(--ui-btn-m);
+  font-weight: var(--ui-btn-weight);
+}
+
+/* ── 4. Biểu tượng ───────────────────────────────────────────────────── */
+/* Cỡ lẻ về thang 12 · 14 · 16 · 18 · 20; vị trí và ý nghĩa giữ nguyên. */
+svg.lucide:is([width="11"], [width="11.5"]) { width: 12px; height: 12px; }
+svg.lucide[width="13"] { width: 14px; height: 14px; }
+svg.lucide[width="15"] { width: 16px; height: 16px; }
+svg.lucide[width="17"] { width: 18px; height: 18px; }
+svg.lucide[width="19"] { width: 20px; height: 20px; }
+
+:where(button, a) > svg.lucide {
+  flex-shrink: 0;
+}
+
+/* ── 5. Popup ────────────────────────────────────────────────────────── */
+.cms-sheet {
+  border-radius: var(--ui-modal-radius) var(--ui-modal-radius) 0 0;
+}
+
+.cms-sheet-footer {
+  gap: 12px;
+}
+
+/* Hai nút chân popup luôn rộng bằng nhau. */
+.cms-sheet-footer > :is(button, a) {
+  flex: 1 1 8rem;
+  min-width: 0;
+  min-height: var(--ui-btn-l);
+  font-size: 15px;
+}
+
+/* Popup dựng riêng: cùng góc bo, và cuộn được khi cao hơn màn hình thay vì bị cắt. */
+.fixed.inset-0.flex.items-center.justify-center:not(.flex-col, .overflow-hidden, .pointer-events-none) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.fixed.inset-0.flex.items-center.justify-center:not(.flex-col, .overflow-hidden, .pointer-events-none) > [class*="max-w-"]:not(.absolute, .fixed) {
+  margin-block: auto;
+}
+
+.fixed.inset-0.flex.items-center.justify-center > .absolute.inset-0 {
+  position: fixed;
+}
+
+.fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"]:is(.rounded-2xl, .rounded-3xl, .rounded-\[20px\], .rounded-\[24px\], .rounded-\[28px\], .rounded-\[32px\], .rounded-\[40px\], .rounded-\[48px\]) {
+  border-radius: var(--ui-modal-radius);
+}
+
+/* Popup dựng riêng dùng cùng số đo với StandardModal: nằm đúng giữa, nút đóng 40, nút chân 44. */
+.fixed.inset-0.flex.items-center.justify-center {
+  margin: 0 !important;
+}
+
+.fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] button:is([aria-label^="Đóng"], [aria-label^="Close"]):has(> svg:only-child) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] > :is(.flex.justify-end, .border-t):last-child > button:not([class*="dew-btn-"]),
+.fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] > :is(.flex.justify-end, .border-t):last-child > .flex > button:not([class*="dew-btn-"]),
+.cms-modal-panel > .flex.justify-end:last-child > button,
+.fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] > form > :is(.flex.justify-end, .border-t):last-child > button:not([class*="dew-btn-"]) {
+  justify-content: center;
+  min-width: 7rem;
+  min-height: var(--ui-btn-m);
+  padding-inline: 20px;
+  font-size: 15px;
+  font-weight: var(--ui-btn-weight);
+  text-align: center;
+}
+
+@media (max-width: 639.98px) {
+  .fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] > :is(.flex.justify-end, .border-t):last-child > button:not([class*="dew-btn-"]),
+  .cms-modal-panel > .flex.justify-end:last-child > button,
+  .fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] > form > :is(.flex.justify-end, .border-t):last-child > button:not([class*="dew-btn-"]) {
+    flex: 1 1 7rem;
+    min-width: 0;
+  }
+}
+
+.fixed.inset-0.flex.items-center.justify-center.p-4 {
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .cms-sheet {
+    border-radius: var(--ui-modal-radius);
+  }
+
+  .cms-sheet-footer:not(.cms-sheet-footer--triple) {
+    justify-content: flex-end;
+  }
+
+  .cms-sheet:is(.cms-sheet--wide, .cms-sheet--xl, .cms-sheet--invoice) .cms-sheet-footer:not(.cms-sheet-footer--triple) > :is(button, a) {
+    flex: 0 1 12rem;
+  }
+}
+
+/* Màn rất hẹp: nút menu chỉ còn biểu tượng (đã có aria-label) để không đè logo. */
+@media (max-width: 374.98px) {
+  .cms-topbar__menu-label {
+    display: none;
+  }
+}
+
+/* ── 6. Màn cảm ứng ──────────────────────────────────────────────────── */
+/* Không có rê chuột: phản hồi ngay khi chạm. */
+@media (pointer: coarse) {
+  :is(.cms-btn-sm, button[class*="dew-btn-"], a[class*="dew-btn-"]) {
+    min-height: 40px;
+  }
+
+  button:active:not(:disabled, .select-none, [role="switch"]) {
+    filter: brightness(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-btn:active,
+  button:active {
+    transform: none !important;
+  }
+}
+
+/* Chân popup có 3 nút trên điện thoại: nút chính chiếm trọn hàng đầu, hai nút phụ chia đôi hàng dưới, chữ không bị bẻ dòng. */
+@media (max-width: 639.98px) {
+  .cms-sheet-footer > .cms-btn {
+    padding-inline: 10px;
+  }
+
+  .cms-sheet .cms-sheet-footer:has(> .cms-btn:nth-child(3):last-child) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    gap: 8px;
+  }
+
+  .cms-sheet .cms-sheet-footer:has(> .cms-btn:nth-child(3):last-child) > .cms-btn {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .cms-sheet .cms-sheet-footer:has(> .cms-btn:nth-child(3):last-child) > .cms-btn:last-child {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}

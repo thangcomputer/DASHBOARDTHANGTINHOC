@@ -5,10 +5,10 @@ import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import { gameSounds } from '../../../utils/sound';
 import { dewSound } from '../../../utils/dewSound';
 import { QUESTION_STAKE_XP } from '../../../utils/dailyPractice';
-import { dewClass, getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { dewClass, getGiaSuTinHoc24hThemeAttr, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../../../hooks/useAIQuota';
 import { deriveSidebarAiPlan } from '../../../utils/sidebarAiPlan';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 import Mascot from './Mascot';
 
 /** Modal chuẩn bị vào luyện tập phong cách Giọt Nước 3D (Dewdrop Glossy). */
@@ -27,7 +27,7 @@ export default function PracticeReadyModal({
   onGo,
   onOpenMeet,
 }) {
-  const isDewSkill = isDewSkillAccount();
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount();
   const isStart = variant === 'start';
   const isReviewMode = Boolean(review || stakeXp === 0);
   const aiQuota = useAIQuota({ autoFetch: true });
@@ -77,7 +77,7 @@ export default function PracticeReadyModal({
   }, [starting, clearTimer]);
 
   useEffect(() => {
-    if (isDewSkillAccount()) dewSound.popup();
+    if (isGiaSuTinHoc24hAccount()) dewSound.popup();
     else gameSounds.pick();
   }, []);
 
@@ -114,19 +114,19 @@ export default function PracticeReadyModal({
   let body = '';
   if (isBlockedFreeTestOut) {
     title = 'Đặc quyền học viên đã đăng ký khóa';
-    body = 'Kiểm tra vượt chặng dành riêng cho học viên đã đăng ký khóa học. Vui lòng đăng ký khóa để mở khóa đặc quyền này!';
+    body = 'Kiểm tra vượt chủ đề dành riêng cho học viên đã đăng ký khóa học. Vui lòng đăng ký khóa để mở khóa đặc quyền này!';
   } else if (isReviewMode) {
     title = 'Chuẩn bị ôn lại';
-    body = isDewSkill
+    body = isGiaSuTinHoc24h
       ? 'Ôn lại bài đã qua hoàn toàn miễn phí, không trừ XP.'
       : 'Ôn lại bài đã qua hoàn toàn miễn phí, không ảnh hưởng XP Học tập.';
   } else if (notEnoughXp) {
     title = 'Cần nâng cấp gói Hỗ trợ AI';
     body = 'Nâng cấp gói Hỗ trợ AI để tiếp tục luyện tập nâng cao và hỏi Trợ lý AI không giới hạn (XP Học tập tích lũy luôn được giữ nguyên).';
   } else if (isStart) {
-    title = testOut ? 'Kiểm tra vượt chặng?' : 'Chuẩn bị vào luyện tập';
+    title = testOut ? 'Kiểm tra vượt chủ đề?' : 'Chuẩn bị vào luyện tập';
     body = testOut
-      ? 'Hoàn thành bài kiểm tra vượt chặng để mở khóa chặng tiếp theo và nhận thưởng +40 XP Học tập.'
+      ? 'Hoàn thành bài kiểm tra vượt chủ đề để mở khóa chủ đề tiếp theo và nhận thưởng +40 XP Học tập.'
       : `Hoàn thành đạt yêu cầu để nhận thưởng +${questionStakeXp} XP/câu đúng vào XP Học tập & Chuỗi học.`;
   } else {
     title = 'Làm lại lượt luyện tập?';
@@ -138,7 +138,7 @@ export default function PracticeReadyModal({
   const showStatGrid = !isReviewMode;
 
   useEffect(() => {
-    if (!isDewSkill || !canAutoStart || starting) return undefined;
+    if (!isGiaSuTinHoc24h || !canAutoStart || starting) return undefined;
     const nextPct = secondsLeft <= 0
       ? 0
       : Math.max(0, Math.min(100, ((secondsLeft - 1) / totalSeconds) * 100));
@@ -152,12 +152,12 @@ export default function PracticeReadyModal({
       window.cancelAnimationFrame(outerRaf);
       if (innerRaf) window.cancelAnimationFrame(innerRaf);
     };
-  }, [isDewSkill, canAutoStart, starting, secondsLeft, totalSeconds]);
+  }, [isGiaSuTinHoc24h, canAutoStart, starting, secondsLeft, totalSeconds]);
 
   if (typeof document === 'undefined') return null;
 
-  // ── Thiết kế riêng cho tài khoản DewSkill ([data-theme="dewskill"]) ──────────
-  if (isDewSkill) {
+  // ── Thiết kế riêng cho tài khoản GiaSuTinHoc24h ([data-theme="giasutinhoc24h"]) ──────────
+  if (isGiaSuTinHoc24h) {
     const ringRadius = 50;
     const ringCircumference = 2 * Math.PI * ringRadius;
     const ringProgress = canAutoStart ? Math.max(0, Math.min(1, remainingMs / COUNTDOWN_MS)) : 1;
@@ -170,14 +170,14 @@ export default function PracticeReadyModal({
     const eyebrowLabel = isReviewMode
       ? 'ÔN TẬP MIỄN PHÍ'
       : testOut
-        ? 'THỬ THÁCH VƯỢT CHẶNG'
+        ? 'THỬ THÁCH VƯỢT CHỦ ĐỀ'
         : isStart
           ? 'LUYỆN TẬP HẰNG NGÀY'
           : 'LÀM LẠI LƯỢT LUYỆN';
 
     return createPortal(
       <div
-        data-theme="dewskill"
+        data-theme="giasutinhoc24h"
         className="dew-backdrop-in fixed inset-0 z-[9500] flex items-center justify-center overflow-hidden bg-slate-950/50 p-4 backdrop-blur-md"
         role="presentation"
         onPointerDown={(event) => {
@@ -281,7 +281,7 @@ export default function PracticeReadyModal({
                   style={{ transition: 'stroke-dashoffset 60ms linear' }}
                 />
               </svg>
-              <DewSkillMascotAvatar
+              <GiaSuTinHoc24hMascotAvatar
                 size={82}
                 className="relative z-[1]"
                 imgClassName="mix-blend-multiply"
@@ -313,7 +313,7 @@ export default function PracticeReadyModal({
                     {testOut ? `${stakeXp} XP` : `+${questionStakeXp} XP`}
                   </p>
                   <p className="mt-0.5 text-[10.5px] font-semibold text-slate-600">
-                    {testOut ? 'Vượt chặng' : 'Mỗi câu đúng'}
+                    {testOut ? 'Vượt chủ đề' : 'Mỗi câu đúng'}
                   </p>
                 </div>
                 <div className="flex flex-col items-center rounded-2xl border border-amber-200/75 bg-amber-50/85 px-2 py-2.5">
@@ -444,7 +444,7 @@ export default function PracticeReadyModal({
   // ── Giữ nguyên 100% giao diện cho Tài khoản Trung tâm ────────────────────────
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="dew-backdrop-in fixed inset-0 z-[9500] flex items-center justify-center overflow-hidden bg-slate-950/55 p-4 backdrop-blur-md"
       role="presentation"
       onPointerDown={(event) => {
@@ -508,7 +508,7 @@ export default function PracticeReadyModal({
                   {testOut ? `${stakeXp} XP` : `+${questionStakeXp} XP`}
                 </p>
                 <p className="mt-0.5 text-[11px] font-semibold text-emerald-700/85">
-                  {testOut ? 'Phí vượt chặng' : 'XP học tập/câu'}
+                  {testOut ? 'Phí vượt chủ đề' : 'XP học tập/câu'}
                 </p>
               </div>
 

@@ -145,7 +145,7 @@ test('Mobile native WAV assets exist and sound.js keeps Center accounts isolated
   }
 
   const webSoundSrc = fs.readFileSync(path.join(rootDir, 'client', 'src', 'utils', 'sound.js'), 'utf8');
-  assert.match(webSoundSrc, /isDewSkillAccount\(\)/, 'Web sound.js must gate DewSkill droplet sound strictly on isDewSkillAccount()');
+  assert.match(webSoundSrc, /isGiaSuTinHoc24hAccount\(\)/, 'Web sound.js must gate DewSkill droplet sound strictly on isGiaSuTinHoc24hAccount()');
   assert.match(webSoundSrc, /\/audio\/message\.wav/, 'Center message.wav must remain intact');
   assert.match(webSoundSrc, /\/audio\/notification\.wav/, 'Center notification.wav must remain intact');
 

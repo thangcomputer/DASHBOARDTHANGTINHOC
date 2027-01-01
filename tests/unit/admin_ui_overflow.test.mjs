@@ -47,14 +47,14 @@ test('AdminTeachersTab action menu renders via portal without text overflow and 
   assert.match(css, /\.cms-students-badge\s*\{[^}]*whitespace-nowrap/);
 });
 
-test('AdminDewskillStudentsTab action menu auto-fits labels and Admin topbar passes compact search bar', () => {
-  const dewTab = read('client/src/components/admin/tabs/AdminDewskillStudentsTab.jsx');
+test('AdminGiaSuTinHoc24hStudentsTab action menu auto-fits labels and Admin topbar passes compact search bar', () => {
+  const dewTab = read('client/src/components/admin/tabs/AdminGiaSuTinHoc24hStudentsTab.jsx');
   const layout = read('client/src/components/DashboardLayout.jsx');
   const searchAi = read('client/src/components/ui/DewHeaderSearchAI.jsx');
 
   assert.ok(
     dewTab.includes('min-w-[240px] w-max max-w-[min(92vw,320px)]'),
-    'AdminDewskillStudentsTab menu must not clamp to narrow 220px'
+    'AdminGiaSuTinHoc24hStudentsTab menu must not clamp to narrow 220px'
   );
   assert.ok(
     layout.includes('compact={showAdminBranch}'),

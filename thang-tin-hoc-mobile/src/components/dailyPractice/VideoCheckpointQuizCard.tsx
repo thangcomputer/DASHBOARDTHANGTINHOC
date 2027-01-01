@@ -1,3 +1,4 @@
+import { brandScale } from '../../theme/tokens';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -147,7 +148,7 @@ export function VideoCheckpointQuizCard({
             </View>
           ) : (
             <View style={styles.xpPill}>
-              <Zap size={11} color="#DC2626" fill="#EF4444" />
+              <Zap size={12} color={brandScale[600]} fill="#EF4444" />
               <Text style={styles.xpPillText}>{`+${xpReward} XP`}</Text>
             </View>
           )}
@@ -195,7 +196,7 @@ export function VideoCheckpointQuizCard({
             style={[styles.screenPickBtn, (grading || checkBusy) && { opacity: 0.6 }]}
             accessibilityRole="button"
           >
-            <ImageIcon size={18} color="#DC2626" />
+            <ImageIcon size={18} color={brandScale[600]} />
             <Text style={styles.screenPickText}>
               {grading ? 'AI đang chấm…' : missed ? 'Chọn ảnh bài làm mới' : 'Tải ảnh chụp bài làm'}
             </Text>
@@ -243,14 +244,14 @@ export function VideoCheckpointQuizCard({
 
       {checkHint ? (
         <View style={styles.hintBanner}>
-          <Lightbulb size={15} color="#B45309" />
+          <Lightbulb size={16} color="#B45309" />
           <Text style={styles.hintBannerText}>{checkHint}</Text>
         </View>
       ) : null}
 
       {paidHint ? (
         <View style={styles.paidHintBanner}>
-          <Sparkles size={15} color="#0369A1" />
+          <Sparkles size={16} color="#0369A1" />
           <Text style={styles.paidHintText}>{paidHint}</Text>
         </View>
       ) : null}
@@ -273,7 +274,7 @@ export function VideoCheckpointQuizCard({
             ]}
             accessibilityRole="button"
           >
-            <Lightbulb size={15} color="#92400E" />
+            <Lightbulb size={16} color="#92400E" />
             <Text style={styles.hintActionText}>
               {hintUnlocked
                 ? 'Đã mở gợi ý'
@@ -296,7 +297,7 @@ export function VideoCheckpointQuizCard({
             accessibilityRole="button"
             accessibilityLabel={isReview || skipCostXp <= 0 ? 'Khó quá bỏ qua' : `Khó quá bỏ qua (mất ${skipCostXp} XP)`}
           >
-            <FastForward size={14} color="#B91C1C" />
+            <FastForward size={14} color={brandScale[700]} />
             <Text style={styles.skipActionText}>Khó quá bỏ qua</Text>
           </Pressable>
         ) : null}
@@ -317,7 +318,7 @@ export function VideoCheckpointQuizCard({
             ) : (
               <>
                 <Text numberOfLines={1} style={styles.submitBtnText}>Xác nhận & Tiếp</Text>
-                <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
+                <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
               </>
             )}
           </Pressable>
@@ -327,7 +328,7 @@ export function VideoCheckpointQuizCard({
       {confirmingSkip && onSkip ? (
         <View style={styles.skipConfirmBox} accessibilityRole="alert">
           <View style={styles.skipConfirmHead}>
-            <AlertTriangle size={16} color="#B91C1C" />
+            <AlertTriangle size={16} color={brandScale[700]} />
             <Text style={styles.skipConfirmTitle}>
               {isReview || skipCostXp <= 0 ? 'Xác nhận bỏ qua' : `Cảnh báo mất ${skipCostXp} XP`}
             </Text>
@@ -498,8 +499,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   closeBtn: {
-    width: 30,
-    height: 30,
+    width: 40,
+    height: 40,
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
@@ -520,7 +521,7 @@ const styles = StyleSheet.create({
   },
   missedAlertText: {
     flex: 1,
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 13,
     fontWeight: '800',
     lineHeight: 18,
@@ -669,7 +670,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   errorText: {
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 13,
     fontWeight: '800',
   },
@@ -687,7 +688,7 @@ const styles = StyleSheet.create({
     gap: 5,
     minHeight: 44,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#FDE68A',
     backgroundColor: '#FEF3C7',
@@ -704,13 +705,13 @@ const styles = StyleSheet.create({
     gap: 5,
     minHeight: 44,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#FECACA',
     backgroundColor: '#FEF2F2',
   },
   skipActionText: {
-    color: '#B91C1C',
+    color: brandScale[700],
     fontSize: 12,
     fontWeight: '900',
   },
@@ -728,12 +729,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   skipConfirmTitle: {
-    color: '#991B1B',
+    color: brandScale[800],
     fontSize: 13,
     fontWeight: '900',
   },
   skipConfirmBody: {
-    color: '#7F1D1D',
+    color: brandScale[900],
     fontSize: 12.5,
     fontWeight: '600',
     lineHeight: 18,
@@ -746,7 +747,7 @@ const styles = StyleSheet.create({
   },
   skipCancelBtn: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 40,
     borderRadius: 9999,
     borderWidth: 1,
     borderColor: '#CBD5E1',
@@ -762,7 +763,7 @@ const styles = StyleSheet.create({
   },
   skipApproveBtn: {
     flex: 1.4,
-    minHeight: 38,
+    minHeight: 40,
     borderRadius: 9999,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
@@ -785,10 +786,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    borderRadius: 9999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
-    backgroundColor: '#DC2626',
+    backgroundColor: brandScale[600],
   },
   submitBtnDisabled: {
     opacity: 0.5,

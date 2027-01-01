@@ -25,6 +25,7 @@ import {
   Bell, MessageCircle, CheckCircle2, Clock, X, Lock, Eye, EyeOff, ShieldCheck, LogOut,
   Calendar, DollarSign, UserPlus, Zap, BookOpen, Award, Menu, Star,
   Minimize2,
+  ClipboardCheck,
 } from 'lucide-react';
 import DewHeaderSearchAI from './ui/DewHeaderSearchAI';
 import { useFocusMode } from '../utils/focusMode';
@@ -66,7 +67,7 @@ import { PENDING_TEACHER_QUIZ_DETAIL_KEY } from './teacher/teacherQuizKeys';
 import { RATING_CRITERIA } from '../context/useDataRatings';
 import NavArrow from './ui/NavArrow';
 import { setLoginOverlay, setLoginOverlayCheckPending } from '../utils/loginOverlayGate';
-import { resetCoachSpokenSession } from './dewskill/DewMascotCoach';
+import { resetCoachSpokenSession } from './giasutinhoc24h/DewMascotCoach';
 import { hasPermission, PERMISSIONS } from '../constants/permissions';
 import PinLockGate from './pinLock/PinLockGate';
 import PinLockSettingsModal from './pinLock/PinLockSettingsModal';
@@ -305,7 +306,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const mobileFooterRouteKey = `${location.pathname}${location.hash}`;
   const mobileFooterVisible = mobileFooterHiddenRouteKey !== mobileFooterRouteKey;
   const [brandLogo, setBrandLogo] = useState('');
-  const [dewskillBrandLogo, setDewskillBrandLogo] = useState('');
+  const [giaSuTinHoc24hBrandLogo, setGiaSuTinHoc24hBrandLogo] = useState('');
   const handleBrandLogoChange = useCallback((payload) => {
     if (typeof payload === 'string') {
       setBrandLogo(payload);
@@ -313,7 +314,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     }
     if (payload && typeof payload === 'object') {
       if (payload.centerWeb !== undefined) setBrandLogo(payload.centerWeb || '');
-      if (payload.dewskillWeb !== undefined) setDewskillBrandLogo(payload.dewskillWeb || '');
+      if (payload.giaSuTinHoc24hWeb !== undefined) setGiaSuTinHoc24hBrandLogo(payload.giaSuTinHoc24hWeb || '');
     }
   }, []);
   const studentForPortalUi = session || (() => {
@@ -339,7 +340,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     } else {
       root.removeAttribute('data-free-portal-student');
     }
-    document.body.setAttribute('data-theme', isFreePortalStudent ? 'dewskill' : 'center');
+    document.body.setAttribute('data-theme', isFreePortalStudent ? 'giasutinhoc24h' : 'center');
     return () => {
       root.removeAttribute('data-free-portal-student');
       document.body.removeAttribute('data-theme');
@@ -383,7 +384,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
       }
       if (data.dewskillLogoUrl !== undefined) {
         const raw = String(data.dewskillLogoUrl || '').trim();
-        setDewskillBrandLogo(raw ? (resolveMediaUrl(raw) || raw) : '');
+        setGiaSuTinHoc24hBrandLogo(raw ? (resolveMediaUrl(raw) || raw) : '');
       }
     };
     socket.on('web-settings:updated', onWebSettingsUpdated);
@@ -2052,7 +2053,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
       getConversations={getConversations}
     >
       <div
-        data-theme={isFreePortalStudent ? 'dewskill' : 'center'}
+        data-theme={isFreePortalStudent ? 'giasutinhoc24h' : 'center'}
         className="flex w-full max-w-full min-w-0 h-[100dvh] max-h-[100dvh] lms-canvas dew-page-bg dark:bg-[#0b1018] relative font-sans overflow-hidden"
       >
         <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 dark:hidden" aria-hidden="true">
@@ -2104,7 +2105,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 aria-label="Mở menu điều hướng"
                 aria-expanded={mobileNavOpen}
               >
-                <Menu size={20} aria-hidden="true" />
+                <Menu size={24} strokeWidth={2.2} aria-hidden="true" />
                 <span className="cms-topbar__menu-label">Menu</span>
               </button>
               <div className="min-w-0 flex-1 flex items-center overflow-hidden">
@@ -2119,7 +2120,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
               >
                 <img
                   src={isFreePortalStudent
-                    ? (dewskillBrandLogo || '/brand/logo.webp')
+                    ? (giaSuTinHoc24hBrandLogo || '/brand/logo.webp')
                     : (brandLogo || '/logo-thang-tin-hoc.svg')}
                   alt={isFreePortalStudent ? "GiaSuTinHoc24h" : "Logo Thắng Tin Học"}
                   onError={(e) => {
@@ -2166,7 +2167,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                     aria-haspopup="dialog"
                     className={`cms-topbar__action relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${showNotif ? 'is-open' : ''}`}
                   >
-                    <Bell size={18} aria-hidden="true" />
+                    <Bell size={20} strokeWidth={2.2} aria-hidden="true" />
                     {unreadCount > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center" aria-hidden="true">
                         <span className="absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75 animate-ping" />
@@ -2382,7 +2383,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
         />
 
         {showNotif && typeof document !== 'undefined' && createPortal(
-          <div data-theme="dewskill">
+          <div data-theme="giasutinhoc24h">
             <div
               className="cms-notif-backdrop md:hidden"
               aria-hidden="true"
@@ -2866,7 +2867,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
 
         {notifDetailModal && createPortal(
           <div
-            data-theme="dewskill"
+            data-theme="giasutinhoc24h"
             className="fixed inset-0 z-[9998] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
@@ -2957,9 +2958,10 @@ const DashboardLayout = ({ role, session, onLogout }) => {
             <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="font-bold text-slate-900 flex items-center gap-2 text-base">
-                  {adminQuickPopup.type === 'register' ? '🎉 Học viên mới đăng ký' : '📋 Điểm danh buổi học'}
+                  {adminQuickPopup.type === 'register' ? <UserPlus size={18} className="text-red-600" aria-hidden="true" /> : <ClipboardCheck size={18} className="text-red-600" aria-hidden="true" />}
+                  {adminQuickPopup.type === 'register' ? 'Học viên mới đăng ký' : 'Điểm danh buổi học'}
                 </h3>
-                <button type="button" onClick={() => setAdminQuickPopup(null)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100">
+                <button aria-label="Đóng" type="button" onClick={() => setAdminQuickPopup(null)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100">
                   <X size={18} />
                 </button>
               </div>
@@ -3213,7 +3215,7 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
     }
   };
 
-  const pwThemeAttr = 'dewskill';
+  const pwThemeAttr = 'giasutinhoc24h';
   const isDewPw = true;
 
   return createPortal(
@@ -3227,7 +3229,7 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
     >
       <div className={`bg-white rounded-2xl sm:rounded-3xl w-full max-w-[420px] max-h-[min(92dvh,900px)] overflow-y-auto overflow-x-hidden shadow-2xl${isDewPw ? ' dew-modal' : ''}`}>
         <div className={isDewPw
-          ? 'bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#EF4444] px-6 py-5 flex items-center justify-between'
+          ? 'bg-gradient-to-r from-red-800 via-red-600 to-[#EF4444] px-6 py-5 flex items-center justify-between'
           : 'bg-red-600 px-6 py-5 flex items-center justify-between'}
         >
           <h3 id="change-password-title" className="text-white font-black text-lg flex items-center gap-2">

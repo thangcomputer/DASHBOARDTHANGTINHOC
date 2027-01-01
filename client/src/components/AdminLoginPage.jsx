@@ -551,7 +551,7 @@ const AdminLoginPage = ({ onLogin }) => {
             <div className="p-6 space-y-4">
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4">
                 <p className="text-amber-300 text-sm font-bold leading-relaxed">
-                  ⚠️ Số điện thoại <strong className="text-white">{phone}</strong> hiện đang đăng nhập trên máy tính khác.
+                  <AlertTriangle size={16} className="mr-1.5 inline-block align-[-3px]" aria-hidden="true" /> Số điện thoại <strong className="text-white">{phone}</strong> hiện đang đăng nhập trên máy tính khác.
                 </p>
                 <p className="text-gray-400 text-xs mt-2">
                   Nếu tiếp tục, phiên quản trị trên máy kia sẽ bị đăng xuất ngay lập tức.

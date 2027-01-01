@@ -9,18 +9,16 @@ import {
   Loader2,
   Sparkles,
   Star,
-  Volume2,
   X,
   Zap,
 } from 'lucide-react';
 import MascotEmotion from './MascotEmotion';
-import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
 import { gameSounds } from '../../../utils/sound';
-import { dewClass, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { dewClass, isGiaSuTinHoc24hAccount } from '../../../utils/giaSuTinHoc24hTheme';
 import {
   cancelMascotSpeech,
   getMascotFeedbackLine,
-  speakMascot,
 } from '../../../utils/dewMascotVoice';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useData } from '../../../context/DataContext';
@@ -91,7 +89,6 @@ export default function AnswerFeedbackBanner({
   confirmedXp = 0,
   combo = 0,
   spokenLine = '',
-  isSpeaking = false,
   isLastQuestion: _isLastQuestion = false,
   busy = false,
   onNext,
@@ -111,7 +108,7 @@ export default function AnswerFeedbackBanner({
       ? { ...currentUser, ...matchedStudent, profile: matchedStudent, user: currentUser }
       : currentUser;
   }, [currentUser, students]);
-  const isDewSkill = isDewSkillAccount(learnerProfile);
+  const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(learnerProfile);
   const explainControlled = typeof onExplainOpenChange === 'function';
   const explainOpen = explainControlled ? Boolean(explainOpenProp) : explainLocal;
   const setExplainOpen = (next) => {
@@ -126,9 +123,9 @@ export default function AnswerFeedbackBanner({
   const feedbackType = !isCorrect ? 'wrong' : (combo >= 3 ? 'combo' : 'correct');
 
   const fallbackLine = useMemo(() => {
-    if (!result || !isDewSkill || spokenLine) return '';
+    if (!result || !isGiaSuTinHoc24h || spokenLine) return '';
     return getMascotFeedbackLine(feedbackType, learnerProfile, language, 0);
-  }, [result, isDewSkill, spokenLine, feedbackType, learnerProfile, language]);
+  }, [result, isGiaSuTinHoc24h, spokenLine, feedbackType, learnerProfile, language]);
 
   const feedbackLine = spokenLine || fallbackLine;
 
@@ -141,7 +138,7 @@ export default function AnswerFeedbackBanner({
   const detailExplanation = normalizeExplanationBody(result.explanation, answerText);
   const explainTitle = String(question?.prompt || '').replace(/\?+$/, '').trim();
 
-  if (isDewSkill) {
+  if (isGiaSuTinHoc24h) {
     const isEn = String(language || 'vi').toLowerCase().startsWith('en');
     const correctIndex = result?.correctAnswer?.correctIndex;
     const correctKey = Number.isInteger(correctIndex) && correctIndex >= 0
@@ -151,7 +148,7 @@ export default function AnswerFeedbackBanner({
 
     const mobileExplainSheet = explainOpen && typeof document !== 'undefined'
       ? createPortal(
-        <div data-theme="dewskill" className="lg:hidden">
+        <div data-theme="giasutinhoc24h" className="lg:hidden">
           <div
             className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs"
             onClick={() => setExplainOpen(false)}
@@ -228,16 +225,22 @@ export default function AnswerFeedbackBanner({
       : null;
 
     const isComboState = isCorrect && combo >= 3;
+    const lossPill = !isCorrect && !practiceOnly && !xpDisabled && result.wrongPenaltyXp > 0 ? (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-white/90 px-2.5 py-0.5 text-xs font-extrabold text-rose-700 lg:ml-2">
+        <Zap size={12} className="fill-rose-400 text-rose-500" aria-hidden="true" />
+        <span>−{result.wrongPenaltyXp} XP</span>
+      </span>
+    ) : null;
     const mobileFeedbackSheet = typeof document !== 'undefined'
       ? createPortal(
-        <div data-theme="dewskill" className="lg:hidden">
+        <div data-theme="giasutinhoc24h" className="lg:hidden">
           <div
             data-answer-feedback={isCorrect ? 'correct' : 'incorrect'}
             className={`dew-feedback-sheet fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] border-t px-4 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] backdrop-blur-xl ${isComboState
               ? 'border-amber-300/90 bg-gradient-to-b from-[#F7FEE7]/98 via-[#ECFCCB]/95 to-[#DCFCE7]/95 shadow-[0_-14px_38px_rgba(245,158,11,0.24)]'
               : isCorrect
                 ? 'border-emerald-300/85 bg-gradient-to-b from-[#F7FEE7]/98 to-[#DCFCE7]/95 shadow-[0_-12px_36px_rgba(21,128,61,0.16)]'
-                : 'border-red-300/90 bg-gradient-to-b from-[#FEF2F2]/98 to-[#FEE2E2]/95 shadow-[0_-12px_36px_rgba(185,28,28,0.14)]'
+                : 'border-red-300/90 bg-gradient-to-b from-[#FEF2F2]/98 to-[#FEE2E2]/95 shadow-[0_-12px_36px_rgba(166,30,30,0.14)]'
               }`}
           >
             {/* Hạt sao lấp lánh khi đạt Combo x3+ */}
@@ -281,6 +284,7 @@ export default function AnswerFeedbackBanner({
                   ) : null}
                 </>
               ) : (
+                <>
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-500 text-white shadow-xs">
                     <X size={15} strokeWidth={3} aria-hidden="true" />
@@ -296,17 +300,19 @@ export default function AnswerFeedbackBanner({
                     ) : null}
                   </div>
                 </div>
+                {lossPill}
+                </>
               )}
             </div>
 
-            {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ + nút loa nghe lại */}
+            {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ */}
             <div className="flex items-center gap-2.5">
-              <DewSkillMascotAvatar
+              <GiaSuTinHoc24hMascotAvatar
                 size="md"
                 className="!h-14 !w-14 shrink-0"
               />
 
-              <div className="relative flex-1 rounded-2xl border border-white bg-white/94 px-3.5 py-2.5 pr-11 text-[13px] font-medium leading-snug text-slate-800 shadow-xs backdrop-blur-md">
+              <div className="relative flex-1 rounded-2xl border border-white bg-white/94 px-3.5 py-2.5 text-[13px] font-medium leading-snug text-slate-800 shadow-xs backdrop-blur-md">
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute -left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-b border-l border-white bg-white/94"
@@ -314,17 +320,6 @@ export default function AnswerFeedbackBanner({
                 <span className="relative z-[1] block font-semibold text-slate-800">
                   {feedbackLine}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => speakMascot(feedbackLine, { lang: language, force: true })}
-                  aria-label={isEn ? 'Replay mascot voice' : 'Nghe lại giọng đọc'}
-                  className={`absolute right-2 top-2 z-[2] flex h-7 w-7 items-center justify-center rounded-full text-white transition active:scale-95 cursor-pointer ${isSpeaking ? 'animate-pulse ring-2 ring-white/80' : ''} ${isCorrect
-                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-red-500 hover:bg-red-600'
-                    }`}
-                >
-                  <Volume2 size={14} aria-hidden="true" />
-                </button>
               </div>
             </div>
 
@@ -384,7 +379,7 @@ export default function AnswerFeedbackBanner({
             <div className="relative z-[1] flex items-center justify-between gap-4">
               {/* Bên trái: Hạt Nước hòa nền + Bong bóng thoại + Giải thích ngắn */}
               <div className="flex min-w-0 flex-1 items-center gap-4">
-                <DewSkillMascotAvatar
+                <GiaSuTinHoc24hMascotAvatar
                   size="md"
                   className="!h-16 !w-16 shrink-0"
                 />
@@ -398,19 +393,8 @@ export default function AnswerFeedbackBanner({
                     <span className="relative z-[1] text-sm font-bold leading-snug text-slate-900">
                       {feedbackLine}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => speakMascot(feedbackLine, { lang: language, force: true })}
-                      aria-label={isEn ? 'Replay mascot voice' : 'Nghe lại giọng đọc'}
-                      title={isEn ? 'Replay voice' : 'Nghe lại'}
-                      className={`relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition cursor-pointer ${isSpeaking ? 'animate-pulse ring-2 ring-white/80' : ''} ${isCorrect
-                        ? 'bg-emerald-600 hover:bg-emerald-700'
-                        : 'bg-red-500 hover:bg-red-600'
-                        }`}
-                    >
-                      <Volume2 size={15} aria-hidden="true" />
-                    </button>
                   </div>
+                  {lossPill}
 
                   <div className="mt-2 text-xs leading-relaxed text-slate-900/90 sm:text-[13px]">
                     {isCorrect ? (

@@ -359,3 +359,32 @@ test('submit freeze stores questionSnapshot used by result', async () => {
     restore();
   }
 });
+
+const gridQuestion = {
+  ...liveQuestion,
+  _id: '507f1f77bcf86cd7994390a2',
+  type: 'true_false_grid',
+  options: [],
+  statements: [{ id: 'a', text: 'A', correct: true }, { id: 'b', text: 'B', correct: false }],
+};
+const gridAnswer = (a, b) => ({
+  questionId: gridQuestion._id,
+  value: [{ id: 'a', value: a }, ...(b === undefined ? [] : [{ id: 'b', value: b }])],
+});
+
+test('câu bảng Đúng/Sai đã trả lời đủ được tính là đã trả lời, kể cả lượt cũ lưu thiếu', () => {
+  const questionSnapshot = [freezeQuestion(liveQuestion), freezeQuestion(gridQuestion)];
+  const base = { questionIds: [QID, gridQuestion._id], questionSnapshot, answeredCount: 1 };
+  const wrongSingle = { questionId: QID, value: 0 };
+
+  const right = toStudentResult(makeSubmitted({ ...base, correctCount: 1, answers: [wrongSingle, gridAnswer(true, false)] }), questionSnapshot);
+  assert.deepEqual([right.answeredCount, right.unansweredCount, right.correctCount, right.incorrectCount], [2, 0, 1, 1]);
+
+  const partial = toStudentResult(makeSubmitted({ ...base, correctCount: 0, answers: [wrongSingle, gridAnswer(true)] }), questionSnapshot);
+  assert.deepEqual([partial.answeredCount, partial.unansweredCount], [1, 1]);
+});
+
+test('app chỉ coi là đã nộp file khi có đường dẫn', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../thang-tin-hoc-mobile/src/services/certPrepApi.ts'), 'utf8');
+  assert.match(src, /essayAnswerFile: \(session\.essayAnswerFile[^)]*\)\?\.url/);
+});

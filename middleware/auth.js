@@ -43,31 +43,17 @@ function isStudentExamPath(url) {
   return /\/api\/students\/[^/]+\/exam-/.test(url);
 }
 
-const FREE_PORTAL_QUICK_ASK_PATHS = new Set([
-  '/api/ai-support/status',
-  '/api/ai-support/quick-ask',
-  '/api/ai-support/quick-ask/feedback',
-  '/api/ai-support/quick-ask/client-event',
-  '/api/ai-support/packages',
-  '/api/ai-support/packages/checkout',
-  '/api/ai-support/packages/simulate-paid',
-]);
-
-function isAiPackagePath(url) {
-  return url === '/api/ai-support/packages' || url.startsWith('/api/ai-support/packages/');
-}
-
 function normalizeRequestPath(req) {
   const raw = String(req?.originalUrl || req?.url || '').split('?')[0];
   return raw.length > 1 ? raw.replace(/\/+$/, '') : (raw || '/');
 }
 
-function isDewskillStudent(student) {
+function isGiaSuTinHoc24hStudent(student) {
   return Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
 }
 
 function isFreePortalRequestBlocked(req, student) {
-  if (!isDewskillStudent(student) || hasRealCourseEnrollment(student)) return false;
+  if (!isGiaSuTinHoc24hStudent(student) || hasRealCourseEnrollment(student)) return false;
   const url = normalizeRequestPath(req);
   if (url === '/api/evaluations/mine') return false;
   const hidden = [
@@ -76,17 +62,15 @@ function isFreePortalRequestBlocked(req, student) {
   ];
   if (hidden.some((prefix) => url === prefix || url.startsWith(`${prefix}/`))) return true;
   const unlockedAndValid = student.freeUnlocked === true
-    && (!isSubscriptionExpired(student) || student._hasActiveDewskillClass === true);
+    && (!isSubscriptionExpired(student) || student._hasActiveGiaSuTinHoc24hClass === true);
   if (unlockedAndValid) return false;
-  if (FREE_PORTAL_QUICK_ASK_PATHS.has(url) || isAiPackagePath(url)) return false;
   if (isStudentExamPath(url)) return true;
+  // Chat AI trừ chung hạn mức miễn phí; tin nhắn chỉ tới chuyên viên hỗ trợ (services/messagingPolicy.js).
   const locked = [
-    '/api/messages',
     '/api/assignments',
     '/api/quizzes',
     '/api/exam-results',
     '/api/proctor',
-    '/api/ai-support',
     '/api/calls',
   ];
   return locked.some((prefix) => url === prefix || url.startsWith(`${prefix}/`));
@@ -95,8 +79,8 @@ function isFreePortalRequestBlocked(req, student) {
 function isAllowedWhenExpired(req, student = null) {
   const url = normalizeRequestPath(req);
   if (isStudentExamPath(url)) return false;
-  if (isDewskillStudent(student) && !hasRealCourseEnrollment(student)) {
-    if (FREE_PORTAL_QUICK_ASK_PATHS.has(url)) return true;
+  if (isGiaSuTinHoc24hStudent(student) && !hasRealCourseEnrollment(student)) {
+    if (url.startsWith('/api/ai-support/')) return true;
     if (url === '/api/daily-practice/my' || url.startsWith('/api/daily-practice/my/')) return true;
   }
   return EXPIRED_ALLOWED_PREFIXES.some((prefix) => url === prefix.replace(/\/$/, '') || url.startsWith(prefix));
@@ -243,20 +227,20 @@ const authMiddleware = async (req, res, next) => {
         }
         if (dbUser && decoded.role === 'student') {
           if (
-            isDewskillStudent(dbUser)
+            isGiaSuTinHoc24hStudent(dbUser)
             && (dbUser.freeUnlocked !== true || isSubscriptionExpired(dbUser))
             && mongoose.connection?.readyState === 1
             && mongoose.connection?.db
           ) {
-            const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
+            const StudentGiaSuTinHoc24hClassAccess = require('../models/StudentGiaSuTinHoc24hClassAccess');
             const now = new Date();
-            const hasFullClass = await StudentDewskillClassAccess.exists({
+            const hasFullClass = await StudentGiaSuTinHoc24hClassAccess.exists({
               studentId: dbUser._id,
               accessLevel: 'full',
               isVisible: { $ne: false },
               $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
             }).catch(() => false);
-            dbUser._hasActiveDewskillClass = Boolean(hasFullClass);
+            dbUser._hasActiveGiaSuTinHoc24hClass = Boolean(hasFullClass);
             if (hasFullClass && dbUser.freeUnlocked !== true) {
               dbUser.freeUnlocked = true;
               unlockFreePortal(dbUser._id).catch(() => {});
@@ -321,7 +305,7 @@ const authMiddleware = async (req, res, next) => {
         });
       }
 
-      if (decoded.role === 'student' && !dbUser._hasActiveDewskillClass && isSubscriptionExpired(dbUser) && !isAllowedWhenExpired(req, dbUser)) {
+      if (decoded.role === 'student' && !dbUser._hasActiveGiaSuTinHoc24hClass && isSubscriptionExpired(dbUser) && !isAllowedWhenExpired(req, dbUser)) {
         return res.status(403).json({
           success: false,
           code: 'SUBSCRIPTION_EXPIRED',
@@ -333,7 +317,7 @@ const authMiddleware = async (req, res, next) => {
         return res.status(403).json({
           success: false,
           code: 'FREE_PORTAL_LOCKED',
-          message: 'Mục này đang khóa. Mua XP để mở hỗ trợ, tin nhắn, phòng thi và bài tập.',
+          message: 'Tính năng này đang khóa. Đăng ký gói khóa học để mở.',
         });
       }
 

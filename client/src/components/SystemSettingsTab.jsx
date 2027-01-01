@@ -24,6 +24,8 @@ import BranchManagementTab from './BranchManagementTab';
 import WebSettingsTab from './WebSettingsTab';
 import AiAutoReplyAdminPanel from './AiAutoReplyAdminPanel';
 import SystemResetModal from './SystemResetModal';
+import { PopupImagePreview, PopupScheduleFields } from './PopupScheduleFields';
+import { POPUP_FIELDS, POPUP_IMAGE_HINT, popupStatusText } from '../utils/loginPopupAdmin';
 import AudioVoiceFeedbackCard from './AudioVoiceFeedbackCard';
 import { AlertOctagon } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -103,6 +105,12 @@ export default function SystemSettingsTab() {
     popupContent: '',
     popupImageUrl: '',
     popupTargetRole: 'all',
+    popupStartAt: null,
+    popupEndAt: null,
+    popupLinkUrl: '',
+    popupLinkLabel: '',
+    popupPlatform: 'all',
+    popupPurpose: 'info',
     // Invoice
     invoiceLogoUrl: '',
     invoiceSignatureUrl: '',
@@ -559,9 +567,7 @@ export default function SystemSettingsTab() {
                     <Bell size={14} className="text-slate-700" /> Popup thông báo
                   </h3>
                   <p className="text-[11px] text-gray-400 mt-0.5">
-                    {settings.popupIsActive
-                      ? 'Đang bật - hiện khi đăng nhập theo đối tượng đã chọn'
-                      : 'Đang tắt - không hiện khi đăng nhập'}
+                    {popupStatusText(settings)}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -580,7 +586,7 @@ export default function SystemSettingsTab() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSave(['popupIsActive', 'popupTitle', 'popupContent', 'popupImageUrl', 'popupTargetRole'])}
+                    onClick={() => handleSave(POPUP_FIELDS)}
                     disabled={saving}
                     className="cms-btn cms-btn-primary !py-1.5 !px-3 !text-xs !rounded-lg disabled:opacity-40"
                   >
@@ -592,19 +598,23 @@ export default function SystemSettingsTab() {
 
               <div>
                 <label className="text-[11px] font-semibold text-slate-500 block mb-1">Đối tượng</label>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {[
                     { v: 'all', label: 'Tất cả', Icon: Users },
-                    { v: 'student', label: 'HV', Icon: Users },
-                    { v: 'teacher', label: 'GV', Icon: GraduationCap },
-                    { v: 'staff', label: 'NV', Icon: Briefcase },
+                    { v: 'student', label: 'Mọi học viên', Icon: Users },
+                    { v: 'student_free', label: 'HV miễn phí', Icon: Users },
+                    { v: 'student_dewskill', label: 'HV GiaSuTinHoc24h', Icon: Users },
+                    { v: 'student_center', label: 'HV trung tâm', Icon: Users },
+                    { v: 'teacher', label: 'Giảng viên', Icon: GraduationCap },
+                    { v: 'staff', label: 'Nhân viên', Icon: Briefcase },
                   ].map(({ v, label, Icon }) => (
                     <button
                       key={v}
                       type="button"
                       onClick={() => setSettings(prev => ({ ...prev, popupTargetRole: v }))}
+                      aria-pressed={settings.popupTargetRole === v}
                       className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition border ${settings.popupTargetRole === v
-                          ? 'border-slate-200 bg-slate-100 text-slate-700'
+                          ? 'border-red-600 bg-red-50 text-red-700'
                           : 'border-gray-200 text-gray-500 hover:border-gray-300'
                         }`}
                       title={v === 'staff' ? 'Thông báo nội bộ Staff khi đăng nhập' : undefined}
@@ -614,6 +624,8 @@ export default function SystemSettingsTab() {
                   ))}
                 </div>
               </div>
+
+              <PopupScheduleFields settings={settings} setSettings={setSettings} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="sm:col-span-2">
@@ -639,7 +651,8 @@ export default function SystemSettingsTab() {
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-slate-500 block mb-1">Ảnh banner (Khuyến nghị: 600x400px hoặc 16:9)</label>
+                <label className="text-[11px] font-semibold text-slate-500 block mb-1">Ảnh popup</label>
+                <p className="text-[11px] text-slate-500 mb-1.5">{POPUP_IMAGE_HINT}</p>
                 <input
                   ref={imgInputRef}
                   type="file"
@@ -667,11 +680,7 @@ export default function SystemSettingsTab() {
                 </div>
                 {settings.popupImageUrl && (
                   <div className="relative mt-1.5 inline-block max-w-full">
-                    <img
-                      src={resolveMediaUrl(settings.popupImageUrl) || settings.popupImageUrl}
-                      alt="Banner preview"
-                      className="rounded-lg border max-h-28 object-cover"
-                    />
+                    <PopupImagePreview src={resolveMediaUrl(settings.popupImageUrl) || settings.popupImageUrl} />
                     <button
                       type="button"
                       onClick={() => setSettings(prev => ({ ...prev, popupImageUrl: '' }))}

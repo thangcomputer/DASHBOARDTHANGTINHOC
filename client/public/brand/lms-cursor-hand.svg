@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E5393B"/><stop offset="1" stop-color="#B51F24"/></linearGradient></defs>
+  <g stroke-linejoin="round">
+    <path d="M7 15V4.500a2 2 0 0 1 4 0V9.300a2 2 0 0 1 4 .500 2 2 0 0 1 4 1 2 2 0 0 1 4 1V15a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820Z" fill="none" stroke="#0F172A" stroke-opacity=".38" stroke-width="3.600"/>
+    <path d="M7 15V4.500a2 2 0 0 1 4 0V9.300a2 2 0 0 1 4 .500 2 2 0 0 1 4 1 2 2 0 0 1 4 1V15a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820Z" fill="url(#g)" stroke="#fff" stroke-width="2.400" paint-order="stroke"/><path d="M11 9.500V13M15 10.500V13M19 11.500V13.500" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(16.500 20)" stroke-linejoin="round">
+    <path d="M7 0 14 3.6 11.2 5v3.4C8.9 10.2 5.100 10.200 2.800 8.400V5L0 3.600Z" fill="#fff" stroke="#fff" stroke-width="2.600"/>
+    <path d="M2.800 4.600v3.800c2.300 1.800 6.100 1.800 8.400 0V4.600Z" fill="#14264D"/>
+    <path d="M7 0 14 3.600 7 7.200 0 3.600Z" fill="#23407C"/>
+    <path d="M7 3.600 12.700 5v3.600" fill="none" stroke="#F5B301" stroke-width="1.100" stroke-linecap="round"/>
+    <circle cx="12.700" cy="9.400" r="1.200" fill="#F5B301"/>
+  </g>
+</svg>

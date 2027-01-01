@@ -1,6 +1,7 @@
 export const STREAK_SHOWN_DATE_KEY = 'dewskill_streak_shown_date';
 export const COMBO_BONUS_MILESTONES = [3, 5];
-export const COMBO_BONUS_XP = 5;
+// Máy chủ không cộng XP combo, nên không báo số XP; chỉ giữ hiệu ứng.
+export const COMBO_BONUS_XP = 0;
 export const WEEK_LABELS_MON_SUN = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 function resolveStorage(explicitStorage) {
@@ -15,7 +16,7 @@ function resolveStorage(explicitStorage) {
 export function evaluateComboStep({
   prevCombo = 0,
   isCorrect = false,
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   xpDisabled = false,
 } = {}) {
   if (!isCorrect) {
@@ -23,8 +24,8 @@ export function evaluateComboStep({
   }
   const nextCombo = (Number(prevCombo) || 0) + 1;
   const isMilestone = COMBO_BONUS_MILESTONES.includes(nextCombo);
-  const bonusXp = isDewSkill && isMilestone && !xpDisabled ? COMBO_BONUS_XP : 0;
-  const shouldShowBadge = Boolean(isDewSkill && nextCombo >= 3);
+  const bonusXp = isGiaSuTinHoc24h && isMilestone && !xpDisabled ? COMBO_BONUS_XP : 0;
+  const shouldShowBadge = Boolean(isGiaSuTinHoc24h && nextCombo >= 3);
   return { nextCombo, isMilestone, bonusXp, shouldShowBadge };
 }
 
@@ -37,7 +38,7 @@ export function getRemainingQuestionsMessage(remainingQuestions) {
 }
 
 export function resolvePracticeMascotMood({
-  isDewSkill = false,
+  isGiaSuTinHoc24h = false,
   isVideoQuestion = false,
   videoCompleted = false,
   result = null,
@@ -49,7 +50,7 @@ export function resolvePracticeMascotMood({
   reveal = false,
   quitOpen = false,
 } = {}) {
-  if (!isDewSkill) {
+  if (!isGiaSuTinHoc24h) {
     if (isVideoQuestion) return videoCompleted ? 'correct' : 'learning';
     if (result) return result.correct ? 'correct' : 'incorrect';
     if (busy) return 'loading';
@@ -179,12 +180,13 @@ export function buildDewCelebrationQueue(summary, { path = null, todayKey = '', 
     const currentIndex = matchedUnit?.index
       || (summary.path?.unlockedUnit?.index ? summary.path.unlockedUnit.index - 1 : null);
     const currentStageTitle = currentIndex
-      ? `Chặng ${currentIndex}`
-      : (summary.path?.unitTitle || 'Chặng hiện tại');
+      ? `Chủ đề ${currentIndex}`
+      : (summary.path?.unitTitle || 'Chủ đề hiện tại');
     const nextStageTitle = summary.path?.unlockedUnit?.index
-      ? `Chặng ${summary.path.unlockedUnit.index}`
-      : (summary.path?.unlockedUnit?.title || (summary.path?.topicCompleted ? 'Toàn khóa' : 'Chặng mới'));
-    const xpReward = Math.max(0, Number(summary?.studyXpGained ?? summary?.xp ?? summary?.gainedXp) || 0);
+      ? `Chủ đề ${summary.path.unlockedUnit.index}`
+      : (summary.path?.unlockedUnit?.title || (summary.path?.topicCompleted ? 'Toàn khóa' : 'Chủ đề mới'));
+    const xpReward = Math.max(0, Number(summary?.studyXpGained ?? summary?.xp ?? summary?.gainedXp) || 0)
+      + Math.max(0, Number(summary?.completionBonusXp) || 0);
 
     return [
       {

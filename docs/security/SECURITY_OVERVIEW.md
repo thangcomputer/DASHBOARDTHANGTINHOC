@@ -2,7 +2,7 @@
 
 Ngày đọc mã: 2026-12-05. Không tấn công production, không sửa mã, không đọc secret.
 
-Hệ thống là một API Express (`server.js`) cho web React và app Expo. Thắng Tin Học, DewSkill và Trung tâm dùng chung process. Cách ly là `accountType` / `freePortal` / `branchId`, không phải ba máy chủ.
+Hệ thống là một API Express (`server.js`) cho web React và app Expo. Thắng Tin Học, GiaSuTinHoc24h và Trung tâm dùng chung process. Cách ly là `accountType` / `freePortal` / `branchId`, không phải ba máy chủ.
 
 ## Lớp đang có trong mã
 

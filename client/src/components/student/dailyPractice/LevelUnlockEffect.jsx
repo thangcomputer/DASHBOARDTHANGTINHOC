@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { LockOpen, Sparkles, Unlock } from 'lucide-react';
 import { GameSoundManager } from '../../../utils/sound';
 import MascotEmotion from './MascotEmotion';
-import { DEWSKILL_ANIMATION } from './animationConstants';
+import { GIASUTINHOC24H_ANIMATION } from './animationConstants';
 
 const UNLOCK_SEEN_KEY = 'dp_unlocked_units_seen_v1';
 
@@ -52,7 +52,7 @@ export function useNewlyUnlockedUnit(units = []) {
       GameSoundManager.unlock();
       const timer = window.setTimeout(() => {
         setNewlyUnlockedId(null);
-      }, DEWSKILL_ANIMATION.UNLOCK_MS + 900);
+      }, GIASUTINHOC24H_ANIMATION.UNLOCK_MS + 900);
       return () => window.clearTimeout(timer);
     }
     return undefined;
@@ -99,14 +99,14 @@ export default function LevelUnlockEffect({
 
         <div className="min-w-0 flex-1 text-left">
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800">
-            <Unlock size={11} aria-hidden="true" /> Mở khóa chặng mới
+            <Unlock size={11} aria-hidden="true" /> Mở khóa chủ đề mới
           </span>
           <p className="mt-0.5 truncate text-sm font-black text-slate-900">
-            {unlockedUnit?.index ? `Chặng ${unlockedUnit.index}: ` : ''}
-            {unlockedUnit?.title || 'Chặng tiếp theo đã sẵn sàng!'}
+            {unlockedUnit?.index ? `Chủ đề ${unlockedUnit.index}: ` : ''}
+            {unlockedUnit?.title || 'Chủ đề tiếp theo đã sẵn sàng!'}
           </p>
           <p className="text-xs font-semibold text-emerald-700">
-            Đường dẫn tới chặng mới đã bừng sáng - tiếp tục chinh phục nhé!
+            Đường dẫn tới chủ đề mới đã bừng sáng - tiếp tục chinh phục nhé!
           </p>
         </div>
 

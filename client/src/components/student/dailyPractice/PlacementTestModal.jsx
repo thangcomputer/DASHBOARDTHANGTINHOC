@@ -16,7 +16,7 @@ import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { buildPlacementShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { computeKnowledgeAssessmentResult } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
-import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getGiaSuTinHoc24hThemeAttr } from '../../../utils/giaSuTinHoc24hTheme';
 
 const STORAGE_PREFIX = 'dewskill_knowledge_assessment_v2';
 
@@ -206,7 +206,7 @@ export default function PlacementTestModal({
 
   return createPortal(
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme={getGiaSuTinHoc24hThemeAttr()}
       className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/65 p-2 sm:p-5 backdrop-blur-xs"
     >
       <div
@@ -314,7 +314,7 @@ export default function PlacementTestModal({
                           <div className="min-w-0">
                             <p className="truncate text-xs font-black text-slate-900 sm:text-[13px]">{subj.name}</p>
                             <p className="text-[11px] font-semibold text-emerald-700">
-                              Hoàn thành {subj.completedUnits}/{subj.totalUnits} chặng
+                              Hoàn thành {subj.completedUnits}/{subj.totalUnits} chủ đề
                             </p>
                           </div>
                         </div>
@@ -541,8 +541,7 @@ export default function PlacementTestModal({
                   </button>
                   <ShareTriggerButton
                     onClick={() => setShareOpen(true)}
-                    label="SHARE"
-                    className="!rounded-full !py-2.5"
+                    label="Chia sẻ"
                   />
                 </div>
                 <button

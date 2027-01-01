@@ -1,5 +1,6 @@
 import type { Assignment, AssignmentSubmission, DemoUser } from '../types';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import { appendMobileFormDataFile } from '../utils/mobileFormData';
 import { getTeacherAssignedStudents } from './studentApi';
 
 type Raw = Record<string, unknown>;
@@ -223,14 +224,14 @@ export async function gradeAssignmentSubmission(submissionId: string, grade: num
   return response.data;
 }
 
-export async function uploadStudentAssignmentFile(file: { uri: string; name: string; mimeType?: string }) {
+export async function uploadStudentAssignmentFile(file: { uri: string; name: string; mimeType?: string; file?: Blob | null }) {
   const formData = new FormData();
-  const filePart = {
+  await appendMobileFormDataFile(formData, 'file', {
     uri: file.uri,
     name: file.name,
-    type: file.mimeType || 'application/octet-stream',
-  } as unknown as Blob;
-  formData.append('file', filePart);
+    mimeType: file.mimeType || 'application/octet-stream',
+    file: file.file,
+  });
   const response = await mobileApiRequest<{ success?: boolean; fileUrl?: string; message?: string }>('/assignments/upload', {
     method: 'POST',
     body: formData,
