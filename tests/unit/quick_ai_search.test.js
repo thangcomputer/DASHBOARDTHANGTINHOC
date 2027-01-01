@@ -112,7 +112,7 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   assert.match(mobileButton, /accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h"/);
   assert.match(mobileButton, /accessibilityLabel="Tìm kiếm"/);
   assert.match(mobileButton, /<Search\b/);
-  assert.match(mobileButton, />AI</);
+  assert.match(mobileButton, />Hỏi AI</);
   assert.match(mobileHeader, /<AiSearchHeaderButton\b/);
   assert.doesNotMatch(mobileHeader, /giasutinhoc24h-ai-icon\.webp/);
   assert.doesNotMatch(mobileHeader, /topBarAiBorderSpinner/);

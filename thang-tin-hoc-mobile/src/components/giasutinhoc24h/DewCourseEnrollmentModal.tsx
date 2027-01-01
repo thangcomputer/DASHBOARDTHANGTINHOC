@@ -26,6 +26,9 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '../../app/AuthContext';
 import { navigationRef } from '../../navigation/navigationRef';
+import { SOCKET_EVENTS } from '../../services/socketService';
+import { getMobileBrandLogoUrl, peekCachedMobileBrandLogoUrl } from '../../services/webSettingsApi';
+import { useIsGiaSuTinHoc24hAccount } from '../../utils/giaSuTinHoc24hTheme';
 import { formatAiPlanExpiry, type AiPackageConfig, type AiPlanSummary } from '../../data/aiPackagesData';
 import { emitAiPlanUpdated, emitAiQuotaUpdated } from '../../services/aiSupportApi';
 import {
@@ -47,6 +50,43 @@ import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { DewButton } from './DewButton';
 import { DewGradientFill } from './DewGradientFill';
+import { fixedColor } from '../../theme/darkAdapt';
+import { useAppTheme } from '../../theme/ThemeContext';
+
+/** Logo thương hiệu lấy theo cấu hình web, đổi logo trong quản trị là popup đổi theo. */
+function useBrandLogo(isGiaSuTinHoc24h: boolean) {
+  const brand = isGiaSuTinHoc24h ? 'dewskill' : 'center';
+  const [url, setUrl] = useState(() => peekCachedMobileBrandLogoUrl(brand));
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = (force: boolean) => {
+      getMobileBrandLogoUrl(brand, force)
+        .then((next) => {
+          if (!active) return;
+          setUrl(next);
+          setFailed(false);
+        })
+        .catch(() => {});
+    };
+    load(false);
+    const sub = DeviceEventEmitter.addListener(SOCKET_EVENTS.WEB_SETTINGS_UPDATED, () => load(true));
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, [brand]);
+
+  const fallback = isGiaSuTinHoc24h
+    ? require('../../../assets/logo.webp')
+    : require('../../../assets/logo-lms.png');
+  return {
+    source: url && !failed ? { uri: url } : fallback,
+    onError: () => setFailed(true),
+    accessibilityLabel: isGiaSuTinHoc24h ? 'Logo GiaSuTinHoc24h' : 'Logo Thắng Tin Học',
+  };
+}
 
 const BENEFITS = [
   'Mở toàn bộ bài giảng video & bài tập thực hành',
@@ -123,6 +163,8 @@ export function DewCourseEnrollmentModal({
     includesMeet: boolean;
   } | null>(null);
 
+  const brandLogo = useBrandLogo(useIsGiaSuTinHoc24hAccount());
+  const { isDark: isDarkTheme } = useAppTheme();
   const activatedHandledRef = useRef(false);
   const courseRef = useRef(course);
   courseRef.current = course;
@@ -305,10 +347,15 @@ export function DewCourseEnrollmentModal({
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Đóng hộp thoại" />
         <View style={[styles.shell, dewShadows.modal, isTwoCol && styles.shellWide]}>
+          {/* Thanh nhấn thương hiệu */}
+          <View style={styles.accentBar} />
+
           {/* Header Modal */}
           <View style={styles.header}>
-            <View style={styles.headerTitleRow}>
-              <View style={styles.headerDot} />
+            <View style={styles.headerTitleCol}>
+              <View style={isDarkTheme ? styles.logoPlate : null}>
+                <Image {...brandLogo} style={styles.headerLogo} resizeMode="contain" />
+              </View>
               <Text style={styles.headerTitle} numberOfLines={1}>
                 {companionReadOnly
                   ? 'Đồng bộ quyền truy cập'
@@ -337,6 +384,9 @@ export function DewCourseEnrollmentModal({
             {activated ? (
               <View style={styles.successBox}>
                 <DewGradientFill colors={['#F8FAFC', '#F8FAFC', '#FFFFFF']} direction="vertical" />
+                <View style={isDarkTheme ? styles.logoPlate : null}>
+                  <Image {...brandLogo} style={styles.successLogo} resizeMode="contain" />
+                </View>
                 <View style={styles.successMascotRing}>
                   <Image
                     source={require('../../../assets/mascot/thanh-toan-thanh-cong.gif')}
@@ -640,22 +690,37 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F1F5F9',
     backgroundColor: '#FFFFFF',
   },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  headerDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  accentBar: {
+    height: 4,
     backgroundColor: brandScale[600],
   },
+  headerTitleCol: {
+    flex: 1,
+    alignItems: 'flex-start',
+    gap: 3,
+    paddingRight: 10,
+  },
+  headerLogo: {
+    width: 132,
+    height: 30,
+  },
+  // Logo có chữ xanh đậm: nền tối phải lót nền trắng mới đọc được.
+  logoPlate: {
+    backgroundColor: fixedColor('#FFFFFF'),
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    zIndex: 1,
+  },
+  successLogo: {
+    width: 160,
+    height: 36,
+    zIndex: 1,
+  },
   headerTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#475569',
   },
   closeBtn: {
     width: 40,

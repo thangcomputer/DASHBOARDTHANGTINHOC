@@ -386,7 +386,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
             <button
               type="button"
               onClick={handleLogout}
-              className="dew-btn-white min-h-[46px] px-8 !text-rose-600 hover:!text-rose-700 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="dew-btn-white min-h-[46px] px-8 !text-rose-600 hover:!text-rose-700 dark:!text-rose-300 dark:hover:!text-rose-200 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogOut size={17} />
               <span>Đăng xuất</span>

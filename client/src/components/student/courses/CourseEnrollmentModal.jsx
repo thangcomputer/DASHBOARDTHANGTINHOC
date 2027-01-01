@@ -12,13 +12,14 @@ import {
   Phone,
   Play,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Tag,
   X,
 } from 'lucide-react';
 import giaSuTinHoc24hClassApi, { giaSuTinHoc24hClassErrorMessage } from '../../../services/giaSuTinHoc24hClassApi';
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
-import { aiSupportAPI, settingsAPI } from '../../../services/api';
+import { aiSupportAPI, settingsAPI, getWebSettingsCached, resolveMediaUrl } from '../../../services/api';
 import { generateVietQRUrl } from '../../bankSelectUtils';
 import { useSocket } from '../../../context/SocketContext';
 import { useData } from '../../../context/DataContext';
@@ -87,6 +88,39 @@ function CourseBadge3D({ course }) {
   );
 }
 
+/** Logo thương hiệu lấy theo cấu hình web, đổi logo trong quản trị là mọi chỗ dùng hook này đổi theo. */
+function useBrandLogo(isGiaSuTinHoc24h, open) {
+  const fallback = isGiaSuTinHoc24h ? '/brand/logo.webp' : '/logo-thang-tin-hoc.svg';
+  const [configured, setConfigured] = useState('');
+  useEffect(() => {
+    // Mỗi lần mở popup đọc lại cấu hình, để đổi logo trong quản trị là thấy ngay.
+    if (!open) return undefined;
+    let cancelled = false;
+    const load = (force) => {
+      getWebSettingsCached({ force })
+        .then((res) => {
+          if (cancelled || !res?.success || !res.data) return;
+          const raw = String((isGiaSuTinHoc24h ? res.data.dewskillLogoUrl : res.data.logoUrl) || '').trim();
+          setConfigured(raw ? (resolveMediaUrl(raw) || raw) : '');
+        })
+        .catch(() => {});
+    };
+    const onChanged = () => load(true);
+    load(true);
+    window.addEventListener('web-settings-changed', onChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('web-settings-changed', onChanged);
+    };
+  }, [isGiaSuTinHoc24h, open]);
+  return {
+    src: configured || fallback,
+    onError: (e) => {
+      if (!e.currentTarget.src.endsWith(fallback)) e.currentTarget.src = fallback;
+    },
+  };
+}
+
 /** Modal kích hoạt khóa học hoặc Gói Hỏi AI Không Giới Hạn (tự nhận theme GiaSuTinHoc24h / Trung tâm). */
 export default function CourseEnrollmentModal({
   open,
@@ -106,6 +140,7 @@ export default function CourseEnrollmentModal({
 
   const effectiveUser = user || currentUser || {};
   const isGiaSuTinHoc24h = isGiaSuTinHoc24hAccount(effectiveUser);
+  const brandLogo = useBrandLogo(isGiaSuTinHoc24h || previewAsAdmin, open);
   const isAiPackageMode = Boolean(aiPackage);
   const aiPackageId = String(aiPackage?.id || '').trim().toLowerCase();
   const courseId = String(course?._id || course?.id || '').trim();
@@ -606,18 +641,29 @@ export default function CourseEnrollmentModal({
           <div className="h-1 w-full shrink-0 bg-gradient-to-r from-red-500 via-red-600 to-rose-500" />
 
           {/* Header Modal */}
-          <div className="relative flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 sm:px-5 sm:py-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />
-              <h2 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-[15px]">
-                {isAiPackageMode ? 'Kích hoạt Gói Hỏi AI Không Giới Hạn' : 'Kích hoạt khóa học'}
-              </h2>
+          <div className="relative flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-5 sm:py-3">
+            <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3.5">
+              <img
+                {...brandLogo}
+                alt={isGiaSuTinHoc24h || previewAsAdmin ? 'GiaSuTinHoc24h' : 'Thắng Tin Học'}
+                className="h-7 w-auto max-w-[160px] shrink-0 object-contain object-left sm:h-9 sm:max-w-[180px] dark:h-9 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1 dark:sm:h-11"
+              />
+              <span className="hidden h-8 w-px shrink-0 bg-slate-200 sm:block" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-[15px]">
+                  {isAiPackageMode ? 'Kích hoạt Gói Hỏi AI Không Giới Hạn' : 'Kích hoạt khóa học'}
+                </h2>
+                <p className="hidden items-center gap-1 text-[11px] font-medium text-slate-500 sm:flex">
+                  <ShieldCheck size={12} className="text-emerald-600" aria-hidden="true" />
+                  Xác nhận tự động · chuyển khoản VietQR
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={handleClose}
               aria-label="Đóng hộp thoại thanh toán"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -627,6 +673,7 @@ export default function CourseEnrollmentModal({
             /* 3. TRẠNG THÁI KÍCH HOẠT THÀNH CÔNG */
             <div className={`relative flex flex-col items-center justify-center gap-3 overflow-y-auto p-5 text-center sm:p-7 ${isGiaSuTinHoc24h ? 'bg-gradient-to-b from-[#F7FEE7]/90 via-white to-[#F0FDF4]/85' : 'bg-gradient-to-b from-[#ECFDF5]/85 via-white to-[#E0F2FE]/70'}`}>
               <DewSplashParticles active variant="crown" className="left-1/2 top-12" />
+              <img {...brandLogo} alt="" className="h-8 w-auto max-w-[180px] object-contain dark:h-10 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
               {isGiaSuTinHoc24h ? (
                 <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-[#DCFCE7] to-[#BBF7D0] shadow-[0_18px_36px_-10px_rgba(22,163,74,0.38),inset_0_3px_6px_rgba(255,255,255,0.85)]">
                   <img
@@ -725,7 +772,7 @@ export default function CourseEnrollmentModal({
             </div>
           ) : (
             /* 2. BỐ CỤC 2 CỘT GỌN GÀNG & ĐẦY ĐỦ */
-            <div className="grid grid-cols-1 overflow-y-auto md:grid-cols-12">
+            <div className="grid grid-cols-1 overflow-y-auto max-md:auto-rows-max md:grid-cols-12">
               {/* CỘT TRÁI: THÔNG TIN KHÓA HỌC & GIÁ GỌN */}
               <div className={`md:col-span-5 min-w-0 overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3.5 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50`}>
                 <div className="space-y-3">
@@ -865,8 +912,15 @@ export default function CourseEnrollmentModal({
 
                   {activeTab === 'qr' ? (
                     <div className="space-y-2.5">
-                      <div className="flex flex-col items-center gap-1.5">
-                        <div className="flex h-36 w-36 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white p-1.5 shadow-xs">
+                      <div className="flex flex-col items-center gap-2 rounded-2xl border border-red-100 bg-gradient-to-b from-red-50/70 to-white px-3 py-3">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                          Quét bằng ứng dụng ngân hàng
+                        </span>
+                        <div className="relative p-2">
+                          {['left-0 top-0 border-l-[3px] border-t-[3px] rounded-tl-xl', 'right-0 top-0 border-r-[3px] border-t-[3px] rounded-tr-xl', 'left-0 bottom-0 border-l-[3px] border-b-[3px] rounded-bl-xl', 'right-0 bottom-0 border-r-[3px] border-b-[3px] rounded-br-xl'].map((corner) => (
+                            <span key={corner} className={`pointer-events-none absolute h-5 w-5 border-red-600 ${corner}`} aria-hidden="true" />
+                          ))}
+                        <div className="flex h-40 w-40 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm">
                           {loadingSession ? (
                             <div className="flex flex-col items-center gap-1.5 text-slate-500">
                               <Loader2 size={22} className="animate-spin text-slate-600" />
@@ -894,6 +948,7 @@ export default function CourseEnrollmentModal({
                               Trung tâm chưa cấu hình VietQR. Vui lòng nhắn Zalo hoặc gọi 0984 623 486.
                             </p>
                           )}
+                        </div>
                         </div>
                         {paymentSession?.sessionId && !previewAsAdmin ? (
                           qrRemainingSec > 0 ? (
@@ -958,7 +1013,7 @@ export default function CourseEnrollmentModal({
                           <div className="flex items-center justify-between gap-2 px-3 py-1.5">
                             <span className="shrink-0 text-xs font-medium text-slate-500">Số tiền</span>
                             <div className="flex min-w-0 items-center justify-end gap-1.5">
-                              <span className="text-xs font-extrabold text-slate-900 tabular-nums">
+                              <span className="text-sm font-black text-red-700 tabular-nums">
                                 {priceText}
                               </span>
                               <button
@@ -976,7 +1031,7 @@ export default function CourseEnrollmentModal({
                         <div className="flex items-center justify-between gap-2 px-3 py-1.5">
                           <span className="shrink-0 text-xs font-medium text-slate-500">Nội dung CK</span>
                           <div className="flex min-w-0 items-center justify-end gap-1.5">
-                            <span className="break-all rounded-lg border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-black text-slate-900">
+                            <span className="break-all rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-black text-slate-900">
                               {transferRef}
                             </span>
                             <button
@@ -990,6 +1045,9 @@ export default function CourseEnrollmentModal({
                           </div>
                         </div>
                       </div>
+                      <p className="px-1 text-center text-[11px] font-medium text-slate-500">
+                        Giữ nguyên <strong className="text-slate-700">nội dung chuyển khoản</strong> để khóa học được mở tự động.
+                      </p>
                     </div>
                   ) : (
                     /* Tab 2: Nhập mã kích hoạt */

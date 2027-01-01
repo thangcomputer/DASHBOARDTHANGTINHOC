@@ -19,11 +19,16 @@ export const DewScreenBackdrop = React.memo(function DewScreenBackdrop() {
         colors={isDark ? ['#0B1018', '#0F1A24', '#0B1319'] : ['#F8FAFC', '#F8FAFC', '#FFFFFF']}
         direction="vertical"
       />
-      <DewWaterOrb size={56} opacity={isDark ? 0.28 : 0.72} style={styles.orbTopRight} />
-      <DewWaterOrb size={44} opacity={isDark ? 0.24 : 0.62} style={styles.orbTopCenter} />
-      <DewWaterOrb size={48} opacity={isDark ? 0.26 : 0.65} style={styles.orbMidLeft} />
-      <DewWaterOrb size={38} opacity={isDark ? 0.22 : 0.58} style={styles.orbMidRight} />
-      <DewWaterOrb size={30} opacity={isDark ? 0.22 : 0.52} style={styles.orbBottomLeft} />
+      {/* Nền tối không vẽ hạt nước: trên nền sẫm chúng thành các khối xám đè lên thẻ. */}
+      {isDark ? null : (
+        <>
+          <DewWaterOrb size={56} opacity={0.72} style={styles.orbTopRight} />
+          <DewWaterOrb size={44} opacity={0.62} style={styles.orbTopCenter} />
+          <DewWaterOrb size={48} opacity={0.65} style={styles.orbMidLeft} />
+          <DewWaterOrb size={38} opacity={0.58} style={styles.orbMidRight} />
+          <DewWaterOrb size={30} opacity={0.52} style={styles.orbBottomLeft} />
+        </>
+      )}
     </View>
   );
 });

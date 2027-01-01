@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fixedColor } from '../theme/darkAdapt';
+import { useAppTheme } from '../theme/ThemeContext';
 import { CtaArrowBadge } from '../components/ui/CtaArrowBadge';
 import {
   ActivityIndicator, Alert, Animated, AppState, BackHandler, DeviceEventEmitter, Easing, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
@@ -1011,6 +1012,7 @@ function HomeView({
     [unlockedPathTopics],
   );
   const showLowAiBanner = Boolean(freePortal && aiQuota.applies && !aiQuota.isUnlimited && aiQuota.aiQuotaPercent <= 20);
+  const { isDark: isDarkTheme } = useAppTheme();
 
   const pathContinue = activePathTopic?.next
     ? {
@@ -1334,14 +1336,16 @@ function HomeView({
       ) : null}
 
       {showLowAiBanner ? (
-        <View style={styles.dewLowAiBanner}>
+        <View style={[styles.dewLowAiBanner, isDarkTheme && styles.dewLowAiBannerDark]}>
           <View style={[styles.inline, { flex: 1 }]}>
             <View style={styles.dewLowAiIconWrap}>
               <Zap size={18} color="#FFFFFF" />
             </View>
             <View style={styles.flex}>
-              <Text style={styles.dewLowAiTitle}>Hạn mức AI sắp hết</Text>
-              <Text style={styles.dewLowAiDesc}>
+              <Text style={[styles.dewLowAiTitle, isDarkTheme && styles.dewLowAiTitleDark]}>
+                {aiQuota.aiQuotaPercent > 0 ? 'Hạn mức AI sắp hết' : 'Đã hết lượt AI hôm nay'}
+              </Text>
+              <Text style={[styles.dewLowAiDesc, isDarkTheme && styles.dewLowAiDescDark]}>
                 {isNativeCompanionMode()
                   ? `Hạn mức AI hôm nay còn ${aiQuota.aiQuotaPercent}% (làm mới lúc 00:00 mỗi ngày).`
                   : `Chỉ còn ${aiQuota.aiQuotaPercent}% lượt hỗ trợ AI. Nâng cấp gói AI để luyện tập & chấm bài không gián đoạn.`}
@@ -10181,6 +10185,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: 'rgba(255, 251, 235, 0.92)',
     flexWrap: 'wrap',
   },
+  dewLowAiBannerDark: { backgroundColor: fixedColor('#131D31'), borderColor: fixedColor('#8A6A1F') },
+  dewLowAiTitleDark: { color: fixedColor('#FDE68A') },
+  dewLowAiDescDark: { color: fixedColor('#CBD5E1') },
   dewLowAiIconWrap: {
     width: 34,
     height: 34,

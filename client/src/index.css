@@ -1054,7 +1054,8 @@
     }
 
     .cms-topbar__row {
-      gap: 0.2rem;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      gap: 0.35rem;
     }
 
     .cms-topbar__menu {
@@ -1070,8 +1071,9 @@
       inset: auto;
       grid-column: 2;
       grid-row: 1;
-      justify-self: center;
+      justify-self: start;
       width: 6.25rem;
+      min-width: 6.25rem;
       max-width: 6.25rem;
       height: 2.2rem;
       margin: 0;
@@ -1082,6 +1084,8 @@
     .cms-topbar__row>div:last-child {
       grid-column: 3;
       grid-row: 1;
+      min-width: 0;
+      justify-self: stretch;
     }
 
     .cms-topbar__brand img {
@@ -1090,9 +1094,10 @@
     }
   }
 
-  @media (max-width: 420px) {
+  /* Điện thoại: chỉ giữ biểu tượng menu để nhường chỗ cho thanh tìm kiếm. */
+  @media (max-width: 479.98px) {
     .cms-topbar__menu-label {
-      font-size: 0.6875rem;
+      display: none;
     }
   }
 

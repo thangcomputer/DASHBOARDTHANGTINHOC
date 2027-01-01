@@ -2150,6 +2150,7 @@ function ResultScreen({ summary, liveXpTotal, onReplay, onHome, onNextStep, onOp
 /** Luyện tập hằng ngày kiểu trò chơi: chọn chủ đề + độ khó → 10 câu → kết quả. */
 export default function DailyPracticePage() {
   const toast = useToast();
+  const navigate = useNavigate();
   const { activeCourse, allVisibleClasses, loading: coursesLoading, refreshCourses } = useActiveCourse();
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedTopicId = searchParams.get('topicId') || '';
@@ -2196,9 +2197,12 @@ export default function DailyPracticePage() {
       return;
     }
     if (!coursesLoading && !lockedUpgradeCourse && !resolvedUpgradeCourse) {
+      // Không có khóa nào để đề xuất: đưa sang danh mục thay vì để nút bấm im lặng.
       setMeetOfferOpen(false);
+      toast.info('Chưa có khóa học nào mở bán cho bài này. Bạn xem danh mục khóa học hoặc liên hệ hỗ trợ nhé.');
+      navigate('/student/courses');
     }
-  }, [meetOfferOpen, coursesLoading, lockedUpgradeCourse, resolvedUpgradeCourse]);
+  }, [meetOfferOpen, coursesLoading, lockedUpgradeCourse, resolvedUpgradeCourse, toast, navigate]);
 
   useEffect(() => {
     const notice = readReloadAbandonNotice();
@@ -2516,8 +2520,6 @@ export default function DailyPracticePage() {
       setCelebrationQueue([]);
     }
   };
-
-  const navigate = useNavigate();
 
   const resumeMilestoneAfterPractice = (preferNext, activeSession = null) => {
     const pathPick = lastPick?.mode === 'path' ? lastPick : null;

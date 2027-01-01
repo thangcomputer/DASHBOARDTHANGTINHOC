@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Infinity as InfinityIcon, Sparkles, X } from 'lucide-react';
 import CtaArrowBadge from '../ui/CtaArrowBadge';
 import {
@@ -87,6 +87,26 @@ export default function AIPackagesView({
     if (inModal) refresh(true);
   }, [inModal, refresh]);
 
+  // Popup phải nằm trọn trong màn hình: cửa sổ thấp hơn nội dung thì thu nhỏ vừa đủ.
+  const fitRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!inModal) return undefined;
+    const fit = () => {
+      const el = fitRef.current;
+      if (!el?.parentElement) return;
+      el.style.zoom = '';
+      const box = window.getComputedStyle(el.parentElement);
+      const frame = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+        .reduce((sum, key) => sum + (parseFloat(box[key]) || 0), 0);
+      const room = window.innerHeight - 16 - frame;
+      const need = el.scrollHeight;
+      if (need > room) el.style.zoom = String(Math.max(0.7, room / need));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  });
+
   useEffect(() => {
     let active = true;
     aiSupportAPI.getPackages?.()
@@ -143,7 +163,7 @@ export default function AIPackagesView({
       data-theme={themeAttr}
       className={`relative ${
         inModal
-          ? 'max-h-[88dvh] overflow-x-hidden overflow-y-auto rounded-2xl sm:rounded-[24px] border border-white/90 bg-[#F8FAFC] p-3.5 sm:p-5 md:p-6 shadow-2xl'
+          ? 'max-h-[calc(100dvh-16px)] overflow-x-hidden overflow-y-auto rounded-2xl sm:rounded-[24px] border border-white/90 bg-[#F8FAFC] p-3 sm:p-4 shadow-2xl'
           : 'overflow-hidden min-h-[calc(100dvh-5rem)] rounded-[28px] bg-[#F8FAFC] px-4 py-8 sm:px-8 sm:py-10'
       }`}
     >
@@ -176,14 +196,15 @@ export default function AIPackagesView({
         </button>
       ) : null}
 
+      <div ref={fitRef}>
       {/* Header */}
-      <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-2 pt-9 sm:pt-0' : 'space-y-3.5'}`}>
-        <div className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'}`}>
+      <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-1.5 px-8' : 'space-y-3.5'}`}>
+        <div className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-0.5 text-[10.5px] max-md:hidden' : 'px-4 py-1.5 text-xs'}`}>
           <Sparkles size={inModal ? 12 : 13} className="text-slate-700" />
           <span>{tr('Áp dụng cho tất cả tài khoản GiaSuTinHoc24h')}</span>
         </div>
 
-        <h1 className={`font-black tracking-tight text-slate-900 ${inModal ? 'text-xl sm:text-2xl lg:text-[26px]' : 'text-2xl sm:text-4xl'}`}>
+        <h1 className={`font-black tracking-tight text-slate-900 ${inModal ? 'text-lg leading-tight md:text-[22px]' : 'text-2xl sm:text-4xl'}`}>
           {tr('Nâng cấp gói')}{' '}
           <span className="relative inline-block text-slate-900">
             {tr('Hỏi AI Không Giới Hạn')}
@@ -191,7 +212,8 @@ export default function AIPackagesView({
               aria-hidden="true"
               viewBox="0 0 260 14"
               fill="none"
-              className="pointer-events-none -mt-1 w-full"
+              preserveAspectRatio={inModal ? 'none' : undefined}
+              className={`pointer-events-none -mt-1 w-full ${inModal ? 'h-2' : ''}`}
             >
               <path
                 d="M4 9.5C68 2.5 188 1.5 256 9"
@@ -204,7 +226,8 @@ export default function AIPackagesView({
         </h1>
 
         {/* Thanh trạng thái dung lượng hiện tại */}
-        <div className={`inline-flex flex-wrap items-center justify-center rounded-full border border-slate-200/70 bg-white/90 shadow-[0_10px_24px_-10px_rgba(15,23,42,0.15),inset_0_2px_0_#fff] backdrop-blur-xl ${inModal ? 'gap-2 px-3 py-1.5' : 'gap-2.5 px-4 py-2'}`}>
+        <div className={inModal ? 'flex flex-wrap items-center justify-center gap-x-2 gap-y-1' : 'contents'}>
+        <div className={`inline-flex flex-wrap items-center justify-center rounded-full border border-slate-200/70 bg-white/90 shadow-[0_10px_24px_-10px_rgba(15,23,42,0.15),inset_0_2px_0_#fff] backdrop-blur-xl ${inModal ? 'gap-2 px-3 py-0.5' : 'gap-2.5 px-4 py-2'}`}>
           {isPaidUnlimited ? (
             <>
               <span className={`font-bold text-slate-700 ${inModal ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
@@ -236,10 +259,11 @@ export default function AIPackagesView({
               ? 'Hết dung lượng miễn phí - chọn gói bên dưới để hỏi AI không giới hạn.'
               : 'Chọn gói bên dưới để hỏi AI không giới hạn mỗi ngày trên cả Web & Mobile.')}
         </p>
+        </div>
       </div>
 
       {/* Lưới 3 thẻ gói cân đối */}
-      <div className={`relative z-10 mx-auto grid grid-cols-1 ${inModal ? 'max-w-6xl lg:grid-cols-3 lg:items-stretch mt-4 sm:mt-5 gap-3.5 sm:gap-4' : 'max-w-xl xl:max-w-6xl xl:grid-cols-3 xl:items-stretch mt-7 gap-6'}`}>
+      <div className={`relative z-10 mx-auto grid grid-cols-1 ${inModal ? 'max-w-6xl md:grid-cols-3 md:items-stretch mt-2.5 gap-2 md:gap-3' : 'max-w-xl xl:max-w-6xl xl:grid-cols-3 xl:items-stretch mt-7 gap-6'}`}>
         {AI_PACKAGE_CARDS.map((card) => {
           const style = ACCENT_STYLES[card.accent];
           const activePlan = getActivePlanForCard(card);
@@ -260,30 +284,30 @@ export default function AIPackagesView({
             <div
               key={card.key}
               className={`dew-card relative flex flex-col justify-between overflow-hidden border backdrop-blur-xl transition-transform duration-200 ${
-                inModal ? 'rounded-[22px]' : 'rounded-[28px]'
+                inModal ? 'rounded-[18px]' : 'rounded-[28px]'
               } ${style.card} ${
                 isHighlightedGroup ? 'ring-2 ring-slate-900 -translate-y-0.5' : ''
               }`}
             >
               {/* Thanh accent trên cùng */}
-              <div className={`${inModal ? 'h-1.5' : 'h-2'} w-full ${style.topBar}`} />
+              <div className={`${inModal ? 'h-1' : 'h-2'} w-full ${style.topBar}`} />
 
               {/* Pill nhãn gói nổi ở top giữa */}
-              <div className={`flex justify-center ${inModal ? 'pt-3' : 'pt-4'}`}>
+              <div className={`flex justify-center ${inModal ? 'pt-2 max-md:absolute max-md:right-3 max-md:top-1' : 'pt-4'}`}>
                 <span className={`inline-flex items-center rounded-full font-black tracking-wide ${inModal ? 'px-3.5 py-0.5 text-[10.5px]' : 'px-4 py-1 text-[11px]'} ${style.badge}`}>
                   {tr(card.badge)}
                 </span>
               </div>
 
-              <div className={`flex flex-1 flex-col justify-between text-center ${inModal ? 'p-4 pt-3 sm:p-4.5 space-y-3.5' : 'p-6 pt-4 space-y-5'}`}>
-                <div className={inModal ? 'space-y-2.5' : 'space-y-3.5'}>
-                  <h2 className={`font-black text-slate-900 ${inModal ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl'}`}>
+              <div className={`flex flex-1 flex-col justify-between text-center ${inModal ? 'px-3 pb-3 pt-1.5 space-y-2' : 'p-6 pt-4 space-y-5'}`}>
+                <div className={inModal ? 'space-y-1.5 max-md:grid max-md:grid-cols-[1fr_auto] max-md:items-center max-md:gap-x-2 max-md:space-y-0' : 'space-y-3.5'}>
+                  <h2 className={`font-black text-slate-900 ${inModal ? 'text-[15px] md:text-base max-md:col-span-2 max-md:text-left' : 'text-xl sm:text-2xl'}`}>
                     {tr(card.title)}
                   </h2>
 
                   {/* Toggle 2 pill ngay trong thẻ (cho Tiêu Chuẩn 1/3 tháng và Dài Hạn 6/12 tháng) */}
                   {hasToggle ? (
-                    <div className="mx-auto inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 p-1 shadow-inner">
+                    <div className={`mx-auto inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 shadow-inner ${inModal ? 'p-0.5 max-md:col-start-2 max-md:row-start-2 max-md:mx-0' : 'p-1'}`}>
                       {card.options.map((optId) => {
                         const opt = AI_PACKAGES[optId];
                         const isActive = selectedId === optId;
@@ -295,8 +319,8 @@ export default function AIPackagesView({
                               if (card.key === 'standard') setSelectedStandardPlan(optId);
                               if (card.key === 'longterm') setSelectedLongTermPlan(optId);
                             }}
-                            className={`inline-flex items-center gap-1 rounded-full font-extrabold transition cursor-pointer ${
-                              inModal ? 'px-3 py-0.5 text-[11.5px]' : 'px-4 py-1 text-xs'
+                            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full font-extrabold transition cursor-pointer ${
+                              inModal ? 'px-2.5 py-0.5 text-[11px]' : 'px-4 py-1 text-xs'
                             } ${
                               isActive
                                 ? style.pillActive
@@ -312,16 +336,16 @@ export default function AIPackagesView({
                   ) : null}
 
                   {/* Giá động + Nhãn tiết kiệm */}
-                  <div className="space-y-1">
-                    <div className="flex flex-nowrap items-baseline justify-center gap-1.5 whitespace-nowrap">
-                      <span className={`font-black text-slate-900 tabular-nums ${inModal ? 'text-xl sm:text-[22px]' : 'text-2xl sm:text-[26px]'}`}>
+                  <div className={inModal ? 'space-y-0.5 max-md:col-start-1 max-md:row-start-2' : 'space-y-1'}>
+                    <div className={`flex flex-nowrap items-baseline gap-1.5 whitespace-nowrap ${inModal ? 'justify-center max-md:justify-start' : 'justify-center'}`}>
+                      <span className={`font-black text-slate-900 tabular-nums ${inModal ? 'text-xl' : 'text-2xl sm:text-[26px]'}`}>
                         {formatPrice(activePlan.price)}
                       </span>
                       <span className="text-xs font-bold text-slate-500">
                         / {tr(activePlan.durationLabel)}
                       </span>
                     </div>
-                    <div className={`flex items-center justify-center gap-2 ${inModal ? 'min-h-[18px]' : 'min-h-[22px]'}`}>
+                    <div className={`flex items-center gap-2 ${inModal ? 'min-h-[18px] justify-center max-md:justify-start' : 'min-h-[22px] justify-center'}`}>
                       {hasDiscount ? (
                         <span className="text-xs font-semibold text-slate-400 line-through tabular-nums">
                           {formatPrice(activePlan.originalPrice)}
@@ -335,12 +359,12 @@ export default function AIPackagesView({
                     </div>
                   </div>
 
-                  <p className={`font-semibold leading-relaxed text-slate-600 ${inModal ? 'text-[11.5px]' : 'text-xs'}`}>
+                  <p className={`font-semibold text-slate-600 ${inModal ? 'text-[11px] leading-snug max-md:hidden' : 'text-xs leading-relaxed'}`}>
                     {tr(activePlan.subtitle || card.subtitle)}
                   </p>
 
                   {/* Quyền lợi */}
-                  <ul className={`text-left ${inModal ? 'space-y-1.5 pt-1' : 'space-y-2.5 pt-2'}`}>
+                  <ul className={`text-left ${inModal ? 'space-y-1 leading-snug max-md:hidden' : 'space-y-2.5 pt-2'}`}>
                     {(() => {
                       const tierCfg = livePolicyByPlan?.[activePlan.id];
                       const dynamicBenefits = tierCfg ? [
@@ -356,7 +380,7 @@ export default function AIPackagesView({
                       ] : (activePlan.benefits || card.benefits);
                       return dynamicBenefits;
                     })().map((benefit) => (
-                      <li key={benefit} className={`flex items-start font-semibold text-slate-700 ${inModal ? 'gap-2 text-[11.5px] sm:text-xs' : 'gap-2.5 text-xs sm:text-[13px]'}`}>
+                      <li key={benefit} className={`flex items-start font-semibold text-slate-700 ${inModal ? 'gap-1.5 text-[11px]' : 'gap-2.5 text-xs sm:text-[13px]'}`}>
                         <span className={`mt-0.5 flex shrink-0 items-center justify-center rounded-full ${inModal ? 'h-4 w-4' : 'h-5 w-5'} ${style.checkBg}`}>
                           <Check size={inModal ? 10 : 12} strokeWidth={3} />
                         </span>
@@ -375,10 +399,10 @@ export default function AIPackagesView({
                   }}
                   className={
                     isCurrentPlan
-                      ? `flex w-full items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 font-extrabold text-emerald-700 cursor-not-allowed opacity-90 shadow-none ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
+                      ? `flex w-full items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 font-extrabold text-emerald-700 cursor-not-allowed opacity-90 shadow-none ${inModal ? 'py-2 text-xs' : 'py-3.5 text-sm'}`
                       : isLowerThanCurrent
-                        ? `flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-100 font-bold text-slate-400 cursor-not-allowed shadow-none ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
-                        : `${isGiaSuTinHoc24h ? style.ctaDew : style.ctaCenter} flex w-full items-center justify-center gap-2 px-3 font-extrabold transition cursor-pointer ${inModal ? 'py-2.5 text-xs sm:text-[13px]' : 'py-3.5 text-sm'}`
+                        ? `flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-100 font-bold text-slate-400 cursor-not-allowed shadow-none ${inModal ? 'py-2 text-xs' : 'py-3.5 text-sm'}`
+                        : `${isGiaSuTinHoc24h ? style.ctaDew : style.ctaCenter} flex w-full items-center justify-center gap-2 px-3 font-extrabold transition cursor-pointer ${inModal ? 'py-2 text-xs' : 'py-3.5 text-sm'}`
                   }
                 >
                   {isCurrentPlan ? (
@@ -406,16 +430,17 @@ export default function AIPackagesView({
       </div>
 
       {/* Footer note */}
-      <div className={`relative z-10 text-center ${inModal ? 'mt-4 space-y-1' : 'mt-6 space-y-1.5'}`}>
-        <p className={`font-medium text-slate-500 ${inModal ? 'text-[10.5px] sm:text-[11px]' : 'text-[11.5px]'}`}>
+      <div className={`relative z-10 text-center ${inModal ? 'mt-2 space-y-0.5 leading-snug' : 'mt-6 space-y-1.5'}`}>
+        <p className={`font-medium text-slate-500 ${inModal ? 'text-[10px]' : 'text-[11.5px]'}`}>
           {tr('Lưu ý sử dụng: Khi dùng hết lượt giải chuyên sâu trong ngày, Trợ lý AI vẫn tiếp tục hỗ trợ hỏi đáp văn bản không gián đoạn và làm mới hạn mức vào 00:00 mỗi ngày.')}
         </p>
-        <p className={`font-semibold text-slate-500 ${inModal ? 'text-[11px] sm:text-xs' : 'text-xs'}`}>
+        <p className={`font-semibold text-slate-500 ${inModal ? 'text-[10.5px]' : 'text-xs'}`}>
           {tr('Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web & Mobile · Hỗ trợ:')}{' '}
           <a href="tel:0984623486" className="font-extrabold text-slate-900 hover:underline">
             0984 623 486
           </a>
         </p>
+      </div>
       </div>
 
       {/* Modal VietQR chung với CourseEnrollmentModal */}

@@ -86,6 +86,8 @@ export function DewAiPackagesModal({
 }: DewAiPackagesModalProps) {
   const { width: windowWidth } = useWindowDimensions();
   const isThreeCol = windowWidth >= 900;
+  // Điện thoại: gói gọn ba thẻ trong một màn hình thay vì phải cuộn.
+  const compact = !isThreeCol;
 
   const { aiQuotaPercent, aiPlan, isPaidUnlimited, refresh } = useAiQuota({ autoFetch: open });
 
@@ -162,7 +164,7 @@ export function DewAiPackagesModal({
       <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
         <View style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Đóng gói AI" />
-          <View style={[styles.panel, dewShadows.modal]}>
+          <View style={[styles.panel, compact && styles.panelCompact, dewShadows.modal]}>
             <DewGradientFill colors={['#FFFFFF', '#F8FAFC', '#FFFFFF']} direction="diagonal" borderRadius={28} />
             <DewWaterOrb size={44} opacity={0.55} style={styles.orbTopLeft} />
             <DewWaterOrb size={50} opacity={0.5} style={styles.orbTopRight} />
@@ -176,13 +178,15 @@ export function DewAiPackagesModal({
               <X size={16} color="#475569" />
             </Pressable>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, compact && styles.scrollContentCompact]}>
               {/* Header */}
-              <View style={styles.header}>
-                <View style={styles.audiencePill}>
-                  <Sparkles size={12} color="#334155" />
-                  <Text style={styles.audienceText}>Áp dụng cho tất cả tài khoản GiaSuTinHoc24h</Text>
-                </View>
+              <View style={[styles.header, compact && styles.headerCompact]}>
+                {compact ? null : (
+                  <View style={styles.audiencePill}>
+                    <Sparkles size={12} color="#334155" />
+                    <Text style={styles.audienceText}>Áp dụng cho tất cả tài khoản GiaSuTinHoc24h</Text>
+                  </View>
+                )}
 
                 <Text style={styles.title}>
                   {nativeCompanion ? (
@@ -192,7 +196,7 @@ export function DewAiPackagesModal({
                   )}
                 </Text>
 
-                <View style={styles.statusPillWrap}>
+                <View style={[styles.statusPillWrap, compact && styles.statusPillWrapCompact]}>
                   {isPaidUnlimited ? (
                     <>
                       <Text style={styles.statusLabel}>Trạng thái Hỏi AI:</Text>
@@ -257,7 +261,7 @@ export function DewAiPackagesModal({
                   </DewCard>
                 </View>
               ) : (
-                <View style={isThreeCol ? styles.cardsGridRow : styles.cardsGridCol}>
+                <View style={isThreeCol ? styles.cardsGridRow : [styles.cardsGridCol, styles.cardsGridColCompact]}>
                   {AI_PACKAGE_CARDS.map((card) => {
                     const meta = ACCENT_META[card.accent];
                     const activePlan = getActivePlanForCard(card.key);
@@ -296,15 +300,16 @@ export function DewAiPackagesModal({
                           isThreeCol && styles.cardFlex,
                           { backgroundColor: meta.cardBg, borderColor: isHighlighted ? '#C62828' : meta.cardBorder },
                         ]}
-                        contentStyle={styles.cardInner}
+                        contentStyle={[styles.cardInner, compact && styles.cardInnerCompact]}
                       >
-                        <View style={styles.cardTop}>
-                          <View style={styles.cardBadge}>
+                        <View style={[styles.cardTop, compact && styles.cardTopCompact]}>
+                          <View style={[styles.cardBadge, compact && styles.cardBadgeCompact]}>
                             <DewGradientFill colors={meta.badgeColors} direction="horizontal" borderRadius={999} />
                             <Text style={styles.cardBadgeText}>{card.badge}</Text>
                           </View>
 
-                          <Text style={styles.cardTitle}>{card.title}</Text>
+                          <Text style={[styles.cardTitle, compact && styles.cardTitleCompact]}>{card.title}</Text>
+                          <View style={compact ? styles.priceRowCompact : styles.priceStack}>
 
                           {hasToggle ? (
                             <View style={styles.toggleRow}>
@@ -319,7 +324,7 @@ export function DewAiPackagesModal({
                                       if (card.key === 'standard') setSelectedStandardPlan(optId);
                                       if (card.key === 'longterm') setSelectedLongTermPlan(optId);
                                     }}
-                                    style={styles.togglePill}
+                                    style={[styles.togglePill, compact && styles.togglePillCompact]}
                                   >
                                     {active ? (
                                       <DewGradientFill colors={meta.pillColors} direction="horizontal" borderRadius={999} />
@@ -336,7 +341,7 @@ export function DewAiPackagesModal({
                             </View>
                           ) : null}
 
-                          <View style={styles.priceBlock}>
+                          <View style={[styles.priceBlock, compact && styles.priceBlockCompact]}>
                             <View style={styles.priceLine}>
                               <Text style={styles.priceText}>{formatAiPackagePrice(activePlan.price)}</Text>
                               <Text style={styles.priceDuration}>{`/ ${activePlan.durationLabel}`}</Text>
@@ -352,19 +357,24 @@ export function DewAiPackagesModal({
                               ) : null}
                             </View>
                           </View>
-
-                          <Text style={styles.cardSub}>{activePlan.subtitle || card.subtitle}</Text>
-
-                          <View style={styles.benefitsBox}>
-                            {benefits.map((b) => (
-                              <View key={b} style={styles.benefitItem}>
-                                <View style={[styles.benefitIcon, { backgroundColor: meta.checkBg }]}>
-                                  <Check size={10} color={meta.checkColor} strokeWidth={3} />
-                                </View>
-                                <Text style={styles.benefitItemText}>{b}</Text>
-                              </View>
-                            ))}
                           </View>
+
+                          {compact ? null : (
+                            <>
+                              <Text style={styles.cardSub}>{activePlan.subtitle || card.subtitle}</Text>
+
+                              <View style={styles.benefitsBox}>
+                                {benefits.map((b) => (
+                                  <View key={b} style={styles.benefitItem}>
+                                    <View style={[styles.benefitIcon, { backgroundColor: meta.checkBg }]}>
+                                      <Check size={10} color={meta.checkColor} strokeWidth={3} />
+                                    </View>
+                                    <Text style={styles.benefitItemText}>{b}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                            </>
+                          )}
                         </View>
 
                         {isCurrentPlan ? (
@@ -401,12 +411,12 @@ export function DewAiPackagesModal({
               )}
 
               {/* Footer */}
-              <View style={styles.footer}>
-                <Text style={styles.footerNote}>
+              <View style={[styles.footer, compact && styles.footerCompact]}>
+                <Text style={[styles.footerNote, compact && styles.footerNoteCompact]}>
                   Lưu ý sử dụng: Khi dùng hết lượt giải chuyên sâu trong ngày, Trợ lý AI vẫn tiếp tục hỗ trợ hỏi đáp văn bản không gián đoạn và làm mới hạn mức vào 00:00 mỗi ngày.
                 </Text>
                 {!nativeCompanion ? (
-                  <Text style={styles.footerNote}>
+                  <Text style={[styles.footerNote, compact && styles.footerNoteCompact]}>
                     {Platform.OS === 'ios'
                       ? 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua tài khoản Apple ID và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'
                       : 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua Google Play và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'}
@@ -584,6 +594,20 @@ const styles = StyleSheet.create({
   cardsGridCol: {
     gap: 14,
   },
+  cardsGridColCompact: { gap: 8 },
+  statusPillWrapCompact: { flexWrap: 'nowrap', gap: 6, paddingHorizontal: 10, paddingVertical: 4 },
+  togglePillCompact: { paddingHorizontal: 9 },
+  footerCompact: { gap: 3, paddingBottom: 0 },
+  panelCompact: { maxHeight: '96%' },
+  scrollContentCompact: { padding: 10, paddingTop: 12, gap: 8 },
+  headerCompact: { paddingTop: 2, paddingHorizontal: 40, gap: 4 },
+  cardInnerCompact: { padding: 10, paddingTop: 10, gap: 8 },
+  cardTopCompact: { alignSelf: 'stretch', alignItems: 'flex-start', gap: 4 },
+  cardBadgeCompact: { position: 'absolute', top: 0, right: 0, zIndex: 1 },
+  cardTitleCompact: { fontSize: 15, textAlign: 'left' },
+  priceStack: { alignItems: 'center', gap: 10 },
+  priceRowCompact: { alignSelf: 'stretch', flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  priceBlockCompact: { alignItems: 'flex-start', marginRight: 'auto' },
   cardsGridRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -767,6 +791,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 16,
   },
+  footerNoteCompact: { fontSize: 10, lineHeight: 13 },
   footerHotline: {
     fontSize: 11.5,
     fontWeight: '600',

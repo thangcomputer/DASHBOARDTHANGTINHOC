@@ -471,10 +471,10 @@ export function StudentCoursesScreen() {
                   <Text style={styles.heroDesc} numberOfLines={2}>{activeSlide.description}</Text>
                   <View style={styles.heroCtaWrap}>
                     <DewButton
-                      variant="white"
+                      variant="onColor"
                       size="sm"
                       label={activeSlide.ctaLabel || 'Khám phá ngay'}
-                      rightIcon={<ArrowRight size={14} color="#0F172A" />}
+                      rightIcon={<ArrowRight size={14} color={fixedColor('#0F172A')} />}
                       onPress={() => {
                         if (activeSlide.action?.type === 'tier' && activeSlide.action.tier) {
                           setSelectedCategory(activeSlide.action.tier);
@@ -847,10 +847,10 @@ export function StudentCoursesScreen() {
               <Text style={styles.featuredSub}>{featuredBanner.subtitle}</Text>
               <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>
                 <DewButton
-                  variant="white"
+                  variant="onColor"
                   size="xs"
                   label={featuredBanner.ctaLabel || 'Nhận tư vấn lộ trình'}
-                  rightIcon={<ArrowRight size={14} color="#0F172A" />}
+                  rightIcon={<ArrowRight size={14} color={fixedColor('#0F172A')} />}
                   onPress={() => navigation.navigate('Support')}
                 />
               </View>

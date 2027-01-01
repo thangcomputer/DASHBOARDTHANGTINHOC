@@ -188,7 +188,7 @@ export default function WelcomeHero({
                 color: seasonalTheme.chipText,
                 borderColor: seasonalTheme.chipBorder,
               }}
-            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold shadow-xs"
+            className="cms-hero-chip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold shadow-xs"
           >
             <CalendarDays size={12} style={{ color: hasMetricsHero && !seasonalTheme.isHoliday ? '#C62828' : seasonalTheme.accentColor }} aria-hidden="true" />
             <span className="first-letter:uppercase">{date}</span>
@@ -223,7 +223,7 @@ export default function WelcomeHero({
               className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 ${
                 tone === 'live'
                   ? 'bg-red-600 text-white font-extrabold shadow-xs'
-                  : 'border font-bold shadow-xs'
+                  : 'cms-hero-chip border font-bold shadow-xs'
               }`}
             >
               {tone === 'live'

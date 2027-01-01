@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { triggerMobileHaptic } from '../dailyPractice/useGameSounds';
+import { fixedColor } from '../../theme/darkAdapt';
 import { dewColors, dewFontFamily, dewGradients, dewShadows } from '../../theme/giaSuTinHoc24hTokens';
 
 const OUTER_LAYOUT_KEYS = new Set([
@@ -53,6 +54,7 @@ function splitButtonStyle(rawStyle?: StyleProp<ViewStyle>): {
 export type DewButtonVariant =
   | 'primary'
   | 'white'
+  | 'onColor'
   | 'blue'
   | 'amber'
   | 'orange'
@@ -142,6 +144,18 @@ const VARIANT_SPEC: Record<
     webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
     textColor: '#334155',
     borderColor: '#CBD5E1',
+    bottomRimColor: 'transparent',
+    shadowStyle: dewShadows.btnWhite,
+    hasGloss: false,
+  },
+  // Nút trắng đặt trên băng màu: nền tối cũng giữ trắng.
+  onColor: {
+    colors: [fixedColor('#FFFFFF'), fixedColor('#FFFFFF')],
+    solidBg: fixedColor('#FFFFFF'),
+    webGradient: 'none',
+    webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
+    textColor: fixedColor('#0F172A'),
+    borderColor: fixedColor('#FFFFFF'),
     bottomRimColor: 'transparent',
     shadowStyle: dewShadows.btnWhite,
     hasGloss: false,

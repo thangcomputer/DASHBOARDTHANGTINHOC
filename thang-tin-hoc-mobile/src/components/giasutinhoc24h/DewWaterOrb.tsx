@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { useAppTheme } from '../../theme/ThemeContext';
 
 interface DewWaterOrbProps {
   size?: number;
@@ -15,6 +16,10 @@ export function DewWaterOrb({ size = 44, opacity = 0.85, style }: DewWaterOrbPro
   const orbId = `dewOrb_${safeId}`;
   const hiId = `dewOrbHi_${safeId}`;
   const rimId = `dewOrbRim_${safeId}`;
+  const { isDark } = useAppTheme();
+
+  // Trên nền tối, hạt pha lê trắng thành các đốm xám nhìn như lỗi hiển thị.
+  if (isDark) return null;
 
   return (
     <View

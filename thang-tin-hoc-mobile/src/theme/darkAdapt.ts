@@ -111,6 +111,17 @@ const STYLE_ROLES: Record<string, ColorRole> = {
   borderRightColor: 'border',
 };
 
+/**
+ * Dải màu CSS: chỉ đổi các mốc gần trắng (mặt thẻ sáng làm chữ trắng biến mất).
+ * Dải màu đậm và lớp bóng trong suốt giữ nguyên.
+ */
+function adaptGradient(value: string): string {
+  return value.replace(/#[0-9a-f]{6}\b/gi, (hex) => {
+    const parsed = parseColor(hex);
+    return parsed && luminance(parsed.rgb) > 0.8 ? toDarkColor(hex, 'background') : hex;
+  });
+}
+
 const styleMemo = new WeakMap<object, unknown>();
 
 function adaptStyle(style: unknown): unknown {
@@ -127,8 +138,9 @@ function adaptStyle(style: unknown): unknown {
     for (const name in source) {
       const role = STYLE_ROLES[name];
       const value = source[name];
-      if (!role || typeof value !== 'string') continue;
-      const next = toDarkColor(value, role);
+      const isGradient = name === 'backgroundImage';
+      if ((!role && !isGradient) || typeof value !== 'string') continue;
+      const next = isGradient ? adaptGradient(value) : toDarkColor(value, role);
       if (next !== value) {
         copy ??= { ...source };
         copy[name] = next;

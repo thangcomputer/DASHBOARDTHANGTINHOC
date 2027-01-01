@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CalendarDays, GraduationCap, Presentation, Video, type LucideIcon } from 'lucide-react-native';
 import { brandScale, colors, spacing } from '../theme/tokens';
+import { fixedColor } from '../theme/darkAdapt';
+import { useAppTheme } from '../theme/ThemeContext';
 import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
 import { SeasonalBannerDecor } from './SeasonalBannerDecor';
 import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
@@ -102,6 +104,7 @@ export function WelcomeHero({
     : date;
   const pulse = useRef(new Animated.Value(0)).current;
   const isBrand = accent === 'brand';
+  const { isDark } = useAppTheme();
   const isStudent = role === 'student';
   const seasonalTheme = useSeasonalBannerTheme({
     isGiaSuTinHoc24h: isStudent && accent === 'emerald',
@@ -162,11 +165,11 @@ export function WelcomeHero({
                 ? (hour < 11 ? 'Good morning' : hour < 13 ? 'Good afternoon' : hour < 18 ? 'Good afternoon' : 'Good evening')
                 : greetingFor(hour)}
           </Text>
-          <Text style={[styles.name, isBrand && styles.nameBrand, { color: seasonalTheme.textColor }]}>
+          <Text style={[styles.name, isBrand && styles.nameBrand, { color: isDark ? fixedColor('#F8FAFC') : seasonalTheme.textColor }]}>
             {name || variant.fallbackName}
           </Text>
           <View style={styles.quoteRow}>
-            <Text style={[styles.quote, { color: seasonalTheme.subTextColor }]}>{`“${heroQuote}”`}</Text>
+            <Text style={[styles.quote, { color: isDark ? fixedColor('#CBD5E1') : seasonalTheme.subTextColor }]}>{`“${heroQuote}”`}</Text>
           </View>
           <View style={styles.chips}>
             <View style={[styles.chip, { backgroundColor: seasonalTheme.chipBg, borderColor: seasonalTheme.chipBorder }]}>

@@ -14,13 +14,13 @@ const DROPS = Array.from({ length: 14 }, (_, i) => ({
   size: 8 + (i % 4) * 4,
   dx: ((i % 7) - 3) * 26,
   dy: 34 + (i % 5) * 12,
-  color: i % 3 ? '#38A9EC' : '#7CC8F5',
+  color: i % 3 ? '#EF4444' : '#F59E0B',
 }));
 
 type Spot = { x: number; y: number };
 let startRocket: ((spot: Spot, onLaunch: () => void) => void) | null = null;
 
-/** Hạt nước bật ra từ nút rồi phóng lên. onLaunch chạy đúng một lần; giảm chuyển động thì chạy ngay. */
+/** Tia lửa bật ra từ nút rồi phóng lên. onLaunch chạy đúng một lần; giảm chuyển động thì chạy ngay. */
 export function launchDropletRocket(origin: HostInstance | null, onLaunch: () => void) {
   if (!startRocket || !origin || prefersReducedMotion()) {
     onLaunch();
@@ -118,8 +118,8 @@ export function DropletRocketHost() {
       >
         <Animated.View style={[styles.under, { opacity: burst([0, 0, 1, 1, 1]) }]}>
           <Svg width={SIZE} height={200} viewBox="0 0 104 200">
-            <Path d="M34 92 Q52 220 70 92Z" fill="#7CC8F5" />
-            <Path d="M42 92 Q52 176 62 92Z" fill="#E0F2FE" />
+            <Path d="M34 92 Q52 220 70 92Z" fill="#F97316" />
+            <Path d="M42 92 Q52 176 62 92Z" fill="#FDE68A" />
           </Svg>
         </Animated.View>
         <View style={styles.under}>

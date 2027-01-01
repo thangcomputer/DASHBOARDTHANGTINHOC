@@ -394,7 +394,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           <View style={[styles.capsuleGlassSpecular, isDark && styles.capsuleGlassSpecularDark]} />
         </View>
       ) : null}
-      <View style={[styles.topBarSideLeft, compactTopBar && styles.topBarSideLeftCompact]}>
+      <View style={[styles.topBarSideLeft, compactTopBar && styles.topBarSideLeftCompact, styles.topBarSideLeftFit]}>
         <Pressable
           onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_MENU_EVENT)}
           style={({ pressed }) => [
@@ -526,6 +526,20 @@ export const AppHeader = React.memo(function AppHeader({
 
   if (isMainTab) return null;
 
+  // `centered` = tiêu đề trang (màn không có nút quay lại): vạch đỏ + chữ căn trái, không đóng khung.
+  if (centered) {
+    return (
+      <View style={[styles.pageTitle, containerStyle]}>
+        <View style={[styles.pageTitleBar, isBrandStudent && { backgroundColor: brandScale[600] }]} />
+        <View style={styles.headerText}>
+          <Text style={styles.pageTitleText} accessibilityRole="header">{title}</Text>
+          {subtitle ? <Text style={styles.pageTitleSubtitle}>{subtitle}</Text> : null}
+        </View>
+        {right}
+      </View>
+    );
+  }
+
   const HeaderShell = Platform.OS === 'android' ? View : BlurView;
   const headerShellProps = Platform.OS === 'android'
     ? {}
@@ -540,7 +554,6 @@ export const AppHeader = React.memo(function AppHeader({
         isDark && styles.headerDark,
         Icon ? styles.headerWithIcon : null,
         compact ? styles.headerCompact : null,
-        centered ? styles.headerCentered : null,
         containerStyle,
       ]}
     >
@@ -556,14 +569,9 @@ export const AppHeader = React.memo(function AppHeader({
           <ChevronLeft size={compact ? 20 : 22} color={compact ? '#FFFFFF' : (isDark ? '#F8FAFC' : colors.ink)} />
         </Pressable>
       ) : null}
-      <View style={[
-        styles.headerText,
-        Icon ? styles.headerTextWithIcon : null,
-        centered ? styles.headerTextCentered : null,
-        centered && right ? styles.headerTextCenteredWithRight : null,
-      ]}>
-        <Text style={[styles.headerTitle, Icon ? styles.headerTitleWithIcon : null, compact ? styles.headerTitleCompact : null, centered ? styles.headerTitleCentered : null]}>{title}</Text>
-        {subtitle ? <Text style={[styles.headerSubtitle, compact ? styles.headerSubtitleCompact : null, centered ? styles.headerSubtitleCentered : null]}>{subtitle}</Text> : null}
+      <View style={[styles.headerText, Icon ? styles.headerTextWithIcon : null]}>
+        <Text style={[styles.headerTitle, Icon ? styles.headerTitleWithIcon : null, compact ? styles.headerTitleCompact : null]}>{title}</Text>
+        {subtitle ? <Text style={[styles.headerSubtitle, compact ? styles.headerSubtitleCompact : null]}>{subtitle}</Text> : null}
       </View>
       {right}
     </HeaderShell>
@@ -920,6 +928,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   capsuleGlassSpecularDark: { backgroundColor: 'rgba(255, 255, 255, 0.24)' },
   topBarSideLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6 },
   topBarSideLeftCompact: { gap: 4 },
+  topBarSideLeftFit: { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   brandingHomeCentered: { width: 118, height: 42, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 0, paddingVertical: 0, backgroundColor: 'transparent' },
   brandingHomeCompact: { width: 112, height: 42, paddingHorizontal: 0, paddingVertical: 0 },
   brandingHomeDarkPill: { backgroundColor: fixedColor('#F1F5F9'), borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
@@ -934,7 +943,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   topBarBell: { borderRadius: 20, backgroundColor: '#F1F5F9' },
   topBarBellDark: { backgroundColor: '#1E293B' },
   topBarActionsRow: { zIndex: 1, flexShrink: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
-  topBarActionsRowStudent: { gap: 8 },
+  topBarActionsRowStudent: { flex: 1, gap: 8 },
   topBarNeoPressed: { opacity: 0.78 },
   notificationBell: { position: 'relative' },
   notificationUnreadBadge: { position: 'absolute', top: -13, right: -13, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
@@ -945,20 +954,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 46, paddingHorizontal: spacing.xs, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 14, shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
   headerAndroid: { backgroundColor: 'rgba(255,255,255,0.92)' },
   headerDark: { backgroundColor: 'rgba(17, 24, 39, 0.92)', borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#000000', shadowOpacity: 0.35 },
-  headerCentered: { justifyContent: 'center' },
+  pageTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 2, paddingVertical: 4 },
+  pageTitleBar: { width: 4, alignSelf: 'stretch', marginVertical: 3, borderRadius: 999, backgroundColor: colors.brand },
+  pageTitleText: { color: colors.ink, fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4 },
+  pageTitleSubtitle: { color: colors.muted, fontSize: typography.small, lineHeight: 17, marginTop: 1 },
   headerCompact: { minHeight: 42, gap: spacing.sm, paddingVertical: 4 },
   headerWithIcon: { minHeight: 52, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.76)' },
   headerIcon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
   headerText: { flex: 1 },
-  headerTextCentered: { position: 'absolute', left: spacing.xl, right: spacing.xl, alignItems: 'center' },
-  headerTextCenteredWithRight: { left: 44, right: 44 },
   headerTextWithIcon: { gap: 2 },
   headerTitle: { color: colors.ink, fontSize: typography.title, fontWeight: '800', letterSpacing: -0.4 },
-  headerTitleCentered: { width: '100%', textAlign: 'center' },
   headerTitleWithIcon: { fontSize: typography.body, letterSpacing: 0 },
   headerTitleCompact: { fontSize: typography.heading, lineHeight: 20, letterSpacing: -0.2 },
   headerSubtitle: { color: colors.muted, fontSize: typography.small, marginTop: 2 },
-  headerSubtitleCentered: { textAlign: 'center' },
   headerSubtitleCompact: { fontSize: typography.caption, lineHeight: 15, marginTop: 1 },
   headerAction: { width: 36, height: 36, borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.78)', alignItems: 'center', justifyContent: 'center', shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   headerActionCompact: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: colors.brand },

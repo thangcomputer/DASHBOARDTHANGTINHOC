@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import { emitAiQuotaUpdated } from './AiUsageIndicator';
+import AiQuotaOutNotice from '../ai/AiQuotaOutNotice';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../../hooks/useAIQuota';
 import AIQuotaMeter from '../ai/AIQuotaMeter';
 import AIOutOfQuotaModal from '../ai/AIOutOfQuotaModal';
@@ -1491,7 +1492,18 @@ export default function CommandPalette({
     }
   };
 
-  const renderComposerPill = (placeholderText) => (
+  const askStaffDirectly = () => {
+    setOpen(false);
+    // Trang Hỗ trợ tự mở khung chat chuyên viên sau khi tải xong danh bạ.
+    navigate(roleKey === 'teacher' ? '/teacher/support' : '/student/support', { state: { openStaffChat: true } });
+  };
+
+  const renderComposerPill = (placeholderText) => (questionQuotaBlocked ? (
+    <AiQuotaOutNotice
+      onUpgrade={roleKey === 'student' ? () => openAiPackagesModal() : null}
+      onAskStaff={askStaffDirectly}
+    />
+  ) : (
     <div>
       <div className="rounded-[22px] border-[1.5px] border-[#CBD5E1] dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2.5 shadow-[0_4px_12px_rgba(51,65,85,0.08)] focus-within:border-[#16A34A] dark:focus-within:border-emerald-500 transition">
         <input
@@ -1623,7 +1635,7 @@ export default function CommandPalette({
         />
       ) : null}
     </div>
-  );
+  ));
 
   return (
     <>
@@ -1869,7 +1881,7 @@ export default function CommandPalette({
                   ) : null}
 
                   {(() => {
-                    if (trimmedQuery || attachment) return null;
+                    if (trimmedQuery || attachment || questionQuotaBlocked) return null;
                     const promptChips = sessionList.totalCount === 0
                       ? starterPrompts.map((promptText) => ({ label: promptText, prompt: promptText }))
                       : (showDewQuickChips ? DEW_QUICK_CHIPS : []);

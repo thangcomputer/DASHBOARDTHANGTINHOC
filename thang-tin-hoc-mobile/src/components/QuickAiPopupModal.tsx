@@ -77,6 +77,7 @@ import { DewButton } from './giasutinhoc24h/DewButton';
 import { DewGradientFill } from './giasutinhoc24h/DewGradientFill';
 import { deriveSidebarAiPlan, formatAiPlanExpiry } from '../data/aiPackagesData';
 import { useAiQuota } from '../hooks/useAiQuota';
+import { AiQuotaOutNotice } from './ai/AiQuotaOutNotice';
 import { isNativeCompanionMode } from '../services/nativeIapService';
 import { readLastStudySession, type LastStudySession } from '../utils/resumeLearning';
 import { MobileApiError } from '../services/apiClient';
@@ -1564,7 +1565,13 @@ export function QuickAiPopupModal({
     );
   };
 
-  const renderComposerCard = (placeholderText: string) => (
+  const renderComposerCard = (placeholderText: string) => (questionQuotaBlocked ? (
+    <AiQuotaOutNotice
+      isEn={isEn}
+      onUpgrade={role === 'student' ? () => { onClose(); openAiPackagesModal(null); } : null}
+      onAskStaff={() => { onClose(); navigationRef.navigate('Support'); }}
+    />
+  ) : (
     <View style={styles.composerSectionWrap}>
       <View style={[styles.composerCard, inputFocused && styles.composerCardFocused]}>
         {attachment ? (
@@ -1684,7 +1691,7 @@ export function QuickAiPopupModal({
 
       {renderQuotaMeter()}
     </View>
-  );
+  ));
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -1907,7 +1914,7 @@ export function QuickAiPopupModal({
                 </Pressable>
               ) : null}
 
-              {!trimmedQuery && !attachment && sessionList.totalCount === 0 ? (
+              {!questionQuotaBlocked && !trimmedQuery && !attachment && sessionList.totalCount === 0 ? (
                 <View style={styles.sectionBlock}>
                   <Text style={styles.sectionHeadingUpper}>
                     {isEn ? 'EXAMPLE PROMPTS' : 'GỢI Ý CÂU HỎI MẪU'}

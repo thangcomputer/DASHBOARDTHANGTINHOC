@@ -13,7 +13,7 @@ export default function BuyXpModal({ onClose, onPaid }) {
   return createPortal(
     <div
       data-theme={getGiaSuTinHoc24hThemeAttr()}
-      className="fixed inset-0 z-[9800] flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2.5 sm:p-4 md:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-[9800] flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-2 backdrop-blur-sm"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();

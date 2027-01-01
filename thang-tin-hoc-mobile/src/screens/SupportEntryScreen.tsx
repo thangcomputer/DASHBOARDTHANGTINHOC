@@ -782,6 +782,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   heroSupportArt: {
+    borderRadius: 54,
     width: 108,
     height: 108,
     marginRight: -6,
