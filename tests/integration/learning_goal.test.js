@@ -287,7 +287,7 @@ test('popup chỉ tự mở khi chưa từng đặt mục tiêu, không đè kh�
     host.includes('Boolean(data?.goal) || dismissedRef.current')
     || host.includes('dismissedRef.current')
   );
-  assert.ok(host.includes('{open && !pinLocked ? ('), 'không hiện đè khóa PIN');
+  assert.ok(host.includes('{open && !pinLocked && !splashBusy ? ('), 'không hiện đè khóa PIN và màn chào');
   assert.ok(read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx').includes('<LearningGoalHost user={user} />'));
   assert.ok(
     read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx').includes('<LearningGoalCard')

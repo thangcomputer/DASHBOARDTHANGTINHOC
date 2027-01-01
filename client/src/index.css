@@ -1094,10 +1094,9 @@
     }
   }
 
-  /* Điện thoại: chỉ giữ biểu tượng menu để nhường chỗ cho thanh tìm kiếm. */
-  @media (max-width: 479.98px) {
+  @media (max-width: 420px) {
     .cms-topbar__menu-label {
-      display: none;
+      font-size: 0.6875rem;
     }
   }
 
