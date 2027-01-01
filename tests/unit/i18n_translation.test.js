@@ -979,3 +979,25 @@ test('Center student lesson practice, streak hero, and AI plans render fully in 
   assert.match(lessonView, /tr\(`\$\{confirmedCount\}\/\$\{totalCount\} câu đã xong`\)/);
   assert.match(lessonView, /tr\(unitFooterLabel\(nextUnit, 'next'\)\)/);
 });
+
+test('teacher, student and sign-up screens translate to English (web and app share the dictionary)', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const cases = {
+    'Cấp tài khoản Giảng viên': 'Teacher accounts',
+    'Đang nói chuyện · 17:29': 'In call · 17:29',
+    'Thứ Bảy 02-01': 'Saturday 02-01',
+    'Chào mừng An đến với GiaSuTinHoc24h!': 'Welcome An to GiaSuTinHoc24h!',
+    'Mở rương thưởng & nhận phụ kiện Mascot': 'Open reward chests & get mascot accessories',
+    'Chủ đề 1. Microsoft Excel': 'Topic 1. Microsoft Excel',
+    'Còn 2 ngày 8 giờ': '2 days 8 hours left',
+    'Nhiệm vụ hôm nay 1/3, có thưởng chờ nhận': "Today's quests 1/3, reward waiting",
+    'Môn PowerPoint chưa có bài học nào.': 'PowerPoint has no lessons yet.',
+    'Giảng viên: Thầy An': 'Teacher: An',
+    '0/5 HV': '0/5 students',
+    'Đã xếp lịch học thành công cho học viên vào ngày 1/1/2027 từ 18:00 đến 19:30.':
+      'The lesson was scheduled for the student on 1/1/2027 from 18:00 to 19:30.',
+  };
+  for (const [vi, en] of Object.entries(cases)) assert.equal(translateText(vi, 'en'), en);
+  // Chữ người dùng tự gõ thì giữ nguyên.
+  assert.equal(translateText('Nguyễn Văn An: em nộp bài rồi ạ', 'en'), 'Nguyễn Văn An: em nộp bài rồi ạ');
+});

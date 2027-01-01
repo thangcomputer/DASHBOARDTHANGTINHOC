@@ -3,6 +3,8 @@ import { VI_EN_EXTRA } from './viEnExtraDict.mjs';
 import { VI_EN_TEACHER_SHARED } from './viEnTeacherSharedDict.mjs';
 import { VI_EN_AUDIT } from './viEnAuditDict.mjs';
 import { VI_EN_CURRICULUM } from './viEnCurriculumDict.mjs';
+import { VI_EN_SCREENS, VI_EN_SCREEN_TEMPLATES } from './viEnScreensDict.mjs';
+import { VI_EN_STUDENT, VI_EN_STUDENT_TEMPLATES } from './viEnStudentScreensDict.mjs';
 
 export const DEFAULT_LANGUAGE = 'vi';
 export const SUPPORTED_LANGUAGES = ['vi', 'en'];
@@ -571,7 +573,7 @@ const VI_EN_EXTENDED = {
   'Đổi email hoặc số điện thoại': 'Change email or phone number',
 };
 
-const ALL_EXACT = { ...VI_EN_EXACT, ...VI_EN_EXTRA, ...VI_EN_TEACHER_SHARED, ...VI_EN_EXTENDED, ...VI_EN_AUDIT, ...VI_EN_CURRICULUM };
+const ALL_EXACT = { ...VI_EN_STUDENT, ...VI_EN_SCREENS, ...VI_EN_EXACT, ...VI_EN_EXTRA, ...VI_EN_TEACHER_SHARED, ...VI_EN_EXTENDED, ...VI_EN_AUDIT, ...VI_EN_CURRICULUM };
 const ALL_EXACT_LOWER = {};
 for (const [k, v] of Object.entries(ALL_EXACT)) {
   const low = k.toLowerCase();
@@ -2207,6 +2209,42 @@ function coreMemoSet(key, val) {
   coreMemo.set(key, val);
 }
 
+/** Mẫu có {}: ít chữ cố định thì giá trị đầu chỉ nhận số, để không đụng vào nội dung người dùng tự gõ. */
+function screenTemplateRule([vi, en]) {
+  const parts = vi.split('{}');
+  const fixed = parts.join('').replace(/[\s\d\p{P}\p{S}]/gu, '').length;
+  const escaped = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const source = escaped.slice(1).reduce((acc, part, i) => {
+    // Hai {} liền nhau: {} đứng trước lấy trọn con số, phần còn lại thuộc {} sau.
+    const touching = !part && i < escaped.length - 2;
+    const capture = i === 0 && fixed < 8 ? '(\\d+)' : touching ? '(\\d+|.{0,120}?)' : '(.{0,120}?)';
+    return `${acc}${capture}${part}`;
+  }, escaped[0]);
+  const re = new RegExp(`^${source}$`, 'u');
+  return [re, (...match) => {
+    let index = 0;
+    return en.replace(/\{\}/g, () => {
+      const value = match[(index += 1)] ?? '';
+      return value.trim() ? value.replace(value.trim(), () => ALL_EXACT[value.trim()] ?? translateCore(value.trim(), 1)) : value;
+    });
+  }];
+}
+
+// Chỉ dùng khi các quy tắc cũ vẫn còn để sót tiếng Việt, để không giành chỗ của chúng.
+// Mẫu nhiều chữ cố định được thử trước mẫu chung chung.
+const SCREEN_RULES = [...VI_EN_SCREEN_TEMPLATES, ...VI_EN_STUDENT_TEMPLATES]
+  .sort(([a], [b]) => b.replace(/\{\}/g, '').length - a.replace(/\{\}/g, '').length)
+  .map(screenTemplateRule);
+// "Thứ Bảy 02-01", có thể đứng cuối một câu: "Tiếp theo: 09:00 · Lớp A · Thứ Bảy 02-01".
+// Câu nằm trong ngoặc kép (khẩu hiệu ngày lễ): dịch phần bên trong.
+SCREEN_RULES.push([/^“([^“”]+)”$/, (_, inner) => `“${translateCore(inner)}”`]);
+SCREEN_RULES.push([
+  /^(?:(.*?)\s·\s)?(Thứ\s+(?:Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ\s+nhật)\s+(\d{1,2}-\d{1,2})$/i,
+  (_, head, weekday, date) => `${head ? `${translateCore(head, 1)} · ` : ''}${VI_WEEKDAY_MAP[weekday.replace(/\s+/g, ' ').toLowerCase()] || weekday} ${date}`,
+]);
+
+// "0/5 HV": nhãn không dấu trên trang tổng quan giảng viên.
+PATTERN_RULES.push([/^(\d+\/\d+)\s*HV$/, '$1 students']);
 const ASCII_PATTERN_RULES = PATTERN_RULES.filter(([re]) => !VI_DIACRITIC_RE.test(re.source) || re.source.includes('|'));
 
 function translateCore(core, depth = 0) {
@@ -2426,7 +2464,11 @@ export function translateText(raw, lang = DEFAULT_LANGUAGE) {
     }
   }
 
-  const outCore = translateCore(core);
+  let outCore = translateCore(core);
+  if (VI_DIACRITIC_RE.test(outCore)) {
+    const rule = SCREEN_RULES.find(([re]) => re.test(core));
+    if (rule) outCore = core.replace(rule[0], rule[1]);
+  }
   const res = `${lead}${outCore}${trail}`;
 
   memoSet(raw, res);
