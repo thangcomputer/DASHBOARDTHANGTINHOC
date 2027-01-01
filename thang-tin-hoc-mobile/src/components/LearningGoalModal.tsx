@@ -14,6 +14,7 @@ import { DuoButton } from './duo/DuoButton';
 import { useAuth } from '../app/AuthContext';
 import { isFreePortalMenu } from '../utils/freePortalHelper';
 import { setMobileOverlay, setMobileOverlayCheckPending } from '../utils/mobileOverlayGate';
+import { useDewSplashBusy } from './giasutinhoc24h/DewMobileSplashLoader';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
   LEARNING_GOAL_HOURS,
@@ -72,6 +73,8 @@ export const LearningGoalHost = React.memo(function LearningGoalHost({ user }: {
   const [open, setOpen] = useState(false);
   const [pinLocked, setPinLocked] = useState(isPinLockedNow());
   const dismissedRef = useRef(false);
+
+  const splashBusy = useDewSplashBusy();
 
   useEffect(() => {
     setMobileOverlayCheckPending('learning-goal-check', Boolean(enabled && !goalLoaded));
@@ -153,8 +156,8 @@ export const LearningGoalHost = React.memo(function LearningGoalHost({ user }: {
   const goalSettled = Boolean(data) && !open;
   return (
     <>
-      <DailyPracticeReminder userId={user.id} ready={goalSettled && !pinLocked} />
-      {open && !pinLocked ? (
+      <DailyPracticeReminder userId={user.id} ready={goalSettled && !pinLocked && !splashBusy} />
+      {open && !pinLocked && !splashBusy ? (
         <LearningGoalModal
           currentGoal={data?.goal || null}
           onClose={() => {
