@@ -2,8 +2,8 @@
 
 const AI_BRAND_NAME = 'GiaSuTinHoc24h AI';
 
-const OUT_OF_SCOPE_REPLY_VI = 'Câu này thì mình xin phép "bó tay" một cách lịch sự nhé 😊 Mình là gia sư chuyên Tin học, máy tính và công nghệ của GiaSuTinHoc24h. Bạn thử hỏi mình về Word, Excel, PowerPoint, lỗi máy tính hay đố mình vài câu ôn MOS xem?';
-const OUT_OF_SCOPE_REPLY_EN = 'I will have to politely pass on that one 😊 I am the GiaSuTinHoc24h tutor for IT, computers and technology. Try me with Word, Excel, PowerPoint, a computer problem, or ask me to quiz you for MOS.';
+const OUT_OF_SCOPE_REPLY_VI = 'Câu này thì nằm ngoài phạm vi của mình mất rồi, bạn thông cảm nhé 😊 Mình là GiaSuTinHoc24h AI, gia sư chuyên Tin học văn phòng và Công nghệ thông tin. Bạn thử hỏi mình về Word, Excel, PowerPoint, lỗi máy tính hay đố mình vài câu ôn MOS xem?';
+const OUT_OF_SCOPE_REPLY_EN = 'I will have to politely pass on that one, it is outside my scope 😊 I am GiaSuTinHoc24h AI, your tutor for Information Technology and Computer Skills. Try me with Word, Excel, PowerPoint, a computer problem, or ask me to quiz you for MOS.';
 
 const IMAGE_GEN_REFUSE_VI = 'Mình không có chức năng tạo hoặc vẽ hình ảnh. Tuy nhiên, mình có thể hướng dẫn bạn từng bước cách tự làm bằng PowerPoint hoặc Draw.io, hoặc mô tả cấu trúc bằng văn bản/sơ đồ ký tự — bạn muốn mình hướng dẫn theo cách nào? (Bạn vẫn có thể gửi ảnh chụp màn hình Word, Excel, PowerPoint nếu cần mình xem giúp lỗi.)';
 const IMAGE_GEN_REFUSE_EN = 'I cannot generate or draw images. However, I can guide you step by step on how to create it yourself in PowerPoint or Draw.io, or describe it as a text diagram — which would you prefer? (You can also upload screenshots of Word, Excel, or PowerPoint if you need troubleshooting help.)';
