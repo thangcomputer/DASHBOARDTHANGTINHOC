@@ -275,3 +275,52 @@ test('Mức mặc định đủ cho cả lớp chung một mạng mở kết n�
     }
   }
 });
+
+test('Giả X-Forwarded-For không né được giới hạn kết nối theo mạng', async () => {
+  const keys = ['SOCKET_RATE_LIMIT_FORCE', 'SOCKET_MAX_CONNS_PER_IP', 'TRUST_PROXY', 'JWT_SECRET'];
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  process.env.SOCKET_RATE_LIMIT_FORCE = '1';
+  process.env.SOCKET_MAX_CONNS_PER_IP = '2';
+  process.env.JWT_SECRET = 'test_secret_at_least_32_characters_long_12345';
+  const origIsBlacklisted = blacklist.isBlacklisted;
+  const origFindById = Student.findById;
+  blacklist.isBlacklisted = async () => false;
+  Student.findById = () => ({
+    select() { return this; },
+    lean() { return Promise.resolve({ tokenVersion: 1 }); },
+  });
+
+  // Ba kết nối, mỗi lần người dùng tự khai một địa chỉ khác; máy chủ trung gian ghi thêm địa chỉ thật.
+  const attempt = async (trustProxy, headerFor) => {
+    if (trustProxy === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = trustProxy;
+    resetSocketGuards();
+    const out = [];
+    for (let i = 0; i < 3; i += 1) {
+      const token = jwt.sign({ id: `hv${i}`, role: 'student', tokenVersion: 1 }, process.env.JWT_SECRET);
+      out.push(await new Promise((resolve) => {
+        socketAuthMiddleware(
+          { id: `s${i}`, handshake: { address: '127.0.0.1', headers: { 'x-forwarded-for': headerFor(i) }, auth: { token } }, once() { } },
+          (err) => resolve(err ? 'chan' : 'ok'),
+        );
+      }));
+    }
+    return out;
+  };
+
+  try {
+    assert.deepEqual(await attempt(undefined, (i) => `10.0.0.${i}, 203.0.113.7`), ['ok', 'ok', 'chan']);
+    assert.deepEqual(await attempt('2', (i) => `10.0.0.${i}, 203.0.113.7, 198.51.100.1`), ['ok', 'ok', 'chan']);
+    assert.deepEqual(await attempt('0', (i) => `10.0.0.${i}`), ['ok', 'ok', 'chan']);
+    // Hai người ở hai mạng khác nhau vẫn được tính riêng
+    assert.deepEqual(await attempt(undefined, (i) => `203.0.113.${i}`), ['ok', 'ok', 'ok']);
+  } finally {
+    resetSocketGuards();
+    blacklist.isBlacklisted = origIsBlacklisted;
+    Student.findById = origFindById;
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
+});

@@ -67,12 +67,22 @@ function socketRateLimitEnabled() {
   return process.env.NODE_ENV !== 'test' || process.env.SOCKET_RATE_LIMIT_FORCE === '1';
 }
 
+/** Số máy chủ trung gian tin được, cùng cách đọc với app.set('trust proxy') trong server.js. */
+function trustedProxyHops() {
+  return process.env.TRUST_PROXY === '0' ? 0 : (parseInt(process.env.TRUST_PROXY, 10) || 1);
+}
+
+/**
+ * Địa chỉ mạng của người kết nối. Mỗi máy chủ trung gian ghi thêm vào CUỐI X-Forwarded-For,
+ * phần đứng trước do máy người dùng tự gửi lên nên không tin được.
+ */
 function getSocketClientIp(socket) {
-  const xff = socket?.handshake?.headers?.['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) {
-    return xff.split(',')[0].trim();
-  }
-  return String(socket?.handshake?.address || socket?.conn?.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+  const peer = String(socket?.handshake?.address || socket?.conn?.remoteAddress || '127.0.0.1');
+  const hops = trustedProxyHops();
+  const chain = String(socket?.handshake?.headers?.['x-forwarded-for'] || '')
+    .split(',').map((part) => part.trim()).filter(Boolean);
+  const ip = hops > 0 && chain.length ? chain[Math.max(chain.length - hops, 0)] : peer;
+  return ip.replace(/^::ffff:/, '');
 }
 
 function consumeHandshakeQuota(ip) {
