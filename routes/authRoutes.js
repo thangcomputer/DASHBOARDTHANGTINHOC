@@ -9,6 +9,7 @@ const { authMiddleware } = require('../middleware/auth');
 const { policyShadowAuth } = require('../middleware/policyShadowAuth');
 const {
   loginLimiter,
+  internalLoginLimiter,
   captchaLimiter,
   refreshTokenLimiter,
   sensitiveFlowLimiter,
@@ -1581,7 +1582,7 @@ router.post('/login/mobile', loginLimiter, policyShadowAuth('login_public'), asy
 
 // ─── POST /api/auth/login/internal ───────────────────────────────────────────
 // Cổng đăng nhập nội bộ - CHỈ ADMIN & STAFF - yêu cầu CAPTCHA
-router.post('/login/internal', loginLimiter, policyShadowAuth('login_internal'), async (req, res) => {
+router.post('/login/internal', internalLoginLimiter, policyShadowAuth('login_internal'), async (req, res) => {
   try {
     const { identifier, phone: phoneField, password, captchaId, captchaAnswer, forceTicket } = req.body;
     const rawId = identifier ?? phoneField;
@@ -1704,7 +1705,7 @@ router.post('/login/internal', loginLimiter, policyShadowAuth('login_internal'),
 // ─── MFA (Super Admin TOTP & 2FA OTP Zalo/Email) ───────────────────────────────
 
 /** Xác thực mã MFA sau bước mật khẩu (hỗ trợ cả TOTP app và OTP Zalo/Email) */
-router.post('/mfa/verify', loginLimiter, policyShadowAuth('mfa_verify'), async (req, res) => {
+router.post('/mfa/verify', internalLoginLimiter, policyShadowAuth('mfa_verify'), async (req, res) => {
   try {
     const { mfaToken, code } = req.body || {};
     if (!mfaToken || !code) {
@@ -1798,7 +1799,7 @@ router.post('/mfa/verify', loginLimiter, policyShadowAuth('mfa_verify'), async (
 });
 
 /** Gửi lại OTP qua Zalo / Email trong bước xác thực 2FA khi đăng nhập */
-router.post('/mfa/otp-resend', loginLimiter, async (req, res) => {
+router.post('/mfa/otp-resend', internalLoginLimiter, async (req, res) => {
   try {
     const { mfaToken } = req.body || {};
     if (!mfaToken) return res.status(400).json({ success: false, message: 'Thiếu mfaToken' });

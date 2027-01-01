@@ -59,20 +59,66 @@ function buildLoginLimiter({ windowMs, max, keyGenerator, skipSuccessfulRequests
   });
 }
 
-/** Chống spam đăng nhập hàng loạt nhiều tài khoản từ 1 mạng trong thời gian ngắn (10 giây) */
+const BURST_MESSAGE = 'Phát hiện đăng nhập dồn dập từ mạng này. Vui lòng đợi vài giây rồi thử lại.';
+const IP_MESSAGE = 'Đăng nhập quá nhiều lần từ địa chỉ này. Vui lòng thử lại sau ít phút.';
+
+/** Chống spam đăng nhập hàng loạt từ 1 mạng (10 giây). Mức cao để cả lớp chung một mạng vào cùng lúc. */
 const loginBurstLimiter = buildLoginLimiter({
   windowMs: 10 * 1000,
-  max: () => parseMax('RATE_LIMIT_LOGIN_BURST_MAX', 8),
+  max: () => parseMax('RATE_LIMIT_LOGIN_BURST_MAX', 60),
   keyGenerator: (req) => `burst:${clientIpKey(req)}`,
-  message: 'Phát hiện đăng nhập dồn dập từ mạng này. Vui lòng đợi vài giây rồi thử lại.',
+  message: BURST_MESSAGE,
 });
 
-/** Giới hạn tổng lượt đăng nhập từ 1 IP mạng trong 15 phút */
-const loginIpLimiter = buildLoginLimiter({
+/**
+ * Giới hạn số lần đăng nhập SAI từ 1 mạng trong 15 phút.
+ * Không dùng skipSuccessfulRequests của express-rate-limit: nó đếm trước rồi mới trừ,
+ * nên cả lớp bấm đúng mật khẩu cùng lúc vẫn bị chặn.
+ */
+function buildFailedLoginIpLimiter({ windowMs, max, message }) {
+  const entries = new Map();
+  const reject = rateLimitHandler(message);
+  return (req, res, next) => {
+    if (skipInDev()) return next();
+    const now = Date.now();
+    const key = clientIpKey(req);
+    let entry = entries.get(key);
+    if (!entry || entry.resetAt <= now) {
+      if (entries.size >= 5000) {
+        for (const [k, v] of entries) if (v.resetAt <= now) entries.delete(k);
+      }
+      entry = { failed: 0, resetAt: now + windowMs };
+      entries.set(key, entry);
+    }
+    if (entry.failed >= max()) {
+      req.rateLimit = { resetTime: new Date(entry.resetAt) };
+      return reject(req, res, next, { windowMs });
+    }
+    res.on('finish', () => {
+      if (res.statusCode >= 400) entry.failed += 1;
+    });
+    return next();
+  };
+}
+
+const loginIpLimiter = buildFailedLoginIpLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: () => parseMax('RATE_LIMIT_LOGIN_MAX', 25),
+  message: IP_MESSAGE,
+});
+
+/** Cổng quản trị / nhân viên giữ mức chặt: đếm mọi lượt, đúng hay sai. */
+const internalBurstLimiter = buildLoginLimiter({
+  windowMs: 10 * 1000,
+  max: () => parseMax('RATE_LIMIT_INTERNAL_LOGIN_BURST_MAX', 8),
+  keyGenerator: (req) => `burst:${clientIpKey(req)}`,
+  message: BURST_MESSAGE,
+});
+const internalIpLimiter = buildLoginLimiter({
   windowMs: 15 * 60 * 1000,
   max: () => parseMax('RATE_LIMIT_LOGIN_MAX', 25),
   keyGenerator: (req) => `ip:${clientIpKey(req)}`,
-  message: 'Đăng nhập quá nhiều lần từ địa chỉ này. Vui lòng thử lại sau ít phút.',
+  message: IP_MESSAGE,
 });
 
 /** Chống dò mật khẩu theo từng tài khoản/thiết bị cụ thể (chỉ đếm lần thất bại) */
@@ -84,8 +130,10 @@ const loginAccountLimiter = buildLoginLimiter({
   message: 'Tài khoản này thử đăng nhập sai quá nhiều lần. Vui lòng thử lại sau.',
 });
 
-/** Đăng nhập (mọi cổng login) - bảo vệ 3 tầng: Burst IP -> IP 15p -> Tài khoản 15p */
+/** Đăng nhập học viên/giảng viên - 3 tầng: Burst IP -> lần sai theo IP 15p -> Tài khoản 15p */
 const loginLimiter = [loginBurstLimiter, loginIpLimiter, loginAccountLimiter];
+/** Đăng nhập quản trị, nhân viên và bước xác thực hai lớp */
+const internalLoginLimiter = [internalBurstLimiter, internalIpLimiter, loginAccountLimiter];
 
 /** Lấy CAPTCHA SVG */
 const captchaLimiter = rateLimit({
@@ -125,6 +173,7 @@ const checkRoleLimiter = rateLimit({
 
 module.exports = {
   loginLimiter,
+  internalLoginLimiter,
   captchaLimiter,
   refreshTokenLimiter,
   sensitiveFlowLimiter,

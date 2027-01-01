@@ -92,7 +92,12 @@ Tuỳ chọn:
 | `SMTP_HOST` / `SMTP_FROM` (+ user/pass) | - | Gửi email OTP/mật khẩu/hóa đơn PDF (queue) |
 | `SESSION_ENCRYPTION_KEY` | - | Mã hoá session ở MongoDB (chỉ dùng khi prod + có Mongo store) |
 | `RATE_LIMIT_API_MAX` | `400` | Trần request/15 phút/IP cho `/api/*` (trừ `/api/auth`, `/api/webhooks`) |
-| `RATE_LIMIT_LOGIN_MAX` | `25` | `/api/auth/login*` |
+| `RATE_LIMIT_LOGIN_MAX` | `25` | Số lần đăng nhập sai/15 phút/IP (cổng quản trị đếm mọi lượt) |
+| `RATE_LIMIT_LOGIN_BURST_MAX` | `60` | Lượt đăng nhập học viên, giảng viên/10 giây/IP |
+| `RATE_LIMIT_INTERNAL_LOGIN_BURST_MAX` | `8` | Lượt đăng nhập quản trị/10 giây/IP |
+| `RATE_LIMIT_API_IP_BURST_MAX` | `1500` | Yêu cầu API/10 giây/IP |
+| `SOCKET_MAX_CONNS_PER_IP` | `200` | Kết nối trực tiếp (chat, cuộc gọi) cùng lúc/IP |
+| `SOCKET_HANDSHAKE_MAX_PER_10S` | `120` | Kết nối trực tiếp mới/10 giây/IP |
 | `RATE_LIMIT_CAPTCHA_MAX` | `120` | `/api/auth/captcha` |
 | `RATE_LIMIT_REFRESH_MAX` | `200` | `/api/auth/refresh` |
 | `RATE_LIMIT_SENSITIVE_MAX` | `20` | Đăng ký GV / quên MK |

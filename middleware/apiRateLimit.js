@@ -62,7 +62,7 @@ function shouldSkipGeneralApi(req) {
 /** Chống flood API ở mức độ toàn IP mạng (ngăn dùng nhiều tài khoản cùng 1 mạng để xả request) */
 const apiIpNetworkLimiter = rateLimit({
   windowMs: 10 * 1000,
-  max: () => parseMax('RATE_LIMIT_API_IP_BURST_MAX', 180),
+  max: () => parseMax('RATE_LIMIT_API_IP_BURST_MAX', 1500),
   keyGenerator: resolveNetworkIpKey,
   standardHeaders: true,
   legacyHeaders: false,

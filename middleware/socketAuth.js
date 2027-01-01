@@ -88,7 +88,7 @@ function consumeHandshakeQuota(ip) {
   }
   entry.count += 1;
   socketHandshakeMap.set(ip, entry);
-  return entry.count <= positiveLimit('SOCKET_HANDSHAKE_MAX_PER_10S', 30);
+  return entry.count <= positiveLimit('SOCKET_HANDSHAKE_MAX_PER_10S', 120);
 }
 
 function incrementCounter(map, key) {
@@ -120,7 +120,7 @@ async function socketAuthMiddleware(socket, next) {
 
   let ipSlotAcquired = false;
   if (enforceFloodGuards) {
-    const maxPerIp = positiveLimit('SOCKET_MAX_CONNS_PER_IP', 40);
+    const maxPerIp = positiveLimit('SOCKET_MAX_CONNS_PER_IP', 200);
     if ((activeSocketsByIp.get(clientIp) || 0) >= maxPerIp) {
       logger.warn({ ip: clientIp, maxPerIp }, 'Socket max concurrent connections per IP reached');
       return next(new Error('Connection limit exceeded for network'));
