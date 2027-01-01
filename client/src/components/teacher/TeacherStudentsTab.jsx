@@ -271,7 +271,7 @@ export default function TeacherStudentsTab({
       </div>
 
       {/* CỘT 2: CHI TIẾT HỌC VIÊN (Main Content) */}
-      <div className={`${mobileDetailOpen ? 'flex' : 'hidden'} lg:flex flex-1 min-w-0 min-h-0 flex-col lg:overflow-y-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden pr-0 pb-4 sm:pr-1 sm:pb-6`}>
+      <div className={`${mobileDetailOpen ? 'flex' : 'hidden'} lg:flex flex-1 min-w-0 max-lg:shrink-0 lg:min-h-0 flex-col lg:overflow-y-auto [&>*]:shrink-0 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden pr-0 pb-4 sm:pr-1 sm:pb-6`}>
         {selectedEnrollmentKey ? (
           (() => {
             const student = students.find(s => String(s._enrollmentKey || s._id || s.id) === String(selectedEnrollmentKey));
