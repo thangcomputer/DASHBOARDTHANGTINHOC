@@ -5133,7 +5133,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             />
                           ) : null}
                         <VoiceInputButton
-                          key={activeConv?.id || 'no-conversation'}
+                          key={`mic-${activeConv?.id || 'no-conversation'}`}
                           size={32}
                           disabled={isUploading || !activeConv}
                           onText={(text) => {

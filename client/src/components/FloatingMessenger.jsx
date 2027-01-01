@@ -1608,7 +1608,7 @@ function ChatWindow({
                 />
               ) : null}
               <VoiceInputButton
-                key={tab.id}
+                key={`mic-${tab.id}`}
                 size={32}
                 disabled={uploading || sending || questionBlocked}
                 onText={(spoken) => {
