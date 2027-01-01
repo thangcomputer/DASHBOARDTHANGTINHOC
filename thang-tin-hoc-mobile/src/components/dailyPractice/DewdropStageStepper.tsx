@@ -900,10 +900,10 @@ export function DewdropStageStepper({
               ) : isIncomplete ? (
                 <>
                   <View style={styles.mobileCardBody}>
-                    <Text numberOfLines={1} style={styles.mobileCardTitleIncomplete}>
+                    <Text numberOfLines={2} style={styles.mobileCardTitleIncomplete}>
                       {stage.label}
                     </Text>
-                    <Text numberOfLines={1} style={styles.mobileCardSubIncomplete}>
+                    <Text numberOfLines={2} style={styles.mobileCardSubIncomplete}>
                       {(stage.exercisesTotalCount || 0) > 0
                         ? `Đã làm ${stage.exercisesDoneCount || 0}/${stage.exercisesTotalCount} câu · Bấm để làm tiếp`
                         : 'Chưa hoàn thành · Bấm để làm tiếp'}
@@ -948,7 +948,7 @@ export function DewdropStageStepper({
                 </>
               ) : isDone ? (
                 <>
-                  <Text numberOfLines={1} style={[styles.mobileCardTitle, { flex: 1 }]}>
+                  <Text numberOfLines={2} style={[styles.mobileCardTitle, styles.mobileCardTitleGrow]}>
                     {stage.label}
                   </Text>
                   <View style={styles.mobileDoneBadge}>
@@ -958,7 +958,7 @@ export function DewdropStageStepper({
                 </>
               ) : isMilestone ? (
                 <>
-                  <Text numberOfLines={1} style={[styles.mobileCardTitle, { flex: 1 }]}>
+                  <Text numberOfLines={2} style={[styles.mobileCardTitle, styles.mobileCardTitleGrow]}>
                     {stage.label}
                   </Text>
                   <DewButton
@@ -971,7 +971,7 @@ export function DewdropStageStepper({
                 </>
               ) : (
                 <>
-                  <Text numberOfLines={1} style={[styles.mobileCardTitle, { flex: 1 }]}>
+                  <Text numberOfLines={2} style={[styles.mobileCardTitle, styles.mobileCardTitleGrow]}>
                     {stage.label}
                   </Text>
                   <View style={styles.mobileActiveBadge}>
@@ -1123,12 +1123,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    alignContent: 'center',
     gap: 8,
     borderRadius: 13,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 8,
     marginVertical: 3,
+  },
+  mobileCardTitleGrow: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 78,
   },
   mobileCardCurrent: {
     borderWidth: 1.5,

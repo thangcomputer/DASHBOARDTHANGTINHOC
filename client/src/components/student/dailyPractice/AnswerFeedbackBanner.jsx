@@ -225,6 +225,12 @@ export default function AnswerFeedbackBanner({
       : null;
 
     const isComboState = isCorrect && combo >= 3;
+    const lossPill = !isCorrect && !practiceOnly && !xpDisabled && result.wrongPenaltyXp > 0 ? (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-white/90 px-2.5 py-0.5 text-xs font-extrabold text-rose-700 lg:ml-2">
+        <Zap size={12} className="fill-rose-400 text-rose-500" aria-hidden="true" />
+        <span>−{result.wrongPenaltyXp} XP</span>
+      </span>
+    ) : null;
     const mobileFeedbackSheet = typeof document !== 'undefined'
       ? createPortal(
         <div data-theme="giasutinhoc24h" className="lg:hidden">
@@ -278,6 +284,7 @@ export default function AnswerFeedbackBanner({
                   ) : null}
                 </>
               ) : (
+                <>
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-500 text-white shadow-xs">
                     <X size={15} strokeWidth={3} aria-hidden="true" />
@@ -293,6 +300,8 @@ export default function AnswerFeedbackBanner({
                     ) : null}
                   </div>
                 </div>
+                {lossPill}
+                </>
               )}
             </div>
 
@@ -385,6 +394,7 @@ export default function AnswerFeedbackBanner({
                       {feedbackLine}
                     </span>
                   </div>
+                  {lossPill}
 
                   <div className="mt-2 text-xs leading-relaxed text-slate-900/90 sm:text-[13px]">
                     {isCorrect ? (

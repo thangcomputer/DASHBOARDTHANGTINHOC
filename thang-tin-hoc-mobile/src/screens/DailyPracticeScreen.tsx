@@ -4,6 +4,7 @@ import { CtaArrowBadge } from '../components/ui/CtaArrowBadge';
 import {
   ActivityIndicator, Alert, Animated, AppState, BackHandler, DeviceEventEmitter, Easing, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type ImageStyle, type TextStyle,
+  type HostInstance,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
@@ -67,7 +68,7 @@ import {
   pickContextualMascotLine,
   resetRecentMascotLines,
 } from '../utils/dewMascotVoice';
-import { triggerDewHaptic } from '../utils/dewHaptics';
+import { triggerDewHaptic, type DewHapticType } from '../utils/dewHaptics';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { FillQuestion, MatchQuestion, McqQuestion, OrderQuestion, SortQuestion, TrueFalseQuestion } from '../components/dailyPractice/Questions';
 import { RibbonSimulatorQuestion } from '../components/dailyPractice/RibbonSimulatorQuestion';
@@ -123,6 +124,7 @@ import { StandardBottomSheet } from '../components/StandardBottomSheet';
 import { PlacementEntryCard, SpacedReviewRow } from '../components/dailyPractice/DailyPracticeSideCards';
 import { PlacementTestModal, readPlacementResult, type PlacementResult } from '../components/dailyPractice/PlacementTestModal';
 import { DewButton } from '../components/giasutinhoc24h/DewButton';
+import { launchDropletRocket } from '../components/DropletRocketHost';
 import { DewCard } from '../components/giasutinhoc24h/DewCard';
 import { DewCourseEnrollmentModal } from '../components/giasutinhoc24h/DewCourseEnrollmentModal';
 import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
@@ -131,6 +133,7 @@ import { DewWaterOrb } from '../components/giasutinhoc24h/DewWaterOrb';
 import { DewdropHorizontalJourney } from '../components/dailyPractice/DewdropHorizontalJourney';
 import { ComboBadge } from '../components/dailyPractice/ComboBadge';
 import { StageNodePopover, type DewPathStage, type DewPathStageTier } from '../components/dailyPractice/StageNodePopover';
+import { COMBO_CELEBRATION_TIERS } from '../../../shared/dailyPractice/comboCelebration.mjs';
 import { evaluateComboStep, getRemainingQuestionsMessage } from '../utils/dewCelebrationQueue';
 import { useAiQuota } from '../hooks/useAiQuota';
 import { isNativeCompanionMode } from '../services/nativeIapService';
@@ -944,6 +947,7 @@ function HomeView({
   const unlockedPathTopics = courseScope.unlockedTopics;
   const lockedTrialTopicIds = courseScope.lockedTopicIds;
 
+  const continueButtonRef = useRef<HostInstance>(null);
   const lastScopedCourseRef = useRef('');
   useEffect(() => {
     if (!freePortal || !filteredPathTopics.length) return;
@@ -1377,17 +1381,19 @@ function HomeView({
         <View style={isWide ? styles.dewMainGridWide : styles.gapMd}>
           <View style={isWide ? styles.dewMainLeftCol : styles.gapMd}>
             {pathContinue && !courseScope.needsTopicMapping ? (
-              <DewButton
-                variant="primary"
-                size="lg"
-                fullWidth
-                loading={starting}
-                disabled={starting}
-                icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
-                label="Học tiếp"
-                accessibilityLabel={`Học tiếp: ${activePathTopic?.next?.unitTitle || activePathTopic?.topic?.name || 'bài đang học'}`}
-                onPress={() => { play('tap'); onQuickStart(activePathTopic); }}
-              />
+              <View ref={continueButtonRef} collapsable={false}>
+                <DewButton
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={starting}
+                  disabled={starting}
+                  icon={<Play size={16} color="#FFFFFF" fill="#FFFFFF" />}
+                  label="Học tiếp"
+                  accessibilityLabel={`Học tiếp: ${activePathTopic?.next?.unitTitle || activePathTopic?.topic?.name || 'bài đang học'}`}
+                  onPress={() => { play('tap'); launchDropletRocket(continueButtonRef.current, () => onQuickStart(activePathTopic)); }}
+                />
+              </View>
             ) : null}
             {isWide && filteredPathTopics.length > 1 ? (
               <DewCard adaptive contentStyle={{ padding: 12 }}>
@@ -6290,7 +6296,9 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
     try {
       const data = await dailyPracticeApi.answer(session.id, question.id, answer);
       setResult(data);
-      setXp(Math.max(0, Number(data.sessionXp) || 0));
+      // Máy chủ chỉ chốt XP lượt khi hoàn thành, nên ô XP cộng dồn thưởng từng câu đúng.
+      if (isPerQuestionStake) setXp((prev) => prev + Math.max(0, Number(data.rewardXp) || 0));
+      else setXp(Math.max(0, Number(data.sessionXp) || 0));
       if (typeof data.profileXp === 'number') setProfileXp(data.profileXp);
       const nextStudyXp = (data as { studyXpTotal?: number }).studyXpTotal;
       if (typeof nextStudyXp === 'number') setStudyXp(Math.max(0, nextStudyXp));
@@ -6303,7 +6311,8 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       const nextWrongStreak = isCorrect ? 0 : wrongStreakRef.current + 1;
       wrongStreakRef.current = nextWrongStreak;
       prevWasWrongRef.current = !isCorrect;
-      if ([3, 5, 10].includes(nextCombo)) {
+      const comboMilestone = COMBO_CELEBRATION_TIERS.includes(nextCombo);
+      if (comboMilestone) {
         setComboCelebration(nextCombo);
       }
       const comboStep = evaluateComboStep({
@@ -6325,7 +6334,10 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       if (isCorrect && isGiaSuTinHoc24hPlay && answerRewardXp > 0) {
         DeviceEventEmitter.emit('dew:xp-burst', { xp: answerRewardXp });
       }
-      triggerDewHaptic(isCorrect ? (nextCombo >= 3 ? 'combo' : 'correct') : 'wrong');
+      // Mốc ×3/×5/×10 rung theo nhịp đếm của màn chúc mừng; gọi ở đây để gộp với nhịp rung của tiếng "đúng".
+      triggerDewHaptic(comboMilestone
+        ? (`combo${nextCombo}` as DewHapticType)
+        : (isCorrect ? (nextCombo >= 3 ? 'combo' : 'correct') : 'wrong'));
       const langCode = language === 'en' ? 'en' : 'vi';
       const line = pickContextualMascotLine({
         isCorrect: Boolean(isCorrect),
@@ -6343,7 +6355,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
     } finally {
       setBusy(false);
     }
-  }, [busy, comboPop, index, isGiaSuTinHoc24hPlay, language, play, question.id, result, session.id, total, user, xpDisabled]);
+  }, [busy, comboPop, index, isGiaSuTinHoc24hPlay, isPerQuestionStake, language, play, question.id, result, session.id, total, user, xpDisabled]);
 
   const askHint = async () => {
     if (reveal || result || busy) return;
@@ -6488,11 +6500,9 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   }, [session.id]);
 
   const confirmedQuestionXp = result?.correct
-    ? (typeof result.xpDelta === 'number' && result.xpDelta > 0
-      ? result.xpDelta
-      : (typeof result.xp === 'number' && result.xp > 0
-        ? result.xp
-        : (isPerQuestionStake && !xpDisabled ? perQuestionStakeXp : 0)))
+    ? (Number(result.rewardXp) > 0
+      ? Number(result.rewardXp)
+      : (isPerQuestionStake && !xpDisabled ? perQuestionStakeXp : 0))
     : 0;
 
   const keyActionsRef = useRef({

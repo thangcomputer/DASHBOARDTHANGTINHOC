@@ -135,11 +135,21 @@ export default function WebCallManager({ session, role }) {
   const callSocketRef = useRef(null);
   const ringAudioCtxRef = useRef(null);
   const ringTimerRef = useRef(null);
+  const ringAudioRef = useRef(null);
+  const ringUnlockRef = useRef(null);
 
   incomingRef.current = incomingCall;
   activeCallRef.current = activeCall;
 
   const stopRingtone = useCallback(() => {
+    if (ringUnlockRef.current) {
+      ringUnlockRef.current();
+      ringUnlockRef.current = null;
+    }
+    if (ringAudioRef.current) {
+      ringAudioRef.current.pause();
+      ringAudioRef.current = null;
+    }
     if (ringTimerRef.current) {
       window.clearInterval(ringTimerRef.current);
       ringTimerRef.current = null;
@@ -155,6 +165,23 @@ export default function WebCallManager({ session, role }) {
   const startRingtone = useCallback((mode) => {
     stopRingtone();
     if (isSoundMuted() || typeof window === 'undefined') return;
+    if (mode === 'incoming') {
+      const audio = new Audio('/audio/incoming-call-ringtone.wav');
+      audio.loop = true;
+      audio.volume = 1;
+      ringAudioRef.current = audio;
+      audio.play().catch(() => {
+        if (ringAudioRef.current !== audio) return;
+        // Trình duyệt chặn âm thanh khi trang chưa được chạm: đổ chuông ngay ở lần chạm đầu tiên.
+        const events = ['pointerdown', 'keydown'];
+        const unlock = () => {
+          if (ringAudioRef.current === audio) audio.play().catch(() => {});
+        };
+        events.forEach((name) => window.addEventListener(name, unlock, { once: true }));
+        ringUnlockRef.current = () => events.forEach((name) => window.removeEventListener(name, unlock));
+      });
+      return;
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     try {
@@ -166,9 +193,9 @@ export default function WebCallManager({ session, role }) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(mode === 'incoming' ? 520 : 425, now);
+        osc.frequency.setValueAtTime(425, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(mode === 'incoming' ? 0.20 : 0.12, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -176,7 +203,7 @@ export default function WebCallManager({ session, role }) {
         osc.stop(now + 0.58);
       };
       playPulse();
-      ringTimerRef.current = window.setInterval(playPulse, mode === 'incoming' ? 1600 : 2400);
+      ringTimerRef.current = window.setInterval(playPulse, 2400);
     } catch { /* ignore Web Audio block */ }
   }, [stopRingtone]);
 

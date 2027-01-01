@@ -38,3 +38,17 @@ test('mobile foreground notifications and incoming calls play enabled sound effe
   assert.ok(callScreen.includes('<CallRingback active={ringbackActive && direction === \'outgoing\''));
   assert.ok(callRingback.includes('setInterval(playPattern, 4500)'));
 });
+
+test('web and mobile share the same loud, original incoming-call ringtone', () => {
+  const mobile = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/assets/audio/incoming-call-ringtone.wav'));
+  const web = fs.readFileSync(path.join(ROOT, 'client/public/audio/incoming-call-ringtone.wav'));
+  const webCall = fs.readFileSync(path.join(ROOT, 'client/src/components/WebCallManager.jsx'), 'utf8');
+  assert.ok(mobile.equals(web));
+  assert.ok(webCall.includes("new Audio('/audio/incoming-call-ringtone.wav')"));
+
+  let sum = 0;
+  const count = (mobile.length - 44) / 2;
+  for (let i = 0; i < count; i += 1) sum += (mobile.readInt16LE(44 + i * 2) / 32768) ** 2;
+  const loudness = 20 * Math.log10(Math.sqrt(sum / count));
+  assert.ok(loudness > -11, `ringtone too quiet: ${loudness.toFixed(1)} dBFS`);
+});

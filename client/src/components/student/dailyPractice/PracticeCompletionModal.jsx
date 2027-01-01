@@ -92,7 +92,7 @@ export default function PracticeCompletionModal({
     headline,
   } = finishState;
   const xpDisplay = practiceFinishXpDisplay(summary || {});
-  const animatedXp = useAnimatedNumber(xpDisplay.amount, GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, true);
+  const animatedXp = useAnimatedNumber(xpDisplay.amount, GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, true, 0);
   const durationFormatted = formatDuration(summary?.durationSeconds);
   const earnedXpText = xpDisplay.prefix ? `${xpDisplay.prefix}${animatedXp}` : `${animatedXp}`;
   const closeHandler = onDismiss || onClose;

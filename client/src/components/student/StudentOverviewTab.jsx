@@ -17,6 +17,7 @@ import LearningLeaderboardCard from './LearningLeaderboardCard';
 import { CompactCoursePicker } from './StudentShared';
 import WelcomeHero from '../WelcomeHero';
 import HomeFoldRow from './HomeFoldRow';
+import { weeklyRankOf } from '../../../../shared/dailyPractice/weeklyLeague.mjs';
 import { summarizeDailyQuests } from '../../../../shared/dailyPractice/dailyQuestSummary.mjs';
 import DashboardAdBannerCarousel from '../DashboardAdBannerCarousel';
 import SeasonalBannerDecor from '../SeasonalBannerDecor';
@@ -28,6 +29,7 @@ import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { LEARNING_GOAL_CHANGED_EVENT, STUDY_MINUTE_EVENT, formatStudyMinutes, openLearningGoal } from '../../utils/learningGoal';
 import { LAST_STUDY_UPDATED_EVENT, readLastStudySession } from '../../utils/resumeLearning';
 import { formatLmsTimestamp } from '../../utils/lmsLessonUi';
+import { launchDropletRocket, preloadDropletRocket } from '../../utils/dropletRocket';
 import { isScheduleOngoingNow, getScheduleDisplayKind, normalizeScheduleDate } from '../../utils/scheduleTime';
 import { isFreePortalCourseName, isFreePortalSelfRegistrationStudent } from '../../utils/enrollments';
 import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
@@ -618,6 +620,22 @@ export default function StudentOverviewTab({
   const accentIconClass = 'text-slate-600';
   const freePortalAccount = freePortalUi;
 
+  const [weekRank, setWeekRank] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const loadRank = () => {
+      lessonPracticeApi.student.learningLeaderboard()
+        .then((res) => { if (alive) setWeekRank(weeklyRankOf(res?.data)); })
+        .catch(() => { });
+    };
+    loadRank();
+    window.addEventListener(DAILY_PRACTICE_STATS_EVENT, loadRank);
+    return () => {
+      alive = false;
+      window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, loadRank);
+    };
+  }, []);
+
   useEffect(() => {
     const loadGoal = () => {
       lessonPracticeApi.student.learningGoal()
@@ -903,6 +921,8 @@ export default function StudentOverviewTab({
     }
   };
 
+  useEffect(preloadDropletRocket, []);
+
   const hasLiveTodayClass = todayClasses.some((c) => c.live);
   const rawResumeTitle = effectiveLastStudy?.lessonTitle || effectiveLastStudy?.unitTitle || effectiveLastStudy?.courseTitle || '';
   const resumeTitle = !freePortalUi && (!rawResumeTitle || rawResumeTitle === 'Học bài' || rawResumeTitle === 'Lộ trình DewSkill')
@@ -917,7 +937,7 @@ export default function StudentOverviewTab({
 
   const scheduleSummary = todayClasses.length
     ? (hasLiveTodayClass ? 'Đang diễn ra' : `${todayClasses[0].time}${todayClasses.length > 1 ? ` · +${todayClasses.length - 1}` : ''}`)
-    : (heroChips[0]?.label || 'Hôm nay không có lịch');
+    : (heroChips[0]?.label || 'Không có lịch');
   const renderScheduleFold = (className) => (
     <HomeFoldRow
       icon={Calendar}
@@ -1125,7 +1145,7 @@ export default function StudentOverviewTab({
       ) : null}
       <button
         type="button"
-        onClick={handleOpenLastStudy}
+        onClick={(event) => launchDropletRocket(event.currentTarget, handleOpenLastStudy)}
         className="dew-btn-primary mt-1.5 inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base font-black cursor-pointer"
       >
         <Play size={17} fill="currentColor" aria-hidden="true" />
@@ -1586,7 +1606,7 @@ export default function StudentOverviewTab({
               icon={Gift}
               iconClass="text-amber-600"
               title="Nhiệm vụ hôm nay"
-              summary={questSummary.claimable ? 'Có thưởng chờ nhận' : `${questSummary.done}/${questSummary.total}`}
+              summary={questSummary.claimable ? 'Có thưởng' : `${questSummary.done}/${questSummary.total}`}
               highlight={questSummary.claimable > 0}
             >
               <DuoDailyQuestsCard
@@ -1642,7 +1662,7 @@ export default function StudentOverviewTab({
                 </div>
               </div>
             </HomeFoldRow>
-            <HomeFoldRow icon={Trophy} iconClass="text-amber-600" title="Bảng xếp hạng tuần" summary="Xem thứ hạng">
+            <HomeFoldRow icon={Trophy} iconClass="text-amber-600" title="Bảng xếp hạng tuần" summary={weekRank ? `Hạng ${weekRank.rank}/${weekRank.total}` : 'Xem thứ hạng'}>
               <LearningLeaderboardCard dewdropStyle={freePortalUi} />
             </HomeFoldRow>
           </div>

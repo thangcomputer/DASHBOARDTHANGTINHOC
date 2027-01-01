@@ -1555,7 +1555,7 @@ async function answerQuestion(studentId, sessionId, { questionId, answer } = {})
     xpDelta = deduct > 0 ? -deduct : 0;
     if (xpDelta < 0) await adjustProfileXp(session.studentId, xpDelta, { source: 'spend' });
   }
-  const hintPaid = perQuestion && hintUsed && !existing ? rules.hintCostXp() : 0;
+  const hintPaid = perQuestion && hintUsed && !existing ? rules.hintChargeOf(session, question._id) : 0;
   let updated;
   if (existing && !existing.correct) {
     updated = await DailyPracticeSession.findOneAndUpdate(
@@ -1614,7 +1614,7 @@ async function answerQuestion(studentId, sessionId, { questionId, answer } = {})
       ? (doubleXpActive ? baseQuestionReward * 2 : baseQuestionReward)
       : 0,
     doubleXpActive,
-    wrongPenaltyXp: perQuestion && !correct ? rules.QUESTION_STAKE_XP : 0,
+    wrongPenaltyXp: Math.abs(xpDelta),
     wrongTryCount,
     stakeXp: session.stakeXp || 0,
     sessionXp: updated.xp || 0,
@@ -1653,6 +1653,10 @@ async function useHint(studentId, sessionId, { questionId } = {}) {
       const available = rules.clampXp(before?.xpTotal);
       chargedXp = Math.min(rules.hintCostXp(), available);
       if (chargedXp > 0) await adjustProfileXp(session.studentId, -chargedXp, { source: 'spend' });
+      await DailyPracticeSession.updateOne(
+        { _id: session._id },
+        { $push: { hintCharges: { questionId: qid, xp: chargedXp } } },
+      );
     }
   }
   const profileAfter = await getProfile(session.studentId);
@@ -1745,11 +1749,8 @@ async function finishSession(studentId, sessionId) {
   const isRecovery = !xpOff && finished.recovery === true;
   const perQuestionStake = !xpOff && rules.usesPerQuestionStake(finished);
   const perQ = rules.QUESTION_STAKE_XP;
-  const wrongCount = Math.max(0, total - correct);
   // Cược theo câu: sai và gợi ý đều đã trừ ngay - lấy đúng tổng đã trừ (ghi trong answers).
-  const answerLossXp = perQuestionStake
-    ? Math.max(-rules.answerXpLoss(finished), wrongCount * perQ)
-    : 0;
+  const answerLossXp = perQuestionStake ? Math.abs(rules.answerXpLoss(finished)) : 0;
   // Luyện tự do: không đụng XP. Lộ trình: cược theo câu hoặc lump test-out; phục hồi: +XP (cap/ngày).
   let rewardXp = 0;
   let hintPenaltyXp = 0;
@@ -1761,7 +1762,7 @@ async function finishSession(studentId, sessionId) {
     ]);
     if (perQuestionStake) {
       // Gợi ý đã trừ ngay khi mở; câu đúng thưởng vào XP Học tập & Chuỗi.
-      hintPenaltyXp = Math.round(hinted.size * rules.hintCostXp());
+      hintPenaltyXp = [...hinted].reduce((sum, id) => sum + rules.hintChargeOf(finished, id), 0);
       const correctIds = (finished.answers || []).filter((a) => a.correct).map((a) => a.questionId);
       const qDocs = correctIds.length
         ? await DailyPracticeQuestion.find({ _id: { $in: correctIds } }).select('type xpReward').lean()
@@ -1979,12 +1980,18 @@ async function abandonSession(studentId, sessionId) {
   const total = session.questionIds?.length || 0;
   const wrongLoss = -rules.answerXpLoss(session);
   const answeredIds = new Set((session.answers || []).map((a) => String(a.questionId)));
-  const hintedOpen = (session.hintsUsed || []).filter((id) => !answeredIds.has(String(id))).length;
-  const hintOpenPaid = perQuestionStake ? hintedOpen * rules.hintCostXp() : 0;
+  const hintedOpen = (session.hintsUsed || []).filter((id) => !answeredIds.has(String(id)));
+  const hintOpenCost = perQuestionStake ? hintedOpen.length * rules.hintCostXp() : 0;
+  const hintOpenPaid = perQuestionStake
+    ? hintedOpen.reduce((sum, id) => sum + rules.hintChargeOf(session, id), 0)
+    : 0;
   let remainingLoss = 0;
   if (perQuestionStake) {
     // Câu chưa làm mất trọn XP câu; phần gợi ý đã trừ trước được tính vào.
-    remainingLoss = Math.max(0, Math.max(0, total - answered) * perQ - hintOpenPaid);
+    remainingLoss = Math.max(0, Math.max(0, total - answered) * perQ - hintOpenCost);
+    // Ví không âm: chỉ trừ và báo đúng số còn lại trong ví.
+    const before = await getProfile(session.studentId);
+    remainingLoss = Math.min(remainingLoss, rules.clampXp(before?.xpTotal));
     if (remainingLoss > 0) await adjustProfileXp(session.studentId, -remainingLoss, { source: 'spend' });
   }
   const lostXp = perQuestionStake ? wrongLoss + hintOpenPaid + remainingLoss : (session.stakeXp || 0);

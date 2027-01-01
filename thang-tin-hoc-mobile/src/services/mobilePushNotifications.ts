@@ -303,6 +303,8 @@ export async function clearMobileLastNotificationResponseAsync(): Promise<void> 
 }
 
 export async function unregisterMobilePushNotifications() {
+  // Đăng xuất thì gỡ luôn nhắc học đã hẹn; lựa chọn bật/tắt vẫn giữ.
+  await queueSmartStreakTask(cancelSmartStreakReminders).catch(() => {});
   if (Platform.OS === 'web' || !registeredExpoPushToken) return;
   const token = registeredExpoPushToken;
   await mobileApiRequest('/mobile-push-tokens', {
@@ -435,6 +437,17 @@ export async function scheduleCategorizedLocalNotification(options: {
   });
 }
 
+/** Số ngày hẹn nhắc trước, để học viên không mở app vẫn được nhắc. */
+const STREAK_REMINDER_DAYS_AHEAD = 3;
+
+/** Chạy lần lượt: hai lần đồng bộ chồng nhau sẽ tạo nhắc trùng. */
+let smartStreakTail: Promise<unknown> = Promise.resolve();
+function queueSmartStreakTask<T>(task: () => Promise<T>): Promise<T> {
+  const run = smartStreakTail.then(task, task);
+  smartStreakTail = run.catch(() => undefined);
+  return run;
+}
+
 export const SMART_STREAK_OPT_IN_KEY = 'dewskill_smart_streak_reminder_enabled';
 
 export async function getSmartStreakReminderEnabled(): Promise<boolean> {
@@ -464,17 +477,22 @@ export async function cancelSmartStreakReminders(): Promise<void> {
   }
 }
 
-export async function syncSmartStreakReminders(params: {
-  playedToday?: boolean;
-  streak?: number;
-  iceShields?: number;
-} = {}): Promise<{ scheduled: number; cancelled: boolean }> {
+/** brandName: học viên trung tâm nhận lời nhắc mang tên trung tâm. */
+export const CENTER_REMINDER_BRAND = 'Thắng Tin Học';
+
+type SmartStreakParams = { playedToday?: boolean; streak?: number; iceShields?: number; brandName?: string };
+
+export async function syncSmartStreakReminders(params: SmartStreakParams = {}) {
+  return queueSmartStreakTask(() => applySmartStreakReminders(params));
+}
+
+async function applySmartStreakReminders(params: SmartStreakParams): Promise<{ scheduled: number; cancelled: boolean }> {
   await cancelSmartStreakReminders();
   if (Platform.OS === 'web' || !nativeNotifications) {
     return { scheduled: 0, cancelled: true };
   }
   const optedIn = await getSmartStreakReminderEnabled();
-  if (!optedIn || params.playedToday) {
+  if (!optedIn) {
     return { scheduled: 0, cancelled: true };
   }
   const permission = await nativeNotifications.getPermissionsAsync();
@@ -485,6 +503,8 @@ export async function syncSmartStreakReminders(params: {
     playedToday: Boolean(params.playedToday),
     streak: Number(params.streak) || 0,
     iceShields: Number(params.iceShields) || 0,
+    daysAhead: STREAK_REMINDER_DAYS_AHEAD,
+    brandName: params.brandName,
   });
   if (!plan.shouldSchedule || !plan.reminders.length) {
     return { scheduled: 0, cancelled: true };
@@ -508,11 +528,7 @@ export async function syncSmartStreakReminders(params: {
   return { scheduled: createdIds.length, cancelled: false };
 }
 
-export async function enableSmartStreakRemindersWithPermission(params: {
-  playedToday?: boolean;
-  streak?: number;
-  iceShields?: number;
-} = {}): Promise<{ granted: boolean; scheduled: number }> {
+export async function enableSmartStreakRemindersWithPermission(params: SmartStreakParams = {}): Promise<{ granted: boolean; scheduled: number }> {
   await AsyncStorage.setItem(SMART_STREAK_OPT_IN_KEY, 'true').catch(() => {});
   if (Platform.OS === 'web' || !nativeNotifications) {
     return { granted: false, scheduled: 0 };
@@ -530,5 +546,5 @@ export async function enableSmartStreakRemindersWithPermission(params: {
 
 export async function disableSmartStreakReminders(): Promise<void> {
   await AsyncStorage.setItem(SMART_STREAK_OPT_IN_KEY, 'false').catch(() => {});
-  await cancelSmartStreakReminders();
+  await queueSmartStreakTask(cancelSmartStreakReminders);
 }

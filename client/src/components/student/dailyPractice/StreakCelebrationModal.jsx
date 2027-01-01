@@ -5,6 +5,7 @@ import { vnTodayKey } from '../../../utils/dailyPractice';
 import { dewSound } from '../../../utils/dewSound';
 import { buildStreakWeekDays, markStreakCelebrationShownToday } from '../../../utils/dewCelebrationQueue';
 import GiaSuTinHoc24hMascotAvatar from './GiaSuTinHoc24hMascotAvatar';
+import { useAnimatedNumber } from './animationConstants';
 
 function Flame3DSvg({ className = '' }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -61,6 +62,8 @@ export default function StreakCelebrationModal({
   const safeStreakDays = Math.max(1, Number(streakDays) || 1);
   const resolvedToday = todayKey || vnTodayKey();
 
+  const shownDays = useAnimatedNumber(safeStreakDays, 900, true, safeStreakDays - 1);
+
   const weekDays = useMemo(
     () => buildStreakWeekDays({ week, streakDays: safeStreakDays, todayKey: resolvedToday }),
     [week, safeStreakDays, resolvedToday],
@@ -111,16 +114,18 @@ export default function StreakCelebrationModal({
         Giữ vững chuỗi ngày!
       </h2>
 
-      {/* Khối Mascot GiaSuTinHoc24h 3D tĩnh cầm ngọn lửa */}
+      {/* Giọt Nước cầm ngọn lửa: lửa bùng lên rồi bập bùng */}
       <div className="mt-3 flex items-center justify-center gap-1">
-        <div className="relative -mr-3 drop-shadow-[0_8px_16px_rgba(249,115,22,0.35)]">
-          <Flame3DSvg />
+        <div className="dp-flame-burst relative -mr-3 drop-shadow-[0_8px_16px_rgba(249,115,22,0.35)]">
+          <div className="dp-flame origin-bottom">
+            <Flame3DSvg />
+          </div>
         </div>
         <GiaSuTinHoc24hMascotAvatar size={108} blendOnLight />
       </div>
 
-      <p className="mt-2 text-3xl font-black tracking-tight text-orange-500">
-        {safeStreakDays} ngày liên tiếp!
+      <p className="mt-2 text-3xl font-black tabular-nums tracking-tight text-orange-500">
+        {shownDays} ngày liên tiếp!
       </p>
       <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
         Tuyệt vời! Bạn đã giữ vững thói quen tự học hôm nay.
@@ -128,8 +133,12 @@ export default function StreakCelebrationModal({
 
       {/* Dải 7 ngày T2 → CN */}
       <div className="my-5 grid grid-cols-7 gap-1.5">
-        {weekDays.map((day) => (
-          <div key={day.key} className="flex flex-col items-center gap-1">
+        {weekDays.map((day, index) => (
+          <div
+            key={day.key}
+            className="dp-card-in flex flex-col items-center gap-1"
+            style={{ animationDelay: `${150 + index * 60}ms` }}
+          >
             {day.achieved ? (
               <>
                 <span

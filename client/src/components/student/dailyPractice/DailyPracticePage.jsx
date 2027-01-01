@@ -10,6 +10,7 @@ import { resolveCourseTopics } from '../../../../../shared/dailyPractice/courseP
 import { getCompletedRegisteredSubjects } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT, emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import { gameSounds } from '../../../utils/sound';
+import { launchDropletRocket } from '../../../utils/dropletRocket';
 import { useFocusMode } from '../../../utils/focusMode';
 import { setPracticeSessionActive } from '../../../utils/practiceSessionMode';
 import { readReloadAbandonNotice, writeReloadAbandonNotice } from '../../../utils/dailyPracticeReloadNotice';
@@ -600,7 +601,7 @@ function HomeScreen({
               <button
                 type="button"
                 disabled={starting}
-                onClick={() => { gameSounds.tap(); onContinueNext?.(activeTopicForHome); }}
+                onClick={(event) => { gameSounds.tap(); launchDropletRocket(event.currentTarget, () => onContinueNext?.(activeTopicForHome)); }}
                 className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base font-black cursor-pointer disabled:opacity-60"
               >
                 {starting
@@ -1173,9 +1174,9 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     try {
       const data = await dailyPracticeApi.student.answer(session.id, question.id, answer);
       setResult(data);
-      if (typeof data.sessionXp === 'number') {
-        setSessionXp(Math.max(0, data.sessionXp));
-      }
+      // Máy chủ chỉ chốt XP lượt khi hoàn thành, nên ô XP cộng dồn thưởng từng câu đúng.
+      if (isPerQuestion) setSessionXp((prev) => prev + Math.max(0, Number(data.rewardXp) || 0));
+      else if (typeof data.sessionXp === 'number') setSessionXp(Math.max(0, data.sessionXp));
       if (typeof data.studyXpTotal === 'number') {
         setStudyXpTotal(Math.max(0, data.studyXpTotal));
       }
@@ -1217,7 +1218,10 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           }
           gameSounds.correct();
         }
-        triggerDewHaptic(comboStep.nextCombo >= 3 ? 'combo' : 'correct');
+        // Mốc ×3/×5/×10 rung theo nhịp đếm của màn chúc mừng; gọi ở đây để gộp với nhịp rung của tiếng "đúng".
+        triggerDewHaptic(shouldShowComboCelebration(comboStep.nextCombo)
+          ? `combo${comboStep.nextCombo}`
+          : (comboStep.nextCombo >= 3 ? 'combo' : 'correct'));
         const line = pickContextualMascotLine({
           isCorrect: true,
           comboCount: comboStep.nextCombo,
@@ -1261,7 +1265,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     } finally {
       setBusy(false);
     }
-  }, [busy, index, isGiaSuTinHoc24h, language, learnerProfile, question.id, result, session.id, total, xpDisabled]);
+  }, [busy, index, isGiaSuTinHoc24h, isPerQuestion, language, learnerProfile, question.id, result, session.id, total, xpDisabled]);
 
   const askHint = async () => {
     if (reveal || result || busy) return;

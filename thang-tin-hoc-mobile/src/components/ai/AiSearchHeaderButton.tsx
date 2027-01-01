@@ -3,7 +3,6 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Search, Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
-import { DewGradientFill } from '../giasutinhoc24h/DewGradientFill';
 
 type Props = {
   onPress: () => void;
@@ -14,8 +13,8 @@ type Props = {
 };
 
 /**
- * Cụm Tìm kiếm + Trợ lý AI trên header mobile: một viên thuốc liền khối,
- * bên trái là nút tìm kiếm, bên phải là nút AI nền đỏ có biểu tượng lấp lánh.
+ * Tìm kiếm + Trợ lý AI trên header mobile: hai nút rời cùng cao 40 với nút chuông,
+ * nút AI nền đỏ nhạt để không tranh với nút chính của trang.
  */
 export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props) {
   const { isDark } = useAppTheme();
@@ -26,7 +25,7 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
     : undefined;
 
   return (
-    <View style={[styles.controlGroup, isDark && styles.controlGroupDark]}>
+    <View style={styles.controlGroup}>
       <Pressable
         onPress={handleSearch}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 2 }}
@@ -34,6 +33,7 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
         accessibilityLabel="Tìm kiếm"
         style={({ pressed }) => [
           styles.searchBtn,
+          isDark && styles.searchBtnDark,
           webNoOutline,
           pressed && (isDark ? styles.searchBtnPressedDark : styles.searchBtnPressed),
         ]}
@@ -48,14 +48,14 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
         accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h"
         style={({ pressed }) => [
           styles.aiBtn,
+          isDark && styles.aiBtnDark,
           webNoOutline,
           pressed && styles.aiBtnPressed,
         ]}
       >
-        <DewGradientFill colors={['#EF4444', brandScale[600], brandScale[700]]} direction="diagonal" borderRadius={999} />
         <View pointerEvents="none" style={styles.aiBtnContent}>
-          <Sparkles size={16} strokeWidth={2} color="#FFFFFF" fill="#FFFFFF" />
-          <Text style={styles.aiBtnText}>AI</Text>
+          <Sparkles size={16} strokeWidth={2} color={isDark ? '#FCA5A5' : brandScale[600]} />
+          <Text style={[styles.aiBtnText, isDark && styles.aiBtnTextDark]}>AI</Text>
         </View>
       </Pressable>
     </View>
@@ -64,65 +64,52 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
 
 const styles = StyleSheet.create({
   controlGroup: {
-    height: 44,
-    padding: 3,
-    gap: 2,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  controlGroupDark: {
-    backgroundColor: '#1E293B',
-    borderColor: 'rgba(148, 163, 184, 0.28)',
+    gap: 8,
   },
   searchBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 15,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#F1F5F9',
+  },
+  searchBtnDark: {
+    backgroundColor: '#1E293B',
   },
   searchBtnPressed: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#E2E8F0',
   },
   searchBtnPressedDark: {
     backgroundColor: '#334155',
   },
   aiBtn: {
-    position: 'relative',
-    overflow: 'hidden',
-    height: 36,
-    minWidth: 60,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    flexDirection: 'row',
+    height: 40,
+    paddingHorizontal: 13,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    backgroundColor: brandScale[600],
+    backgroundColor: '#FEECEC',
+  },
+  aiBtnDark: {
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
   },
   aiBtnContent: {
-    zIndex: 2,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
+    gap: 5,
   },
   aiBtnPressed: {
-    opacity: 0.85,
+    opacity: 0.75,
   },
   aiBtnText: {
-    color: '#FFFFFF',
+    color: brandScale[600],
     fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 0.3,
+  },
+  aiBtnTextDark: {
+    color: '#FCA5A5',
   },
 });

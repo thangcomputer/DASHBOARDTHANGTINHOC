@@ -1,4 +1,5 @@
 import { createHapticGate } from '../../../shared/feedback/hapticGate.mjs';
+import { comboHapticEvents, comboVibratePattern } from '../../../shared/dailyPractice/comboCelebration.mjs';
 
 export const DEW_HAPTICS_ENABLED_KEY = 'dew_haptics_enabled';
 export const DEW_HAPTICS_CHANGED_EVENT = 'dew:haptics-enabled-changed';
@@ -9,6 +10,9 @@ export const DEW_HAPTIC_PATTERNS = {
   combo: [14, 30, 16, 30, 28],
   wrong: [32],
   complete: [18, 40, 22, 40, 35],
+  combo3: comboVibratePattern(3),
+  combo5: comboVibratePattern(5),
+  combo10: comboVibratePattern(10),
 };
 
 export function isHapticsEnabled() {
@@ -47,11 +51,17 @@ export function toggleHapticsEnabled() {
 
 const vibrates = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 
+const COMBO_TIER_OF = { combo3: 3, combo5: 5, combo10: 10 };
+
 /** Rung thật: ưu tiên Haptics của Capacitor, sau đó tới lệnh rung của trình duyệt. */
 function fireHaptic(type) {
   try {
     const capHaptics = window.Capacitor?.Plugins?.Haptics;
-    if (type === 'tap' && typeof capHaptics?.impact === 'function') {
+    if (COMBO_TIER_OF[type] && typeof capHaptics?.impact === 'function') {
+      comboHapticEvents(COMBO_TIER_OF[type]).forEach(({ at, power }) => window.setTimeout(() => {
+        void Promise.resolve(capHaptics.impact({ style: power.toUpperCase() })).catch(() => {});
+      }, at));
+    } else if (type === 'tap' && typeof capHaptics?.impact === 'function') {
       void Promise.resolve(capHaptics.impact({ style: 'LIGHT' })).catch(() => {});
     } else if (type !== 'tap' && typeof capHaptics?.notification === 'function') {
       const style = type === 'wrong' ? 'WARNING' : 'SUCCESS';

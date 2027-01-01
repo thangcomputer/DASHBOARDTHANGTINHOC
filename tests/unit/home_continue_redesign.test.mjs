@@ -44,3 +44,24 @@ test('Học tiếp vào thẳng câu hỏi; tin nhắn và đánh giá không ch
   assert.match(dash, /<MilestoneRatingCard/);
   assert.doesNotMatch(dash, /setTimeout\(\(\) => setActiveMilestone/);
 });
+
+test('Tên lửa nước Học tiếp: không có hiệu ứng thì vẫn vào bài đúng một lần; app và web cùng nhịp', async () => {
+  const { launchDropletRocket } = await import('../../client/src/utils/dropletRocket.js');
+  let opened = 0;
+  launchDropletRocket(null, () => { opened += 1; });
+  assert.equal(opened, 1);
+
+  const web = read('client/src/utils/dropletRocket.js');
+  const app = read('thang-tin-hoc-mobile/src/components/DropletRocketHost.tsx');
+  for (const name of ['LAUNCH_MS', 'TOTAL_MS']) {
+    const ms = new RegExp(`const ${name} = (\\d+)`);
+    assert.equal(web.match(ms)[1], app.match(ms)[1]);
+  }
+  for (const source of [web, app]) assert.match(source, /prefersReducedMotion\(\)\) \{\s*onLaunch/);
+  for (const file of [
+    'client/src/components/student/StudentOverviewTab.jsx',
+    'client/src/components/student/dailyPractice/DailyPracticePage.jsx',
+    'thang-tin-hoc-mobile/src/components/home/ContinueCard.tsx',
+    'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx',
+  ]) assert.match(read(file), /launchDropletRocket\(/);
+});

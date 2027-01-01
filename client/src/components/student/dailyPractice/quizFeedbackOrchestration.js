@@ -1,5 +1,7 @@
+import { COMBO_CELEBRATION_TIERS } from '../../../../../shared/dailyPractice/comboCelebration.mjs';
+
 /** Combo milestones - celebration overlay, không lặp mỗi 3 câu. */
-export const COMBO_CELEBRATION_TIERS = [3, 5, 10];
+export { COMBO_CELEBRATION_TIERS };
 
 export function shouldShowComboCelebration(nextCombo) {
   return COMBO_CELEBRATION_TIERS.includes(nextCombo);

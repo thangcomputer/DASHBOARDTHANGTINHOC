@@ -41,9 +41,13 @@ import type { TeacherProfile, TeacherProfileUpdate } from '../services/teacherAp
 import { updateStudentProfile } from '../services/studentApi';
 import { buildDirectConversationId } from '../services/messageApi';
 import {
+  CENTER_REMINDER_BRAND,
   DEFAULT_MOBILE_PUSH_PREFERENCES,
+  disableSmartStreakReminders,
   enableMobilePushNotifications,
+  enableSmartStreakRemindersWithPermission,
   getMobilePushPreferences,
+  getSmartStreakReminderEnabled,
   requestWebNotificationPermission,
   updateMobilePushPreferences,
   type MobilePushPreferences,
@@ -7017,6 +7021,40 @@ function NotificationPreferencesModal({
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState('');
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const isStudent = user?.role === 'student';
+  const [studyReminderOn, setStudyReminderOn] = useState(true);
+
+  useEffect(() => {
+    if (!isStudent) return undefined;
+    let alive = true;
+    void getSmartStreakReminderEnabled().then((on) => { if (alive) setStudyReminderOn(on); });
+    return () => { alive = false; };
+  }, [isStudent]);
+
+  const toggleStudyReminder = async () => {
+    const next = !studyReminderOn;
+    setStudyReminderOn(next);
+    setSavingKey('studyReminder');
+    try {
+      await dailyPracticeApi.updatePreferences({ streakReminderEnabled: next });
+      if (next) {
+        const { stats } = await dailyPracticeApi.overview();
+        await enableSmartStreakRemindersWithPermission({
+          playedToday: Boolean(stats.playedToday),
+          streak: Number(stats.streak) || 0,
+          brandName: isFreePortalMenu(user) ? undefined : CENTER_REMINDER_BRAND,
+        });
+      } else {
+        await disableSmartStreakReminders();
+      }
+    } catch (error) {
+      setStudyReminderOn(!next);
+      Alert.alert(t('Không lưu được', 'Could not save'), error instanceof Error ? error.message : t('Vui lòng thử lại.', 'Please try again.'));
+    } finally {
+      setSavingKey('');
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -7097,6 +7135,23 @@ function NotificationPreferencesModal({
           <ScrollView style={styles.changePasswordBody} contentContainerStyle={styles.changePasswordFields}>
             {loading ? <LoadingSkeleton /> : (
               <>
+                {isStudent ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingVertical: 6 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>{t('Nhắc luyện tập buổi tối', 'Evening practice reminder')}</Text>
+                      <Text style={styles.metaText}>{t('Nhắc lúc 20:00 nếu hôm đó bạn chưa luyện tập', 'Reminds you at 8:00 PM if you have not practiced that day')}</Text>
+                    </View>
+                    <Switch
+                      value={studyReminderOn}
+                      disabled={savingKey === 'studyReminder'}
+                      onValueChange={() => { void toggleStudyReminder(); }}
+                      accessibilityLabel={t('Nhắc luyện tập buổi tối', 'Evening practice reminder')}
+                      trackColor={{ false: '#CBD5E1', true: '#FCA5A5' }}
+                      thumbColor={studyReminderOn ? '#C62828' : '#FFFFFF'}
+                      {...(Platform.OS === 'web' ? ({ activeThumbColor: brandScale[600] } as Record<string, string>) : {})}
+                    />
+                  </View>
+                ) : null}
                 {rows.map((item) => (
                   <View
                     key={item.key}

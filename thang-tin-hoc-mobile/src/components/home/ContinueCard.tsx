@@ -1,7 +1,8 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useRef } from 'react';
+import { StyleSheet, Text, View, type HostInstance } from 'react-native';
 import { Clock, Play } from 'lucide-react-native';
 import { DewButton } from '../giasutinhoc24h/DewButton';
+import { launchDropletRocket } from '../DropletRocketHost';
 import { formatLmsTimestamp } from '../../utils/resumeLearning';
 
 interface ContinueCardProps {
@@ -16,6 +17,7 @@ interface ContinueCardProps {
 
 /** Thẻ "Học tiếp": nút chính duy nhất của Trang chủ, bấm là vào thẳng phần đang học. */
 export function ContinueCard({ kindLabel, title, meta, atSec = 0, progressPct = null, buttonLabel, onPress }: ContinueCardProps) {
+  const buttonRef = useRef<HostInstance>(null);
   const pct = progressPct == null ? null : Math.max(0, Math.min(100, Math.round(progressPct)));
   return (
     <View style={styles.card}>
@@ -34,14 +36,16 @@ export function ContinueCard({ kindLabel, title, meta, atSec = 0, progressPct = 
           <Text style={styles.pct}>{`${pct}%`}</Text>
         </View>
       ) : null}
-      <DewButton
-        variant="primary"
-        size="lg"
-        fullWidth
-        icon={<Play size={18} color="#FFFFFF" fill="#FFFFFF" />}
-        label={buttonLabel}
-        onPress={onPress}
-      />
+      <View ref={buttonRef} collapsable={false}>
+        <DewButton
+          variant="primary"
+          size="lg"
+          fullWidth
+          icon={<Play size={18} color="#FFFFFF" fill="#FFFFFF" />}
+          label={buttonLabel}
+          onPress={() => launchDropletRocket(buttonRef.current, onPress)}
+        />
+      </View>
     </View>
   );
 }

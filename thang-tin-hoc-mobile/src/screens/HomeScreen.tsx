@@ -25,6 +25,7 @@ import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../
 import { dedupeTeacherSchedules, normalizeTimeHHmm, selectTeacherTodaySchedules } from '../../../shared/schedule/dedupeTodaySchedules.mjs';
 import { buildTeacherOverviewAssignments } from '../../../shared/students/teacherAssignedStudents.mjs';
 import { isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
+import { weeklyRankOf } from '../../../shared/dailyPractice/weeklyLeague.mjs';
 import { hasMeetAccessClient } from '../services/subscriptionApi';
 import { CompactCoursePicker, type CoursePickerItem } from '../components/CompactCoursePicker';
 import { WelcomeHero, type WelcomeChip } from '../components/WelcomeHero';
@@ -36,6 +37,7 @@ import {
   STUDY_MINUTE_EVENT,
   formatStudyMinutes,
   getLearningGoal,
+  getLearningLeaderboard,
   periodLabel,
   type LearningGoalData,
 } from '../services/learningGoalApi';
@@ -840,6 +842,14 @@ export function HomeScreen() {
     if (!freeMenu || streak < 7) return;
     DeviceEventEmitter.emit('dew:milestone', { kind: 'streak', streak });
   }, [freeMenu, practiceStats?.streak]);
+  const [weekRank, setWeekRank] = useState<{ rank: number; total: number } | null>(null);
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    void getLearningLeaderboard().then((board) => {
+      if (alive) setWeekRank(weeklyRankOf(board));
+    }).catch(() => { });
+    return () => { alive = false; };
+  }, []));
   const [offlineVideosCount, setOfflineVideosCount] = useState(0);
   useFocusEffect(useCallback(() => {
     let alive = true;
@@ -1080,7 +1090,7 @@ export function HomeScreen() {
   });
   const scheduleSummary = primaryTodayClass
     ? (primaryTodayClass.live ? t('Đang diễn ra', 'Live now') : `${primaryTodayClass.time}${todayMobileClasses.length > 1 ? ` · +${todayMobileClasses.length - 1}` : ''}`)
-    : studentHeroChips[0]?.label || t('Hôm nay không có lịch', 'No class today');
+    : studentHeroChips[0]?.label || t('Không có lịch', 'No class today');
   const continueCard = isTeacher ? null : (
     <ContinueCard
       kindLabel={effectiveLastStudy ? resumeKindLabel : t('Bài học của bạn', 'Your lesson')}
@@ -1101,7 +1111,7 @@ export function HomeScreen() {
       icon={Gift}
       iconColor="#D97706"
       title={t('Nhiệm vụ hôm nay', 'Today’s quests')}
-      summary={questSummary.claimable ? t('Có thưởng chờ nhận', 'Reward ready') : `${questSummary.done}/${questSummary.total}`}
+      summary={questSummary.claimable ? t('Có thưởng', 'Reward ready') : `${questSummary.done}/${questSummary.total}`}
       highlight={questSummary.claimable > 0}
     >
       <DuoDailyQuestsCard
@@ -1172,7 +1182,9 @@ export function HomeScreen() {
       icon={Trophy}
       iconColor="#D97706"
       title={t('Bảng xếp hạng tuần', 'Weekly leaderboard')}
-      summary={t('Xem thứ hạng', 'View rank')}
+      summary={weekRank
+        ? t(`Hạng ${weekRank.rank}/${weekRank.total}`, `Rank ${weekRank.rank}/${weekRank.total}`)
+        : t('Xem thứ hạng', 'View rank')}
     >
       <LearningLeaderboardCard isBrandStudent={freeMenu ? false : isBrandStudent} dewdropStyle />
     </HomeFoldRow>

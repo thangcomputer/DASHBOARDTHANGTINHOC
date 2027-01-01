@@ -33,15 +33,11 @@ test('mọi linh vật động web dùng đều có tệp thật', () => {
   }
 });
 
-test('ảnh combo web và app là WebP, web có ảnh dự phòng', async () => {
-  const { comboArtGifSrc, comboArtWebpFallback } = await import('../../shared/dailyPractice/comboArtSources.mjs');
-  const app = read('thang-tin-hoc-mobile/src/components/dailyPractice/MobileComboCelebrationOverlay.tsx');
-  for (const tier of [3, 5]) {
-    assert.ok(kb(`client/public${comboArtGifSrc(tier)}`) <= 200);
-    assert.ok(fs.existsSync(path.join(ROOT, 'client/public', comboArtWebpFallback(tier))));
-    assert.ok(app.includes(`daily-practice/combo-x${tier}.webp`));
-    assert.ok(kb(`thang-tin-hoc-mobile/assets/daily-practice/combo-x${tier}.webp`) <= 200);
-  }
+test('mốc combo vẽ bằng code, không tải ảnh trên web và app', () => {
+  for (const file of [
+    'client/src/components/student/dailyPractice/ComboCelebrationOverlay.jsx',
+    'thang-tin-hoc-mobile/src/components/dailyPractice/MobileComboCelebrationOverlay.tsx',
+  ]) assert.doesNotMatch(read(file), /\.(webp|png|gif)/);
 });
 
 test('trang đăng nhập không tải khung sau đăng nhập ngay từ đầu', () => {

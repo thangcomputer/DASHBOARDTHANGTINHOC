@@ -25,7 +25,7 @@ export const STREAK_MILESTONES = [
     days: 3,
     title: 'Mốc 3 ngày liên tiếp!',
     badge: 'Khởi đầu bứt phá',
-    message: 'Tuyệt vời! Bạn đã duy trì thói quen học tập 3 ngày liên tiếp cùng GiaSuTinHoc24h.',
+    message: 'Tuyệt vời! Bạn đã duy trì thói quen học tập 3 ngày liên tiếp.',
   },
   {
     days: 7,
@@ -59,12 +59,14 @@ export function useReducedMotion() {
 
 /**
  * Hook chạy số mượt mà (dùng cho tổng XP, XP thưởng, chuỗi ngày, độ chính xác).
+ * startFrom: số bắt đầu khi vừa hiện; bỏ trống thì hiện ngay số cuối.
  */
-export function useAnimatedNumber(targetValue, duration = GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, enabled = true) {
+export function useAnimatedNumber(targetValue, duration = GIASUTINHOC24H_ANIMATION.XP_FLOAT_MS, enabled = true, startFrom = undefined) {
   const target = Number.isFinite(Number(targetValue)) ? Number(targetValue) : 0;
   const reducedMotion = useReducedMotion();
-  const [displayValue, setDisplayValue] = useState(target);
-  const previousRef = useRef(target);
+  const initial = startFrom === undefined || !enabled || reducedMotion ? target : Number(startFrom) || 0;
+  const [displayValue, setDisplayValue] = useState(initial);
+  const previousRef = useRef(initial);
 
   useEffect(() => {
     if (!enabled || reducedMotion) {
@@ -75,7 +77,6 @@ export function useAnimatedNumber(targetValue, duration = GIASUTINHOC24H_ANIMATI
 
     const from = previousRef.current;
     const to = target;
-    previousRef.current = target;
 
     if (from === to) {
       setDisplayValue(to);
@@ -88,7 +89,9 @@ export function useAnimatedNumber(targetValue, duration = GIASUTINHOC24H_ANIMATI
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / Math.max(120, duration));
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(from + (to - from) * eased));
+      const value = Math.round(from + (to - from) * eased);
+      previousRef.current = value;
+      setDisplayValue(value);
       if (progress < 1) {
         rafId = requestAnimationFrame(step);
       }

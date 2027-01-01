@@ -127,7 +127,7 @@ test('Web and Mobile notification sounds are boosted for audibility', () => {
   const mobileEffects = fs.readFileSync(path.join(__dirname, '../../thang-tin-hoc-mobile/src/components/MobileSoundEffects.tsx'), 'utf8');
   const mobileDewSounds = fs.readFileSync(path.join(__dirname, '../../thang-tin-hoc-mobile/src/utils/dewNotificationSounds.ts'), 'utf8');
   const webLessonSounds = fs.readFileSync(path.join(__dirname, '../../client/src/utils/sound.js'), 'utf8');
-  assert.ok(webCall.includes("mode === 'incoming' ? 0.20"));
+  assert.ok(webCall.includes('audio.volume = 1'));
   assert.ok(mobileEffects.includes('player.volume = 1'));
   assert.ok(mobileDewSounds.includes('player.volume = getEffectGain()'));
   assert.ok(webLessonSounds.includes('gain.gain.setValueAtTime(0.55'));

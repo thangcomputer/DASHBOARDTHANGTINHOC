@@ -740,11 +740,6 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="giasutinhoc24h"] .cms-chat
   box-shadow: none;
 }
 
-[data-theme="giasutinhoc24h"] .dp-combo-ribbon--x3 {
-  background: var(--dew-primary-600);
-  border-color: var(--dew-primary-400);
-}
-
 /* Concentric radii: 16px card / 20px modal */
 [data-theme="giasutinhoc24h"] .rounded-\[22px\],
 [data-theme="giasutinhoc24h"] .rounded-\[24px\],

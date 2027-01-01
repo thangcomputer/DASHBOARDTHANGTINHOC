@@ -378,6 +378,30 @@ test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần t
       service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step: 'challenge', testOut: true }),
       { status: 403, message: /Chức năng thi nhảy cóc.*đã tắt/ },
     );
+    // Ví còn ít: số XP báo mất phải đúng bằng số ví thật sự bị trừ.
+    const setWallet = (xp) => DailyPracticeProfile.updateOne(
+      { studentId: otherStudentId },
+      { $set: { dailyXp: 0, purchasedXp: xp, xpTotal: xp, xpBrokeDay: '' } },
+    );
+    const learn = { mode: 'path', unitId: unit1.id, step: 'learn', nodeKey: 'practice-1' };
+    const wrong = (s, i) => service.answerQuestion(otherStudentId, s.id, { questionId: s.questions[i].id, answer: { index: 1 } });
+    const hint = (s, i) => service.useHint(otherStudentId, s.id, { questionId: s.questions[i].id });
+    await setWallet(20);
+    let low = await service.startSession(otherStudentId, learn);
+    await setWallet(20);
+    assert.equal((await wrong(low, 0)).wrongPenaltyXp, 5);
+    assert.equal((await hint(low, 1)).charged, 2);
+    assert.equal((await service.abandonSession(otherStudentId, low.id)).lostXp, 20);
+    low = await service.startSession(otherStudentId, learn);
+    await setWallet(3);
+    assert.equal((await wrong(low, 0)).wrongPenaltyXp, 3);
+    assert.equal((await hint(low, 1)).charged, 0);
+    for (let i = 1; i < low.questions.length; i += 1) assert.equal((await wrong(low, i)).wrongPenaltyXp, 0);
+    const lowResult = await service.finishSession(otherStudentId, low.id);
+    assert.equal(lowResult.walletXpSpent, 3);
+    assert.equal(lowResult.gainedXp, -3);
+    await setWallet(500);
+
     for (const nodeKey of ['practice-1', 'challenge', 'practice-2', 'complete']) {
       for (const step of ['learn', 'practice', 'challenge']) {
         const s = await service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step, nodeKey });

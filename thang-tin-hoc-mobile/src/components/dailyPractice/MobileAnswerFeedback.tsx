@@ -316,7 +316,7 @@ export function MobileAnswerFeedback({
       <View style={styles.dewFeedbackOuter}>
         {isCorrect ? (
           <CorrectConfettiBurst
-            xpAmount={practiceOnly ? 0 : (confirmedXp > 0 ? confirmedXp : 5)}
+            xpAmount={practiceOnly ? 0 : confirmedXp}
             burstKey={`${rewardKey || question?.id || 'ok'}`}
           />
         ) : null}
@@ -398,6 +398,12 @@ export function MobileAnswerFeedback({
                 </View>
               </View>
             )}
+            {!isCorrect && !practiceOnly && !xpDisabled && Number(result.wrongPenaltyXp) > 0 ? (
+              <Animated.View style={[styles.xpPillMuted, { transform: [{ scale: xpPop }] }]}>
+                <Zap size={12} color="#EF4444" fill="#FCA5A5" />
+                <Text style={styles.xpPillMutedText} maxFontSizeMultiplier={1.25}>{`−${result.wrongPenaltyXp} XP`}</Text>
+              </Animated.View>
+            ) : null}
           </View>
 
           {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ */}
@@ -558,7 +564,7 @@ export function MobileAnswerFeedback({
     <View style={styles.outerWrap}>
       {isCorrect ? (
         <CorrectConfettiBurst
-          xpAmount={practiceOnly ? 0 : (confirmedXp > 0 ? confirmedXp : 5)}
+          xpAmount={practiceOnly ? 0 : confirmedXp}
           burstKey={`${rewardKey || question?.id || 'ok'}`}
         />
       ) : null}

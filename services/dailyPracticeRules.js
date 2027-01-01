@@ -774,6 +774,12 @@ function hintCostXp() {
   return Math.floor(QUESTION_STAKE_XP / 2);
 }
 
+/** XP thật sự đã trừ khi mở gợi ý một câu; lượt cũ chưa ghi số thì lấy theo giá. */
+function hintChargeOf(session = {}, questionId) {
+  const row = (session.hintCharges || []).find((item) => String(item.questionId) === String(questionId));
+  return row ? Math.max(0, Number(row.xp) || 0) : hintCostXp();
+}
+
 /** Thay đổi ròng ví sau lượt. */
 function sessionNetXp(session = {}) {
   if (isPracticeXpDisabled(session)) return 0;
@@ -819,6 +825,7 @@ module.exports = {
   sessionStakeTotal,
   hintCostXp,
   answerXpLoss,
+  hintChargeOf,
   usesPerQuestionStake,
   isPracticeXpDisabled,
   TEST_OUT_XP,

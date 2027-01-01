@@ -464,17 +464,16 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           onPress={() => DeviceEventEmitter.emit('mobile:open-notifications')}
           style={({ pressed }) => [
             styles.topBarAction,
-            styles.topBarActionDew,
-            isDark && styles.topBarActionDark,
+            styles.topBarBell,
+            isDark && styles.topBarBellDark,
             Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
-            compactLogoWithAi && styles.topBarActionCompact,
             pressed && styles.topBarNeoPressed,
           ]}
           accessibilityRole="button"
           accessibilityLabel={unreadCount > 0 ? `Mở thông báo, ${unreadCount} chưa đọc` : 'Mở thông báo'}
         >
           <View style={styles.notificationBell}>
-            <Bell size={22} strokeWidth={2} color={isDark ? '#E2E8F0' : colors.muted} />
+            <Bell size={20} strokeWidth={2} color={isDark ? '#E2E8F0' : '#475569'} />
             {unreadCount > 0 ? (
               <View style={styles.notificationUnreadBadge}>
                 <Text style={styles.notificationUnreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
@@ -931,15 +930,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   topBarActionDark: { backgroundColor: '#1E293B', borderColor: 'rgba(148, 163, 184, 0.28)', boxShadow: 'none' },
   topBarMenuCompact: { width: 44, height: 44, minWidth: 44, paddingHorizontal: 0 },
   topBarMenuLabel: { color: '#475569', fontSize: 12, fontWeight: '700', lineHeight: 14 },
-  topBarAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  topBarActionCompact: { width: 44, height: 44 },
+  topBarAction: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  topBarBell: { borderRadius: 20, backgroundColor: '#F1F5F9' },
+  topBarBellDark: { backgroundColor: '#1E293B' },
   topBarActionsRow: { zIndex: 1, flexShrink: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
-  topBarActionsRowStudent: { gap: 5 },
+  topBarActionsRowStudent: { gap: 8 },
   topBarNeoPressed: { opacity: 0.78 },
   notificationBell: { position: 'relative' },
-  notificationUnreadBadge: { position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
+  notificationUnreadBadge: { position: 'absolute', top: -13, right: -13, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
   notificationUnreadBadgeBrand: { backgroundColor: brandScale[600] },
-  notificationUnreadBadgeText: { color: '#FFFFFF', fontSize: 8, lineHeight: 11, fontWeight: '800' },
+  notificationUnreadBadgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 13, fontWeight: '800' },
   fill: { flex: 1 },
   screenContent: { flexGrow: 1, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 46, paddingHorizontal: spacing.xs, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 14, shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },

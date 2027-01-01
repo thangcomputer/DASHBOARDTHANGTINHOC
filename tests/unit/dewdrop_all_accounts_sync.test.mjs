@@ -40,7 +40,7 @@ test('Web & Mobile Language/Theme switchers and Header AI pill apply DewDrop sty
   assert.doesNotMatch(mobLang, /backgroundColor:\s*'#059669'/);
   assert.match(mobTheme, /ThemeSwitcher|DewGradientFill|Pressable/);
   assert.doesNotMatch(mobTheme, /backgroundColor:\s*'#059669'/);
-  assert.match(mobAi, /<DewGradientFill/);
+  assert.match(mobAi, /<Sparkles\b/);
   assert.match(mobNav, /drawerRoleBadgeDew/);
   assert.match(mobNav, /drawerLogoutTextDew:\s*\{\s*color:\s*brandScale\[600\]\s*\}/);
 });

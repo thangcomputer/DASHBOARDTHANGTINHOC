@@ -90,3 +90,10 @@ export function formatWeeklyLeagueCountdown(nowMs = Date.now()) {
     label,
   };
 }
+
+/** Thứ hạng tuần để ghi ngay trên dòng thu gọn ở Trang chủ; chưa có hạng thì trả null. */
+export function weeklyRankOf(board) {
+  const rank = Number(board?.me?.rank) || 0;
+  if (rank < 1) return null;
+  return { rank, total: Math.max(rank, Number(board?.participants) || 0) };
+}

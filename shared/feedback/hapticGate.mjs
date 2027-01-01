@@ -7,6 +7,9 @@ const STRENGTH = {
   wrong: 3,
   combo: 4,
   complete: 5,
+  combo3: 5,
+  combo5: 5,
+  combo10: 5,
   celebration: 5,
 };
 

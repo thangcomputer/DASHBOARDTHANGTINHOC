@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, DeviceEventEmitter, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CalendarX2, Flame, Gamepad2, Play, Trophy, Users, X, Zap } from 'lucide-react-native';
+import { useAuth } from '../../app/AuthContext';
+import { isFreePortalMenu } from '../../utils/freePortalHelper';
 import { navigationRef } from '../../navigation/navigationRef';
-import { dailyPracticeApi, reminderCopy, type DpStats } from '../../services/dailyPracticeApi';
+import { DAILY_PRACTICE_STATS_EVENT, dailyPracticeApi, reminderCopy, type DpStats } from '../../services/dailyPracticeApi';
+import { CENTER_REMINDER_BRAND, disableSmartStreakReminders, syncSmartStreakReminders } from '../../services/mobilePushNotifications';
 import { brandScale, colors, radius, spacing, theme, createThemedStyles } from '../../theme/tokens';
 import { Mascot } from './Mascot';
 import { useGameSounds } from './useGameSounds';
@@ -43,6 +46,30 @@ export function DailyPracticeReminder({ userId, ready: hostReady }: { userId: st
       .catch(() => { if (active) setChecked(true); });
     return () => { active = false; };
   }, []);
+
+  // Hẹn nhắc học trên máy ngay khi mở app, và hẹn lại khi học xong một lượt.
+  const { user } = useAuth();
+  const brandName = isFreePortalMenu(user) ? undefined : CENTER_REMINDER_BRAND;
+  const streakInfoRef = useRef({ playedToday: false, streak: 0 });
+  useEffect(() => {
+    if (!data) return undefined;
+    streakInfoRef.current = { playedToday: Boolean(data.stats.playedToday), streak: Number(data.stats.streak) || 0 };
+    const task = data.stats.streakReminderEnabled === false
+      ? disableSmartStreakReminders()
+      : syncSmartStreakReminders({ ...streakInfoRef.current, brandName });
+    void task.catch(() => { });
+    const sub = DeviceEventEmitter.addListener(DAILY_PRACTICE_STATS_EVENT, (detail?: { playedToday?: boolean; streak?: number }) => {
+      const prev = streakInfoRef.current;
+      const next = {
+        playedToday: detail?.playedToday ?? prev.playedToday,
+        streak: detail?.streak ?? prev.streak,
+      };
+      if (next.playedToday === prev.playedToday && next.streak === prev.streak) return;
+      streakInfoRef.current = next;
+      void syncSmartStreakReminders({ ...next, brandName }).catch(() => { });
+    });
+    return () => sub.remove();
+  }, [brandName, data]);
 
   useEffect(() => {
     setMobileOverlayCheckPending('daily-reminder-check', !checked);

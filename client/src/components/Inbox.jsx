@@ -3660,26 +3660,11 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 <Pin size={12} className="shrink-0 rotate-45 text-blue-600" aria-label="Cuộc trò chuyện đã ghim" />
                               )}
                               {!isGroup && (
-                                isDewInbox ? (
-                                  <span
-                                    className={`shrink-0 w-2 h-2 rounded-full ${peerOnline ? 'bg-red-600' : 'bg-[#CBD5E1]'}`}
-                                    title={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
-                                    aria-label={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
-                                  />
-                                ) : peerOnline ? (
-                                  <span className="shrink-0 text-[9px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-1 py-0.5 rounded">
-                                    online
-                                  </span>
-                                ) : (
-                                  <span className="shrink-0 text-[9px] font-medium text-slate-400 bg-slate-50 border border-slate-100 px-1 py-0.5 rounded">
-                                    offline
-                                  </span>
-                                )
-                              )}
-                              {conv.unread > 0 && (
-                                <span className="ml-1 shrink-0 min-w-[16px] h-4 px-1 bg-red-600 rounded-full text-white text-[9px] font-black flex items-center justify-center shadow-sm">
-                                  {conv.unread > 99 ? '99+' : conv.unread}
-                                </span>
+                                <span
+                                  className={`shrink-0 w-2 h-2 rounded-full ${peerOnline ? (isDewInbox ? 'bg-red-600' : 'bg-emerald-500') : 'bg-[#CBD5E1]'}`}
+                                  title={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
+                                  aria-label={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
+                                />
                               )}
                             </div>
                             <div className="flex items-center gap-1 shrink-0">

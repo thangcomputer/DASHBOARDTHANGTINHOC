@@ -2165,9 +2165,9 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                     aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
                     aria-expanded={showNotif}
                     aria-haspopup="dialog"
-                    className={`cms-topbar__action relative w-12 h-12 rounded-full flex items-center justify-center transition-colors duration-200 ${showNotif ? 'is-open' : ''}`}
+                    className={`cms-topbar__action relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${showNotif ? 'is-open' : ''}`}
                   >
-                    <Bell size={22} strokeWidth={2.2} aria-hidden="true" />
+                    <Bell size={20} strokeWidth={2.2} aria-hidden="true" />
                     {unreadCount > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center" aria-hidden="true">
                         <span className="absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75 animate-ping" />

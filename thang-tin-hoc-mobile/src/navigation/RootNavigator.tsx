@@ -65,6 +65,7 @@ import { DewAiPlanCard } from '../components/giasutinhoc24h/DewAiPlanCard';
 import { DewGradientFill } from '../components/giasutinhoc24h/DewGradientFill';
 import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/giasutinhoc24h/DewMobileSplashLoader';
 import { DewPremiere } from '../components/giasutinhoc24h/DewPremiere';
+import { DropletRocketHost } from '../components/DropletRocketHost';
 import { DewRewardHost } from '../components/giasutinhoc24h/DewRewardHost';
 import {
   DEW_PREMIERE_EVENT,
@@ -1073,6 +1074,7 @@ export function RootNavigator() {
       <GiaSuTinHoc24hXpShopOverlayHost user={user} />
       {!recordingQuiet ? <MobilePopupBanner role={user?.role || 'student'} /> : null}
       {!recordingQuiet ? <StreakHonorPopup user={user} /> : null}
+      {user.role === 'student' ? <DropletRocketHost /> : null}
       <DewRewardHost enabled={Boolean(user.role === 'student' && isFreePortalMenu(user))} />
       <DewPremiere
         visible={premiereVisible}
@@ -1501,19 +1503,10 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
                 ]}
               >
                 <Icon
-                  size={isHome ? 32 : 28}
+                  size={24}
                   color={isHome ? '#FFFFFF' : isDark ? '#F87171' : brandScale[600]}
-                  strokeWidth={isHome ? 2.4 : 2.2}
+                  strokeWidth={2.2}
                 />
-                {selected && !isHome ? (
-                  <View
-                    pointerEvents="none"
-                    style={[
-                      styles.studentDewDropletDot,
-                      { backgroundColor: brandScale[600] },
-                    ]}
-                  />
-                ) : null}
                 {badgeCount > 0 ? (
                   <View style={styles.studentCapsuleBadge}>
                     <Text style={styles.studentCapsuleBadgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>
@@ -1523,7 +1516,7 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
             ) : (
               <View style={styles.studentCapsuleIconWrap}>
                 <Icon
-                  size={28}
+                  size={24}
                   color={isDark ? '#94A3B8' : '#64748B'}
                   strokeWidth={1.95}
                 />
@@ -2518,9 +2511,9 @@ const styles = StyleSheet.create({
   },
   studentDewDroplet: {
     position: 'relative',
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(254, 242, 242, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.95)',
@@ -2528,9 +2521,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   studentCapsuleHome: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: brandScale[600],
     borderWidth: 2,
     borderColor: '#FFFFFF',
@@ -2548,15 +2541,6 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     transform: [{ rotate: '-18deg' }],
-  },
-  studentDewDropletDot: {
-    position: 'absolute',
-    bottom: 3,
-    alignSelf: 'center',
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: brandScale[600],
   },
   studentCapsuleIconWrap: {
     position: 'relative',

@@ -916,10 +916,10 @@ export default function DewdropStageStepper({
                   : isCurrent
                     ? 'flex items-center justify-between gap-2.5 rounded-2xl border-[1.5px] border-[var(--dew-blue-400)] bg-[var(--dew-surface-sky)] px-3.5 py-3 cursor-pointer'
                     : isDone
-                      ? 'flex items-center justify-between gap-2 rounded-2xl border border-[var(--dew-border)] bg-[var(--dew-primary-soft)] px-3.5 py-3 cursor-pointer'
+                      ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl border border-[var(--dew-border)] bg-[var(--dew-primary-soft)] px-3.5 py-3 cursor-pointer'
                       : isMilestone
-                        ? 'flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-[var(--dew-amber-soft)] px-3.5 py-3 cursor-pointer'
-                        : 'flex items-center justify-between gap-2 rounded-2xl border border-sky-200/80 bg-[#FFFFFF] px-3.5 py-3 cursor-pointer'
+                        ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl border border-amber-200 bg-[var(--dew-amber-soft)] px-3.5 py-3 cursor-pointer'
+                        : 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-2xl border border-sky-200/80 bg-[#FFFFFF] px-3.5 py-3 cursor-pointer'
                 } ${isSelected ? (isIncomplete ? 'ring-2 ring-red-400/70' : 'ring-2 ring-[#38BDF8]/70') : ''}`}
             >
               {isLocked ? (
@@ -930,8 +930,8 @@ export default function DewdropStageStepper({
               ) : isIncomplete ? (
                 <>
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-extrabold text-red-800">{stage?.label}</span>
-                    <span className="mt-0.5 block truncate text-[11px] font-semibold text-red-600/90">
+                    <span className="block break-words text-sm font-extrabold text-red-800">{stage?.label}</span>
+                    <span className="mt-0.5 line-clamp-2 text-[11px] font-semibold text-red-600/90">
                       {stage?.exercisesTotalCount > 0
                         ? `Đã làm ${stage.exercisesDoneCount || 0}/${stage.exercisesTotalCount} câu · Bấm để làm tiếp`
                         : 'Chưa hoàn thành · Bấm để làm tiếp'}
@@ -972,7 +972,7 @@ export default function DewdropStageStepper({
                 </>
               ) : isDone ? (
                 <>
-                  <span className="truncate text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
+                  <span className="min-w-0 break-words text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
                   <span className="dew-badge-emerald shrink-0 px-2.5 py-0.5 text-[11px] font-bold">
                     <Check size={11} strokeWidth={2} aria-hidden="true" />
                     <span>100%</span>
@@ -980,7 +980,7 @@ export default function DewdropStageStepper({
                 </>
               ) : isMilestone ? (
                 <>
-                  <span className="truncate text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
+                  <span className="min-w-0 break-words text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
                   <span className="dew-btn-amber inline-flex shrink-0 items-center gap-1.5 px-3 py-1 text-[11px] font-extrabold whitespace-nowrap">
                     <span>Vượt chủ đề</span>
                     <CtaArrowBadge size="xs" tone="amber" />
@@ -988,7 +988,7 @@ export default function DewdropStageStepper({
                 </>
               ) : (
                 <>
-                  <span className="truncate text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
+                  <span className="min-w-0 break-words text-sm font-extrabold text-[var(--dew-text-1)]">{stage?.label}</span>
                   <span className="dew-badge-blue inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 text-[11px] font-extrabold">
                     {pct > 0 ? `${pct}%` : (
                       <>

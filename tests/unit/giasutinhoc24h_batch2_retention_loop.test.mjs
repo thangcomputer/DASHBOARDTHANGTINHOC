@@ -18,6 +18,7 @@ import {
   WEEKLY_LEAGUE_TIERS,
   formatWeeklyLeagueCountdown,
   getLeagueZoneDividers,
+  weeklyRankOf,
 } from '../../shared/dailyPractice/weeklyLeague.mjs';
 import { computeSmartStreakReminders } from '../../shared/dailyPractice/streakReminderPlan.mjs';
 
@@ -93,6 +94,26 @@ test('Shared streakReminderPlan skips when playedToday=true and schedules 20:00 
   assert.equal(active.reminders[0].slotId, 'evening_20');
   assert.equal(active.reminders[1].slotId, 'last_call_22');
   assert.match(active.reminders[1].body, /Khiên Băng/);
+});
+
+test('Nhắc học hẹn trước nhiều ngày: bỏ ngày đã học, mỗi ngày sau một lần 20:00, không hứa giữ chuỗi đã đứt', () => {
+  const nowMs = Date.parse('2026-12-31T09:00:00Z'); // 16:00 VN
+  const hour = (r) => new Date(nowMs + r.secondsDelay * 1000).toISOString();
+
+  const played = computeSmartStreakReminders({ playedToday: true, streak: 5, nowMs, daysAhead: 3 }).reminders;
+  assert.deepEqual(played.map(hour), ['2027-01-01T13:00:00.000Z', '2027-01-02T13:00:00.000Z', '2027-01-03T13:00:00.000Z']);
+  assert.match(played[0].title, /5 ngày/);
+  assert.doesNotMatch(played[1].title, /5 ngày/);
+
+  const missed = computeSmartStreakReminders({ playedToday: false, streak: 5, nowMs, daysAhead: 1 }).reminders;
+  assert.deepEqual(missed.map((r) => [r.dayOffset, r.hour]), [[0, 20], [0, 22], [1, 20]]);
+  assert.doesNotMatch(missed[2].title, /5 ngày/);
+
+  const center = computeSmartStreakReminders({ playedToday: true, streak: 5, nowMs, daysAhead: 2, brandName: 'Thắng Tin Học' }).reminders;
+  assert.ok(center.every((r) => r.title.includes('Thắng Tin Học') && !/GiaSuTinHoc24h/.test(r.title + r.body)));
+
+  assert.deepEqual(weeklyRankOf({ me: { rank: 2 }, participants: 9 }), { rank: 2, total: 9 });
+  assert.equal(weeklyRankOf({ me: { rank: null }, participants: 9 }), null);
 });
 
 test('Đợt 2 Web & Mobile Wiring: 30s Demo, Micro-Goal, Weekly League + Quests in Practice, Smart Push, Social High-Five & Mascot Profile Badge', () => {

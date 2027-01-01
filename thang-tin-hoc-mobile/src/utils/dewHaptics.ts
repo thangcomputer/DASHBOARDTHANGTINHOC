@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DeviceEventEmitter, Platform, Vibration } from 'react-native';
 import { createHapticGate } from '../../../shared/feedback/hapticGate.mjs';
+import { comboHapticEvents, comboVibratePattern } from '../../../shared/dailyPractice/comboCelebration.mjs';
 
 export const DEW_HAPTICS_ENABLED_KEY = 'dew_haptics_enabled';
 export const DEW_HAPTICS_CHANGED_EVENT = 'mobile:dew-haptics-changed';
@@ -11,6 +12,9 @@ export type DewHapticType =
   | 'medium'
   | 'correct'
   | 'combo'
+  | 'combo3'
+  | 'combo5'
+  | 'combo10'
   | 'wrong'
   | 'complete'
   | 'celebration';
@@ -21,10 +25,15 @@ export const DEW_HAPTIC_PATTERNS: Record<DewHapticType, number[]> = {
   medium: [16],
   correct: [14, 38, 22],
   combo: [14, 30, 16, 30, 28],
+  combo3: comboVibratePattern(3),
+  combo5: comboVibratePattern(5),
+  combo10: comboVibratePattern(10),
   wrong: [32],
   complete: [18, 40, 22, 40, 35],
   celebration: [18, 40, 22, 40, 35],
 };
+
+const COMBO_TIER_OF: Partial<Record<DewHapticType, number>> = { combo3: 3, combo5: 5, combo10: 10 };
 
 type ExpoHapticsModule = {
   selectionAsync?: () => Promise<void>;
@@ -116,6 +125,14 @@ function triggerNativeExpoHaptics(haptics: ExpoHapticsModule, type: DewHapticTyp
   const ImpactStyle = haptics.ImpactFeedbackStyle || {};
   const NotifyType = haptics.NotificationFeedbackType || {};
 
+  const comboTier = COMBO_TIER_OF[type];
+  if (comboTier && typeof impact === 'function') {
+    const styles = { light: ImpactStyle.Light ?? 'light', medium: ImpactStyle.Medium ?? 'medium', heavy: ImpactStyle.Heavy ?? 'heavy' };
+    comboHapticEvents(comboTier).forEach(({ at, power }) => setTimeout(() => {
+      void impact(styles[power as keyof typeof styles]).catch(() => {});
+    }, at));
+    return true;
+  }
   if (type === 'selection' && typeof haptics.selectionAsync === 'function') {
     void haptics.selectionAsync().catch(() => {});
     return true;
@@ -167,6 +184,12 @@ function fireHaptic(type: DewHapticType): boolean {
       if (capHaptics) {
         if ((type === 'tap' || type === 'selection' || type === 'medium') && typeof capHaptics.impact === 'function') {
           void Promise.resolve(capHaptics.impact({ style: type === 'medium' ? 'MEDIUM' : 'LIGHT' })).catch(() => {});
+          return true;
+        }
+        if (COMBO_TIER_OF[type] && typeof capHaptics.impact === 'function') {
+          comboHapticEvents(COMBO_TIER_OF[type]).forEach(({ at, power }) => setTimeout(() => {
+            void Promise.resolve(capHaptics.impact?.({ style: power.toUpperCase() })).catch(() => {});
+          }, at));
           return true;
         }
         if ((type === 'correct' || type === 'combo' || type === 'complete' || type === 'celebration') && typeof capHaptics.notification === 'function') {
